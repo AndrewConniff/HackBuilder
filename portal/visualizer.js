@@ -485,6 +485,7 @@ async function detail() {
   $("scenario-actions").hidden = !actions.canCompose && !actions.canExport;
   $("hack-project-title").textContent = item.title;
   $("hack-status").textContent = group(item);
+  renderContentReview(item);
   $("hack-guidance").textContent = actions.canCompose
     ? "The working scenario is approved. Create and validate the learner and private coach materials below."
     : actions.canExport ? "Hack materials are validated and ready to export. Event deployment remains a separate request."
@@ -531,6 +532,22 @@ async function detail() {
   if (signature === fileSignature) return;
   fileSignature = signature;
   $("files").replaceChildren(...fileGroups(files, [["reference", "Reference"]], slug));
+}
+function renderContentReview(item) {
+  const review = item.contentReview || { status: "not_recorded" };
+  const labels = { passed: "Passed", changes_needed: "Changes needed", stale: "Stale or invalid",
+    not_recorded: "Not recorded" };
+  $("technical-validation-status").textContent = `Package technical validation: ${
+    item.composition?.status === "packages_validated" ? "Passed" : "Not confirmed for current package"}`;
+  $("content-review-status").textContent = `AI-assisted content review: ${labels[review.status] || "Unknown"}`;
+  $("content-review-summary").textContent = review.reason || (review.summary
+    ? `${review.summary} Remaining findings: ${review.blockers} blocking, ${review.advisories} advisory.`
+    : "No content review is recorded. Historical package validation does not establish content-review quality.");
+  const report = $("content-review-report");
+  report.hidden = !review.reportAvailable;
+  report.href = review.reportAvailable
+    ? `/api/file?project=${encodeURIComponent(item.projectSlug)}&path=packages%2Fvalidation%2Fcontent-review.json`
+    : "";
 }
 function fileGroups(files, audiences, slug) {
   return audiences

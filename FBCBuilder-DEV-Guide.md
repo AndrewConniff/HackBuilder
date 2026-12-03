@@ -706,6 +706,39 @@ excluding the receipt itself and standard build directories.
 Changing package evidence/content can invalidate the receipt as well as changing the reference.
 `current_packages` checks both fingerprints; stale validation blocks export rather than silently accepting it.
 
+### AI-assisted content review
+
+The composition context executes [hack-content-review](.github/skills/hack-content-review/SKILL.md) directly.
+It reviews eight instructional dimensions and traces all five challenges to business outcomes, activities,
+completion evidence and coach support. This is separate from build, runtime and structural Skillable validation.
+The rubric is provisional until calibrated with independent reviewers and delivery evidence.
+
+```powershell
+python scripts\hack_workflow.py content-snapshot generated-scenarios\<slug>
+python scripts\hack_workflow.py record-content-review generated-scenarios\<slug> --input <private-review-json>
+python scripts\hack_workflow.py check-content-review generated-scenarios\<slug>
+python scripts\hack_workflow.py record-packages generated-scenarios\<slug>
+```
+
+`content-snapshot` prints reference, content and rubric fingerprints without changing scenario files.
+The reviewer uses actual file/line quotes, not structural label presence, to justify ratings and findings.
+The recorder checks the JSON contract, evidence, coverage and fingerprints; it does not judge semantic quality.
+It writes `packages/validation/content-review.json`, including a derived passed/changes-needed result.
+Weak, missing or unverified criteria and any remaining blocker prevent new package completion.
+Advisory findings remain visible. Review records explicitly leave human review and pilot testing unrecorded.
+
+New composition receipts use schema version 2 and require current passing content review.
+Unchanged schema version 1 receipts retain their historical behavior; the UI reports absent content review
+as not recorded, never as passed. Recording packages again opts into the new requirement.
+Reference, package-content or rubric changes invalidate review; command logs and review reports are excluded
+from the content fingerprint to avoid circular evidence. They still participate in the package receipt fingerprint.
+Keep drafts/logs/archives under `packages/validation/`, outside the four content roots.
+
+The existing Create hack view displays content status, remaining finding counts and a private local JSON preview.
+The report has its own `review` file audience and is excluded from both learner and coach ZIP exports.
+There is no review scheduler, new model endpoint, human-approval control or pilot gate in the portal.
+Recommend independent coach rehearsal and participant testing before delivery; do not claim either occurred.
+
 ## 11. Catalog matching and isolated adaptation
 
 ### Three different catalogs

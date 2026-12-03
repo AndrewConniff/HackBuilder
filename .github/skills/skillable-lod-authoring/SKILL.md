@@ -205,6 +205,11 @@ Start from `assets/finale-page.template.md`. The private
 - Avoid credentials, deployed endpoint values, customer data, and tenant or
   subscription identifiers.
 
+Follow [coach guidance quality](references/finale-coach-notes.md), not just its section labels.
+Write for a coach who did not build the reference: explain concepts, valid solution approaches,
+diagnostic interpretation, safe repairs, retests, intervention cues and exact fallback dependencies.
+Keep detailed solution instructions private. Do not equate an eight-label Finale with coach readiness.
+
 Finale is a distinct coach page. Exclude it from learner/coach challenge hash
 comparison, but require it in private-package validation.
 
@@ -280,6 +285,9 @@ Remove every template token before publication. Preserve an organization-approve
   coach root.
 1. Generate the private Finale with coach notes for all five challenges.
 1. Run the validation script.
+1. Run [hack-content-review](../hack-content-review/SKILL.md), repair findings and record its current evidence.
+   Keep the private report outside both documentation roots. Human review and rehearsal are recommended,
+   not prerequisites for generation completion.
 1. Stop on missing pages, unpackaged deployment-critical artifacts, stale
   tokens, unsafe content, parity failures, or incomplete Finale mappings.
 1. Finish with **packages validated; event not deployed**. Only a separate explicit

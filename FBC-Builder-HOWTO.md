@@ -890,6 +890,17 @@ do not assume it is a replacement for the separate composition context.
 | **Private coach materials** | Sanitized full reference, coach guidance, answers and private Finale notes. |
 | **Hack package validation** | Local builds/tests, content and isolation checks with a current receipt. |
 
+**Content quality** shows AI-assisted review separately from package technical validation.
+New packages are reviewed for business relevance, audience fit, learning progression and attendee/coach usability.
+The review can show **Passed**, **Changes needed**, **Stale or invalid**, or **Not recorded**.
+Remaining blocking and advisory findings are summarized, with a private review JSON link.
+Review findings may contain coach answers; do not share them with participants.
+
+Human review and rehearsal are recommended before delivery, not required to complete generation.
+AI-assisted review does not establish a human review, pilot test or measured completion time.
+Historical packages can retain valid technical receipts without a recorded content review; the portal states
+that limitation rather than inventing a pass. Regenerating/recording packages requires the new review.
+
 The standard experience has five outcome-led challenges totaling 150 build minutes,
 within a three-hour event including kickoff and wrap-up.
 Learners build toward business outcomes rather than receiving the complete architecture and answers at the start.
