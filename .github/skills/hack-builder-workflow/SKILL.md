@@ -693,6 +693,10 @@ Only after `check-approval` passes:
 1. Build/lint both IaC projects, test the starter's intended incomplete state,
    and run the Skillable validator. The approved reference tests remain the
    complete-solution baseline.
+1. Execute [hack-content-review](../hack-content-review/SKILL.md) in the same composition context.
+   Review business relevance, audience, learning progression and attendee/coach usability; repair in-scope gaps.
+   Record a current AI-assisted review before recording new package completion.
+   Human review and pilot testing remain unrecorded and advisory, not generation gates.
 1. Present **packages validated; event not deployed** and stop.
 
 The coach is a sanitized deployable copy of the approved solution, not a second

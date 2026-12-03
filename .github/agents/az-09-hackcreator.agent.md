@@ -63,6 +63,11 @@ sanitized coach solution, public learner challenges and private coach materials.
 Keep full architecture and solutions private. Build/lint/test locally, validate
 Skillable content and recheck approval before returning.
 
+Load [hack-content-review](../skills/hack-content-review/SKILL.md) for the post-approval design check
+and final learner/coach review. Fix in-scope findings, record current fingerprint-bound review evidence
+and report it separately from technical validation. Human review and pilot testing are recommended before
+delivery, never inferred or required to complete generation. Do not launch another reviewer agent.
+
 Finish with exact artifact paths, checks, limitations and
 **packages validated; event not deployed**. Do not deploy resources.
 The user may separately request event rollout from the scenario orchestrator.

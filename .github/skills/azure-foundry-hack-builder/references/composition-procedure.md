@@ -66,6 +66,8 @@ The contract records:
 - Integration placeholders and the starter's explicit not-configured behavior.
 - Distinct coach and participant azd environments/resource groups.
 - Five progressive challenges totaling 150 minutes, plus kickoff and wrap-up.
+- A design review using [hack-content-review](../../hack-content-review/SKILL.md):
+  audience, business-task/objective/evidence mapping, dependencies and estimated route-specific timing.
 - Package validation and separately requested event rollout acceptance.
 
 Do not automatically preserve all supporting resources. Provide only isolation,
@@ -128,6 +130,12 @@ range 1-20). All new deployments remain `planned`. A manifest does not authorize
 rollout. No deployment state or URLs may be copied from another environment.
 
 ## Validation and return
+
+Use [hack-content-review](../../hack-content-review/SKILL.md) to review both learner and private coach material,
+fix in-scope content gaps and record `packages/validation/content-review.json`.
+The helper records AI-assisted review only; it cannot establish human approval or a pilot.
+Keep this report and review drafts out of both documentation roots and release archives.
+Any content change requires a fresh review; changing only technical logs does not.
 
 Run from the package directory, adapting app paths only when an app exists:
 

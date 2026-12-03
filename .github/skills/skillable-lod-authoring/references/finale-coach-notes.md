@@ -30,9 +30,11 @@ Under each section, include these bold labels:
 - **Demo and debrief prompts**
 - **Security and governance reminders**
 
-Use concise bullets beneath each label. Keep recovery advice actionable, but do
-not include credentials, deployed values, customer data, or environment-specific
-identifiers.
+Use scannable bullets, diagnostic tables and links to private supporting detail beneath each label.
+Do not include credentials, deployed values, customer data, or environment-specific identifiers.
+Coach guidance is not limited to the participant page's six high-level steps or one-screen section budget.
+Keep Finale the canonical entry point; link longer explanations from the relevant challenge
+rather than duplicating them.
 
 ## Coach guidance quality
 
@@ -44,6 +46,39 @@ Coach notes must help a coach answer three questions quickly:
 
 Do not restate the entire learner page. Focus on observation, facilitation,
 recovery, and debrief value.
+
+Write for a technically competent coach who did not build the reference.
+For each challenge, provide:
+
+- Under **Objective and expected outcome**, explain the persona's business decision, intended learning,
+  assumed knowledge, new concepts, likely misconceptions and dependency on the previous checkpoint.
+- Under **Completion evidence**, give exact demonstration inputs, expected observable results and failure evidence.
+  Link the relevant fixture and private reference files; distinguish acceptable alternative implementations.
+  Reject unsafe or incomplete results even when they resemble the reference's response.
+- Under **Coach talking points**, explain why the capability is needed, how the reference implements it,
+  its trade-offs and a simpler valid alternative. Include private solution steps when needed for coach understanding.
+- Under **Common blockers and recovery**, use symptom, diagnostic location/command, expected result,
+  interpretation, safe corrective action and retest. Cover likely scenario-specific failures, not a generic error list.
+  Distinguish tool/setup friction from the learning problem. Do not prescribe keys, broader roles or disabled controls.
+- Under **Hint escalation**, provide questions before answers, stronger interventions and when to use them.
+  Explain how to include quieter team members and redirect low-value detours without taking over their keyboard.
+- Under **Fallback checkpoint**, identify exact safe files/state, preparation, restoration steps, verification,
+  next-challenge dependency and honestly incomplete capabilities. Do not supply the full solution to learners.
+- Under **Demo and debrief prompts**, include expected reasoning and connect the technical choice to business value.
+  Give intervention/defer cues and estimated time checkpoints without inventing measured completion times.
+- Under **Security and governance reminders**, specify identity/data boundaries
+  and operations the coach must not perform.
+
+"Check configuration", "check permissions" or "use the previous checkpoint" alone are not actionable recovery guidance.
+Diagnostics must refer to actual files, supported commands or known UI locations from the approved solution.
+Label proposed or desk-reviewed recovery as unexecuted; local authoring does not authorize cloud recovery tests.
+
+At event level, include a coach preparation walkthrough, concept/resource reading, access boundaries,
+required fixture availability and how to rehearse challenge checks without learner completion.
+Retain an independent coach operating path. Record reference limitations rather than promising unsupported behavior.
+
+Run [the content review](../../hack-content-review/SKILL.md) after generation.
+Presence of the eight labels proves structure only, not coach readiness.
 
 ## Answer handling
 

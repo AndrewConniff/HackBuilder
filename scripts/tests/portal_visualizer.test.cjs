@@ -556,6 +556,33 @@ test("Working scenario selector updates both workflow views and can clear select
   assert.equal(ui.get("scenario").hidden, true);
 });
 
+test("Content review distinguishes AI evidence from technical receipts and never adds human gates", async () => {
+  const item = scenario("completed", { canExport: true });
+  item.composition = { status: "packages_validated" };
+  const ui = await portal({ items: [item] });
+  await ui.choose();
+  const initialPosts = ui.requests.filter((entry) => entry.options.method === "POST").length;
+  assert.match(ui.get("technical-validation-status").textContent, /Passed/);
+  assert.match(ui.get("content-review-status").textContent, /Not recorded/);
+  assert.equal(ui.get("content-review-report").hidden, true);
+  for (const [status, label] of [["passed", "Passed"], ["changes_needed", "Changes needed"],
+    ["stale", "Stale or invalid"]]) {
+    item.contentReview = { status, summary: "Coach recovery reviewed", blockers: 1, advisories: 2,
+      reportAvailable: true, ...(status === "stale" ? { reason: "Content changed; review again" } : {}) };
+    await ui.refresh();
+    assert.match(ui.get("content-review-status").textContent, new RegExp(label));
+    assert.equal(ui.get("content-review-report").hidden, false);
+    assert.match(ui.get("content-review-report").href, /^\/api\/file\?project=test-scenario&path=packages%2Fvalidation/);
+    assert.match(ui.get("content-review-summary").textContent, status === "stale" ? /review again/ : /1 blocking, 2 advisory/);
+  }
+  item.contentReview = { status: "not_recorded", reportAvailable: false };
+  await ui.refresh();
+  assert.equal(ui.get("content-review-report").hidden, true);
+  assert.equal(ui.get("content-review-report").href, "");
+  assert.match(html, /Human review and rehearsal are recommended before delivery, not required to finish generation/);
+  assert.equal(ui.requests.filter((entry) => entry.options.method === "POST").length, initialPosts);
+});
+
 test("Create hack offers ZIP exports and native package browsing instead of detailed file inventories", async () => {
   const item = scenario("completed", { canExport: true });
   item.packageFolder = "C:\\azd-projects\\test-scenario\\packages";

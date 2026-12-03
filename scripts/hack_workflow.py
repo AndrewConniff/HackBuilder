@@ -231,6 +231,153 @@ PACKAGE_CHECKS = {
     "coach-build", "coach-tests", "coach-script-guards", "starter-status", "package-boundaries",
     "skillable", "release-archives",
 }
+CONTENT_REVIEW_FILE = "packages/validation/content-review.json"
+CONTENT_CRITERIA = (
+    "business-relevance", "audience-fit", "learning-alignment", "progression-and-timing",
+    "attendee-clarity", "coach-readiness", "assessment-fairness", "editorial-accessibility",
+)
+CONTENT_RATINGS = {"missing", "weak", "unverified", "usable", "strong"}
+CONTENT_REVIEW_RESOURCES = (
+    ".github/skills/hack-content-review/SKILL.md",
+    ".github/skills/hack-content-review/references/quality-rubric.md",
+    ".github/skills/hack-content-review/references/coach-review-example.md",
+)
+
+
+def content_review_snapshot(root: Path) -> dict:
+    approval = check_approval(root)
+    digest = hashlib.sha256()
+    paths = [root / name for name in ("08-hack-package-contract.md", "nextsteps.MD", "09-hack-event-manifest.json")]
+    for name in ("coach", "participant", "hack", "coach-guide"):
+        base = root / "packages" / name
+        if not base.is_dir():
+            raise ValueError(f"Missing package: {name}")
+        for directory, children, names in os.walk(base):
+            children[:] = sorted(child for child in children if child not in EXCLUDED_DIRECTORIES)
+            paths.extend(Path(directory) / filename for filename in sorted(names))
+    for path in sorted(paths):
+        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    rubric = hashlib.sha256()
+    for name in CONTENT_REVIEW_RESOURCES:
+        rubric.update(name.encode() + b"\0")
+        rubric.update((Path(__file__).resolve().parents[1] / name).read_bytes())
+    return {
+        "referenceFingerprint": approval["referenceFingerprint"],
+        "contentFingerprint": digest.hexdigest(),
+        "rubricFingerprint": rubric.hexdigest(),
+    }
+
+
+def require_review_text(value: dict, fields: tuple[str, ...]) -> None:
+    if any(not isinstance(value.get(field), str) or not value[field].strip() for field in fields):
+        raise ValueError(f"Content review requires nonempty text: {', '.join(fields)}.")
+
+
+def validate_review_evidence(root: Path, evidence: object) -> None:
+    if not isinstance(evidence, list) or not evidence:
+        raise ValueError("Content review requires file/line evidence for every assessment and finding.")
+    for item in evidence:
+        if not isinstance(item, dict):
+            raise ValueError("Content review evidence must be an object.")
+        require_review_text(item, ("path", "quote"))
+        path = root / item["path"]
+        allowed = (
+            item["path"] in {"01-requirements.md", "02-architecture-assessment.md", "08-hack-package-contract.md",
+                             "nextsteps.MD", "09-hack-event-manifest.json"}
+            or any(path.is_relative_to(root / "packages" / name)
+                   for name in ("hack", "coach-guide", "participant", "coach"))
+        )
+        if (
+            not allowed or not path.resolve().is_relative_to(root.resolve())
+            or path.resolve() != root.resolve() / path.relative_to(root)
+            or ".." in path.parts or path.suffix.lower() not in {".md", ".json", ".txt", ".yaml", ".yml"}
+        ):
+            raise ValueError("Content review evidence must reference local content, not links or operational files.")
+        line = item.get("line")
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        if type(line) is not int or not 1 <= line <= len(lines) or item["quote"] not in lines[line - 1]:
+            raise ValueError(f"Content review evidence quote does not match {item['path']} at the supplied line.")
+
+
+def validate_content_review(root: Path, report: dict) -> str:
+    if report.get("schemaVersion") != 1 or report.get("reviewType") != "ai-assisted":
+        raise ValueError("Content review must use schemaVersion 1 and reviewType ai-assisted.")
+    if any(report.get(key) != value for key, value in content_review_snapshot(root).items()):
+        raise ValueError("Content review is stale: review the current content and rubric again.")
+    require_review_text(report, ("summary",))
+    assessments = report.get("assessments")
+    if (
+        not isinstance(assessments, list) or len(assessments) != len(CONTENT_CRITERIA)
+        or any(not isinstance(item, dict) for item in assessments)
+        or {item.get("criterion") for item in assessments} != set(CONTENT_CRITERIA)
+    ):
+        raise ValueError("Content review must assess every rubric criterion exactly once.")
+    for item in assessments:
+        if item.get("rating") not in CONTENT_RATINGS:
+            raise ValueError("Content review contains an unsupported rating.")
+        require_review_text(item, ("rationale",))
+        validate_review_evidence(root, item.get("evidence"))
+    challenges = report.get("challenges")
+    if (
+        not isinstance(challenges, list) or len(challenges) != 5
+        or any(not isinstance(item, dict) or type(item.get("number")) is not int for item in challenges)
+        or {item["number"] for item in challenges} != set(range(5))
+    ):
+        raise ValueError("Content review must trace all five challenges exactly once.")
+    for item in challenges:
+        require_review_text(item, ("persona", "businessOutcome", "objective", "activity", "completionEvidence",
+                                   "coachSupport", "timingBasis"))
+        validate_review_evidence(root, item.get("evidence"))
+        paths = [Path(entry["path"]) for entry in item["evidence"]]
+        if (
+            not any(path.match(f"packages/hack/Instructions/*/{item['number']:02d}-*.md") for path in paths)
+            or not any(path.match("packages/coach-guide/Instructions/*/99-finale.md") for path in paths)
+        ):
+            raise ValueError("Each challenge review must cite its learner page and private Finale support.")
+    findings = report.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("Content review findings must be a list.")
+    for item in findings:
+        if (
+            not isinstance(item, dict) or item.get("criterion") not in CONTENT_CRITERIA
+            or item.get("severity") not in {"blocker", "advisory"}
+        ):
+            raise ValueError("Content review finding requires a rubric criterion and blocker/advisory severity.")
+        require_review_text(item, ("impact", "recommendation"))
+        validate_review_evidence(root, item.get("evidence"))
+    needs_changes = (
+        any(item["rating"] not in {"usable", "strong"} for item in assessments)
+        or any(item["severity"] == "blocker" for item in findings)
+    )
+    return "changes_needed" if needs_changes else "passed"
+
+
+def record_content_review(root: Path, report: dict) -> dict:
+    status = validate_content_review(root, report)
+    result = {
+        **report, "status": status, "recordedAtUtc": utc_now(),
+        "humanReview": "not_recorded", "pilotTesting": "not_recorded",
+    }
+    path = root / CONTENT_REVIEW_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+    return result
+
+
+def current_content_review(root: Path) -> dict:
+    report = read_object(root / CONTENT_REVIEW_FILE)
+    status = validate_content_review(root, report)
+    if (
+        report.get("status") != status or not isinstance(report.get("recordedAtUtc"), str)
+        or report.get("humanReview") != "not_recorded" or report.get("pilotTesting") != "not_recorded"
+    ):
+        raise ValueError("Content review receipt is incomplete or claims unsupported human/pilot verification.")
+    if datetime.fromisoformat(report["recordedAtUtc"].replace("Z", "+00:00")).utcoffset() is None:
+        raise ValueError("Content review timestamp must include a timezone.")
+    return report
 
 
 def package_fingerprint(root: Path) -> str:
@@ -265,8 +412,10 @@ def record_packages(root: Path) -> dict:
     for name in ("coach", "participant", "hack", "coach-guide"):
         if not (root / "packages" / name).is_dir():
             raise ValueError(f"Missing package: {name}")
+    if current_content_review(root)["status"] != "passed":
+        raise ValueError("AI-assisted content review requires changes before recording packages.")
     result = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "status": "packages_validated",
         "checkedAtUtc": utc_now(),
         "referenceFingerprint": approval["referenceFingerprint"],
@@ -284,28 +433,43 @@ def current_packages(root: Path) -> dict:
     approval = check_approval(root)
     result = read_object(root / "packages" / "validation" / "composition-status.json")
     if (
-        result.get("schemaVersion") != 1
+        result.get("schemaVersion") not in {1, 2}
         or result.get("status") != "packages_validated"
         or result.get("referenceFingerprint") != approval["referenceFingerprint"]
         or result.get("packageFingerprint") != package_fingerprint(root)
         or result.get("eventDeployed") is not False
     ):
         raise ValueError("Package validation is stale or incomplete. Revalidate and record packages again.")
+    if result["schemaVersion"] == 2 and current_content_review(root)["status"] != "passed":
+        raise ValueError("AI-assisted content review requires changes before recording packages.")
     return result
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("snapshot", "approve", "reject", "check-approval", "attest-history", "record-packages"),
+        "command", choices=("snapshot", "approve", "reject", "check-approval", "attest-history", "record-packages",
+                            "content-snapshot", "record-content-review", "check-content-review"),
     )
     parser.add_argument("scenario", type=Path)
     parser.add_argument("--message", default="")
     parser.add_argument("--unavailable-reason", default="")
+    parser.add_argument("--input", type=Path, help="AI-assisted review JSON for record-content-review.")
     args = parser.parse_args()
     root = args.scenario.resolve()
     try:
-        if args.command == "record-packages":
+        if args.command == "content-snapshot":
+            print(json.dumps(content_review_snapshot(root), indent=2))
+            return 0
+        if args.command == "record-content-review":
+            if args.input is None:
+                raise ValueError("record-content-review requires --input.")
+            if record_content_review(root, read_object(args.input))["status"] != "passed":
+                raise ValueError("Content review recorded: changes needed. Read the findings and revise.")
+        elif args.command == "check-content-review":
+            if current_content_review(root)["status"] != "passed":
+                raise ValueError("AI-assisted content review requires changes.")
+        elif args.command == "record-packages":
             record_packages(root)
         elif args.command == "attest-history":
             attest_history(root, args.message, args.unavailable_reason)

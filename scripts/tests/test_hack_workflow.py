@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("hack_workflow", ROOT / "scripts" / "hack_workflow.py")
@@ -134,6 +135,13 @@ class ApprovalTests(unittest.TestCase):
             (self.root / "packages" / name / "README.md").write_text("package content", encoding="utf-8")
         for name in ("08-hack-package-contract.md", "nextsteps.MD", "09-hack-event-manifest.json"):
             (self.root / name).write_text("package metadata", encoding="utf-8")
+        for number in range(5):
+            page = self.root / "packages" / "hack" / "Instructions" / "retail" / f"{number:02d}-challenge.md"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(f"# Challenge {number}\nExplain the evidence.", encoding="utf-8")
+        finale = self.root / "packages" / "coach-guide" / "Instructions" / "retail" / "99-finale.md"
+        finale.parent.mkdir(parents=True, exist_ok=True)
+        finale.write_text("# Coach guidance\nInspect inputs, correct the scope and retest.", encoding="utf-8")
         evidence = {"allCommandsPassed": True, "checks": [
             {"name": name, "exitCode": 0, "command": ["test"]}
             for name in workflow.PACKAGE_CHECKS
@@ -142,12 +150,38 @@ class ApprovalTests(unittest.TestCase):
             json.dumps(evidence), encoding="utf-8",
         )
 
+    def content_report(self) -> dict:
+        evidence = [{"path": "packages/coach-guide/README.md", "line": 1, "quote": "package content"}]
+        return {
+            "schemaVersion": 1, "reviewType": "ai-assisted", **workflow.content_review_snapshot(self.root),
+            "summary": "Reviewed the learner and coach content; timing remains estimated.",
+            "assessments": [
+                {"criterion": criterion, "rating": "usable", "rationale": "Supported by the inspected package.",
+                 "evidence": evidence}
+                for criterion in workflow.CONTENT_CRITERIA
+            ],
+            "challenges": [
+                {"number": number, "persona": "Store manager", "businessOutcome": "Supported decision",
+                 "objective": "Explain evidence", "activity": "Inspect scoped facts",
+                 "completionEvidence": "Source-backed explanation", "coachSupport": "Inspect and retest",
+                 "timingBasis": "Estimated reading and build budget, not pilot-tested", "evidence": [
+                     {"path": f"packages/hack/Instructions/retail/{number:02d}-challenge.md",
+                      "line": 1, "quote": f"# Challenge {number}"},
+                     {"path": "packages/coach-guide/Instructions/retail/99-finale.md",
+                      "line": 2, "quote": "Inspect inputs, correct the scope and retest."},
+                 ]}
+                for number in range(5)
+            ],
+            "findings": [],
+        }
+
     def test_package_receipt_requires_approval_and_detects_changed_packages(self) -> None:
         self.package_evidence()
         workflow.snapshot(self.root)
         with self.assertRaisesRegex(ValueError, "Explicit user approval"):
             workflow.record_packages(self.root)
         workflow.record_decision(self.root, "Approved for hack authoring", "approved")
+        workflow.record_content_review(self.root, self.content_report())
         workflow.record_packages(self.root)
         self.assertEqual("packages_validated", workflow.current_packages(self.root)["status"])
         workflow.check_approval(self.root)
@@ -164,6 +198,110 @@ class ApprovalTests(unittest.TestCase):
         path.write_text(json.dumps(evidence), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "required commands"):
             workflow.record_packages(self.root)
+
+    def test_new_package_completion_requires_current_content_review_not_human_or_pilot(self) -> None:
+        self.package_evidence()
+        self.approve()
+        with self.assertRaises(OSError):
+            workflow.record_packages(self.root)
+        report = self.content_report()
+        report.update(humanReview="passed", pilotTesting="passed")
+        recorded = workflow.record_content_review(self.root, report)
+        self.assertEqual("not_recorded", recorded["humanReview"])
+        self.assertEqual("not_recorded", recorded["pilotTesting"])
+        workflow.record_packages(self.root)
+        self.assertEqual(2, workflow.current_packages(self.root)["schemaVersion"])
+
+    def test_content_ratings_and_blockers_determine_result_not_claimed_status(self) -> None:
+        self.package_evidence()
+        self.approve()
+        for rating in ("missing", "weak", "unverified"):
+            with self.subTest(rating=rating):
+                report = self.content_report()
+                report["status"] = "passed"
+                report["assessments"][0]["rating"] = rating
+                self.assertEqual("changes_needed", workflow.record_content_review(self.root, report)["status"])
+                with self.assertRaisesRegex(ValueError, "requires changes"):
+                    workflow.record_packages(self.root)
+        report = self.content_report()
+        report["findings"] = [{
+            "criterion": "coach-readiness", "severity": "blocker", "impact": "Coach cannot recover",
+            "recommendation": "Add the missing diagnostic interpretation", "evidence": report["assessments"][0]["evidence"],
+        }]
+        self.assertEqual("changes_needed", workflow.record_content_review(self.root, report)["status"])
+        report["findings"][0]["severity"] = "advisory"
+        self.assertEqual("passed", workflow.record_content_review(self.root, report)["status"])
+
+    def test_review_rejects_missing_coverage_empty_rationale_and_fabricated_evidence(self) -> None:
+        self.package_evidence()
+        self.approve()
+        for field in ("assessments", "challenges"):
+            report = self.content_report()
+            report[field].pop()
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                workflow.record_content_review(self.root, report)
+        for evidence in (
+            [], [{"path": "../outside.md", "line": 1, "quote": "outside"}],
+            [{"path": "packages/coach-guide/README.md", "line": 2, "quote": "package content"}],
+            [{"path": "packages/coach-guide/README.md", "line": 1, "quote": "invented quote"}],
+        ):
+            report = self.content_report()
+            report["assessments"][0]["evidence"] = evidence
+            with self.subTest(evidence=evidence), self.assertRaises(ValueError):
+                workflow.record_content_review(self.root, report)
+        report = self.content_report()
+        report["assessments"][0]["rationale"] = " "
+        with self.assertRaisesRegex(ValueError, "nonempty"):
+            workflow.record_content_review(self.root, report)
+
+    def test_review_invalidation_covers_coach_content_and_rubric_but_not_technical_logs(self) -> None:
+        self.package_evidence()
+        self.approve()
+        report = self.content_report()
+        workflow.record_content_review(self.root, report)
+        logs = self.root / "packages" / "validation" / "local-checks.json"
+        logs.write_text(logs.read_text() + "\n", encoding="utf-8")
+        workflow.current_content_review(self.root)
+        original = workflow.content_review_snapshot(self.root)
+        with patch.object(workflow, "content_review_snapshot", return_value={**original, "rubricFingerprint": "new"}):
+            with self.assertRaisesRegex(ValueError, "stale"):
+                workflow.current_content_review(self.root)
+        (self.root / "packages" / "coach-guide" / "README.md").write_text("revised guidance", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            workflow.current_content_review(self.root)
+        workflow.check_approval(self.root)
+
+    def test_historical_package_receipt_stays_valid_without_inventing_content_review(self) -> None:
+        self.package_evidence()
+        self.approve()
+        receipt = {
+            "schemaVersion": 1, "status": "packages_validated", "eventDeployed": False,
+            "referenceFingerprint": workflow.check_approval(self.root)["referenceFingerprint"],
+            "packageFingerprint": workflow.package_fingerprint(self.root),
+        }
+        path = self.root / "packages" / "validation" / "composition-status.json"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.assertEqual(1, workflow.current_packages(self.root)["schemaVersion"])
+        self.assertFalse((self.root / workflow.CONTENT_REVIEW_FILE).exists())
+
+    def test_cli_records_changes_needed_and_exits_nonzero_then_accepts_a_current_review(self) -> None:
+        self.package_evidence()
+        self.approve()
+        path = self.root / "packages" / "validation" / "review-input.json"
+        report = self.content_report()
+        report["assessments"][0]["rating"] = "weak"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        command = [sys.executable, str(ROOT / "scripts" / "hack_workflow.py"),
+                   "record-content-review", str(self.root), "--input", str(path)]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("changes needed", result.stderr)
+        self.assertEqual("changes_needed", workflow.current_content_review(self.root)["status"])
+        report["assessments"][0]["rating"] = "usable"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("passed", workflow.current_content_review(self.root)["status"])
 
     def test_empty_approval_is_rejected(self) -> None:
         workflow.snapshot(self.root)

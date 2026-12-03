@@ -63,6 +63,7 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | `hack-builder-workflow` | Phase boundaries and approval; invoked for "build a hack" |
 | `azure-foundry-hack-builder` | Post-approval challenge/content rules |
 | `skillable-lod-authoring` | Page templates, industry catalog, private Finale, validator |
+| `hack-content-review` | Provisional rubric, learner/coach review and fingerprint-bound AI-assisted evidence |
 | `az-consolidated` | Technical defaults, AVM, synthetic identity catalogs, diagram patterns |
 | `az-scenario-requirements` | Story, industry, services/WAF intake and requirements evidence |
 | `az-scenario-architecture` | Reference design, identity/data flows, SKUs, cost and WAF trade-offs |

@@ -43,6 +43,12 @@
 - [ ] Finale includes wrap-up, handoff, and cleanup guidance.
 - [ ] Finale is excluded from parity comparison only because it is coach-only.
 - [ ] Finale is included in private repository and Skillable page validation.
+- [ ] A coach unfamiliar with the author can find concept explanations, acceptable solutions
+      and exact completion checks.
+- [ ] Likely blockers have diagnostics, expected results, interpretation, safe repair and retest instructions.
+- [ ] Fallbacks name recoverable state, restoration/verification and the next dependency without hiding incomplete work.
+- [ ] The AI-assisted content review has current file/line evidence and no remaining blocking findings.
+- [ ] Human review, actual rehearsal and measured timing are not inferred from AI-assisted checks.
 
 ## Supporting artifacts and next steps
 
