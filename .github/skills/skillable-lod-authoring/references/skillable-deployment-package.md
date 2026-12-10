@@ -38,6 +38,14 @@ ARM resource set, including inactive conditions and nested templates; unlisted t
 SKUs and unresolved constrained values block packaging.
 Do not provision hidden dependencies from supporting scripts or amend the policy for a hack prompt.
 
+Before authoring, read the [Skillable ARM and ACP compatibility instructions][arm-acp-instructions]
+and the supplied [41-633 - FBC_ACP v1.json][skillable-acp].
+The supplied JSON is a deny-policy rule, not the deployment template to copy.
+Every delivery must satisfy both that ACP and FBC policy, including the operator-confirmed mapping to
+`Solution_Group` or `Starter_Group01` through `Starter_Group05`.
+Keep both policies unchanged; incompatible types, settings or destination groups block the affected delivery.
+The existing local helpers do not evaluate this ACP; document the compatibility review and pending destination checks.
+
 `azuredeploy.json` is the only ARM template anywhere in the delivery content.
 It contains every resource, dependency, role assignment, identity, network setting,
 model deployment and supported initialization resource needed for either mode.
@@ -175,3 +183,6 @@ their acceptance checks, repeated initialization and two concurrent lab launches
 - [Skillable Studio resource template configuration](
   https://docs.skillable.com/docs/configure-a-resource-template-to-a-resource-group)
 - [ARM inline nested templates](https://learn.microsoft.com/azure/azure-resource-manager/templates/linked-templates)
+
+[arm-acp-instructions]: ../../../instructions/skillable-arm.instructions.md
+[skillable-acp]: <../../../../41-633 - FBC_ACP v1.json>

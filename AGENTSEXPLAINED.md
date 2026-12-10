@@ -208,11 +208,14 @@ scenario decision. Never silently map another industry.
 | `az-agent-research-first.instructions.md` | Matching agent/skill/scenario Markdown; bounded evidence reuse |
 | `az-foundry.instructions.md` | Matching Azure/agent artifacts; current resource model and phase-specific acceptance |
 | `hack-authoring.instructions.md` | Package/contract/inventory content; also explicitly read by authoring |
+| [Skillable ARM instructions][skillable-arm-instructions] | ARM/delivery files; explicit delivery-contract reading |
 | `az-markdown.instructions.md` | Markdown style and template requirements |
 | Bicep, .NET, PowerShell, Python instructions | Their matching file types |
 | `az-code-commenting.instructions.md` | Cross-cutting comment guidance |
 | `az-azure-artifacts.instructions.md` | Generated artifact template headings |
 | `style-guide.md` | Explicit authoring reference, not an automatically applied instruction file |
+
+[skillable-arm-instructions]: .github/instructions/skillable-arm.instructions.md
 
 The former `hack-authoring-instructions.md` was a personal-instruction note
 without discovery metadata. It now has scoped frontmatter and the conventional

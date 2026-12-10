@@ -1,0 +1,679 @@
+{
+  "if": {
+    "not": {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.CognitiveServices/accounts"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "Microsoft.CognitiveServices/accounts/sku.name",
+              "equals": "S0"
+            },
+            {
+              "field": "kind",
+              "equals": "AIServices"
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.CognitiveServices/accounts/deployments"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/model.name",
+                      "equals": "gpt-5.1"
+                    },
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/sku.capacity",
+                      "lessOrEquals": 100
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/model.name",
+                      "equals": "gpt-5"
+                    },
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/sku.capacity",
+                      "lessOrEquals": 100
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/model.name",
+                      "equals": "gpt-5-mini"
+                    },
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/sku.capacity",
+                      "lessOrEquals": 50
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/model.name",
+                      "equals": "gpt-5.4-mini"
+                    },
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/sku.capacity",
+                      "lessOrEquals": 50
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/model.name",
+                      "equals": "text-embedding-3-small"
+                    },
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/sku.capacity",
+                      "lessOrEquals": 10
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/model.name",
+                      "equals": "gpt-4.1-mini"
+                    },
+                    {
+                      "field": "Microsoft.CognitiveServices/accounts/deployments/sku.capacity",
+                      "lessOrEquals": 50
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "Microsoft.CognitiveServices/accounts/deployments/sku.name",
+              "equals": "GlobalStandard"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.CognitiveServices/accounts/projects"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Web/serverFarms"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.Web/serverFarms/sku.name",
+                      "in": [
+                        "P0v4",
+                        "B1"
+                      ]
+                    },
+                    {
+                      "field": "Microsoft.Web/serverFarms/sku.capacity",
+                      "lessOrEquals": 1
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "field": "Microsoft.Web/serverFarms/sku.name",
+                      "equals": "FC1"
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "field": "Microsoft.Web/serverFarms/sku.capacity",
+                          "lessOrEquals": 1
+                        },
+                        {
+                          "field": "Microsoft.Web/serverFarms/sku.capacity",
+                          "exists": "false"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Web/sites"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.OperationalInsights/workspaces"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.KeyVault/vaults"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Storage/storageAccounts"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.EventGrid/topics"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.App/managedEnvironments"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.App/containerApps"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.App/jobs"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.ServiceBus/namespaces"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "Microsoft.ServiceBus/namespaces/sku.name",
+              "in": [
+                "Basic",
+                "Standard"
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.DocumentDB/databaseAccounts"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "kind",
+              "equals": "GlobalDocumentDB"
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Search/searchServices"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "Microsoft.Search/searchServices/sku.name",
+              "in": [
+                "basic",
+                "standard"
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Automation/automationAccounts"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "Microsoft.Automation/automationAccounts/sku.name",
+              "equals": "Basic"
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.ContainerRegistry/registries"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "Microsoft.ContainerRegistry/registries/sku.name",
+              "in": [
+                "Basic",
+                "Standard"
+              ]
+            },
+            {
+              "field": "location",
+              "notEquals": "global"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Communication/EmailServices"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Communication/CommunicationServices"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Communication/EmailServices/Domains"
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            },
+            {
+              "field": "name",
+              "equals": "AzureManagedDomain"
+            }
+          ]
+        },
+        {
+          "field": "type",
+          "in": [
+            "Microsoft.Authorization/roleAssignments",
+            "Microsoft.Authorization/policyDefinitions",
+            "Microsoft.Authorization/policySetDefinitions",
+            "Microsoft.Authorization/policyAssignments",
+            "Microsoft.Authorization/policyExemptions"
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "equals": "Microsoft.Resources/subscriptions/resourceGroups"
+            },
+            {
+              "field": "name",
+              "in": [
+                "Solution_Group",
+                "Starter_Group01",
+                "Starter_Group02",
+                "Starter_Group03",
+                "Starter_Group04",
+                "Starter_Group05"
+              ]
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "field": "type",
+              "in": [
+                "Microsoft.Insights/components",
+                "microsoft.insights/actiongroups",
+                "microsoft.alertsmanagement/smartDetectorAlertRules",
+                "Microsoft.Insights/diagnosticSettings",
+                "Microsoft.KeyVault/vaults/keys",
+                "Microsoft.Storage/storageAccounts/blobServices",
+                "Microsoft.Storage/storageAccounts/blobServices/containers",
+                "Microsoft.Storage/storageAccounts/tableServices",
+                "Microsoft.Storage/storageAccounts/tableServices/tables",
+                "Microsoft.Storage/storageAccounts/queueServices",
+                "Microsoft.Storage/storageAccounts/queueServices/queues",
+                "Microsoft.Web/sites/extensions",
+                "Microsoft.Web/sites/config",
+                "Microsoft.Web/sites/basicPublishingCredentialsPolicies",
+                "Microsoft.CognitiveServices/accounts/projects/connections",
+                "Microsoft.CognitiveServices/accounts/capabilityHosts",
+                "Microsoft.CognitiveServices/accounts/projects/capabilityHosts",
+                "Microsoft.EventGrid/systemTopics",
+                "Microsoft.EventGrid/eventSubscriptions",
+                "Microsoft.EventGrid/topics/eventSubscriptions",
+                "Microsoft.EventGrid/systemTopics/eventSubscriptions",
+                "Microsoft.ServiceBus/namespaces/queues",
+                "Microsoft.ServiceBus/namespaces/topics",
+                "Microsoft.ServiceBus/namespaces/topics/subscriptions",
+                "Microsoft.ServiceBus/namespaces/topics/subscriptions/rules",
+                "Microsoft.ServiceBus/namespaces/authorizationRules",
+                "Microsoft.DocumentDB/databaseAccounts/sqlDatabases",
+                "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+                "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/throughputSettings",
+                "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/throughputSettings",
+                "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+                "Microsoft.Automation/automationAccounts/runbooks",
+                "Microsoft.Automation/automationAccounts/schedules",
+                "Microsoft.Automation/automationAccounts/webhooks",
+                "Microsoft.Automation/automationAccounts/jobSchedules",
+                "Microsoft.ManagedIdentity/userAssignedIdentities",
+                "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+                "Microsoft.Logic/workflows",
+                "Microsoft.Resources/deployments",
+                "Microsoft.Resources/tags"
+              ]
+            },
+            {
+              "anyOf": [
+                { "field": "id", "contains": "/resourceGroups/Solution_Group/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group01/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group02/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group03/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group04/" },
+                { "field": "id", "contains": "/resourceGroups/Starter_Group05/" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "then": {
+    "effect": "Deny"
+  }
+}
