@@ -53,11 +53,14 @@ In noninteractive jobs, report the required decision and stop.
 | Scenario | One unchanged business scenario across all pages |
 | Industry | One supported display name and canonical slug |
 | Business units | Approved `businessUnits` IDs and personas; Generic means no unit targeting |
+| Provisioning | Confirmed [learner/coach inventory][provisioning-inventory] |
 | Module title | One title shared by all page frontmatter |
 | Challenge plan | Five progressive challenges totaling 150 build minutes |
 | Coach context | Expected evidence, recovery paths, and debrief guidance |
 | Supporting artifact plan | Exact files, schemas, Azure targets, creation work, and tests |
 | Verified links | Current public documentation links only |
+
+[provisioning-inventory]: ../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory
 
 Derive missing values from the requirements and package contract. Use visible
 placeholders only when evidence is unavailable; never invent values.
@@ -267,6 +270,11 @@ Remove every template token before publication. Preserve an organization-approve
 `LICENSE` when packaging an existing repository; do not invent licensing terms.
 
 ## Generation workflow
+
+Apply the confirmed provisioning inventory throughout both instruction roots.
+Explain each audience's provided starting resources/apps/data and the learner-built work.
+Required support apps and test-data tools are provided unless their creation has explicit usable learner instructions.
+Do not invent an unassigned app-building prerequisite or leave an undocumented dependency for learners.
 
 1. Select one canonical industry slug.
 1. Create or update scenario-root `nextsteps.MD` with a detailed specification

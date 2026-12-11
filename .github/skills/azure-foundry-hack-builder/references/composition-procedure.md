@@ -59,6 +59,8 @@ The contract records:
 - The approved reference fingerprint, unchanged story, supported industry slug
   and exact `businessUnits`, including selected personas and cross-unit handoffs.
 - Full coach solution and a **scenario-specific minimum** participant starter.
+- The confirmed [learner and coach provisioning inventory](
+  ../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory), reconciled to both package modes.
 - A private resource matrix: reference resource, preprovided/learner-built/
   coach-only disposition, rationale, challenge dependency and acceptance check.
 - A stripped-down starter architecture showing only preprovided resources.
@@ -70,11 +72,11 @@ The contract records:
 - The final private Skillable delivery: one resource-group ARM JSON with learner/reference modes,
   mode-specific payload/initialization dependencies and any unsupported single-group compatibility blockers.
 
-Do not automatically preserve all supporting resources. Provide only isolation,
-access and indispensable fixtures/prerequisites. Learners determine which
-components/resources to build. Explain each exception to the minimal boundary.
-No Foundry accounts, projects, models, agents or completed agent logic in starter
-IaC/code. No completed solution architecture or answer key in public materials.
+Do not automatically preserve all supporting resources. Provide required support apps, test-data tools,
+fixtures, access and setup by default unless building them is an explicit learner task with usable instructions,
+time, checkpoint and fallback. An app needed to test data must not be left for learners to invent.
+Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+Keep assigned agent exercises incomplete; no completed agent solution or answer key in public materials.
 
 Inventory exact supporting-artifact filenames, schemas, synthetic rules,
 destinations, Azure targets, load hooks, tests and owners in `nextsteps.MD`.
@@ -89,7 +91,7 @@ Create all four self-contained roots:
 | Root | Contents |
 | --- | --- |
 | `packages/coach/` | Sanitized deployable copy of the approved reference, full app and IaC |
-| `packages/participant/` | Minimum starter IaC, safe fixtures, optional incomplete app |
+| `packages/participant/` | Confirmed starter IaC, working required support apps/data, incomplete agent exercises |
 | `packages/hack/` | Public Skillable learner repository and outcome-led challenges |
 | `packages/coach-guide/` | Private solution overview, deployment guide, challenge copies and Finale |
 
@@ -101,8 +103,10 @@ approved source untouched. Do not copy `.azure/`, build caches, `.env` files,
 Remove omitted resources' modules, dependencies, role assignments, outputs,
 configuration, load hooks and completed implementation together. The starter
 must compile and intentionally report missing learner configuration rather than
-fabricate successful chat. No app or application URL is required when no starter
-app is included. An empty resource-group starter is valid.
+fabricate successful chat. A working provided support app must retain its data/test behavior without pretending
+the learner's missing agent integration is complete. Require an app URL only when an app is included.
+An app may be omitted only when the confirmed inventory establishes it is unnecessary or explicitly learner-built.
+An empty learner resource set must still satisfy policy ownership and every confirmed preprovided dependency.
 
 Create public and private Skillable roots with `README.md`, `index.md`,
 `_config.yml`, `_build.yml`, `resources.md`, `Allfiles/`, and five challenge pages

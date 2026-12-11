@@ -45,9 +45,9 @@ deliverables that share one design:
 
 - A **coach solution** that fully implements the agent in Azure AI Foundry,
    including its Foundry resources and every supporting Azure resource.
-- A **participant project** with only scenario-specific minimum access,
-   isolation and indispensable fixtures. Learners choose and build the remaining
-   components. Omit every Foundry resource and completed agent implementation.
+- A **participant project** with the confirmed scenario-specific minimum resources,
+   access, required support apps and test data. Follow policy ownership, including the starter-provided Foundry
+   account and learner-created projects. Leave the explicitly assigned agent exercises incomplete.
 - A **hacker file set** that is safe for a public GitHub repository and teaches
    participants to build the omitted Foundry solution.
 - A **coach guide** that explains the complete solution and deployment process
@@ -138,11 +138,13 @@ Do not add new patterns or invent unsupported low-code routes; a material scope 
 3. **Define the solution boundary.** Reuse the approved fully built coach Foundry
    resources (account, project, model deployment, agent, connections, tools,
    evaluation and identity/RBAC where applicable), the supporting Azure
-   resources, and the Foundry resources intentionally omitted from the
-   participant package. Privately classify every reference resource as
-   preprovided, learner-built or coach-only; justify every preprovided resource.
-   Show only the minimum starter architecture publicly. Do not preserve every
-   supporting resource by default.
+   resources, and the resources assigned to learners in the confirmed
+   [learner and coach provisioning inventory](
+   ../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
+   Privately classify every dependency as preprovided, learner-built or coach-only.
+   Supply required support apps and test-data tooling by default unless their creation is an explicit instructed task.
+   Show the provided starting environment publicly without revealing completed agent exercises or coach answers.
+   Do not preserve unrelated reference resources merely because they are not Foundry resources.
 4. **Inventory supporting artifacts.** Create scenario-root `nextsteps.MD`
    from the Skillable template. Name exact files, schemas, synthetic content,
    package paths, Azure targets, creation and installation methods, identity,

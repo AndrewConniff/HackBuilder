@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import io
 import json
 import sys
 import tempfile
@@ -39,8 +40,20 @@ def delivery_content(packages: Path) -> Path:
     (content / "README.md").write_text("Private lab delivery; not deployed.\n", encoding="utf-8")
     (content / "scripts").mkdir()
     (content / "scripts" / "Deploy.ps1").write_text("throw 'Fixture only; never deploy'\n", encoding="utf-8")
+    for mode, (folder, _) in delivery.INSTRUCTION_BUNDLES.items():
+        root = packages / folder
+        names = delivery.INSTRUCTION_ROOT_FILES | {
+            f"Instructions/retail/{name}" for name in delivery.EXPECTED_CHALLENGE_FILES
+        } | {"Instructions/retail/media/diagram.svg", "Allfiles/seed.csv"}
+        if mode == "reference":
+            names |= delivery.COACH_GUIDE_FILES | {"Instructions/retail/99-finale.md"}
+        for name in names:
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"Instruction fixture: {name}\n", encoding="utf-8")
     manifest = {"schemaVersion": 1, "modes": {
-        mode: {"requiredFiles": [], "postDeployScripts": []} for mode in delivery.MODES
+        mode: {"instructionBundle": bundle, "requiredFiles": [bundle], "postDeployScripts": []}
+        for mode, (_, bundle) in delivery.INSTRUCTION_BUNDLES.items()
     }}
     (content / "deployment-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return content
@@ -63,7 +76,7 @@ class SkillableDeliveryTests(unittest.TestCase):
         (self.content / "data" / "seed.csv").write_text("id\nsynthetic-1\n", encoding="utf-8")
         manifest_path = self.content / "deployment-manifest.json"
         manifest = delivery.read_object(manifest_path)
-        manifest["modes"]["reference"]["requiredFiles"] = ["data/seed.csv"]
+        manifest["modes"]["reference"]["requiredFiles"].append("data/seed.csv")
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         archive = delivery.build_delivery(self.packages)
         self.assertEqual(archive, delivery.validate_delivery(self.packages))
@@ -73,6 +86,96 @@ class SkillableDeliveryTests(unittest.TestCase):
                 self.template, json.loads(packed.read("azuredeploy.json")),
             )
             self.assertNotIn(delivery.DELIVERY_FOLDER, packed.namelist())
+
+    def test_bundles_complete_instructions_for_each_audience_without_mixing_coach_notes(self) -> None:
+        archive = delivery.build_delivery(self.packages)
+        with zipfile.ZipFile(archive) as packed:
+            for name in ("instructions/learner.zip", "instructions/coach.zip"):
+                with self.subTest(bundle=name), zipfile.ZipFile(io.BytesIO(packed.read(name))) as instructions:
+                    for page in delivery.EXPECTED_CHALLENGE_FILES:
+                        self.assertEqual(
+                            (self.packages / "hack" / "Instructions" / "retail" / page).read_bytes(),
+                            instructions.read(f"Instructions/retail/{page}"),
+                        )
+                    for shared in ("resources.md", "Allfiles/seed.csv", "Instructions/retail/media/diagram.svg"):
+                        self.assertEqual(
+                            (self.packages / "hack" / shared).read_bytes(), instructions.read(shared),
+                        )
+                    coach_files = {"solution-overview.md", "deployment-guide.md", "Instructions/retail/99-finale.md"}
+                    if name.endswith("coach.zip"):
+                        self.assertTrue(coach_files.issubset(instructions.namelist()))
+                        self.assertEqual(
+                            (self.packages / "coach-guide" / "Instructions" / "retail" / "99-finale.md").read_bytes(),
+                            instructions.read("Instructions/retail/99-finale.md"),
+                        )
+                    else:
+                        self.assertTrue(coach_files.isdisjoint(instructions.namelist()))
+
+    def test_rejects_missing_challenges_or_coach_finale(self) -> None:
+        for folder, page in (("hack", "04-harden-and-demo.md"), ("coach-guide", "99-finale.md")):
+            with self.subTest(folder=folder):
+                path = self.packages / folder / "Instructions" / "retail" / page
+                original = path.read_bytes()
+                path.unlink()
+                with self.assertRaisesRegex(ValueError, "Missing .* instruction files"):
+                    delivery.build_delivery(self.packages)
+                path.write_bytes(original)
+
+    def test_rejects_coach_material_in_learner_sources_and_mismatched_copies(self) -> None:
+        leaked = self.packages / "hack" / "Allfiles" / "99-finale.md"
+        leaked.write_text("Private coach notes", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "must not contain coach-only"):
+            delivery.build_delivery(self.packages)
+        leaked.unlink()
+        coach_page = self.packages / "coach-guide" / "Instructions" / "retail" / "00-secure-foundation.md"
+        coach_page.write_text("Different challenge", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "match the learner file byte for byte"):
+            delivery.build_delivery(self.packages)
+
+    def test_requires_matching_instruction_bundle_and_rejects_cross_audience_dependencies(self) -> None:
+        path = self.content / "deployment-manifest.json"
+        original = delivery.read_object(path)
+        for mode in delivery.MODES:
+            for field in ("instructionBundle", "requiredFiles", "postDeployScripts"):
+                with self.subTest(mode=mode, field=field):
+                    manifest = copy.deepcopy(original)
+                    other = "instructions/coach.zip" if mode == "learner" else "instructions/learner.zip"
+                    entry = manifest["modes"][mode]
+                    if field == "instructionBundle":
+                        entry[field] = other
+                    else:
+                        entry[field].append(other)
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "instructionBundle|other audience"):
+                        delivery.build_delivery(self.packages)
+        for field in ("instructionBundle", "requiredFiles"):
+            with self.subTest(missing=field):
+                manifest = copy.deepcopy(original)
+                if field == "instructionBundle":
+                    del manifest["modes"]["learner"][field]
+                else:
+                    manifest["modes"]["learner"][field] = []
+                path.write_text(json.dumps(manifest), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "instructionBundle"):
+                    delivery.build_delivery(self.packages)
+
+    def test_detects_stale_instruction_sources_and_rebuilds_both_archives(self) -> None:
+        delivery.build_delivery(self.packages)
+        (self.packages / "hack" / "README.md").write_text("Updated learner entry point", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "learner.zip is stale"):
+            delivery.validate_delivery(self.packages)
+        archive = delivery.build_delivery(self.packages)
+        self.assertEqual(archive, delivery.validate_delivery(self.packages))
+        with zipfile.ZipFile(archive) as packed:
+            with zipfile.ZipFile(io.BytesIO(packed.read("instructions/learner.zip"))) as instructions:
+                self.assertEqual(b"Updated learner entry point", instructions.read("README.md"))
+
+    def test_rejects_coach_notes_added_to_the_learner_archive(self) -> None:
+        delivery.build_delivery(self.packages)
+        with zipfile.ZipFile(self.content / "instructions" / "learner.zip", "a") as packed:
+            packed.writestr("Instructions/retail/99-finale.md", "Coach-only answers")
+        with self.assertRaisesRegex(ValueError, "learner.zip must contain exactly"):
+            delivery.validate_delivery(self.packages)
 
     def test_rejects_external_templates_and_non_resource_group_scope(self) -> None:
         for properties in (

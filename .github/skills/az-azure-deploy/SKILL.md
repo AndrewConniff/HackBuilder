@@ -34,6 +34,12 @@ root reference deployment. A separate explicit event-deployment request and
 validated packages are prerequisites for event scope. Require an application
 URL only if the starter actually includes a deployed application.
 
+For event scope, verify both audiences against the confirmed [learner and coach provisioning inventory](
+../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
+Install and test every preprovided support app, synthetic dataset, loader and access dependency for coach and each team.
+Do not defer those dependencies to undocumented learner work or apply historical blanket Foundry-omission guidance.
+Preserve the intended incomplete agent exercises; working support behavior is not proof of completed learner agents.
+
 The portal only hands off to VS Code and visualizes progress. Perform authorized readiness/what-if in that session.
 Present exact targets, actual what-if, cost and required directory operations in the architecture review in chat.
 **Approve architecture & deploy** authorizes the complete reference installation; do not ask again to deploy.

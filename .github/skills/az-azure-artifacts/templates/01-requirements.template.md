@@ -60,6 +60,24 @@ tailor its ideas to the exact industry and selected units rather than copying a 
 | Controls and limits | {deterministic rules, identity, approval rights, stop/budget and recovery conditions} |
 | Runtime acceptance | {success target, ambiguous input and coordination-specific failure with expected evidence} |
 
+### Learner and coach provisioning inventory
+
+Apply the [provisioning contract](
+../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) before reference implementation.
+List resources, Foundry setup, support apps/test tools, identity/access, synthetic data and initialization.
+State explicit exclusions. Default required support apps and test-data tooling to provided unless building them is
+an explicit learner task with usable instructions, time, checkpoint and fallback.
+Follow policy ownership; do not interpret minimum as permission to omit a required dependency.
+
+| Component / purpose | Learner starting state | Coach starting state | Owner / instructions | Readiness check |
+| --- | --- | --- | --- | --- |
+| {component; dependency} | {provided / to build / excluded} | {provided / excluded} | {owner; setup/task} | {test} |
+
+For each learner-built component, record the task, usable instructions, timing and fallback.
+For provided components, record who builds/installs them and how access and working behavior are verified.
+**Inventory review:** {proposed / confirmed; user decision or unresolved changes}
+Confirm this inventory in the existing architecture/deployment review; this is not pre-approval hack planning.
+
 ### Network Security
 
 | Control                     | Required | Notes     |
@@ -109,5 +127,6 @@ Table of recommended controls based on workload pattern and compliance requireme
 | Functional Requirements  | Complete / Pending / Blocked | {notes} |
 | Non-Functional Requirements | Complete / Pending / Blocked | {notes} |
 | Industry and Business Units | Complete / Pending / Blocked | {persona, app/data and test coverage} |
+| Learner and Coach Provisioning | Complete / Pending / Blocked | {starting states, ownership and review status} |
 
 ---

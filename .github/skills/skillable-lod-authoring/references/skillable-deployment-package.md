@@ -15,6 +15,9 @@ packages/
       azuredeploy.parameters.learner.json
       azuredeploy.parameters.reference.json
       deployment-manifest.json
+      instructions/
+        learner.zip
+        coach.zip
       scripts/
         Deploy.ps1
       payload/
@@ -58,9 +61,14 @@ Expose `deploymentMode` as a string with `allowedValues: ["learner", "reference"
 and `defaultValue: "learner"`. Both parameter examples target the same template;
 each sets its matching mode and contains only portable, non-secret inputs.
 
-- `learner` provisions exactly the minimum participant starter from the omission matrix.
-  No completed agent, Foundry account/project/model, reference-only services or coach credentials.
-  An empty starting resource set is valid.
+- `learner` provisions the confirmed minimum participant starter from the
+  [learner and coach provisioning inventory](
+  ../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) and omission matrix.
+  Include required support apps, test data, access and setup unless building them is an explicit,
+  instructed learner task.
+  Follow policy ownership: starter-provided Foundry account, learner-created projects, and other resources as recorded.
+  No completed assigned agent exercises, reference-only services or coach credentials.
+  An empty resource set is valid only when policy ownership and all confirmed preprovided dependencies are satisfied.
 - `reference` provisions the complete sanitized approved solution with its real application,
   data, identity/RBAC and required initialization. This mode is for instructors/operators.
 - Mode conditions must gate resources, child resources, assignments, deployment scripts,
@@ -87,6 +95,40 @@ Directory operations and subscription-level grants are not ordinary resource-gro
 document their required host permissions and block unsupported requirements rather than inventing ARM equivalents.
 
 ## Everything required in the ZIP
+
+### Audience-specific instruction bundles
+
+The delivery build creates two separate instruction archives from the completed documentation roots:
+
+| Deployment mode | Source | Required bundle | Audience |
+| --- | --- | --- | --- |
+| `learner` | `packages/hack/` | `instructions/learner.zip` | Every learner/hacker lab |
+| `reference` | `packages/coach-guide/` | `instructions/coach.zip` | Coaches/instructors only |
+
+Each archive starts directly with its source root's files, without an extra parent directory.
+The learner bundle includes all five challenges, entry pages, resources, media and learner-safe `Allfiles`.
+The coach bundle includes the same learner challenges and supporting files byte for byte, plus
+`solution-overview.md`, `deployment-guide.md` and the private `Instructions/<industry-slug>/99-finale.md`.
+Never put those coach-only files in the learner source or assign the coach bundle to learner mode.
+
+Author the source documentation before running `build`; do not hand-edit the generated bundles.
+The helper requires both complete roots, verifies shared challenge/data/media parity and builds each bundle.
+Validation compares each archive's exact file list and bytes with its source, so changed documentation
+requires rebuilding the bundles and the outer delivery ZIP.
+The normal Skillable validator still checks challenge quality, frontmatter, sensitive text and Finale content.
+
+ARM resource mode selection does not distribute adjacent Markdown or ZIP files.
+The manifest's required `instructionBundle` field identifies which archive the Skillable operator must bind
+to that mode's lab instructions or explicitly configured asset/lifecycle delivery.
+Configure every learner lab profile to receive the learner bundle and the coach profile to receive the coach bundle.
+For VM-based delivery, copy and extract only the selected audience's archive and permitted mode assets.
+Never place the combined operator ZIP, the reference payload or the coach bundle on a learner-accessible VM or download.
+Keep relative paths intact when importing/extracting instructions so media and `Allfiles` links continue to work.
+Record the actual profile binding, instruction entry point, asset placement and any extraction action in the README.
+This manifest is a local delivery contract, not automatic Skillable Studio configuration or an ARM deployment output.
+Studio import, audience access and lifecycle execution remain unverified until separately authorized and tested.
+
+### Application and initialization payloads
 
 Include published app bundles or container build contexts, dependency manifests,
 synthetic fixtures, grounding documents, schemas, evaluation inputs, load/seed scripts,
@@ -116,9 +158,12 @@ Do not sign in, change subscription defaults or weaken security automatically.
 `README.md` must document:
 
 - Private operator-only distribution, both modes, their resource matrix and expected starting states.
+- The confirmed learner/coach provisioning inventory, including working provided support apps/data, explicit learner
+  tasks, setup order and readiness checks; minimum must not hide an app-building prerequisite.
 - Required tools, resource-group permissions, model/quota/region prerequisites and unresolved blockers.
 - Importing this ARM JSON into a Studio Cloud Resource Template, binding parameters, and selecting a mode.
-- Where to place ZIP assets in the lab VM and which lifecycle actions publish/load them, in order.
+- Binding each mode's instruction bundle to the matching Skillable audience, including every learner profile.
+- Where to place only the selected mode's assets in its lab VM and which lifecycle actions extract/publish/load them.
 - Exact local validation, what-if, deployment, mode-specific initialization and smoke-test commands.
 - Runtime secure-parameter injection without committing values, and isolated cleanup for the lab group.
 - Which checks ran locally and which destination/Studio checks remain pending.
@@ -131,21 +176,32 @@ Declare all supporting file dependencies in `deployment-manifest.json`:
   "schemaVersion": 1,
   "modes": {
     "learner": {
-      "requiredFiles": [],
+      "instructionBundle": "instructions/learner.zip",
+      "requiredFiles": ["instructions/learner.zip"],
       "postDeployScripts": []
     },
     "reference": {
-      "requiredFiles": ["payload/reference/app.zip", "payload/reference/seed.json"],
+      "instructionBundle": "instructions/coach.zip",
+      "requiredFiles": [
+        "instructions/coach.zip",
+        "payload/reference/app.zip",
+        "payload/reference/seed.json"
+      ],
       "postDeployScripts": ["scripts/Initialize-Reference.ps1"]
     }
   }
 }
 ```
 
-Use this shape, replacing example paths with actual files. Paths are ZIP-root-relative with `/` separators.
+Use this shape, replacing example application paths with actual files; instruction bundle paths are fixed.
+Paths are ZIP-root-relative with `/` separators.
 Every supporting file must belong to at least one mode; common files may belong to both.
-An empty list is valid only when that mode genuinely needs no supporting payload or post-deployment work.
-Include these artifacts and their mode dependencies as deployment-critical entries in `nextsteps.MD`.
+Each mode must include its own `instructionBundle` in `requiredFiles` and must not reference the other bundle
+in either file dependencies or post-deployment scripts.
+Thus `requiredFiles` cannot be empty even when a mode needs no application payload.
+An empty `postDeployScripts` list is valid when that mode genuinely needs no post-deployment work.
+Include the instruction bundles, other artifacts and their mode dependencies as deployment-critical entries
+in `nextsteps.MD`.
 The manifest and ZIP checks prove declared-file completeness, not that an author listed every runtime dependency.
 
 ## Build, validate and finish
@@ -160,11 +216,15 @@ python scripts\skillable_delivery.py validate generated-scenarios\{project}
 The helper rejects missing dependencies, extra/external templates, non-resource-group scope,
 unsafe paths, insecure parameter values, absent modes and stale or incomplete archives.
 It does not generate a generic solution, generally evaluate ARM expressions or deploy Azure resources.
+It packages existing learner/coach documentation but does not author challenges or configure Skillable profiles.
 The resource-policy checker resolves only explicit constrained values and bounded parameter/variable references;
 unsupported constrained expressions block rather than assume compliance.
 Scenario-specific tests must verify both modes against the approved resource matrix,
 including child-resource conditions, absent-resource outputs, starter omissions,
 reference completeness, artifact selection and failure behavior of deployment scripts.
+Confirm the learner/reference manifest entries select only their own instruction bundle.
+Check that every intended learner profile uses the learner instructions and that only coaches can access Finale;
+local ZIP checks do not prove profile permissions or instruction rendering.
 Record actual successful commands as `skillable-arm-learner`, `skillable-arm-reference`
 and `skillable-delivery` in `packages/validation/local-checks.json`.
 Run the normal Skillable validator and archive checks afterward, then record the package receipt.

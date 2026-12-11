@@ -724,6 +724,15 @@ then run its `build <scenario>` and `validate <scenario>` commands.
 Both require current reference approval. One resource-group ARM JSON supports learner/reference modes
 with learner default; external templates and a second ARM file are rejected.
 The ZIP must contain every declared mode dependency and match unpacked content byte for byte.
+Build also creates `instructions/learner.zip` from `packages/hack/` and `instructions/coach.zip`
+from `packages/coach-guide/`. Both documentation roots must already be complete.
+Each manifest mode must set `instructionBundle` to its matching archive and include it in `requiredFiles`;
+cross-audience instruction dependencies are rejected.
+Validation checks the bundled files against their sources, including shared challenge/media/data parity.
+The coach bundle adds private Finale notes, the solution overview and deployment guide.
+Configure Skillable instructions or explicit asset/lifecycle delivery per audience; ARM does not distribute these files.
+Only learner instructions and permitted learner assets may reach learner profiles or VMs.
+Keep the combined operator ZIP and coach/reference assets private.
 Both mode-specific resource/initialization tests remain scenario-authored checks, not an ARM evaluator in this helper.
 The normal Skillable validator and new package receipts require this delivery; historical receipts are not rewritten.
 No existing scenario is rebuilt or deployed by changing this workflow.
@@ -926,8 +935,13 @@ packages\
     composition-status.json
 ```
 
-The starter contains indispensable access/isolation/fixtures/prerequisites, not automatically
-all non-Foundry infrastructure from the completed reference.
+Requirements and architecture must contain the confirmed [learner/coach provisioning inventory](
+.github/skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) for every new scenario.
+Confirm provided resources, apps, data, access, setup and explicit learner-built work at the existing design review.
+The starter provides required support apps and test-data tooling unless building them is an explicitly instructed task.
+No instructions means the builder supplies a required data-test app; minimum does not mean missing prerequisites.
+Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+Keep assigned agent exercises incomplete and do not automatically retain unrelated reference infrastructure.
 The event manifest is a plan, not proof that any team environment exists.
 Rollout uses a coach environment and distinct zero-padded team IDs, resource groups and azd environments.
 Every requested target needs real acceptance; an app-less starter needs no invented URL.

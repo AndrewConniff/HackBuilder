@@ -899,7 +899,13 @@ do not assume it is a replacement for the separate composition context.
 The standard experience has five outcome-led challenges totaling 150 build minutes,
 within a three-hour event including kickoff and wrap-up.
 Learners build toward business outcomes rather than receiving the complete architecture and answers at the start.
-The minimum starter includes only indispensable access, isolation, fixtures or prerequisites.
+Every new scenario must list and confirm what is provided to learners and coaches in the existing design review.
+The [provisioning inventory](
+.github/skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) covers resources, apps,
+test data, access, setup and what learners must build.
+The minimum starter supplies required support apps and test-data tooling unless building them is an explicit task
+with usable instructions. If learners need an app to test data and no build task is specified, the builder supplies it.
+This does not complete their assigned agent exercises or authorize deployment.
 
 Industry intake and Skillable authoring support are separate catalogs.
 Check the current [supported authoring industries][industry-catalog] before planning a package.
@@ -940,6 +946,16 @@ It includes one self-contained `azuredeploy.json` with two selectable modes:
 **learner** (default, the minimum starting environment) and **reference** (the complete instructor solution).
 The same ZIP includes both parameter examples, app/data payloads, required setup scripts,
 a mode-specific file manifest and README instructions for Skillable Studio import and lifecycle actions.
+Build also packages the completed instruction sources into two distinct bundles:
+
+- **Learner/hacker:** `instructions/learner.zip`, containing all five challenges and learner-safe supporting files.
+- **Coach/reference:** `instructions/coach.zip`, also containing private Finale notes and coach solution/deployment guides.
+
+The manifest requires the matching instruction bundle for each mode and rejects cross-audience bundle selection.
+The operator must configure Skillable instructions or asset/lifecycle delivery for every matching lab profile;
+selecting an ARM mode alone does not deliver the instructions.
+Never place the combined operator ZIP or coach/reference assets on learner-accessible systems.
+
 All Azure infrastructure is defined in that single ARM file; unavoidable app publishing and data loading
 use the included scripts and assets, not additional templates.
 

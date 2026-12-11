@@ -15,6 +15,22 @@ Assessment Contents
 | --- | --- | --- |
 | {industry and exact businessUnits} | {personas, app/data and handoffs} | {tests} |
 
+### Learner and coach provisioning inventory
+
+Reconcile the requirements inventory against the [provisioning contract](
+../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) and current resource policy.
+Show the intended audience-specific resources, support apps/test tools, synthetic data, access and setup dependencies.
+Required support applications are provided by default unless building them is an explicit instructed learner task.
+Keep the complete coach solution distinct from learner support behavior and incomplete agent exercises.
+
+| Component / dependency | Learner starting state | Coach starting state | Ownership, setup and verification |
+| --- | --- | --- | --- |
+| {resource/app/data; type/SKU} | {provided / learner-built / excluded} | {provided / excluded} | {owner; steps; check} |
+
+**Inventory confirmation:** {actual user decision in the existing architecture/deployment review; pending changes}
+Include supporting app hosting, initialization, access and costs in that review.
+Do not produce challenge plans, package contracts or learner deployments before the normal approval gates.
+
 ### Agentic runtime contract
 
 Trace the [selected pattern](../../az-scenario-requirements/references/agentic-patterns.md)

@@ -311,6 +311,43 @@ with a tested, isolated fallback that preserves the last working agent checkpoin
 Preprovide only indispensable bootstrap access and permissions; do not make the learner deployer depend on an
 access path it must first create. Keep complete topology and recovery instructions in private coach materials.
 
+### Learner and coach provisioning inventory
+
+For every new scenario or adaptation, list the intended learner and coach starting environments in
+`01-requirements.md` and reconcile them with `02-architecture-assessment.md` before reference implementation.
+Confirm what is created for each audience in the existing architecture/deployment review; reuse already confirmed
+decisions rather than adding a second approval gate. Mark proposals, confirmations and unresolved dependencies clearly.
+This is scenario readiness design, not a challenge plan or permission to create packages before suitability approval.
+
+The inventory must cover resources, Foundry configuration, identity/access, supporting applications and test tools,
+synthetic datasets, loaders and initialization. For each component record:
+
+- Purpose, dependencies and the separate learner and coach provisioned starting states.
+- Ownership: preprovided, learner-built or coach-only; state explicit exclusions rather than omitting a component.
+- Who creates/installs it, when it must be ready, and the relevant policy ownership/resource limits.
+- For learner-built work, the explicit task, usable instructions, time allowance, checkpoint and fallback.
+- The verification proving the provided component works and the learner can reach/use the required app or data.
+
+Minimum means sufficient for the assigned work, not an empty environment with missing dependencies.
+Default to preproviding required support applications, test-data generators, loaders and fixtures unless building them
+is an explicit learner task with usable instructions and time allocated.
+If an app is needed to exercise or test data and no learner build task is specified, the builder must supply a working
+app, synthetic test data and setup in the learner package. Do not silently leave that work to learners.
+Keep working support behavior separate from the agent capabilities learners are explicitly tasked to implement.
+Do not copy every reference service by default or include completed agent exercises or coach answers.
+
+Resource policy and its deployment ownership still control: the starter provides the Foundry account and learners
+create projects. Other components follow the policy and confirmed inventory; a blanket omission of all Foundry resources
+is not valid. Missing instructions for policy-mandated learner work block content readiness, not permission to change
+ownership. An unlisted app host, SKU or security dependency is a blocker, not an automatic policy exception.
+
+After suitability approval, carry the confirmed inventory into `08-hack-package-contract.md`, `nextsteps.MD`,
+learner/reference ARM selection, payloads, setup scripts and audience-specific guides.
+Both guides must say what is already provided, what learners build and how to verify their starting checkpoint.
+Before package completion, test provided apps/data paths and the intended incomplete agent state locally.
+During separately authorized rollout, install and verify those same dependencies for coach and every learner environment.
+Inventory confirmation authorizes neither cloud operations nor event deployment.
+
 ### Sample application accounts and Azure resource access
 
 Sample application sign-in uses **local app accounts**, not participants' Microsoft/Entra identities.
@@ -588,7 +625,7 @@ templates where available:
 
 - `00-region-availability.json`: dated subscription, feature, model and region evidence.
 - `01-requirements.md`: scenario story, business outcome, personas, scope,
-  fictitious company provenance, acceptance prompts and expected evidence.
+  fictitious company provenance, learner/coach provisioning inventory, acceptance prompts and expected evidence.
 - `scenario-manifest.json`: curated catalog metadata, business units and optional
   source provenance; it is not runtime validation or approval evidence.
 - `02-architecture-assessment.md`: complete reference architecture, SKUs,
@@ -705,7 +742,8 @@ Only after `check-approval` passes:
 
 1. The composition context `plan` creates `08-hack-package-contract.md` and `nextsteps.MD`.
    Reuse reference data and tests instead of regenerating them. Record which
-   runtime resources are preprovided, learner-built, or coach-only, and why.
+   runtime resources are preprovided, learner-built, or coach-only, and why, using the confirmed
+   [learner and coach provisioning inventory](#learner-and-coach-provisioning-inventory).
 1. The composition context `package` creates `packages/coach/`, `packages/participant/`,
    `packages/hack/`, and `packages/coach-guide/`, plus the event manifest.
 1. Build/lint both IaC projects and test the starter's intended incomplete state.
@@ -730,12 +768,12 @@ the validation region. Event subscriptions can differ from each other and from t
 Validate the complete resource/model/SKU set afresh against each destination subscription and chosen region;
 never reuse reference quota or regional-access results as event readiness.
 
-The participant starter is the **scenario-specific minimum**: isolation/access
-and only indispensable synthetic fixtures or prerequisites that cannot fit the
-learning budget. It need not contain an app, Search, Cosmos, networking, or other
-supporting services just because the reference does. No prebuilt Foundry
-resources or completed agent implementation. Empty starter resource groups are
-valid if their setup/access is documented and validated.
+The participant starter is the **scenario-specific minimum** that satisfies the confirmed provisioning inventory.
+Include required support apps, test data, access and setup by default unless their creation is an explicitly instructed
+learner task. Do not retain unrelated reference infrastructure or complete the assigned agent exercises.
+Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+An empty learner resource set is valid only when no policy-required or confirmed preprovided dependency is omitted;
+document and validate any permitted setup/access path rather than assuming an empty group is sufficient.
 
 Require a private reference-to-starter resource matrix with each omission,
 learner decision, challenge dependency, and checkpoint. Learners determine the

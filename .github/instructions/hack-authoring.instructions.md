@@ -65,8 +65,13 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
 - Parameterize coach/participant regions from destination azd configuration; never hardcode or default to
   the reference-validation region. Do not copy its subscription, tenant, `.azure` or quota/access evidence.
   Document fresh destination-subscription regional/model/SKU checks for actual event rollout.
-- Preprovide only scenario-specific minimum access, isolation and indispensable
-  fixtures. Do not retain all non-Foundry infrastructure by default.
+- Use the confirmed [learner and coach provisioning inventory](
+  ../skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
+  State what is created for each audience and what learners must build.
+  Preprovide required support apps, test-data tooling, fixtures, access and setup unless building them is an explicit
+  learner task with usable instructions, time, checkpoint and fallback. No instructions means a required data-test app
+  is supplied by the builder, not silently assigned to learners.
+  Follow policy ownership; do not retain all non-Foundry infrastructure or complete assigned agent exercises by default.
 - Learners decide what components/resources to build. Public content supplies
   outcomes, constraints, optional portal/SDK routes and progressive hints;
   detailed solution architecture and answers belong in the private Finale.

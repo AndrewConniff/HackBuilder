@@ -18,6 +18,21 @@ ARCHIVE_NAME = "skillable-deployment.zip"
 TEMPLATE_NAME = "azuredeploy.json"
 TEMPLATE_SCHEMA = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
 MODES = ("learner", "reference")
+INSTRUCTION_BUNDLES = {
+    "learner": ("hack", "instructions/learner.zip"),
+    "reference": ("coach-guide", "instructions/coach.zip"),
+}
+INSTRUCTION_ROOT_FILES = {
+    "README.md", "index.md", "_config.yml", "_build.yml", "resources.md", "Allfiles/README.md",
+}
+COACH_GUIDE_FILES = {"solution-overview.md", "deployment-guide.md"}
+EXPECTED_CHALLENGE_FILES = (
+    "00-secure-foundation.md",
+    "01-build-the-agent.md",
+    "02-ground-it.md",
+    "03-give-it-tools.md",
+    "04-harden-and-demo.md",
+)
 CORE_FILES = {
     TEMPLATE_NAME, "README.md", "deployment-manifest.json", "scripts/Deploy.ps1",
     *(f"azuredeploy.parameters.{mode}.json" for mode in MODES),
@@ -51,13 +66,13 @@ def safe_relative(name: str) -> bool:
     )
 
 
-def content_files(content: Path) -> dict[str, Path]:
-    if not content.is_dir() or content.is_symlink():
-        raise ValueError(f"Missing regular delivery content directory: {content}")
+def regular_files(root: Path) -> dict[str, Path]:
+    if not root.is_dir() or root.is_symlink():
+        raise ValueError(f"Missing regular package directory: {root}")
     files = {}
-    for path in sorted(content.rglob("*")):
-        relative = path.relative_to(content).as_posix()
-        if path.is_symlink() or path.resolve() != content.resolve() / path.relative_to(content):
+    for path in sorted(root.rglob("*")):
+        relative = path.relative_to(root).as_posix()
+        if path.is_symlink() or path.resolve() != root.resolve() / path.relative_to(root):
             raise ValueError(f"Linked delivery content is not allowed: {relative}")
         if not safe_relative(relative):
             raise ValueError(f"Unsafe or non-deliverable content: {relative}")
@@ -65,10 +80,54 @@ def content_files(content: Path) -> dict[str, Path]:
             if not path.stat().st_size:
                 raise ValueError(f"Empty delivery file: {relative}")
             files[relative] = path
+    return files
+
+
+def content_files(content: Path) -> dict[str, Path]:
+    files = regular_files(content)
     missing = CORE_FILES - files.keys()
     if missing:
         raise ValueError(f"Missing delivery files: {', '.join(sorted(missing))}")
     return files
+
+
+def instruction_sources(packages: Path) -> dict[str, dict[str, Path]]:
+    sources = {}
+    industries = set()
+    for mode, (folder, _) in INSTRUCTION_BUNDLES.items():
+        files = regular_files(packages / folder)
+        instruction_industries = {
+            PurePosixPath(name).parts[1] for name in files
+            if name.startswith("Instructions/") and len(PurePosixPath(name).parts) >= 3
+        }
+        if len(instruction_industries) != 1:
+            raise ValueError(f"The {mode} instructions must contain exactly one industry folder.")
+        industry = instruction_industries.pop()
+        industries.add(industry)
+        prefix = f"Instructions/{industry}/"
+        required_pages = {prefix + name for name in EXPECTED_CHALLENGE_FILES}
+        required = INSTRUCTION_ROOT_FILES | required_pages
+        if mode == "reference":
+            required |= COACH_GUIDE_FILES | {prefix + "99-finale.md"}
+        else:
+            coach_only = COACH_GUIDE_FILES | {"99-finale.md"}
+            if any(PurePosixPath(name).name.lower() in coach_only for name in files):
+                raise ValueError("Learner instructions must not contain coach-only guides or Finale notes.")
+        missing = required - files.keys()
+        if missing:
+            raise ValueError(f"Missing {mode} instruction files: {', '.join(sorted(missing))}")
+        sources[mode] = files
+    if len(industries) != 1:
+        raise ValueError("Learner and coach instructions must use the same industry folder.")
+    for name, path in sources["learner"].items():
+        if name == "resources.md" or name.startswith(("Instructions/", "Allfiles/")):
+            coach_path = sources["reference"].get(name)
+            if coach_path is None:
+                raise ValueError(f"Coach instructions must include the learner file: {name}")
+            with path.open("rb") as learner, coach_path.open("rb") as coach:
+                if checksum(learner) != checksum(coach):
+                    raise ValueError(f"Coach instructions must match the learner file byte for byte: {name}")
+    return sources
 
 
 def validate_template(template: dict) -> None:
@@ -164,9 +223,17 @@ def validate_content(packages: Path) -> dict[str, Path]:
                 if not safe_relative(relative) or relative not in files:
                     raise ValueError(f"Missing or unsafe manifest dependency for {mode}: {relative}")
                 declared.add(relative)
+        bundle = INSTRUCTION_BUNDLES[mode][1]
+        if entry.get("instructionBundle") != bundle or bundle not in entry["requiredFiles"]:
+            raise ValueError(f"Manifest {mode} must select instructionBundle={bundle} and include it in requiredFiles.")
+        other_bundles = {path for other, (_, path) in INSTRUCTION_BUNDLES.items() if other != mode}
+        if other_bundles.intersection((*entry["requiredFiles"], *entry["postDeployScripts"])):
+            raise ValueError(f"Manifest {mode} must not select the other audience's instruction bundle.")
     undeclared = files.keys() - declared
     if undeclared:
         raise ValueError(f"Assign every supporting file to a mode: {', '.join(sorted(undeclared))}")
+    for mode, source_files in instruction_sources(packages).items():
+        validate_archive(files[INSTRUCTION_BUNDLES[mode][1]], source_files)
     return files
 
 
@@ -182,13 +249,13 @@ def validate_archive(archive_path: Path, files: dict[str, Path]) -> None:
         with zipfile.ZipFile(archive_path) as archive:
             names = archive.namelist()
             if len(names) != len(set(names)) or set(names) != set(files):
-                raise ValueError("Delivery ZIP must contain exactly the content files at its root.")
+                raise ValueError(f"{archive_path.name} must contain exactly the content files at its root.")
             for name, path in files.items():
                 with archive.open(name) as packed, path.open("rb") as source:
                     if checksum(packed) != checksum(source):
-                        raise ValueError(f"Delivery ZIP is stale or differs from content: {name}")
+                        raise ValueError(f"{archive_path.name} is stale or differs from content: {name}")
     except zipfile.BadZipFile as error:
-        raise ValueError(f"Invalid delivery ZIP: {error}") from error
+        raise ValueError(f"Invalid ZIP {archive_path.name}: {error}") from error
 
 
 def validate_delivery(packages: Path) -> Path:
@@ -198,9 +265,7 @@ def validate_delivery(packages: Path) -> Path:
     return archive_path
 
 
-def build_delivery(packages: Path) -> Path:
-    files = validate_content(packages)
-    destination = packages / DELIVERY_FOLDER / ARCHIVE_NAME
+def build_archive(destination: Path, files: dict[str, Path]) -> Path:
     with tempfile.NamedTemporaryFile(dir=destination.parent, suffix=".tmp", delete=False) as temporary:
         temporary_path = Path(temporary.name)
     try:
@@ -212,6 +277,17 @@ def build_delivery(packages: Path) -> Path:
     finally:
         temporary_path.unlink(missing_ok=True)
     return destination
+
+
+def build_delivery(packages: Path) -> Path:
+    content = packages / DELIVERY_FOLDER / "content"
+    content_files(content)
+    sources = instruction_sources(packages)
+    (content / "instructions").mkdir(exist_ok=True)
+    for mode, source_files in sources.items():
+        build_archive(content / INSTRUCTION_BUNDLES[mode][1], source_files)
+    files = validate_content(packages)
+    return build_archive(packages / DELIVERY_FOLDER / ARCHIVE_NAME, files)
 
 
 def main() -> int:

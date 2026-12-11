@@ -474,6 +474,50 @@ class CustomizationTests(unittest.TestCase):
                     (ROOT / relative).read_text(encoding="utf-8"),
                 )
 
+    def test_provisioning_inventory_confirms_audiences_and_supplies_unassigned_support_apps(self) -> None:
+        skills = ROOT / ".github" / "skills"
+        contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
+        section = contract.split("### Learner and coach provisioning inventory\n", 1)[1].split("\n### ", 1)[0]
+        for requirement in (
+            "For every new scenario or adaptation",
+            "before reference implementation",
+            "existing architecture/deployment review",
+            "not a challenge plan or permission to create packages before suitability approval",
+            "preprovided, learner-built or coach-only",
+            "Default to preproviding required support applications",
+            "explicit learner task with usable instructions and time allocated",
+            "no learner build task is specified, the builder must supply a working",
+            "starter provides the Foundry account and learners",
+            "Missing instructions for policy-mandated learner work block content readiness",
+            "Inventory confirmation authorizes neither cloud operations nor event deployment",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, section)
+        for relative in (
+            "az-scenario-requirements/SKILL.md",
+            "az-scenario-architecture/SKILL.md",
+            "az-azure-artifacts/templates/01-requirements.template.md",
+            "az-azure-artifacts/templates/02-architecture-assessment.template.md",
+            "azure-foundry-hack-builder/SKILL.md",
+            "azure-foundry-hack-builder/references/composition-procedure.md",
+            "skillable-lod-authoring/SKILL.md",
+            "skillable-lod-authoring/references/skillable-deployment-package.md",
+            "az-azure-deploy/SKILL.md",
+        ):
+            with self.subTest(path=relative):
+                self.assertIn(
+                    "#learner-and-coach-provisioning-inventory",
+                    (skills / relative).read_text(encoding="utf-8"),
+                )
+        for relative, obsolete in (
+            ("hack-builder-workflow/SKILL.md", "No prebuilt Foundry"),
+            ("azure-foundry-hack-builder/SKILL.md", "Omit every Foundry resource"),
+            ("azure-foundry-hack-builder/references/composition-procedure.md", "No Foundry accounts"),
+            ("skillable-lod-authoring/references/skillable-deployment-package.md", "No completed agent, Foundry account"),
+        ):
+            with self.subTest(obsolete=obsolete):
+                self.assertNotIn(obsolete, (skills / relative).read_text(encoding="utf-8"))
+
     def test_identity_setup_guidance_is_wired_across_scenario_procedures(self) -> None:
         skill = ROOT / ".github" / "skills"
         contract = (skill / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")

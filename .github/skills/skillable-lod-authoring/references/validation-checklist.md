@@ -87,11 +87,20 @@ The deployment checks below apply only after a separate explicit rollout request
 - [ ] `packages/Skillable Deployment Package/skillable-deployment.zip` exists as a private operator deliverable.
 - [ ] The ZIP contains exactly one resource-group ARM template, `azuredeploy.json`, with inline modules only.
 - [ ] The same template supports learner/reference modes, defaults to learner, and has both parameter examples.
-- [ ] Learner mode matches the minimum starter and omits completed Foundry/reference resources.
+- [ ] Learner and coach starting environments match the confirmed provisioning inventory and current policy ownership.
+- [ ] Required support apps/data/setup are provided, or have explicit learner tasks, instructions, time and fallback.
+- [ ] Provided support apps and data paths work without falsely reporting incomplete agent exercises as complete.
+- [ ] Learner mode omits completed assigned agent exercises, reference-only services and coach credentials.
 - [ ] Reference mode includes the full approved sanitized solution, dependencies, configuration and RBAC.
 - [ ] Both mode-selection tests cover child resources, outputs and initialization without deploying resources.
 - [ ] Every required app/data payload and initialization script exists in the ZIP and is declared per mode.
+- [ ] Build-generated `instructions/learner.zip` and `instructions/coach.zip` match their documentation sources.
+- [ ] Each mode selects its own `instructionBundle` and lists it in `requiredFiles`, never the other audience's bundle.
+- [ ] Learner instructions include all five challenges, resources, media and `Allfiles`, with no coach-only guides.
+- [ ] Coach instructions also include the private Finale, solution overview and deployment guide.
 - [ ] README explains Studio import, parameter binding, asset placement, lifecycle order and permissions.
+- [ ] README maps every learner profile and the coach profile to the correct instructions and delivery action.
+- [ ] Combined operator ZIP, reference payloads and coach instructions are never placed on learner-accessible systems.
 - [ ] ZIP entries match the unpacked content byte for byte; the combined delivery is absent from learner exports.
 - [ ] `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery` have real passing command evidence.
 - [ ] Local-only checks are not represented as a successful Skillable Studio deployment.
@@ -109,6 +118,8 @@ The deployment checks below apply only after a separate explicit rollout request
 - [ ] Package and deployment evidence is attached to the GitHub pull request.
 - [ ] Planned follow-up work was not used to bypass deployment testing.
 - [ ] For Skillable delivery, both modes pass fresh-group acceptance and concurrent lab naming-isolation checks.
+- [ ] Every learner lab renders the learner instructions and cannot access the coach bundle or Finale.
+- [ ] The coach lab renders all challenges and private coach notes with working media/download links.
 
 ## Automated check
 
