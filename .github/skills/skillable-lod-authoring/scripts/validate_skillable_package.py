@@ -10,6 +10,14 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL_ROOT.parents[2] / "scripts"))
+from skillable_delivery import (
+    COACH_GUIDE_FILES,
+    EXPECTED_CHALLENGE_FILES,
+    INSTRUCTION_ROOT_FILES,
+    validate_delivery,
+)
+
 EXPECTED_INDUSTRIES = {
     "financial-services",
     "healthcare",
@@ -21,13 +29,6 @@ EXPECTED_INDUSTRIES = {
     "media-communications",
 }
 CHALLENGE_PREFIXES = ("00-", "01-", "02-", "03-", "04-")
-EXPECTED_CHALLENGE_FILES = (
-    "00-secure-foundation.md",
-    "01-build-the-agent.md",
-    "02-ground-it.md",
-    "03-give-it-tools.md",
-    "04-harden-and-demo.md",
-)
 REQUIRED_LAB_KEYS = {
     "title",
     "module",
@@ -104,6 +105,7 @@ REQUIRED_SKILL_FILES = (
     "references/finale-coach-notes.md",
     "references/scenario-artifact-inventory.md",
     "references/validation-checklist.md",
+    "references/skillable-deployment-package.md",
     "assets/industry-catalog.json",
     "assets/challenge-page.template.md",
     "assets/finale-page.template.md",
@@ -487,14 +489,10 @@ def validate_finale(
 
 
 def validate_root_files(root: Path, private: bool, errors: list[str]) -> None:
-    required = {"README.md", "index.md", "_config.yml", "_build.yml", "resources.md"}
-    if private:
-        required.update({"solution-overview.md", "deployment-guide.md"})
+    required = INSTRUCTION_ROOT_FILES | (COACH_GUIDE_FILES if private else set())
     for filename in sorted(required):
         if not (root / filename).is_file():
             add_error(errors, f"Missing required file {root / filename}.")
-    if not (root / "Allfiles" / "README.md").is_file():
-        add_error(errors, f"Missing required file {root / 'Allfiles' / 'README.md'}.")
 
 
 def validate_public_tree(root: Path, errors: list[str]) -> None:
@@ -538,6 +536,10 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
     validate_single_industry(learner_root / "Instructions", industry, errors)
     validate_single_industry(coach_root / "Instructions", industry, errors)
     validate_public_tree(learner_root, errors)
+    try:
+        validate_delivery(packages_root)
+    except (OSError, ValueError, TypeError) as error:
+        add_error(errors, f"Skillable deployment package: {error}")
 
     learner_pages = sorted(learner_instructions.glob("[0-9][0-9]-*.md"))
     if len(learner_pages) != 5:

@@ -11,8 +11,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
 SPEC = importlib.util.spec_from_file_location("hack_workflow", ROOT / "scripts" / "hack_workflow.py")
 assert SPEC is not None and SPEC.loader is not None
 workflow = importlib.util.module_from_spec(SPEC)
@@ -141,6 +143,10 @@ class ApprovalTests(unittest.TestCase):
         (self.root / "packages" / "validation" / "local-checks.json").write_text(
             json.dumps(evidence), encoding="utf-8",
         )
+        from scripts.tests.test_skillable_delivery import delivery_content
+
+        delivery_content(self.root / "packages")
+        workflow.skillable_delivery.build_delivery(self.root / "packages")
 
     def test_package_receipt_requires_approval_and_detects_changed_packages(self) -> None:
         self.package_evidence()
@@ -154,6 +160,46 @@ class ApprovalTests(unittest.TestCase):
         (self.root / "packages" / "hack" / "README.md").write_text("changed", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "stale"):
             workflow.current_packages(self.root)
+
+    def test_package_receipt_requires_complete_current_skillable_delivery(self) -> None:
+        self.package_evidence()
+        self.approve()
+        archive = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER / "skillable-deployment.zip"
+        archive.unlink()
+        with self.assertRaises(OSError):
+            workflow.record_packages(self.root)
+        workflow.skillable_delivery.build_delivery(self.root / "packages")
+        receipt = workflow.record_packages(self.root)
+        self.assertEqual(archive.relative_to(self.root).as_posix(), receipt["skillableDeliveryArchive"])
+        archive.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            workflow.current_packages(self.root)
+
+    def test_policy_edits_invalidate_package_receipts_without_rewriting_reference_approval(self) -> None:
+        self.package_evidence()
+        self.approve()
+        workflow.record_packages(self.root)
+        with patch.object(workflow.resource_policy, "policy_fingerprint", return_value="changed-policy"):
+            with self.assertRaisesRegex(ValueError, "stale"):
+                workflow.current_packages(self.root)
+            self.assertEqual("approved", workflow.check_approval(self.root)["approval"]["decision"])
+
+    def test_delivery_cli_requires_approval_then_builds_and_validates_the_operator_zip(self) -> None:
+        self.package_evidence()
+        command = [sys.executable, "-B", str(ROOT / "scripts" / "skillable_delivery.py")]
+        blocked = subprocess.run(
+            [*command, "build", str(self.root)], capture_output=True, text=True, timeout=15, check=False,
+        )
+        self.assertEqual(1, blocked.returncode)
+        self.assertIn("Skillable delivery blocked", blocked.stderr)
+        self.approve()
+        for action in ("build", "validate"):
+            result = subprocess.run(
+                [*command, action, str(self.root)], capture_output=True, text=True, timeout=15, check=False,
+            )
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            self.assertIn("skillable-deployment.zip", result.stdout)
+            self.assertIn("passed", result.stdout)
 
     def test_package_receipt_rejects_failed_or_missing_checks(self) -> None:
         self.package_evidence()
@@ -427,6 +473,50 @@ class CustomizationTests(unittest.TestCase):
                     "#setup-architecture-versus-hack-architecture",
                     (ROOT / relative).read_text(encoding="utf-8"),
                 )
+
+    def test_provisioning_inventory_confirms_audiences_and_supplies_unassigned_support_apps(self) -> None:
+        skills = ROOT / ".github" / "skills"
+        contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
+        section = contract.split("### Learner and coach provisioning inventory\n", 1)[1].split("\n### ", 1)[0]
+        for requirement in (
+            "For every new scenario or adaptation",
+            "before reference implementation",
+            "existing architecture/deployment review",
+            "not a challenge plan or permission to create packages before suitability approval",
+            "preprovided, learner-built or coach-only",
+            "Default to preproviding required support applications",
+            "explicit learner task with usable instructions and time allocated",
+            "no learner build task is specified, the builder must supply a working",
+            "starter provides the Foundry account and learners",
+            "Missing instructions for policy-mandated learner work block content readiness",
+            "Inventory confirmation authorizes neither cloud operations nor event deployment",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, section)
+        for relative in (
+            "az-scenario-requirements/SKILL.md",
+            "az-scenario-architecture/SKILL.md",
+            "az-azure-artifacts/templates/01-requirements.template.md",
+            "az-azure-artifacts/templates/02-architecture-assessment.template.md",
+            "azure-foundry-hack-builder/SKILL.md",
+            "azure-foundry-hack-builder/references/composition-procedure.md",
+            "skillable-lod-authoring/SKILL.md",
+            "skillable-lod-authoring/references/skillable-deployment-package.md",
+            "az-azure-deploy/SKILL.md",
+        ):
+            with self.subTest(path=relative):
+                self.assertIn(
+                    "#learner-and-coach-provisioning-inventory",
+                    (skills / relative).read_text(encoding="utf-8"),
+                )
+        for relative, obsolete in (
+            ("hack-builder-workflow/SKILL.md", "No prebuilt Foundry"),
+            ("azure-foundry-hack-builder/SKILL.md", "Omit every Foundry resource"),
+            ("azure-foundry-hack-builder/references/composition-procedure.md", "No Foundry accounts"),
+            ("skillable-lod-authoring/references/skillable-deployment-package.md", "No completed agent, Foundry account"),
+        ):
+            with self.subTest(obsolete=obsolete):
+                self.assertNotIn(obsolete, (skills / relative).read_text(encoding="utf-8"))
 
     def test_identity_setup_guidance_is_wired_across_scenario_procedures(self) -> None:
         skill = ROOT / ".github" / "skills"

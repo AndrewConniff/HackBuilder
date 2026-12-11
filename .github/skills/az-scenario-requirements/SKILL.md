@@ -121,6 +121,11 @@ During scoping, the only extra writes are candidate metadata and the review bind
    Select the simplest useful runtime pattern and justified overlays; compare a single-agent baseline.
    Record roles, ownership, data/tool contracts, action/human gates, measurable success and coordination failures.
    Tailor the guide's ideas rather than copying its source use cases or assigning one agent per business unit.
+1. Require the [learner and coach provisioning inventory](
+   ../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) for every new scenario.
+   List what each audience starts with, what learners must build, dependencies, setup and verification.
+   Default required support apps and test-data tooling to provided unless building them is an explicit instructed task.
+   Record proposed defaults for confirmation in the existing architecture review, not a separate package-planning gate.
 1. Read current Foundry and research-first instructions. Research only unresolved
    technical decisions using official documentation. Confirm Azure targets before
    any authorized subscription queries. For local-only work, use current public evidence

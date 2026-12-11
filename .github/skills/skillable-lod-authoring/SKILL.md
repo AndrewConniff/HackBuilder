@@ -53,11 +53,14 @@ In noninteractive jobs, report the required decision and stop.
 | Scenario | One unchanged business scenario across all pages |
 | Industry | One supported display name and canonical slug |
 | Business units | Approved `businessUnits` IDs and personas; Generic means no unit targeting |
+| Provisioning | Confirmed [learner/coach inventory][provisioning-inventory] |
 | Module title | One title shared by all page frontmatter |
 | Challenge plan | Five progressive challenges totaling 150 build minutes |
 | Coach context | Expected evidence, recovery paths, and debrief guidance |
 | Supporting artifact plan | Exact files, schemas, Azure targets, creation work, and tests |
 | Verified links | Current public documentation links only |
+
+[provisioning-inventory]: ../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory
 
 Derive missing values from the requirements and package contract. Use visible
 placeholders only when evidence is unavailable; never invent values.
@@ -268,6 +271,11 @@ Remove every template token before publication. Preserve an organization-approve
 
 ## Generation workflow
 
+Apply the confirmed provisioning inventory throughout both instruction roots.
+Explain each audience's provided starting resources/apps/data and the learner-built work.
+Required support apps and test-data tools are provided unless their creation has explicit usable learner instructions.
+Do not invent an unassigned app-building prerequisite or leave an undocumented dependency for learners.
+
 1. Select one canonical industry slug.
 1. Create or update scenario-root `nextsteps.MD` with a detailed specification
   for every supporting artifact.
@@ -279,6 +287,10 @@ Remove every template token before publication. Preserve an organization-approve
 1. Copy learner pages, media, resources, and `Allfiles/` byte for byte to the
   coach root.
 1. Generate the private Finale with coach notes for all five challenges.
+1. Create the final private [Skillable deployment package](references/skillable-deployment-package.md)
+  under `packages/Skillable Deployment Package/`. Include one ARM JSON with learner/reference modes,
+  learner default, parameter examples and every mode's supporting payload and setup script in one ZIP.
+  Build/validate the ZIP with `scripts/skillable_delivery.py` before the Skillable validator.
 1. Run the validation script.
 1. Stop on missing pages, unpackaged deployment-critical artifacts, stale
   tokens, unsafe content, parity failures, or incomplete Finale mappings.

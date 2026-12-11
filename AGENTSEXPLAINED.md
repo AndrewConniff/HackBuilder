@@ -37,6 +37,12 @@ Each performs every procedure directly in its own context through skills.
 There is no specialist fanout, deployment agent, nested conductor or automatic
 cross-agent handoff. Scenario jobs stop at review; they never auto-start composition.
 
+Final composition also produces the private
+`packages/Skillable Deployment Package/skillable-deployment.zip`.
+Its single ARM template supports learner/reference modes (learner default) and ships with all supporting assets.
+The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
+and `scripts/skillable_delivery.py` define authoring, ZIP validation and the no-deployment boundary.
+
 On **2026-10-22**, the former requirements, architecture, diagram, Bicep,
 development, deployment, demonstration and contribution agent bodies were moved
 into their owning skills' `references/historical-*.md`. These preserve technical
@@ -202,11 +208,14 @@ scenario decision. Never silently map another industry.
 | `az-agent-research-first.instructions.md` | Matching agent/skill/scenario Markdown; bounded evidence reuse |
 | `az-foundry.instructions.md` | Matching Azure/agent artifacts; current resource model and phase-specific acceptance |
 | `hack-authoring.instructions.md` | Package/contract/inventory content; also explicitly read by authoring |
+| [Skillable ARM instructions][skillable-arm-instructions] | ARM/delivery files; explicit delivery-contract reading |
 | `az-markdown.instructions.md` | Markdown style and template requirements |
 | Bicep, .NET, PowerShell, Python instructions | Their matching file types |
 | `az-code-commenting.instructions.md` | Cross-cutting comment guidance |
 | `az-azure-artifacts.instructions.md` | Generated artifact template headings |
 | `style-guide.md` | Explicit authoring reference, not an automatically applied instruction file |
+
+[skillable-arm-instructions]: .github/instructions/skillable-arm.instructions.md
 
 The former `hack-authoring-instructions.md` was a personal-instruction note
 without discovery metadata. It now has scoped frontmatter and the conventional
