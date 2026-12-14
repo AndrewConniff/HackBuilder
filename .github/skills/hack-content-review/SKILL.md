@@ -32,22 +32,29 @@ Do not place answer-bearing findings, source excerpts or review drafts in public
 
 During post-approval package planning, establish audience proficiency, assumed knowledge and target roles.
 Map the business task to each objective, activity, observable completion check and coach support.
-Check five cumulative challenges, the 150-minute build budget, first useful agent checkpoint, setup overhead,
-portal/SDK feasibility, alternative solutions and safe dependency fallbacks.
+Check three core challenges reaching a demo-ready outcome, two optional advanced
+challenges, the 150-minute build budget, first useful agent checkpoint, setup
+overhead, portal/SDK feasibility, alternative solutions and safe fallbacks.
 Document this assessment in the private package contract, not a second pre-approval package plan.
 Distinguish estimated timing from measured timing. Raise a real scope conflict instead of redesigning the reference.
 
 ## Full review and bounded revision
 
 1. Read the actual learner and coach pages, fixtures, relevant solution behavior and prerequisites.
-   Evaluate all eight criteria and each of the five challenges. Inspect the learner route without using coach answers.
+   Evaluate all eight criteria and each challenge. Inspect the three-challenge
+   core route without using coach answers and verify advanced work is optional.
 1. Record specific strengths and gaps with exact local file, 1-based line and short matching quote.
    Missing content is evidenced by its nearest relevant passage plus an explanation of the omission.
    Headings, word counts and the author's claim of completeness are not evidence of instructional quality.
-1. Walk through a representative blocker for every challenge using only the private instructions.
-   Check diagnosis, interpretation, safe repair, retest and next-challenge recovery.
+1. Walk through a representative blocker for every challenge using its coach
+   edition. Check preparation, diagnosis, interpretation, intervention, safe
+   repair, retest and next-challenge recovery.
    Label this a desk walkthrough, not an executed recovery or human rehearsal.
-1. Fix in-scope package content, then repeat the affected review. Keep learner/coach challenge copies identical.
+1. Verify a new coach can use the solution overview and the current coach
+   challenge page without searching Finale for essential intervention guidance.
+   Confirm the marked overlays add substantive value rather than paraphrasing learner text.
+1. Fix in-scope package content, then repeat the affected review. Preserve learner
+   text outside marked coach-only blocks.
    Allow at most two repair/review passes per invocation. If blockers remain, save truthful findings and stop.
    Missing human review or rehearsal is advisory and does not block generation.
 1. After content settles, obtain fresh fingerprints:
@@ -78,9 +85,11 @@ Use schema version 1. Include:
   Local command evidence, review drafts and release archives belong under `packages/validation/`, not package roots.
 - `assessments`: exactly one object for each rubric criterion ID. Each has `criterion`, `rating`, `rationale`,
   and `evidence`. Ratings are `missing`, `weak`, `unverified`, `usable`, `strong`.
+  `attendee-clarity` cites learner content. `coach-readiness` cites the private
+  solution overview and at least one numbered coach edition.
 - `challenges`: exactly five objects numbered 0-4, each with `number`, `persona`, `businessOutcome`, `objective`,
   `activity`, `completionEvidence`, `coachSupport`, `timingBasis`, and `evidence`.
-  Name the actual learner page, matching coach section and relevant fixtures in the evidence.
+  Name the actual learner page, matching numbered coach edition and relevant fixtures in the evidence.
 - `findings`: remaining issues only. Each has `criterion`, `severity` (`blocker` or `advisory`), `impact`,
   `recommendation`, and `evidence`. An empty list is allowed only after real review.
 - Every `evidence` array contains local objects with `path` (scenario-relative), `line` (1-based integer),

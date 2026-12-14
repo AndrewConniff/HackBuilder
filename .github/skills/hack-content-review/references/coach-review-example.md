@@ -16,6 +16,9 @@ This does not assess the package's complete technical behavior or prove that its
 
 ## Improved private guidance pattern
 
+Place the following guidance inside marked coach-only blocks beside the relevant
+learner sections. Do not collect it only in Finale.
+
 **Business and concept briefing**
 
 The manager needs a defensible decision using only authorized store evidence.
@@ -69,6 +72,13 @@ Remove incidental file-location or syntax friction directly; retain the learning
 If recovery is required, use a manually reviewed, authorized single-store slice with source IDs.
 Keep the earlier MVP and denial check. Mark automated retrieval incomplete; do not present manual scoping as
 equivalent to a production authorization boundary or provide wider coach access to participants.
+
+**Progress and room signals**
+
+Before the challenge, verify the authorized single-store fixture and expected
+denial case. During the challenge, intervene when a team has a fluent answer but
+cannot identify the evidence or enforcement boundary. Redirect early finishers
+to compare valid filtering approaches rather than widening access.
 
 **Debrief**
 

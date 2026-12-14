@@ -55,7 +55,15 @@ async function writeJson(filename, value) {
   const temporary = `${filename}.${require("node:crypto").randomUUID()}.tmp`;
   try {
     await fs.writeFile(temporary, JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
-    await fs.rename(temporary, filename);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        await fs.rename(temporary, filename);
+        break;
+      } catch (error) {
+        if (!["EACCES", "EBUSY", "EPERM"].includes(error.code) || attempt === 4) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+      }
+    }
   } finally {
     await fs.rm(temporary, { force: true });
   }

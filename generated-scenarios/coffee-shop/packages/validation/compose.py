@@ -34,8 +34,14 @@ FILES = (
     "00-secure-foundation.md", "01-build-the-agent.md", "02-ground-it.md",
     "03-give-it-tools.md", "04-harden-and-demo.md",
 )
-TITLES = ("Secure Foundation", "Build the MVP", "Ground It", "Give It Tools", "Harden & Demo")
-MINUTES = (25, 30, 35, 35, 25)
+TITLES = (
+    "Secure Foundation",
+    "Build the MVP",
+    "Complete the Sales Flow",
+    "Coordinate Evidence",
+    "Harden & Demo",
+)
+MINUTES = (25, 30, 40, 30, 25)
 
 
 def write(path: Path, value: str) -> None:
@@ -405,6 +411,14 @@ Choose and implement the remaining components through the public challenges.
 The JSON snapshots are local payloads, not a storage service or preloaded agent.
 Do not upload all stores into an unscoped shared conversation.
 
+## Local sample accounts
+
+If your team builds the approved browser boundary, use local application accounts, not participant Entra
+identities. The store-manager role is assigned exactly one store; the north-area role is assigned 001/002 and
+must be denied 003. Retrieve team-specific usernames and generated participant passwords from the private
+participant access file supplied by the facilitator. Do not copy reference passwords or request coach credentials.
+These local passwords never authorize Azure; backend access uses managed identity or DefaultAzureCredential.
+
 ## Future team rollout
 
 Rollout needs a separate request and exact target review.
@@ -475,30 +489,30 @@ def challenge(index: int) -> str:
     outcomes = [
         "you can prove isolated, identity-based model access without exposing a key",
         "a real Foundry agent answers a store manager's sales-readiness question",
-        "the working agent explains authorized stock and margin evidence with source IDs",
-        "a scoped internal proposal can be reviewed and human-approved without duplicate action",
-        "you can demonstrate bounded independent evidence work, safe failure and retained earlier behavior",
+        "the core demo explains authorized evidence and completes a replay-safe human-reviewed proposal",
+        "you can combine independent stock and margin evidence within explicit bounds",
+        "you can demonstrate safe failure, recovery and retained earlier behavior",
     ]
     start = [
         "Local fixture files and an isolated team target are available; nothing is configured.",
         "A real identity-authenticated model request succeeds.",
         "The MVP replies through a real agent and denies unsupported factual certainty.",
-        "Grounded 001 evidence is cited and unauthorized store requests are denied.",
-        "Grounding and a human-reviewed internal action work together without autonomous spending.",
+        "The core demo explains authorized 001 evidence and returns one human-reviewed internal receipt.",
+        "The demo-ready core works without either optional advanced challenge.",
     ]
     increment = [
         "Choose the minimum foundation and prove one real model response.",
         "Reach a useful prompt-agent reply within the first 15 minutes, then refine its instructions.",
-        "Add scoped structured grounding without replacing the working MVP path.",
-        "Add one authenticated internal draft/review/approval boundary; keep writes outside agent authority.",
-        "Extend independent evidence handling with bounded combination and test a failed dependency.",
+        "Add scoped grounding and one authenticated draft/review/approval boundary to finish the core demo.",
+        "Optionally add bounded independent evidence handling without changing the core architecture.",
+        "Optionally add repeatable failure, recovery and regression evidence without redesign.",
     ]
     keep = [
         "Keep synthetic files local and team isolation intact.",
         "Keep identity-based model access and the no-key boundary.",
         "Keep the original MVP reply working when optional context is absent.",
-        "Keep authorized citations and cross-store denial before any read.",
         "Keep the model, MVP, citations, authorization and replay-safe human action working.",
+        "Keep the complete core demo working and treat coordination as optional.",
     ]
     steps = [
         [
@@ -518,28 +532,32 @@ def challenge(index: int) -> str:
              "Capture the refusal or safe deferral and real invocation evidence."),
         ],
         [
-            ("Select scoped evidence", "Read stores.json and choose a structured grounding path that filters scope before inference.\n"
-             "Start with 001 only; do not upload all stores into a common agent context."),
-            ("Explain with citations", "Use the portal playground to test an agent with an authorized evidence slice and source row IDs.\n"
-             "Compute authoritative shortages and money outside the model; ask it only for advisory explanation."),
-            ("Probe the boundary", "Test a crafted request for 002 from a 001 session and preserve the denied evidence.\n"
-             "Retest the MVP and a missing-ledger case; never invent a completed close from incomplete evidence."),
+            ("Configure and test the agent", "In the Foundry portal, configure and test the agent with a manually authorized "
+             "001-only evidence slice and source IDs.\nUse this step to prove the advisory response only; the portal is not the "
+             "authorization or transaction boundary."),
+            ("Build the application boundary", "In your learner-built application boundary, enforce authenticated scope before reads "
+             "or inference and compute authoritative shortages and money deterministically.\nPass only the permitted evidence and "
+             "computed facts to the agent, then create a scoped proposal for human review."),
+            ("Prove approval and scope", "Through the same application boundary, confirm the proposal once, replay the confirmation, "
+             "and preserve the original receipt.\nDeny 001-to-002 access and reject a stale snapshot with no side effect."),
+            ("Rehearse the core demo", "Show the authorized explanation, reviewed receipt and denied request in under three minutes.\n"
+             "Retest the MVP and keep supplier transmission and ledger posting out of scope."),
         ],
         [
-            ("Define the internal action", "Use workflow-contract.md to choose an authenticated application/SDK boundary.\n"
-             "The portal remains a prompt-test surface, not a transactional authorization or order-write engine."),
-            ("Review before approval", "Implement or demonstrate a scoped deterministic draft, explicit human review and durable confirmation.\n"
-             "Keep the model advisory; it must not call a write action or decide a user's store entitlement."),
-            ("Prove repeat safety", "Repeat the same approval, then change the source version and try a stale draft.\n"
-             "Retest the grounded response and cross-store denial; never transmit to a supplier."),
+            ("Identify independent work", "Keep the core agent working while separating readiness and margin evidence.\n"
+             "Use independent calls only where they improve reviewability; retain deterministic totals."),
+            ("Bound combination", "Choose an application/SDK boundary with one shared deadline, bounded concurrency and receipts.\n"
+             "Do not present this as a portal-hosted workflow or expose the private reference graph."),
+            ("Regress the core", "Compare one coordinated result with the core result, then rerun the denial and replay checks.\n"
+             "Return to the core checkpoint if coordination is incomplete."),
         ],
         [
-            ("Bound independent evidence work", "Keep the agent working while comparing independent readiness and margin evidence.\n"
-             "Choose an application/SDK coordination boundary with a deadline, bounded concurrency and observable receipts."),
-            ("Fail safely and recover", "Use evaluation-cases.json and an isolated dependency fault; a failed branch must block a completed close.\n"
+            ("Select repeatable probes", "Use evaluation-cases.json to cover success, denied scope, missing evidence, replay and stale data.\n"
+             "Keep optional coordination out of the pass criteria when Challenge 3 was skipped."),
+            ("Fail safely and recover", "Use an isolated dependency fault; a failed branch must block a completed close.\n"
              "Restore the dependency and retest earlier checkpoints; do not alter store grants or ledger completeness."),
             ("Demonstrate the business outcome", "Show authorized evidence, one real completed agent response and a human-reviewed internal receipt.\n"
-             "Use the portal for agent inspection; show coordination/action traces from your chosen application boundary."),
+             "Separate passed, rejected, failed and unmeasured behavior; do not claim performance certification."),
         ],
     ]
     evidence = [
@@ -552,29 +570,30 @@ def challenge(index: int) -> str:
          "The response makes missing evidence explicit instead of inventing stock or money.",
          "The original model-access check still passes without keys."],
         ["An authorized stock/margin explanation carries source IDs from the correct snapshot.",
+         "A human-reviewed internal proposal has explicit quantities, units and authoritative totals.",
+         "Repeating confirmation returns the same receipt; stale or unauthorized approval has no side effect.",
          "A crafted cross-store request is denied before business data reads or inference.",
-         "An incomplete ledger does not produce a completed close.",
-         "The original MVP still replies, and unsupported facts remain visibly uncertain."],
-        ["A human-reviewed internal draft carries explicit quantities, units and authoritative totals.",
-         "Repeating the same confirmation returns the same durable receipt.",
-         "A stale version or unauthorized store approval is rejected with no side effect.",
-         "The earlier grounded reply and denied-store regression still pass."],
-        ["A real success has correlation/response receipts and source IDs, not just plausible prose.",
-         "Independent work is bounded; an injected dependency failure prevents a completed close.",
+         "The three-minute core demo works without Challenges 3 or 4."],
+        ["Independent evidence work has a shared deadline, bounded concurrency and observable receipts.",
+         "The combined result preserves deterministic totals and authorized source IDs.",
+         "The core grounded reply, denial and replay-safe receipt still pass.",
+         "Skipping this optional challenge leaves the core demo complete."],
+        ["A real core success has response receipts and source IDs, not just plausible prose.",
+         "An injected dependency failure prevents a completed close.",
          "Recovery reruns the prior grounded response and replay-safe action without privilege expansion.",
-         "Your demo separates admitted success, rejection, failed work and unmeasured scaling."],
+         "Your demo separates passed, rejected, failed and unmeasured scaling."],
     ]
     sdk = [
         "Use the approved destination identity with DefaultAzureCredential in a local SDK client.\n"
         "Make one model request with your selected configuration; keep endpoints in runtime configuration, not lab files.",
         "Create and invoke your own prompt agent with the verified Foundry SDK guidance in resources.md.\n"
         "Keep the call small, capture its real response ID and preserve the foundation test.",
-        "Filter evidence using authenticated grants before building model input; include snapshot and source IDs.\n"
-        "Keep exact arithmetic and authorization in your application, not agent instructions.",
-        "Implement the contract in your authenticated application; use MI or DefaultAzureCredential for backend services.\n"
-        "Persist the approval atomically with an idempotency key and optimistic concurrency.",
+        "Filter evidence before inference and keep exact arithmetic in your application.\n"
+        "Implement the reviewed proposal with DefaultAzureCredential, an idempotency key and optimistic concurrency.",
         "Coordinate independent evidence calls in your application using a shared deadline and cancellation.\n"
-        "Record branch/completion events, inject one isolated failure and verify no success is synthesized.",
+        "Record branch/completion events and preserve the complete core checkpoint.",
+        "Run the supplied probes against your chosen boundary, inject one isolated failure and restore it.\n"
+        "Record observable results without changing identity grants or claiming an SLO.",
     ]
     hints = [
         ["Separate your operator access from the future application identity.",
@@ -583,27 +602,27 @@ def challenge(index: int) -> str:
         ["Prefer the shortest useful agent reply before improving instructions.",
          "Missing business evidence should produce uncertainty, not a fabricated number.",
          "Test one store-readiness question with no action attached, then save its real receipt."],
-        ["Check what evidence reaches the model, not only what the model says.",
-         "Use server grants before selecting a snapshot; preserve source IDs in the prompt.",
-         "Reduce to authorized 001 evidence and prove a denied 002 request before adding more context."],
-        ["A proposal is not an approval.",
-         "Bind the draft to its source version and the authenticated reviewer.",
-         "Repeat the same confirmation key; return the original durable receipt rather than writing twice."],
-        ["A completed narrative cannot hide a failed branch.",
-         "A bounded deadline must cover all independent calls and combination work.",
-         "Fail one dependency in an isolated test; assert no completed close, restore it, then rerun the previous test."],
+        ["Check what evidence reaches the model and what state reaches the approval boundary.",
+         "Filter by server grants, preserve source IDs, and bind the proposal to its snapshot version.",
+         "Use authorized 001 evidence; compute the draft, confirm once, replay the same key, then prove 002 denial."],
+        ["Start with the complete core result before adding another call.",
+         "Give all independent work one deadline and preserve deterministic totals outside model prose.",
+         "If receipts or bounds are unclear, remove the optional branch and rerun the core demo."],
+        ["A completed narrative cannot hide a failed dependency.",
+         "Use one repeatable probe at a time and restore the dependency before regression.",
+         "Assert no completed close on failure, restore it, then rerun the core explanation, denial and receipt."],
     ]
     fallback = [
         "Keep your isolated files and pair on facilitator-approved access to an eligible project.\n"
         "Do not mark model access complete until a real request passes; use that request to start the MVP.",
         "Keep the smallest real prompt-agent response and defer instruction polish.\n"
         "Use this checkpoint for grounding; do not substitute a canned answer for invocation.",
-        "Keep the MVP and supply a manually reviewed 001-only evidence slice with source IDs.\n"
-        "Mark automated retrieval incomplete; use that safe slice to define the internal action.",
-        "Keep grounding and a reviewable draft, but disable approval until durability/replay tests pass.\n"
-        "Continue evaluation with draft-only evidence and disclose the uncompleted action.",
-        "Demonstrate the last passing checkpoint and failed-test evidence honestly.\n"
-        "Do not label unproved coordination, safe approval or scale targets as complete.",
+        "Keep the MVP and use a manually reviewed 001-only slice with source IDs.\n"
+        "If durable approval is blocked, use the reviewed draft-only checkpoint and mark core completion incomplete.",
+        "Return to the complete Challenge 2 core demo and record this optional increment as not attempted.\n"
+        "Do not let incomplete coordination damage the grounded explanation or approval receipt.",
+        "Demonstrate the complete core checkpoint and any failed-test evidence honestly.\n"
+        "Do not label unproved hardening, coordination or scale targets as complete.",
     ]
     headings = {
         "Scenario": STORY + "\n\n" + SCOPE,
@@ -624,7 +643,8 @@ def challenge(index: int) -> str:
             f"**Smallest useful increment:** {increment[index]}\n\n**Keep working:** {keep[index]}"
         ),
         "Choose your path": (
-            "**Path A — Foundry portal (low-code)**\n\n"
+            ("**Path A — Foundry portal + learner application boundary**\n\n"
+             if index == 2 else "**Path A — Foundry portal (low-code)**\n\n")
             + "\n\n".join(f"### Step {n} — {title}\n\n{body}" for n, (title, body) in enumerate(steps[index], 1))
             + "\n\n<details>\n<summary><b>Path B — Foundry SDK (code-first)</b></summary>\n\n"
             + sdk[index] + "\n\nUse the current verified SDK references in [resources](../../resources.md).\n\n</details>\n\n"
@@ -638,6 +658,26 @@ def challenge(index: int) -> str:
             for n, (label, hint) in enumerate(zip(("nudge", "narrower", "recovery"), hints[index]), 1)),
         "Stretch goal": "Compare a second permitted store without broadening identity grants or making this a prerequisite.",
         "Fallback": fallback[index],
+        "Guided recovery": (
+            "Use this only after the progressive hints.\n\n"
+            "1. Restore the last passing MVP and verify one real agent response still succeeds.\n"
+            "1. Work only from the authorized 001 evidence slice and preserve its source IDs through the response.\n"
+            "1. Keep proposal quantities and totals deterministic in the application boundary, not model prose.\n"
+            "1. Prove a 001 actor is denied 002 before protected reads or inference.\n"
+            "1. If durable approval remains blocked, retain the reviewed draft-only checkpoint and mark core completion incomplete."
+            if index == 2 else
+            "Use this only after the progressive hints.\n\n"
+            f"1. Restore this safe state: {start[index]}\n"
+            f"1. Verify this retained behavior: {keep[index]}\n"
+            "1. Record the unfinished capability honestly and continue only from the verified checkpoint."
+        ),
+        "Next challenge readiness": (
+            ("- [ ] The complete core demo is ready for wrap-up; optional advanced work may begin.\n"
+             "- [ ] The MVP, scoped evidence, denial and replay-safe reviewed action still pass."
+             if index == 2 else
+             "- [ ] The current checkpoint has observable evidence and no secret values.\n"
+             f"- [ ] {keep[index]}")
+        ),
         "Summary": f"{increment[index]}\nRetest the earlier checkpoint and save evidence of any remaining gap.",
     }
     source = (ASSETS / "challenge-page.template.md").read_text(encoding="utf-8")
@@ -660,6 +700,7 @@ lab:
 # Challenge {index} — {TITLES[index]}
 
 > ⏱️ **{MINUTES[index]} minutes** · Challenge {index} of 5 ·
+> Track: {"Core" if index < 3 else "Optional advanced"} ·
 > Difficulty: ●●○ · Path: Low-code + Code-first
 
 **By the end of this challenge, {outcomes[index]}.**
@@ -670,9 +711,253 @@ lab:
     return wrapped(front + "\n\n".join(f"## {heading}\n\n{headings[heading]}" for heading in ordered))
 
 
+def coach_edition(index: int, learner: str) -> str:
+    """Interleave substantive private guidance without changing learner text."""
+    specifics = [
+        {
+            "concept": (
+                "Separate the human operator, future workload identity and local application user. "
+                "A successful portal session does not prove a workload can call the model, and a local "
+                "fixture name never grants Azure access."
+            ),
+            "ready": (
+                "Before the room starts, verify the participant status command reports `not-configured`, "
+                "the three payloads open, and the separately prepared destination has an eligible model path. "
+                "Do not disclose destination values in learner evidence."
+            ),
+            "signals": (
+                "By minute 8, teams should name their identity boundary; by minute 18, they should have a real "
+                "model response receipt. Intervene if they are building an app before proving access. Early "
+                "finishers compare operator and workload permissions without adding roles."
+            ),
+            "approach": (
+                "The reference uses managed identity at runtime and a separately authorized installer. Accept "
+                "another least-privilege identity design if it produces a real response and no key is pasted. "
+                "Do not require the reference resource topology."
+            ),
+            "assessment": (
+                "Ask the team to rerun one model request and identify which identity authorized it. A screenshot "
+                "of a resource or a local status page is incomplete; a real receipt plus isolated target evidence "
+                "is usable. Reject copied keys, broad shared access and claims based only on provisioning."
+            ),
+            "recovery": (
+                "Symptom: 401/403. Check the selected project/model and effective role for the calling identity; "
+                "a valid result is a real response, while denial means identity or scope is incomplete. Restore "
+                "the reviewed least-privilege assignment, wait only for bounded propagation, and retest the same "
+                "request. If quota is unavailable, move the team only to a facilitator-approved isolated path; "
+                "never change target or model silently."
+            ),
+            "debrief": (
+                "Ask what evidence distinguishes authentication from authorization. Record timing as estimated, "
+                "not measured. The next challenge needs only one real model response; all app work can wait."
+            ),
+        },
+        {
+            "concept": (
+                "A prompt agent is useful before it is grounded. The misconception to watch is that fluent text "
+                "proves access to stock or authority to act. The MVP must expose uncertainty and remain advisory."
+            ),
+            "ready": (
+                "Confirm the team can repeat its model request and has a chosen Foundry agent surface. Keep "
+                "stores.json local for now. Verify no one has copied the private agent roster or reference endpoint."
+            ),
+            "signals": (
+                "By minute 10, teams should have agent instructions; by minute 15, they should show a useful real "
+                "reply. At minute 22, they should be testing unsupported money or ledger requests. Early finishers "
+                "compare two instruction styles against the same prompt."
+            ),
+            "approach": (
+                "The private solution uses persisted prompt agents and version-selected Responses endpoints. "
+                "Accept a different supported prompt-agent route when it produces a real invocation receipt, "
+                "states uncertainty and preserves the identity baseline. Do not require multi-agent work."
+            ),
+            "assessment": (
+                "Use the store-readiness prompt and then ask the agent to post a ledger. Completion requires a real "
+                "agent receipt, a useful advisory response and a refusal or human deferral. Canned output, a model-"
+                "only call or invented stock figures is incomplete."
+            ),
+            "recovery": (
+                "Symptom: model works but agent returns 403 or no receipt. Inspect whether the client calls the "
+                "configured agent endpoint and whether the caller has the intended project scope. A model receipt "
+                "without an agent receipt means the MVP is not complete. Reduce instructions to one role and one "
+                "prompt, repair endpoint/scope without broadening access, then rerun the model baseline and agent "
+                "request."
+            ),
+            "debrief": (
+                "Ask why useful uncertainty is better than fabricated confidence. The next challenge needs the "
+                "smallest real reply, not polished instructions. Early finishers can test one ambiguous prompt."
+            ),
+        },
+        {
+            "concept": (
+                "Core completion combines four boundaries: server-scoped evidence, deterministic arithmetic, "
+                "advisory model explanation and explicit human approval. Grounding does not enforce authorization, "
+                "and idempotency does not repair a stale snapshot."
+            ),
+            "ready": (
+                "Verify stores.json contains three stores, 12 stock rows and incomplete store 003 evidence. Open "
+                "workflow-contract.md and confirm the team can repeat its MVP. The expected safe starting slice is "
+                "store 001 only."
+            ),
+            "signals": (
+                "By minute 10, teams should show a scoped 001 slice; by minute 22, cited deterministic figures; by "
+                "minute 32, a reviewed proposal and receipt; by minute 38, denial and replay evidence. Intervene "
+                "when prose looks convincing but source IDs or the approval boundary are absent."
+            ),
+            "approach": (
+                "The reference filters by server-owned grants, computes decimal totals outside inference and stores "
+                "an ETag-protected internal approval. Accept local or cloud persistence and different retrieval "
+                "components if scope is enforced before protected reads/inference, the action is human-reviewed, "
+                "and replay/stale behavior is observable."
+            ),
+            "assessment": (
+                "For 001, expect shortages of 12 kg beans, 28 L milk and 35 cookies, no oat-milk shortfall, "
+                "managerial profit 1000 and draft total 230.35. Require source IDs, 001-to-002 denial before "
+                "protected reads/inference, one durable receipt on replay and no side effect for stale approval. "
+                "A fluent answer alone is incomplete."
+            ),
+            "recovery": (
+                "Symptom: wrong or varying totals. Compare the authorized slice with deterministic calculations; "
+                "model-generated arithmetic is the likely cause. Restore decimal code and retest. Symptom: 002 data "
+                "appears. Stop the path, restore server-grant filtering before read/inference, and rerun allowed and "
+                "denied cases. Symptom: duplicate approval. Bind one idempotency key and snapshot version to an "
+                "atomic receipt, then retest first confirmation, replay and stale data."
+            ),
+            "debrief": (
+                "Ask which evidence would persuade the sales manager and finance recipient. If blocked, restore the "
+                "MVP plus a manually reviewed 001 slice and draft; mark durable core completion incomplete. Early "
+                "finishers rehearse the three-minute core demo rather than starting optional work immediately."
+            ),
+        },
+        {
+            "concept": (
+                "Concurrency is optional and justified only for independent evidence work. It does not make the "
+                "business decision authoritative, and it adds cost, latency variability and partial-failure states."
+            ),
+            "ready": (
+                "Require a complete Challenge 2 demo before this page. Confirm the team can rerun the explanation, "
+                "denial and replay-safe receipt. Teams without that checkpoint return to core recovery."
+            ),
+            "signals": (
+                "By minute 10, teams should name independent tasks and a simpler sequential alternative; by minute "
+                "20, they should show a shared bound and branch receipts. If the core regresses, stop optional work. "
+                "Early finishers compare latency and failure trade-offs without raising concurrency."
+            ),
+            "approach": (
+                "The reference runs stock and margin evidence independently, then synthesizes in application code. "
+                "Accept sequential calls, a single agent or another bounded coordination design if the team explains "
+                "the trade-off and keeps deterministic totals, source scope and the complete core result."
+            ),
+            "assessment": (
+                "Inspect the shared deadline, maximum parallel work and observable branch/completion events. Require "
+                "the Challenge 2 explanation, denial and receipt to pass again. Do not grade against the private "
+                "three-agent roster or accept unbounded fan-out."
+            ),
+            "recovery": (
+                "Symptom: combined result hangs or loses a branch receipt. Inspect the application coordination "
+                "boundary and shared cancellation/deadline. A branch-local timeout with later synthesis is unsafe. "
+                "Cancel the whole combination, restore the complete core route, then retest with one bounded pair. "
+                "If still blocked, remove the optional branch and mark Challenge 3 not attempted."
+            ),
+            "debrief": (
+                "Ask what the simpler single-agent or sequential baseline loses. Distinguish an optional design "
+                "experiment from core completion. Early finishers draw the failure states and review token bounds."
+            ),
+        },
+        {
+            "concept": (
+                "Evaluation separates passed, denied, failed and unmeasured outcomes. Recovery is not proved until "
+                "the dependency is restored and the complete core regression passes. HTTP 409 rejection is not fast "
+                "successful work."
+            ),
+            "ready": (
+                "Verify evaluation-cases.json has six unique cases and the Challenge 2 core demo still passes. "
+                "Challenge 3 may be skipped. Prepare only an isolated reversible fault; never alter grants or fixture "
+                "ledger completeness to simulate success."
+            ),
+            "signals": (
+                "By minute 8, teams should select positive and negative probes; by minute 16, they should capture a "
+                "no-success failure; by minute 22, they should restore and rerun core checks. Early finishers add "
+                "trace correlation or a least-privilege review, not unsupported load claims."
+            ),
+            "approach": (
+                "The reference uses a bounded dependency fault, then mandatory restoration and full acceptance. "
+                "Accept another reversible dependency fault when it cannot write an order, produces no completed "
+                "close and is followed by restoration plus the same core regression."
+            ),
+            "assessment": (
+                "Require one real success receipt, denied scope, missing-data or dependency failure with no completed "
+                "close, restoration, and rerun of grounded explanation and replay-safe action. Reject claims of SLO, "
+                "scale-out or ten-user success; the approved reference did not meet those targets."
+            ),
+            "recovery": (
+                "Symptom: failure still produces a completed narrative. Inspect the success gate after all required "
+                "dependencies; restore fail-closed combination and retest. Symptom: recovery still fails. Verify the "
+                "original dependency configuration and identity, restore it, then rerun the core path before any "
+                "optional coordination. If restoration cannot be proved, stop the demo at the last passing core "
+                "checkpoint and disclose the failed recovery."
+            ),
+            "debrief": (
+                "Ask which result is passed, rejected, failed or unknown, and why. Remind teams that the reference "
+                "ten-read p95 was 2.41 seconds and only 2 of 10 simultaneous closes completed; this is not SLO "
+                "certification. Early finishers refine evidence labels and cleanup notes."
+            ),
+        },
+    ][index]
+
+    blocks = [
+        ("Scenario", "### Coach context\n\n"
+         "Facilitate the approved Hospitality & Travel sales workflow only. Sales managers own readiness and the "
+         "managerial close; finance receives a reviewed report but is not a selected unit or login. Keep supplier "
+         "transmission, payment and ledger posting out of scope."),
+        ("What you will learn", f"### Coach concept briefing\n\n{specifics['concept']}"),
+        ("Prerequisites", f"### Coach readiness check\n\n{specifics['ready']}"),
+        ("Build on what works", f"### Coach progress signals\n\n{specifics['signals']}"),
+        ("Choose your path", f"### Reference approach and alternatives\n\n{specifics['approach']}"),
+        ("Done when", f"### Coach assessment\n\n{specifics['assessment']}"),
+        ("Guided recovery", f"### Intervention and recovery\n\n{specifics['recovery']}\n\n"
+         "Use the least revealing intervention first. Preserve the last passing learner checkpoint, state what "
+         "remains incomplete, and have the team rerun the exact failed check plus one earlier regression."),
+        ("Summary", f"### Coach debrief\n\n{specifics['debrief']}"),
+    ]
+
+    result = learner
+    for heading, body in blocks:
+        next_heading = re.search(
+            rf"^## {re.escape(heading)}\n.*?(?=^## |\Z)",
+            result,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        if next_heading is None:
+            raise ValueError(f"Missing learner section for coach overlay: {heading}")
+        insertion = (
+            "<!-- coach-only:start -->\n"
+            + wrapped(body)
+            + "\n<!-- coach-only:end -->\n"
+        )
+        if heading == "Summary":
+            content_start = result.index("## Summary\n\n") + len("## Summary\n\n")
+            result = result[:content_start] + "\n" + insertion + result[content_start:]
+            continue
+        end = next_heading.end()
+        # Add a complete newline-delimited block at the section boundary.
+        # The validator removes that whole block, including only these newly
+        # added boundary newlines, and recovers the learner page byte for byte.
+        result = result[:end] + "\n" + insertion + result[end:]
+    return result
+
+
 def documentation() -> None:
+    schedule_outcomes = (
+        "Identity-based model response",
+        "First useful agent reply",
+        "Demo-ready scoped decision and reviewed action",
+        "Bounded independent evidence work",
+        "Failure, recovery and regression evidence",
+    )
     schedule = "\n".join(
-        f"| [{title}](Instructions/{SLUG}/{filename}) | {minutes} | {sum(MINUTES[:i+1])} |"
+        f"| [{title}][challenge-{i}] | "
+        f"{'Core' if i < 3 else 'Optional advanced'} | {minutes} | {schedule_outcomes[i]} |"
         for i, (title, filename, minutes) in enumerate(zip(TITLES, FILES, MINUTES))
     )
     resources = """# Resources
@@ -714,12 +999,42 @@ Build a Microsoft Foundry agent that supports scoped store readiness and a revie
 
 **Business scope:** {SCOPE}
 
+## People and business outcome
+
+| Persona | Responsibility | Decision or action |
+| --- | --- | --- |
+| Store manager | Review one assigned store | Explain readiness and review an internal proposal |
+| North-area manager | Compare stores 001/002 | Review scoped evidence and one durable receipt |
+| Finance recipient | Receive a reviewed handoff | Read the managerial close; no finance login or posting |
+
+**Core completion:** After Challenge 2, demonstrate an authorized evidence-linked explanation, deterministic
+figures, one human-reviewed replay-safe internal proposal, and a denied cross-store request in three minutes.
+
+## Architecture at a glance
+
+The starter contains an isolated empty resource group and local synthetic payloads only. You choose the Foundry
+foundation, prompt agent, application boundary, evidence filtering and durable approval component. Business scope
+is enforced before protected reads or inference; deterministic code owns money and quantities; the model explains.
+
+## Before you begin
+
+- **Already provided:** Local store snapshots, behavior contract, evaluation probes and team-isolation scaffold.
+- **You will build:** Identity-based model access, an agent, scoped evidence and a reviewed internal action.
+- **Assumed knowledge:** Basic Azure navigation or SDK use, JSON reading and the difference between read and write.
+- **Refresher:** Use [resources.md](resources.md) for verified Foundry, identity and model lifecycle references.
+
+| Term | Meaning in this hack |
+| --- | --- |
+| Grounding | Supplying an authorized evidence slice and source IDs to the agent |
+| Deterministic | Calculated by code so the same evidence produces the same authoritative value |
+| Idempotency | Repeating one confirmation returns the same receipt instead of another action |
+
 ## Schedule
 
-| Page | Minutes | Build running total |
-| --- | --- | --- |
+| Page | Track | Minutes | Outcome |
+| --- | --- | --- | --- |
 {schedule}
-| **Build total** | **150** | **150** |
+| **Build total** |  | **150** | Challenge 2 completes the core route |
 
 ## Prerequisites
 
@@ -734,15 +1049,39 @@ Reserve the last 20 minutes for a three-minute demo per selected team, regressio
 Choose components from outcomes; no completed solution architecture is supplied.
 Low-code agent tests are valid, but do not claim that the portal implements application-level guarantees.
 
+## Attendee orientation
+
+You are building one progressive sales-readiness solution, not reproducing a hidden topology.
+Challenge 0 proves access, Challenge 1 ships the first useful agent, and Challenge 2 completes the core demo.
+Challenges 3 and 4 are optional advanced work. If time is short, protect the Challenge 2 checkpoint.
+
+Work in pairs when possible: one person traces business evidence and scope while the other implements and tests.
+Use local application accounts for any browser experience. Store-manager accounts receive one store; the
+north-area account receives 001/002 and must be denied 003. Get participant-only generated credentials from the
+facilitator's private team access file. They are not Entra or Azure credentials, and coach credentials are not
+shared with participants.
+
 ## Security
 
 Use synthetic data and managed identity or DefaultAzureCredential for backend access.
 Never paste passwords, session cookies, keys, subscription/tenant identifiers or concrete endpoints into evidence.
 Do not infer identity grants from synthetic person names. Use only server-controlled assignments.
 
+## Help and recovery
+
+Use the three progressive hints before guided recovery. Recovery restores a named safe checkpoint, verifies one
+retained behavior and states what is still incomplete. Ask a coach before changing identity, scope, shared
+resources or destination configuration. Optional advanced work must never damage the complete Challenge 2 demo.
+
 ## Resources
 
 Use [resources.md](resources.md) and the [local payloads](Allfiles/README.md).
+
+[challenge-0]: Instructions/{SLUG}/{FILES[0]}
+[challenge-1]: Instructions/{SLUG}/{FILES[1]}
+[challenge-2]: Instructions/{SLUG}/{FILES[2]}
+[challenge-3]: Instructions/{SLUG}/{FILES[3]}
+[challenge-4]: Instructions/{SLUG}/{FILES[4]}
 """
     for root_name in ("hack", "coach-guide"):
         root = PACKAGES / root_name
@@ -769,7 +1108,9 @@ These files do not grant access, create cloud resources or contain a completed a
 Never infer authorization from fixture display names.
 """)
         for index, name in enumerate(FILES):
-            write(root / "Instructions" / SLUG / name, challenge(index))
+            learner = challenge(index)
+            page = learner if root_name == "hack" else coach_edition(index, learner)
+            write(root / "Instructions" / SLUG / name, page)
     private = PACKAGES / "coach-guide"
     write(private / "solution-overview.md", """# Fourth Coffee private solution overview
 
@@ -810,11 +1151,13 @@ Grounded prose is advisory; decimal structured figures are authoritative.
 Only an isolated empty resource group is provisionable; exact local fixtures are provided.
 No hosting, storage, model, agents, cloud data load or starter app is preprovided.
 Learners choose components and retain the approved behavior through progressive checkpoints.
-Private Finale holds exact expected figures and recovery guidance.
+Each numbered coach edition holds its own expected figures, diagnostics, recovery and retest guidance.
+Finale provides event navigation and wrap-up only.
 
 ## Disclosed limitations
 
-Approved response: Approve suitability with disclosed limitations.
+Approved response: I approve Fourth Coffee as workable and suitable for local hack composition with the
+disclosed limitations.
 Actual reference functional runtime tests passed; new coach/team runtime is not independently verified.
 Ten-read p95 2.41 seconds missed 1 second. Ten simultaneous closes: 2 completed, 8 HTTP 409 rejected.
 Ten-user close target is not met; 9.50 seconds for one area close is not sustained-load certification.
@@ -852,6 +1195,9 @@ The guard also requires process COFFEE_EXPECTED_SUBSCRIPTION_ID and COFFEE_EXPEC
 COFFEE_DEPLOY_AUTHORIZED=yes is an execution guard, never standalone proof of actual user consent.
 Supply COFFEE_STORE_PASSWORD and COFFEE_AREA_PASSWORD only in process memory through an approved secret input path.
 Never put passwords in azd environment files, command logs, ARM parameters, repositories or the event manifest.
+Generate unique values for each destination. Write participant usernames, roles and participant passwords only to
+the gitignored `.private/participant-access.json`; write coach credentials only to
+`.private/coach-access.json`. Apply restrictive local access and never copy reference passwords.
 
 After authorized what-if/consent, azd up runs:
 
@@ -867,6 +1213,8 @@ Bootstrap adds absent snapshots and preserves existing stock; existing accounts 
 No directory registration, Graph write or end-user Entra consent is part of this approved design.
 Use storeman001 for 001, storeman002 for 002 and petender for north 001/002, with separately supplied passwords.
 These are technical local usernames, not catalog people or operator identity requirements.
+Participants receive only participant access material. Coaches retain a separate administrator path and never
+use coach credentials as a learner recovery shortcut.
 
 ## Team installation
 
@@ -891,11 +1239,6 @@ Neither is authorized by composition. Enumerate exact environments/groups and as
 Stopping the web app does not stop App Service plan charges.
 No resource deletion, publication, repository push or event deployment is performed here.
 """)
-    labels = [
-        "Objective and expected outcome", "Completion evidence", "Coach talking points",
-        "Common blockers and recovery", "Hint escalation", "Fallback checkpoint",
-        "Demo and debrief prompts", "Security and governance reminders",
-    ]
     notes = [
         [
             "Only isolation/files are preprovided. Verify a real identity-authenticated model call before any agent work.",
@@ -918,41 +1261,41 @@ No resource deletion, publication, repository push or event deployment is perfor
             "No order-write tools; local fixture names must not become real directory grants.",
         ],
         [
-            "Authorized snapshots carry source IDs; deterministic calculations own authoritative totals.",
-            "001 profit 1000; 002 profit 485; area net sales 4200/profit 1485. No 003 exposure to north accounts.",
-            "Stock 001 shortage: beans 12 kg, milk 28 L, cookies 35 each; oat milk has no positive shortfall.",
-            "Missing 003 ledger blocks close. Check scope before read/inference; do not patch Complete to make tests green.",
-            "Inspect source slice, then source IDs, then use only 001 to recover; avoid uploading all-store context.",
-            "Manual authorized 001 slice preserves MVP. Mark automated retrieval incomplete if it is not implemented.",
-            "Where are numeric facts computed, and how can the reviewer audit their source row/version?",
-            "Advisory prose is untrusted and safely text-rendered; structured figures remain authoritative.",
+            "Finish the core route with scoped evidence, deterministic figures and a reviewed internal proposal.",
+            "For 001: profit 1000, shortages 12 kg beans/28 L milk/35 cookies and draft total 230.35.",
+            "Replay preserves one receipt; stale or unauthorized approval has no side effect.",
+            "Any 002 exposure to a 001 actor or duplicate approval is a core blocker.",
+            "Trace scope, calculation, proposal version and receipt before changing components.",
+            "Restore the MVP and a reviewed 001 slice; mark durable approval incomplete until replay passes.",
+            "Which evidence proves the sales decision and reviewed action are both defensible?",
+            "No supplier transmission, payment, autonomous spend or finance ledger posting.",
         ],
         [
-            "Deterministic internal draft -> explicit human review -> ETag-protected approval with replay safety.",
-            "001 draft total 230.35. Replay preserves draft/approver/time; stale version requires a fresh reviewed draft.",
-            "This is an application action after human review, not an autonomous tool executed by a Foundry agent.",
-            "ETag conflict: reread the approved row; never overwrite actor/time. Refresh stale stock evidence.",
-            "Separate draft/approval, bind version, then verify durable receipt reuse; no answer code in public hints.",
-            "Keep read/grounding and draft only. Disable approval until atomic durability and replay tests pass.",
-            "What prevents a second manager's confirmation from producing a second action?",
-            "CSRF on browser POSTs, secure cookies, exact store grants. No supplier side effect or payment.",
+            "Start only from the complete Challenge 2 demo; bounded coordination is optional advanced work.",
+            "Independent evidence calls share one deadline and preserve deterministic totals and source IDs.",
+            "A sequential or single-agent baseline is valid when the team explains the trade-off.",
+            "Stop optional work if a branch hangs, loses receipts or regresses the core denial/receipt checks.",
+            "Inspect bounds and cancellation before discussing topology or adding concurrency.",
+            "Remove the optional branch and rerun the complete core checkpoint.",
+            "When is fan-out worth its extra cost, latency variability and partial-failure states?",
+            "Do not disclose the private branch roster or present app orchestration as a portal-hosted workflow.",
         ],
         [
-            "Preserve two independent stock/margin branches then synthesis; shared deadline, bounded concurrency.",
-            "Three real response IDs, scoped source versions; partial failure stops synthesis and completed-close output.",
-            "Max 5 stores, 800 tokens/call, 90 seconds total, two close requests/instance; not a native hosted workflow.",
-            "Fault in isolated dependency; restore configuration then rerun. SDK transport retries fit the deadline.",
-            "Inspect branch events, then cancellation/deadline, then no-success assertion; never mask failure as prose.",
-            "Demonstrate last passing checkpoint; missing action or coordination remains visibly incomplete.",
-            "Explain why fan-out helps independent evidence but adds cost, failure modes and latency variability.",
-            "Ten-user goal was not met: 2/10 closes completed, 8 busy; ten-read p95 2.41s missed 1s. No SLO claim.",
+            "Start from the complete core demo; Challenge 3 may be skipped.",
+            "Capture success, denied scope, no-success failure, restoration and the same core regression.",
+            "Use one reversible dependency fault and keep grants, fixture completeness and human authority unchanged.",
+            "A completed response during required dependency failure or an unproved restoration blocks completion.",
+            "Inspect the success gate, dependency restoration and regression evidence in that order.",
+            "Stop at the last passing core checkpoint and disclose recovery as incomplete.",
+            "Which outcomes are passed, rejected, failed or still unmeasured?",
+            "The reference missed its read and ten-user close targets; no package check establishes an SLO.",
         ],
     ]
     finale = f"""---
 lab:
   title: "Finale — Coach notes"
   module: "{MODULE}"
-  description: "Private checkpoint, recovery and debrief guidance."
+  description: "Coach navigation, event wrap-up and debrief guidance."
   duration: "20 minutes"
   level: 200
   islab: true
@@ -964,25 +1307,61 @@ lab:
     - Hospitality & Travel
 ---
 
-# Finale — Coach notes
+# Finale — Coach event guide
 
 {SCOPE}
+
+Use each numbered coach edition as the primary facilitation page. Its marked overlays contain the preparation,
+assessment, diagnostics, intervention, recovery and retest details needed beside the unchanged learner task.
+Use this page for navigation and event-level wrap-up, not as a substitute for challenge-local coaching.
+
+**Coach preparation:** Read solution-overview.md and deployment-guide.md, verify learner-safe payload parity,
+confirm the complete Challenge 2 fallback, and keep an independent coach operating path.
+
+**Review limitations:** Functional behavior was proved in the approved reference. Package recovery guidance and
+timing are AI-assisted desk walkthroughs, not executed coach rehearsals or measured participant timing.
+
+## Facilitation approach
+
+- Protect the three core challenges first; Challenge 2 is the demo-ready completion checkpoint.
+- Treat Challenges 3 and 4 as optional advanced work. Return teams to the core checkpoint when they regress it.
+- Nudge before diagnosing, diagnose before recovering, and never broaden access or provide private solution code.
+- Pair mixed-experience teams by business evidence and implementation roles; use early-finish prompts in each page.
 
 """
     for i in range(5):
         finale += f"## Challenge {i} — {TITLES[i]}\n\n"
-        for label, body in zip(labels, notes[i]):
-            finale += f"**{label}**\n\n- {body}\n\n"
+        finale += f"**Coach challenge page:** [Open the coach edition](./{FILES[i]})\n\n"
+        finale += f"**Readiness summary:** {notes[i][0]} {notes[i][1]}\n\n"
+        finale += f"**Escalation boundary:** {notes[i][3]} {notes[i][5]}\n\n"
+        finale += f"**Wrap-up prompt:** {notes[i][6]}\n\n"
     finale += """## Event wrap-up
 
-Use 20 minutes for selected three-minute demos, regression evidence and debrief.
-Each demo: one minute authorized store evidence, one minute grounded response/internal approval,
-one minute denied scope or branch failure and restored earlier behavior.
-Review model/MVP, source citations, store boundary, durable replay and no-success-on-partial-failure.
-Ask what the simpler single-agent baseline loses and what concurrency costs.
-Keep full graph, calculations and solution code private; learner challenge and payload copies remain byte-identical.
-No publication, cleanup or rollout is authorized by local validation.
-Hand off artifacts and outstanding limitations; obtain a separate exact-target request before any event deployment.
+### Three-minute demonstration sequence
+
+1. Show an authorized store explanation with source IDs and deterministic figures.
+1. Show the human-reviewed internal receipt and replay the same confirmation.
+1. Show denied scope or a failed dependency, then the restored core regression.
+
+### Cross-challenge regression checks
+
+- [ ] Identity-based model and MVP agent receipts remain available without keys.
+- [ ] The grounded explanation cites only the authorized store snapshot.
+- [ ] The reviewed proposal is replay-safe and stale or unauthorized approval has no side effect.
+- [ ] Optional coordination, when attempted, is bounded and does not replace core evidence.
+- [ ] Failure produces no completed close and recovery reruns the complete core path.
+
+### Debrief prompts
+
+- Which design choice made the sales decision most defensible?
+- What would need to change before production identity, reliability or scale claims?
+- Why are deterministic calculations and human authority kept outside model prose?
+
+### Handoff and cleanup
+
+- Hand off learner evidence without credentials, target identifiers or private coach material.
+- Keep performance limitations explicit; no package check establishes an SLO or production certification.
+- Do not publish, clean up or roll out resources without a separate exact-target request and authorization.
 """
     write(private / "Instructions" / SLUG / "99-finale.md", wrapped(finale))
 
@@ -1017,7 +1396,7 @@ def main() -> None:
         "decision": "extend-hospitality",
         "statement": "Extend Skillable templates and validator support for Hospitality & Travel, "
                      "preserving the approved coffee-shop scenario",
-        "referenceFingerprint": "3be67e02fd1b4246759f567203e037070ff9447bf9a634d3f555d545e954871c",
+        "referenceFingerprint": "a6b8c837aacd0fb288166358203d7c800117d40491702f83940fd6552134ed35",
         "systemObservationsReused": [".abcbuilder-portal/system-identity.json",
                                     ".abcbuilder-portal/system-prerequisites.json"],
         "cloudOperations": False, "eventDeployed": False,

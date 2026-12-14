@@ -51,8 +51,8 @@ deliverables that share one design:
 - A **hacker file set** that is safe for a public GitHub repository and teaches
    participants to build the omitted Foundry solution.
 - A **coach guide** that explains the complete solution and deployment process
-   and includes exact copies of the hacker challenges plus a private Finale
-   page containing coach notes for every challenge.
+  and includes coach editions of every learner challenge plus a private
+  event-level Finale.
 - A scenario-level **supporting-artifact plan** named `nextsteps.MD` that
    specifies every synthetic dataset, source document, media file, contract,
    evaluation set, and installation script required by the design.
@@ -75,22 +75,22 @@ retain independent coach administration and keep the complete reference topology
 | Theme           | Building AI **agents** - not apps, fine-tuning, or data engineering         |
 | Total length    | 3 hours (180 min)                                                           |
 | Structure       | 10 min kickoff + 150 min build across challenges + 20 min wrap/demo         |
-| Challenge count | 4-5 challenges, each 25-40 min                                              |
+| Challenge count | 3 core challenges plus 2 optional advanced challenges, each 25-40 min       |
 | Audience        | Mixed skill - every challenge has a low-code and a code-first path          |
 
 ## Time budget (default — adjust only if the user overrides)
 
 | Block                           | Minutes | Content                                       |
 | ------------------------------- | ------- | --------------------------------------------- |
-| Challenge 0 - Secure Foundation | 25      | Project, model, identity, and baseline test   |
-| Challenge 1 - Build the MVP     | 35      | First end-to-end agent response               |
-| Challenge 2 - Ground It         | 35      | Add one knowledge source and citations        |
-| Challenge 3 - Give It Tools     | 35      | Add one authenticated action                  |
-| Challenge 4 - Harden & Demo     | 30      | Eval, least privilege, tracing, and demo      |
+| Challenge 0 - Secure Foundation | 25      | Core: access, identity, and baseline test      |
+| Challenge 1 - Build the MVP     | 35      | Core: first useful agent response              |
+| Challenge 2 - Complete the Flow | 35      | Core: demo-ready business outcome              |
+| Challenge 3 - Extend It         | 35      | Optional: scenario-relevant advanced capability |
+| Challenge 4 - Harden & Demo     | 30      | Optional: evaluation, safety, and observability |
 | Wrap-up                         | 20      | Demos + judging                               |
 
 Rule: the sum of all challenge minutes must equal 150. State the running total
-at the top of the generated hack.
+and identify the core-completion checkpoint at the top of the generated hack.
 
 ## Progressive build contract
 
@@ -101,17 +101,19 @@ Challenges must extend one continuously working solution in dependency order:
    temporary shortcut.
 2. **Minimal viable agent:** Produce one end-to-end prompt-agent response in the
    first half of Challenge 1. Improve instructions only after that checkpoint.
-3. **Grounded increment:** Add one knowledge source and citations while keeping
-   the original MVP response path working.
-4. **Action increment:** Add one useful tool with agent identity, managed
-   identity, `DefaultAzureCredential`, or a managed connection.
-5. **Hardening increment:** Add tracing, evaluation, safety tests,
-   least-privilege review, and the demo without changing the architecture.
+3. **Complete business flow:** Add the scenario's highest-value missing capability
+   and reach a demo-ready business outcome. The core path ends here and must not
+   depend on either advanced challenge.
+4. **Optional advanced increment:** Add a scenario-relevant grounding, action,
+   orchestration, integration, or workflow capability while preserving core completion.
+5. **Optional hardening increment:** Add tracing, evaluation, safety tests,
+   least-privilege review, or advanced demonstration without changing the architecture.
 
-Every challenge states its starting checkpoint, adds one smallest useful
-increment, and retests at least one earlier success criterion. Its fallback
-preserves the last working checkpoint and supplies only what the next challenge
-requires.
+Every challenge states whether it is core or optional advanced, identifies its
+starting checkpoint, adds one smallest useful increment, and retests an earlier
+success criterion. Its fallback preserves the last working checkpoint and supplies
+only what the next required challenge needs. Advanced challenges may depend on core
+completion, but core completion never depends on advanced work.
 
 ## Workflow
 
@@ -261,11 +263,12 @@ generated-scenarios/<project>/
 - [ ] Hacker file set contains no coach answers, secrets, environment state,
    tenant details, subscription IDs, deployed endpoints, or local paths
 - [ ] Coach guide documents the complete solution and deployment process
-- [ ] Coach guide challenge files exactly match the canonical hacker files
+- [ ] Each coach challenge preserves the canonical learner content and interleaves
+      marked private guidance without changing learner wording
 - [ ] Both documentation roots contain the required Skillable/Jekyll root files
 - [ ] Challenge pages use valid `lab` frontmatter beneath the selected industry
    folder in `Instructions`
-- [ ] Private `99-finale.md` maps coach notes to every challenge
+- [ ] Private `99-finale.md` provides event-level navigation, wrap-up and debrief guidance
 - [ ] Public learner content contains no Finale page or coach notes
 - [ ] Scenario-root `nextsteps.MD` inventories all supporting artifacts with
    exact files, schemas, fake-data constraints, Azure targets, package paths,
@@ -276,12 +279,15 @@ generated-scenarios/<project>/
 - [ ] Challenge 0 identifies the minimum starter and what learners must build
 - [ ] Challenge 0 proves model access with identity and RBAC but no pasted keys
 - [ ] Challenge 1 reaches a minimal viable end-to-end response before refinement
-- [ ] Challenges 2-4 each preserve and retest an earlier working capability
-- [ ] Challenge 4 hardens the accumulated solution instead of redesigning it
+- [ ] Challenge 2 reaches a demo-ready core business outcome
+- [ ] Challenges 3 and 4 are visibly optional and preserve core completion
+- [ ] Challenge 4 hardens or extends the accumulated solution instead of redesigning it
 - [ ] Coach and participant deployment instructions use distinct azd
    environment names and distinct resource groups
-- [ ] Each challenge has: time badge, goal, why-it-matters, steps, success
-      criteria, hints (collapsed), stretch goal
+- [ ] Each challenge has: core/advanced label, time badge, goal, why-it-matters,
+      steps, success criteria, collapsed hints, guided recovery and next readiness
+- [ ] Each coach challenge adds preparation, assessment, diagnostics, intervention,
+      recovery, retest, timing, debrief and early-finisher guidance near the relevant learner section
 - [ ] Both a portal path and an SDK path in every build challenge
 - [ ] Success criteria are observable ("the agent cites the PDF"), not vague
       ("the agent works well")

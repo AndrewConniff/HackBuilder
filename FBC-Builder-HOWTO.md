@@ -885,9 +885,9 @@ do not assume it is a replacement for the separate composition context.
 
 | Hack milestone | Result |
 | --- | --- |
-| **Hack challenges** | Progressive learner challenges and supporting content derived from the approved outcome. |
+| **Hack challenges** | Three core challenges plus two optional advanced challenges derived from the approved outcome. |
 | **Participant starter** | The minimum deployable/access foundation, not the completed reference solution. |
-| **Private coach materials** | Sanitized full reference, coach guidance, answers and private Finale notes. |
+| **Private coach materials** | Sanitized reference plus coach editions with guidance beside learner instructions. |
 | **Hack package validation** | Local builds/tests, content and isolation checks with a current receipt. |
 
 **Content quality** shows AI-assisted review separately from package technical validation.
@@ -901,10 +901,18 @@ AI-assisted review does not establish a human review, pilot test or measured com
 Historical packages can retain valid technical receipts without a recorded content review; the portal states
 that limitation rather than inventing a pass. Regenerating/recording packages requires the new review.
 
-The standard experience has five outcome-led challenges totaling 150 build minutes,
-within a three-hour event including kickoff and wrap-up.
+The standard experience has three core challenges reaching a demo-ready business
+outcome plus two optional advanced challenges, totaling 150 build minutes within
+a three-hour event including kickoff and wrap-up.
 Learners build toward business outcomes rather than receiving the complete architecture and answers at the start.
 The minimum starter includes only indispensable access, isolation, fixtures or prerequisites.
+
+Each private coach challenge preserves the learner instructions and interleaves
+coach-only preparation, expected states, assessment, diagnostics, intervention,
+recovery, retest and debrief guidance where it is needed. The solution overview,
+deployment guide and Finale remain available for preparation and consolidated
+event guidance; coaches do not need to leave the current challenge page for
+essential blocker support.
 
 Industry intake and Skillable authoring support are separate catalogs.
 Check the current [supported authoring industries][industry-catalog] before planning a package.

@@ -21,6 +21,14 @@ Choose and implement the remaining components through the public challenges.
 The JSON snapshots are local payloads, not a storage service or preloaded agent.
 Do not upload all stores into an unscoped shared conversation.
 
+## Local sample accounts
+
+If your team builds the approved browser boundary, use local application accounts, not participant Entra
+identities. The store-manager role is assigned exactly one store; the north-area role is assigned 001/002 and
+must be denied 003. Retrieve team-specific usernames and generated participant passwords from the private
+participant access file supplied by the facilitator. Do not copy reference passwords or request coach credentials.
+These local passwords never authorize Azure; backend access uses managed identity or DefaultAzureCredential.
+
 ## Future team rollout
 
 Rollout needs a separate request and exact target review.

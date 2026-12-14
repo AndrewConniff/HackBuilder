@@ -17,6 +17,7 @@ lab:
 # Challenge 0 — Secure Foundation
 
 > ⏱️ **25 minutes** · Challenge 0 of 5 ·
+> Track: Core ·
 > Difficulty: ●●○ · Path: Low-code + Code-first
 
 **By the end of this challenge, you can prove isolated, identity-based model access without exposing a key.**
@@ -139,6 +140,19 @@ Compare a second permitted store without broadening identity grants or making th
 
 Keep your isolated files and pair on facilitator-approved access to an eligible project.
 Do not mark model access complete until a real request passes; use that request to start the MVP.
+
+## Guided recovery
+
+Use this only after the progressive hints.
+
+1. Restore this safe state: Local fixture files and an isolated team target are available; nothing is configured.
+1. Verify this retained behavior: Keep synthetic files local and team isolation intact.
+1. Record the unfinished capability honestly and continue only from the verified checkpoint.
+
+## Next challenge readiness
+
+- [ ] The current checkpoint has observable evidence and no secret values.
+- [ ] Keep synthetic files local and team isolation intact.
 
 ## Summary
 

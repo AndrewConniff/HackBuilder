@@ -36,17 +36,22 @@ Human review, pilot testing and manual accessibility testing remain explicitly u
 
 ### progression-and-timing
 
-- Usable: cumulative increments, stated dependencies, estimated task budgets and safe fallbacks.
-- Weak: Challenge 2 needs unfinished work that its fallback cannot supply.
+- Usable: Challenges 0-2 reach a demo-ready core outcome; Challenges 3-4 are
+  optional, with stated dependencies, estimated budgets and safe fallbacks.
+- Weak: core completion depends on an advanced challenge or a fallback cannot
+  supply the next required checkpoint.
 
 ### attendee-clarity
 
-- Usable: outcomes, constraints, real resource links and sufficient starting information without answers.
+- Usable: orientation explains personas, architecture, prerequisites, terms,
+  outcomes, constraints, resources, progressive hints and honest guided recovery.
 - Weak: required data has no location, schema or explanation.
 
 ### coach-readiness
 
-- Usable: concept briefing, valid approaches, diagnostic interpretation, safe repair and retest.
+- Usable: the solution overview prepares a new coach and each coach edition
+  interleaves concepts, expected states, valid approaches, progress signals,
+  diagnostic interpretation, intervention, safe repair, retest and debrief.
 - Weak: "Check permissions" with no identity, scope or diagnostic guidance.
 
 ### assessment-fairness
@@ -66,8 +71,10 @@ Do not force a portal-only path for operations the portal cannot perform.
 
 ## Blocking and advisory findings
 
-Block generation readiness for an unsafe workaround, missing indispensable fixture, impossible dependency,
-material business/scope mismatch, unsupported required path, absent completion check or unusable coach recovery.
+Block generation readiness for an unsafe workaround, missing indispensable
+fixture, impossible dependency, advanced work required for core completion,
+material business/scope mismatch, unsupported required path, absent completion
+check, missing event-level coach preparation or unusable coach recovery.
 Such findings require the affected criterion to be reassessed, not hidden under a strong overall summary.
 
 Editorial polish, additional stretch questions and an unperformed human rehearsal can be advisory.

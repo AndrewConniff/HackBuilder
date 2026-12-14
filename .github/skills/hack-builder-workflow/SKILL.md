@@ -690,6 +690,10 @@ Only after `check-approval` passes:
    runtime resources are preprovided, learner-built, or coach-only, and why.
 1. The composition context `package` creates `packages/coach/`, `packages/participant/`,
    `packages/hack/`, and `packages/coach-guide/`, plus the event manifest.
+   Produce three core challenges that reach a demo-ready business outcome and
+   two optional advanced challenges. Coach challenge pages preserve learner
+   content and interleave private preparation, assessment, intervention and
+   recovery guidance.
 1. Build/lint both IaC projects, test the starter's intended incomplete state,
    and run the Skillable validator. The approved reference tests remain the
    complete-solution baseline.

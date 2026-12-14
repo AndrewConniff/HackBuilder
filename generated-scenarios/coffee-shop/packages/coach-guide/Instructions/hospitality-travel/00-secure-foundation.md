@@ -17,6 +17,7 @@ lab:
 # Challenge 0 — Secure Foundation
 
 > ⏱️ **25 minutes** · Challenge 0 of 5 ·
+> Track: Core ·
 > Difficulty: ●●○ · Path: Low-code + Code-first
 
 **By the end of this challenge, you can prove isolated, identity-based model access without exposing a key.**
@@ -32,12 +33,27 @@ Hospitality & Travel; businessUnits `["sales"]`. Store managers: Airi Ilves (001
 Hasan Ibrahimov (002), Nino Kapanadze (003); north-area manager: Nemanja Milatovic.
 Finance is a reviewed-report recipient only, not a selected unit or implemented login.
 
+
+<!-- coach-only:start -->
+### Coach context
+
+Facilitate the approved Hospitality & Travel sales workflow only. Sales managers own readiness and the managerial
+close; finance receives a reviewed report but is not a selected unit or login. Keep supplier transmission, payment
+and ledger posting out of scope.
+<!-- coach-only:end -->
 ## What you will learn
 
 - Choose the minimum foundation and prove one real model response.
 - Keep synthetic files local and team isolation intact.
 - Collect observable evidence without secrets.
 
+
+<!-- coach-only:start -->
+### Coach concept briefing
+
+Separate the human operator, future workload identity and local application user. A successful portal session does
+not prove a workload can call the model, and a local fixture name never grants Azure access.
+<!-- coach-only:end -->
 ## High-level lab steps
 
 1. Inspect the minimum starter.
@@ -51,6 +67,14 @@ Finance is a reviewed-report recipient only, not a selected unit or implemented 
 | Prior checkpoint | Local fixture files and an isolated team target are available; nothing is configured. |
 | Files | Download the local Allfiles payloads and read workflow-contract.md. |
 
+
+<!-- coach-only:start -->
+### Coach readiness check
+
+Before the room starts, verify the participant status command reports `not-configured`, the three payloads open, and
+the separately prepared destination has an eligible model path. Do not disclose destination values in learner
+evidence.
+<!-- coach-only:end -->
 ## Goal
 
 You can prove isolated, identity-based model access without exposing a key.
@@ -68,6 +92,14 @@ Preserve the reviewed finance handoff without adding a selected business unit.
 
 **Keep working:** Keep synthetic files local and team isolation intact.
 
+
+<!-- coach-only:start -->
+### Coach progress signals
+
+By minute 8, teams should name their identity boundary; by minute 18, they should have a real model response
+receipt. Intervene if they are building an app before proving access. Early finishers compare operator and workload
+permissions without adding roles.
+<!-- coach-only:end -->
 ## Choose your path
 
 **Path A — Foundry portal (low-code)**
@@ -101,6 +133,13 @@ Use the current verified SDK references in [resources](../../resources.md).
 > Portal prompt tests do not implement durable actions, server authorization or application orchestration.
 > Use your chosen application/SDK boundary for these requirements; do not replace them with model instructions.
 
+
+<!-- coach-only:start -->
+### Reference approach and alternatives
+
+The reference uses managed identity at runtime and a separately authorized installer. Accept another least-privilege
+identity design if it produces a real response and no key is pasted. Do not require the reference resource topology.
+<!-- coach-only:end -->
 ## Done when
 
 - [ ] A real identity-authenticated model request has a receipt.
@@ -108,6 +147,14 @@ Use the current verified SDK references in [resources](../../resources.md).
 - [ ] Local starter status remains explicitly not-configured until you supply your own integration.
 - [ ] The fixture files remain readable and no business data is exposed anonymously.
 
+
+<!-- coach-only:start -->
+### Coach assessment
+
+Ask the team to rerun one model request and identify which identity authorized it. A screenshot of a resource or a
+local status page is incomplete; a real receipt plus isolated target evidence is usable. Reject copied keys, broad
+shared access and claims based only on provisioning.
+<!-- coach-only:end -->
 ## Stuck?
 
 <details>
@@ -140,7 +187,39 @@ Compare a second permitted store without broadening identity grants or making th
 Keep your isolated files and pair on facilitator-approved access to an eligible project.
 Do not mark model access complete until a real request passes; use that request to start the MVP.
 
+## Guided recovery
+
+Use this only after the progressive hints.
+
+1. Restore this safe state: Local fixture files and an isolated team target are available; nothing is configured.
+1. Verify this retained behavior: Keep synthetic files local and team isolation intact.
+1. Record the unfinished capability honestly and continue only from the verified checkpoint.
+
+
+<!-- coach-only:start -->
+### Intervention and recovery
+
+Symptom: 401/403. Check the selected project/model and effective role for the calling identity; a valid result is a
+real response, while denial means identity or scope is incomplete. Restore the reviewed least-privilege assignment,
+wait only for bounded propagation, and retest the same request. If quota is unavailable, move the team only to a
+facilitator-approved isolated path; never change target or model silently.
+
+Use the least revealing intervention first. Preserve the last passing learner checkpoint, state what remains
+incomplete, and have the team rerun the exact failed check plus one earlier regression.
+<!-- coach-only:end -->
+## Next challenge readiness
+
+- [ ] The current checkpoint has observable evidence and no secret values.
+- [ ] Keep synthetic files local and team isolation intact.
+
 ## Summary
 
+
+<!-- coach-only:start -->
+### Coach debrief
+
+Ask what evidence distinguishes authentication from authorization. Record timing as estimated, not measured. The
+next challenge needs only one real model response; all app work can wait.
+<!-- coach-only:end -->
 Choose the minimum foundation and prove one real model response.
 Retest the earlier checkpoint and save evidence of any remaining gap.

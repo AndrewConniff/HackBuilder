@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "status": "packages_validated",
-  "checkedAtUtc": "2026-10-25T01:30:32.957112+00:00",
-  "referenceFingerprint": "3be67e02fd1b4246759f567203e037070ff9447bf9a634d3f555d545e954871c",
-  "packageFingerprint": "08d46a8444bede917b19e79f44515be1b015aa42373158e6bb1af9a759e78881",
+  "checkedAtUtc": "2026-12-14T03:47:02.337670+00:00",
+  "referenceFingerprint": "a6b8c837aacd0fb288166358203d7c800117d40491702f83940fd6552134ed35",
+  "packageFingerprint": "b72f41f605311a7ae86b34c4410beff234369ef92c1188921c5ddcca53aa4935",
   "eventDeployed": false
 }

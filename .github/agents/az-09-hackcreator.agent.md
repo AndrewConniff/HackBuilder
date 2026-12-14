@@ -59,12 +59,15 @@ reapprove the scenario. Never silently map it to another industry.
 
 `plan` produces the post-approval contract, resource omission matrix and inventory.
 `package` rechecks approval and creates a **scenario-specific minimum** starter,
-sanitized coach solution, public learner challenges and private coach materials.
+sanitized coach solution, three core learner challenges, two optional advanced
+challenges and private coach editions with guidance interleaved beside the
+unchanged learner content.
 Keep full architecture and solutions private. Build/lint/test locally, validate
 Skillable content and recheck approval before returning.
 
 Load [hack-content-review](../skills/hack-content-review/SKILL.md) for the post-approval design check
-and final learner/coach review. Fix in-scope findings, record current fingerprint-bound review evidence
+and final learner/coach review. Author against its quality contract rather than relying on review to create quality.
+Fix in-scope findings, record current fingerprint-bound review evidence
 and report it separately from technical validation. Human review and pilot testing are recommended before
 delivery, never inferred or required to complete generation. Do not launch another reviewer agent.
 

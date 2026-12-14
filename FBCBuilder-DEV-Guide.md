@@ -709,8 +709,11 @@ Changing package evidence/content can invalidate the receipt as well as changing
 ### AI-assisted content review
 
 The composition context executes [hack-content-review](.github/skills/hack-content-review/SKILL.md) directly.
-It reviews eight instructional dimensions and traces all five challenges to business outcomes, activities,
-completion evidence and coach support. This is separate from build, runtime and structural Skillable validation.
+It reviews eight instructional dimensions and traces three core plus two
+optional advanced challenges to business outcomes, activities, completion
+evidence and coach support. It performs a learner-only core walkthrough and a
+coach blocker walkthrough for each challenge. This is separate from build,
+runtime and structural Skillable validation.
 The rubric is provisional until calibrated with independent reviewers and delivery evidence.
 
 ```powershell
@@ -723,6 +726,9 @@ python scripts\hack_workflow.py record-packages generated-scenarios\<slug>
 `content-snapshot` prints reference, content and rubric fingerprints without changing scenario files.
 The reviewer uses actual file/line quotes, not structural label presence, to justify ratings and findings.
 The recorder checks the JSON contract, evidence, coverage and fingerprints; it does not judge semantic quality.
+Attendee-clarity evidence must cite public learner content. Coach-readiness
+evidence must cite the private solution overview and a numbered coach edition.
+Every challenge trace cites both its learner page and corresponding coach edition.
 It writes `packages/validation/content-review.json`, including a derived passed/changes-needed result.
 Weak, missing or unverified criteria and any remaining blocker prevent new package completion.
 Advisory findings remain visible. Review records explicitly leave human review and pilot testing unrecorded.
@@ -738,6 +744,13 @@ The existing Create hack view displays content status, remaining finding counts 
 The report has its own `review` file audience and is excluded from both learner and coach ZIP exports.
 There is no review scheduler, new model endpoint, human-approval control or pilot gate in the portal.
 Recommend independent coach rehearsal and participant testing before delivery; do not claim either occurred.
+
+Coach editions preserve learner content outside
+`<!-- coach-only:start -->` and `<!-- coach-only:end -->` blocks. The Skillable
+validator removes those blocks and compares the remaining content with the
+learner page. It also requires private preparation, concept, progress,
+assessment, intervention and debrief headings. Finale provides event-level
+navigation and wrap-up rather than being the only source of challenge guidance.
 
 ## 11. Catalog matching and isolated adaptation
 

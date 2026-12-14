@@ -135,10 +135,22 @@ class ApprovalTests(unittest.TestCase):
             (self.root / "packages" / name / "README.md").write_text("package content", encoding="utf-8")
         for name in ("08-hack-package-contract.md", "nextsteps.MD", "09-hack-event-manifest.json"):
             (self.root / name).write_text("package metadata", encoding="utf-8")
+        (self.root / "packages" / "coach-guide" / "solution-overview.md").write_text(
+            "# Solution overview\nUnderstand the business flow and architecture.",
+            encoding="utf-8",
+        )
         for number in range(5):
             page = self.root / "packages" / "hack" / "Instructions" / "retail" / f"{number:02d}-challenge.md"
             page.parent.mkdir(parents=True, exist_ok=True)
             page.write_text(f"# Challenge {number}\nExplain the evidence.", encoding="utf-8")
+            coach_page = (
+                self.root / "packages" / "coach-guide" / "Instructions" / "retail" / f"{number:02d}-challenge.md"
+            )
+            coach_page.parent.mkdir(parents=True, exist_ok=True)
+            coach_page.write_text(
+                f"# Challenge {number}\nExplain the evidence.\nCoach diagnosis and recovery.",
+                encoding="utf-8",
+            )
         finale = self.root / "packages" / "coach-guide" / "Instructions" / "retail" / "99-finale.md"
         finale.parent.mkdir(parents=True, exist_ok=True)
         finale.write_text("# Coach guidance\nInspect inputs, correct the scope and retest.", encoding="utf-8")
@@ -151,13 +163,34 @@ class ApprovalTests(unittest.TestCase):
         )
 
     def content_report(self) -> dict:
-        evidence = [{"path": "packages/coach-guide/README.md", "line": 1, "quote": "package content"}]
+        generic_evidence = [{"path": "packages/coach-guide/README.md", "line": 1, "quote": "package content"}]
+        learner_evidence = [{
+            "path": "packages/hack/Instructions/retail/00-challenge.md",
+            "line": 1,
+            "quote": "# Challenge 0",
+        }]
+        coach_evidence = [
+            {
+                "path": "packages/coach-guide/solution-overview.md",
+                "line": 1,
+                "quote": "# Solution overview",
+            },
+            {
+                "path": "packages/coach-guide/Instructions/retail/00-challenge.md",
+                "line": 3,
+                "quote": "Coach diagnosis and recovery.",
+            },
+        ]
         return {
             "schemaVersion": 1, "reviewType": "ai-assisted", **workflow.content_review_snapshot(self.root),
             "summary": "Reviewed the learner and coach content; timing remains estimated.",
             "assessments": [
                 {"criterion": criterion, "rating": "usable", "rationale": "Supported by the inspected package.",
-                 "evidence": evidence}
+                 "evidence": (
+                     learner_evidence if criterion == "attendee-clarity"
+                     else coach_evidence if criterion == "coach-readiness"
+                     else generic_evidence
+                 )}
                 for criterion in workflow.CONTENT_CRITERIA
             ],
             "challenges": [
@@ -167,8 +200,8 @@ class ApprovalTests(unittest.TestCase):
                  "timingBasis": "Estimated reading and build budget, not pilot-tested", "evidence": [
                      {"path": f"packages/hack/Instructions/retail/{number:02d}-challenge.md",
                       "line": 1, "quote": f"# Challenge {number}"},
-                     {"path": "packages/coach-guide/Instructions/retail/99-finale.md",
-                      "line": 2, "quote": "Inspect inputs, correct the scope and retest."},
+                     {"path": f"packages/coach-guide/Instructions/retail/{number:02d}-challenge.md",
+                      "line": 3, "quote": "Coach diagnosis and recovery."},
                  ]}
                 for number in range(5)
             ],
@@ -252,6 +285,25 @@ class ApprovalTests(unittest.TestCase):
         report = self.content_report()
         report["assessments"][0]["rationale"] = " "
         with self.assertRaisesRegex(ValueError, "nonempty"):
+            workflow.record_content_review(self.root, report)
+
+    def test_review_requires_audience_specific_evidence(self) -> None:
+        self.package_evidence()
+        self.approve()
+        report = self.content_report()
+        attendee = next(item for item in report["assessments"] if item["criterion"] == "attendee-clarity")
+        attendee["evidence"] = report["assessments"][0]["evidence"]
+        with self.assertRaisesRegex(ValueError, "public learner content"):
+            workflow.record_content_review(self.root, report)
+
+        report = self.content_report()
+        coach = next(item for item in report["assessments"] if item["criterion"] == "coach-readiness")
+        coach["evidence"] = [{
+            "path": "packages/coach-guide/solution-overview.md",
+            "line": 1,
+            "quote": "# Solution overview",
+        }]
+        with self.assertRaisesRegex(ValueError, "numbered coach edition"):
             workflow.record_content_review(self.root, report)
 
     def test_review_invalidation_covers_coach_content_and_rubric_but_not_technical_logs(self) -> None:

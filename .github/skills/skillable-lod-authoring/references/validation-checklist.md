@@ -23,6 +23,8 @@
 ## Challenge quality
 
 - [ ] The five challenge durations total 150 minutes.
+- [ ] Challenges 0-2 are core and reach a demo-ready business outcome.
+- [ ] Challenges 3-4 are visibly optional and are not core dependencies.
 - [ ] Every challenge uses the same scenario.
 - [ ] Industry, `businessUnits`, personas, app/data and learner/coach evidence
       match the approved scope; Generic has no unit targeting.
@@ -31,20 +33,24 @@
 - [ ] Challenge 0 establishes identity, access, and a model request.
 - [ ] Challenge 1 reaches the minimal viable agent.
 - [ ] Challenges 2 and 3 add one capability each.
-- [ ] Challenge 4 hardens and demonstrates the accumulated solution.
+- [ ] Challenge 4 hardens or extends the accumulated solution without redesign.
 - [ ] Every page identifies its checkpoint, retained behavior, regression test,
       evidence, hints, and fallback.
 - [ ] Portal and SDK paths use current, verified product behavior.
 
 ## Finale
 
-- [ ] Finale contains one section for every challenge number and exact title.
-- [ ] Every challenge section includes all eight required coach-note labels.
+- [ ] Every numbered coach page preserves learner text and includes marked
+      private guidance beside the relevant learner sections.
+- [ ] Removing coach-only blocks reproduces the learner page exactly.
+- [ ] Coach overlays cover preparation, concepts, progress, assessment,
+      diagnosis, intervention, recovery, retest, debrief and early finishers.
+- [ ] Finale contains one navigation section for every challenge number and exact title.
 - [ ] Finale includes wrap-up, handoff, and cleanup guidance.
 - [ ] Finale is excluded from parity comparison only because it is coach-only.
 - [ ] Finale is included in private repository and Skillable page validation.
-- [ ] A coach unfamiliar with the author can find concept explanations, acceptable solutions
-      and exact completion checks.
+- [ ] A coach unfamiliar with the author can find concept explanations,
+      acceptable solutions and exact completion checks in the challenge being facilitated.
 - [ ] Likely blockers have diagnostics, expected results, interpretation, safe repair and retest instructions.
 - [ ] Fallbacks name recoverable state, restoration/verification and the next dependency without hiding incomplete work.
 - [ ] The AI-assisted content review has current file/line evidence and no remaining blocking findings.

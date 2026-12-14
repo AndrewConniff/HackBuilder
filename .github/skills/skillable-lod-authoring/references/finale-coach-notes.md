@@ -1,100 +1,77 @@
-# Finale coach notes
+# Coach editions and Finale
 
 ## Purpose
 
-`99-finale.md` is the mandatory coach-facing Skillable instructions page. It is
-the single canonical location for notes covering every challenge and the event
-wrap-up.
+Each numbered coach challenge is the primary live facilitation page. It
+preserves the learner instructions and interleaves private guidance at the point
+of need. `99-finale.md` remains the private event guide for preparation,
+navigation, wrap-up and debrief.
 
 Finale is not a sixth participant challenge. It does not change the 150-minute
-build total and is excluded from challenge-page parity checks.
+build total.
 
-## Required mapping
+## Coach-only overlays
 
-Create one H2 section for each visible challenge number and exact title:
+Use `<!-- coach-only:start -->` and `<!-- coach-only:end -->` around every
+private overlay. Removing all marked blocks must reproduce the learner page
+exactly. Place guidance beside the relevant learner section instead of
+collecting it at the bottom or requiring the coach to switch documents.
 
-1. Challenge 0 — Secure Foundation
-1. Challenge 1 — Build the MVP
-1. Challenge 2 — Ground It
-1. Challenge 3 — Give It Tools
-1. Challenge 4 — Harden & Demo
-
-Under each section, include these bold labels:
-
-- **Objective and expected outcome**
-- **Completion evidence**
-- **Coach talking points**
-- **Common blockers and recovery**
-- **Hint escalation**
-- **Fallback checkpoint**
-- **Demo and debrief prompts**
-- **Security and governance reminders**
-
-Use scannable bullets, diagnostic tables and links to private supporting detail beneath each label.
-Do not include credentials, deployed values, customer data, or environment-specific identifiers.
-Coach guidance is not limited to the participant page's six high-level steps or one-screen section budget.
-Keep Finale the canonical entry point; link longer explanations from the relevant challenge
-rather than duplicating them.
-
-## Coach guidance quality
-
-Coach notes must help a coach answer three questions quickly:
+Coach overlays must help a coach answer:
 
 1. What should be working now?
 1. What evidence proves completion?
-1. How can a blocked team continue without losing the last working checkpoint?
-
-Do not restate the entire learner page. Focus on observation, facilitation,
-recovery, and debrief value.
+1. Why might the observed result differ?
+1. What intervention preserves learner discovery?
+1. How can a blocked team continue from a safe checkpoint?
 
 Write for a technically competent coach who did not build the reference.
-For each challenge, provide:
+For each coach edition:
 
-- Under **Objective and expected outcome**, explain the persona's business decision, intended learning,
-  assumed knowledge, new concepts, likely misconceptions and dependency on the previous checkpoint.
-- Under **Completion evidence**, give exact demonstration inputs, expected observable results and failure evidence.
-  Link the relevant fixture and private reference files; distinguish acceptable alternative implementations.
-  Reject unsafe or incomplete results even when they resemble the reference's response.
-- Under **Coach talking points**, explain why the capability is needed, how the reference implements it,
-  its trade-offs and a simpler valid alternative. Include private solution steps when needed for coach understanding.
-- Under **Common blockers and recovery**, use symptom, diagnostic location/command, expected result,
-  interpretation, safe corrective action and retest. Cover likely scenario-specific failures, not a generic error list.
-  Distinguish tool/setup friction from the learning problem. Do not prescribe keys, broader roles or disabled controls.
-- Under **Hint escalation**, provide questions before answers, stronger interventions and when to use them.
-  Explain how to include quieter team members and redirect low-value detours without taking over their keyboard.
-- Under **Fallback checkpoint**, identify exact safe files/state, preparation, restoration steps, verification,
-  next-challenge dependency and honestly incomplete capabilities. Do not supply the full solution to learners.
-- Under **Demo and debrief prompts**, include expected reasoning and connect the technical choice to business value.
-  Give intervention/defer cues and estimated time checkpoints without inventing measured completion times.
-- Under **Security and governance reminders**, specify identity/data boundaries
-  and operations the coach must not perform.
+- After **Scenario** or **What you will learn**, explain the business decision,
+  assumed knowledge, new concepts, misconceptions and prior dependency.
+- After **Prerequisites**, give preparation, fixture checks, private references
+  and the expected starting state.
+- After **Goal** or **Build on what works**, give expected progress and estimated
+  timing signals without inventing measured completion times.
+- After **Choose your path**, explain the reference approach, trade-offs and
+  simpler valid alternatives.
+- After **Done when**, give demonstration inputs, expected evidence and failure
+  evidence. Reject unsafe or incomplete results even when they look reassuring.
+- After **Stuck?**, use symptom, diagnostic location or command, expected
+  result, interpretation, safe corrective action and retest.
+- After **Fallback** or **Guided recovery**, identify exact safe state,
+  restoration, verification, next dependency and honestly incomplete capabilities.
+- After **Summary**, connect the technical choice to business value and provide
+  debrief and early-finisher prompts.
 
-"Check configuration", "check permissions" or "use the previous checkpoint" alone are not actionable recovery guidance.
-Diagnostics must refer to actual files, supported commands or known UI locations from the approved solution.
-Label proposed or desk-reviewed recovery as unexecuted; local authoring does not authorize cloud recovery tests.
+Distinguish tool or setup friction from the learning problem. Do not prescribe
+keys, broader roles or disabled controls. "Check configuration", "check
+permissions" or "use the previous checkpoint" alone are not actionable.
+Diagnostics must refer to actual files, supported commands or known UI
+locations. Label proposed or desk-reviewed recovery as unexecuted.
 
-At event level, include a coach preparation walkthrough, concept/resource reading, access boundaries,
-required fixture availability and how to rehearse challenge checks without learner completion.
-Retain an independent coach operating path. Record reference limitations rather than promising unsupported behavior.
+## Event-level guidance
 
-Run [the content review](../../hack-content-review/SKILL.md) after generation.
-Presence of the eight labels proves structure only, not coach readiness.
+Use `solution-overview.md` for the scenario, architecture, concepts, challenge
+map and preparation walkthrough. Use `deployment-guide.md` for environment,
+fixture and operational procedures. Retain an independent coach operating path
+and record limitations rather than promising unsupported behavior.
 
-## Answer handling
-
-Finale may contain coach-only expected outcomes and troubleshooting details. It
-must remain in the private coach source. Never copy it to `packages/hack/`, link
-to it from learner pages, or include its content in participant hints.
-
-## Event wrap-up
-
-After the five challenge sections, include:
+Finale maps every challenge to its coach edition and summarizes readiness,
+escalation boundaries and wrap-up prompts. It also contains:
 
 - A three-minute demonstration sequence.
 - Cross-challenge regression checks.
 - Security and least-privilege review prompts.
 - Participant reflection and debrief questions.
-- Cleanup, artifact handoff, and follow-up actions.
+- Cleanup, artifact handoff and follow-up actions.
 
-The wrap-up may summarize judging criteria when the event uses judging, but it
-must not expose confidential scoring notes in learner content.
+## Answer handling
+
+Coach overlays and Finale must remain private. Never copy them to
+`packages/hack/`, link to them from learner pages or include their content in
+participant hints.
+
+Run [the content review](../../hack-content-review/SKILL.md) after generation.
+Presence of marked overlays proves structure only, not coach readiness.

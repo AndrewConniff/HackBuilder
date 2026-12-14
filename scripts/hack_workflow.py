@@ -318,6 +318,19 @@ def validate_content_review(root: Path, report: dict) -> str:
             raise ValueError("Content review contains an unsupported rating.")
         require_review_text(item, ("rationale",))
         validate_review_evidence(root, item.get("evidence"))
+        paths = [Path(entry["path"]) for entry in item["evidence"]]
+        if item["criterion"] == "attendee-clarity" and not any(
+            path.is_relative_to(Path("packages/hack")) for path in paths
+        ):
+            raise ValueError("Attendee clarity must cite public learner content.")
+        if item["criterion"] == "coach-readiness":
+            has_overview = Path("packages/coach-guide/solution-overview.md") in paths
+            has_coach_challenge = any(
+                path.match("packages/coach-guide/Instructions/*/[0-9][0-9]-*.md")
+                for path in paths
+            )
+            if not has_overview or not has_coach_challenge:
+                raise ValueError("Coach readiness must cite the solution overview and a numbered coach edition.")
     challenges = report.get("challenges")
     if (
         not isinstance(challenges, list) or len(challenges) != 5
@@ -332,9 +345,12 @@ def validate_content_review(root: Path, report: dict) -> str:
         paths = [Path(entry["path"]) for entry in item["evidence"]]
         if (
             not any(path.match(f"packages/hack/Instructions/*/{item['number']:02d}-*.md") for path in paths)
-            or not any(path.match("packages/coach-guide/Instructions/*/99-finale.md") for path in paths)
+            or not any(
+                path.match(f"packages/coach-guide/Instructions/*/{item['number']:02d}-*.md")
+                for path in paths
+            )
         ):
-            raise ValueError("Each challenge review must cite its learner page and private Finale support.")
+            raise ValueError("Each challenge review must cite its learner page and numbered coach edition.")
     findings = report.get("findings")
     if not isinstance(findings, list):
         raise ValueError("Content review findings must be a list.")

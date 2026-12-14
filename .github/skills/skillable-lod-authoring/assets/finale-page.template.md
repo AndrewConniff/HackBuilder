@@ -16,10 +16,11 @@ lab:
 
 <!-- markdownlint-disable MD025 MD036 -->
 
-# Finale — Coach notes
+# Finale — Coach event guide
 
-Use this private page to facilitate each challenge, recover blocked teams, and
-run the final debrief. Do not share this page with participants.
+Use this private page for event-level preparation, challenge navigation and the
+final debrief. Facilitate each challenge from its coach edition, where private
+guidance appears beside the learner instructions. Do not share coach pages with participants.
 
 **Business scope:** <APPROVED_INDUSTRY_BUSINESS_UNITS_PERSONAS_AND_HANDOFFS>
 
@@ -27,181 +28,61 @@ run the final debrief. Do not share this page with participants.
 
 **Review limitations:** <WHAT_WAS_EXECUTED_WHAT_WAS_DESK_REVIEWED_AND_WHAT_REMAINS_UNVERIFIED>
 
-For each challenge, explain concepts and the business decision before coaching the implementation.
-Supply expected results, acceptable alternatives, intervention cues and verified recovery instructions.
-Use the following diagnostic shape under each Common blockers and recovery section:
-symptom -> exact check/location -> expected result -> interpretation -> safe repair -> retest.
-Replace these authoring directions and all placeholders with scenario-specific guidance before packaging.
+## Facilitation approach
+
+- <HOW_TO_USE_CORE_AND_OPTIONAL_ADVANCED_CHALLENGES>
+- <WHEN_TO_NUDGE_DIAGNOSE_RECOVER_OR_DEFER>
+- <HOW_TO_SUPPORT_MIXED_EXPERIENCE_TABLES_AND_EARLY_FINISHERS>
 
 ## Challenge 0 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./00-secure-foundation.md)
 
-- <BUSINESS_DECISION_LEARNING_OBJECTIVE_CONCEPTS_MISCONCEPTIONS_AND_EXPECTED_OUTCOME>
+**Readiness summary:** <STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_USE_GUIDED_RECOVERY_OR_STOP_UNSAFE_WORK>
 
-- <DEMO_INPUT_EXPECTED_EVIDENCE_ACCEPTABLE_ALTERNATIVES_AND_INCOMPLETE_RESULTS>
-
-**Coach talking points**
-
-- <REFERENCE_APPROACH_PRIVATE_SOLUTION_LINKS_TRADEOFFS_AND_SIMPLER_ALTERNATIVE>
-
-**Common blockers and recovery**
-
-- <SYMPTOM_DIAGNOSTIC_EXPECTED_RESULT_INTERPRETATION_SAFE_REPAIR_AND_RETEST>
-
-**Hint escalation**
-
-- <QUESTIONS_BEFORE_ANSWERS_INTERVENTION_TIMING_AND_WHEN_TO_DEFER>
-
-**Fallback checkpoint**
-
-- <SAFE_CHECKPOINT_FILES_RESTORE_STEPS_VERIFICATION_NEXT_DEPENDENCY_AND_LIMITATIONS>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 1 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./01-build-the-agent.md)
 
-- <BUSINESS_DECISION_LEARNING_OBJECTIVE_CONCEPTS_MISCONCEPTIONS_AND_EXPECTED_OUTCOME>
+**Readiness summary:** <STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_USE_GUIDED_RECOVERY_OR_STOP_UNSAFE_WORK>
 
-- <DEMO_INPUT_EXPECTED_EVIDENCE_ACCEPTABLE_ALTERNATIVES_AND_INCOMPLETE_RESULTS>
-
-**Coach talking points**
-
-- <REFERENCE_APPROACH_PRIVATE_SOLUTION_LINKS_TRADEOFFS_AND_SIMPLER_ALTERNATIVE>
-
-**Common blockers and recovery**
-
-- <SYMPTOM_DIAGNOSTIC_EXPECTED_RESULT_INTERPRETATION_SAFE_REPAIR_AND_RETEST>
-
-**Hint escalation**
-
-- <QUESTIONS_BEFORE_ANSWERS_INTERVENTION_TIMING_AND_WHEN_TO_DEFER>
-
-**Fallback checkpoint**
-
-- <SAFE_CHECKPOINT_FILES_RESTORE_STEPS_VERIFICATION_NEXT_DEPENDENCY_AND_LIMITATIONS>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 2 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./02-ground-it.md)
 
-- <BUSINESS_DECISION_LEARNING_OBJECTIVE_CONCEPTS_MISCONCEPTIONS_AND_EXPECTED_OUTCOME>
+**Readiness summary:** <STARTING_STATE_CORE_COMPLETION_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_USE_GUIDED_RECOVERY_OR_STOP_UNSAFE_WORK>
 
-- <DEMO_INPUT_EXPECTED_EVIDENCE_ACCEPTABLE_ALTERNATIVES_AND_INCOMPLETE_RESULTS>
-
-**Coach talking points**
-
-- <REFERENCE_APPROACH_PRIVATE_SOLUTION_LINKS_TRADEOFFS_AND_SIMPLER_ALTERNATIVE>
-
-**Common blockers and recovery**
-
-- <SYMPTOM_DIAGNOSTIC_EXPECTED_RESULT_INTERPRETATION_SAFE_REPAIR_AND_RETEST>
-
-**Hint escalation**
-
-- <QUESTIONS_BEFORE_ANSWERS_INTERVENTION_TIMING_AND_WHEN_TO_DEFER>
-
-**Fallback checkpoint**
-
-- <SAFE_CHECKPOINT_FILES_RESTORE_STEPS_VERIFICATION_NEXT_DEPENDENCY_AND_LIMITATIONS>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 3 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./03-give-it-tools.md)
 
-- <BUSINESS_DECISION_LEARNING_OBJECTIVE_CONCEPTS_MISCONCEPTIONS_AND_EXPECTED_OUTCOME>
+**Readiness summary:** <OPTIONAL_ADVANCED_STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_RETURN_TO_CORE_COMPLETION>
 
-- <DEMO_INPUT_EXPECTED_EVIDENCE_ACCEPTABLE_ALTERNATIVES_AND_INCOMPLETE_RESULTS>
-
-**Coach talking points**
-
-- <REFERENCE_APPROACH_PRIVATE_SOLUTION_LINKS_TRADEOFFS_AND_SIMPLER_ALTERNATIVE>
-
-**Common blockers and recovery**
-
-- <SYMPTOM_DIAGNOSTIC_EXPECTED_RESULT_INTERPRETATION_SAFE_REPAIR_AND_RETEST>
-
-**Hint escalation**
-
-- <QUESTIONS_BEFORE_ANSWERS_INTERVENTION_TIMING_AND_WHEN_TO_DEFER>
-
-**Fallback checkpoint**
-
-- <SAFE_CHECKPOINT_FILES_RESTORE_STEPS_VERIFICATION_NEXT_DEPENDENCY_AND_LIMITATIONS>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 4 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./04-harden-and-demo.md)
 
-- <BUSINESS_DECISION_LEARNING_OBJECTIVE_CONCEPTS_MISCONCEPTIONS_AND_EXPECTED_OUTCOME>
+**Readiness summary:** <OPTIONAL_ADVANCED_STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_RETURN_TO_CORE_COMPLETION>
 
-- <DEMO_INPUT_EXPECTED_EVIDENCE_ACCEPTABLE_ALTERNATIVES_AND_INCOMPLETE_RESULTS>
-
-**Coach talking points**
-
-- <REFERENCE_APPROACH_PRIVATE_SOLUTION_LINKS_TRADEOFFS_AND_SIMPLER_ALTERNATIVE>
-
-**Common blockers and recovery**
-
-- <SYMPTOM_DIAGNOSTIC_EXPECTED_RESULT_INTERPRETATION_SAFE_REPAIR_AND_RETEST>
-
-**Hint escalation**
-
-- <QUESTIONS_BEFORE_ANSWERS_INTERVENTION_TIMING_AND_WHEN_TO_DEFER>
-
-**Fallback checkpoint**
-
-- <SAFE_CHECKPOINT_FILES_RESTORE_STEPS_VERIFICATION_NEXT_DEPENDENCY_AND_LIMITATIONS>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Event wrap-up
 
@@ -215,9 +96,9 @@ Replace these authoring directions and all placeholders with scenario-specific g
 
 - [ ] <FOUNDATION_CHECK>
 - [ ] <MVP_CHECK>
-- [ ] <GROUNDING_CHECK>
-- [ ] <TOOL_CHECK>
-- [ ] <HARDENING_CHECK>
+- [ ] <CORE_BUSINESS_OUTCOME_CHECK>
+- [ ] <OPTIONAL_ADVANCED_CHECK_IF_ATTEMPTED>
+- [ ] <SAFETY_AND_GOVERNANCE_CHECK>
 
 ### Debrief prompts
 

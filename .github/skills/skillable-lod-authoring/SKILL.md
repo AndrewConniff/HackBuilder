@@ -54,8 +54,8 @@ In noninteractive jobs, report the required decision and stop.
 | Industry | One supported display name and canonical slug |
 | Business units | Approved `businessUnits` IDs and personas; Generic means no unit targeting |
 | Module title | One title shared by all page frontmatter |
-| Challenge plan | Five progressive challenges totaling 150 build minutes |
-| Coach context | Expected evidence, recovery paths, and debrief guidance |
+| Challenge plan | Three core plus two optional advanced challenges totaling 150 build minutes |
+| Coach context | Preparation, assessment, intervention, recovery and debrief guidance |
 | Supporting artifact plan | Exact files, schemas, Azure targets, creation work, and tests |
 | Verified links | Current public documentation links only |
 
@@ -90,10 +90,12 @@ Create two GitHub-ready documentation roots under `packages/`:
 - `coach-guide/` is the private coach source used for coach-facing Skillable
   instructions.
 
-The coach source contains byte-for-byte copies of all learner challenge pages
-and media. It adds one required `99-finale.md` page. The Finale is the canonical
-location for coach notes for every challenge and must never be copied into the
-public learner source.
+The coach source contains coach editions of all learner challenge pages. Each
+edition preserves the complete learner page and interleaves private guidance
+inside `<!-- coach-only:start -->` and `<!-- coach-only:end -->` markers.
+Removing those blocks must reproduce the learner page exactly. The coach source
+also adds one required `99-finale.md` page for event-level navigation, wrap-up
+and debrief. Coach-only content must never enter the public learner source.
 
 Both roots include `README.md`, `index.md`, `_config.yml`, `_build.yml`,
 `resources.md`, and learner-safe payloads under `Allfiles/`. The private coach
@@ -174,22 +176,37 @@ Start from `assets/challenge-page.template.md`. Every learner page must:
 - Begin with valid `lab` YAML frontmatter.
 - Use one H1 and the required H2 sections in template order.
 - Preserve the scenario and module title across all five pages.
+- Mark Challenges 0-2 as core and Challenges 3-4 as optional advanced.
 - Preserve the approved business-unit scope, personas, handoffs and dataset meaning.
 - Use plain headings, prose and navigation without decorative emoji; retain
   functional badges, checkboxes and alert callouts.
 - State the starting checkpoint, smallest useful increment, retained behavior,
   and regression check.
 - Offer the Foundry portal path first and a collapsed SDK path second.
-- Include observable completion evidence, three progressive hints, and a
-  fallback that preserves the last working checkpoint.
+- Include observable completion evidence, three progressive hints, guided
+  recovery that preserves the last working checkpoint, and explicit next readiness.
 - Use relative links for local content and verified public links for external
   content.
 - Contain no coach answer key, completed implementation, environment state,
   credentials, tenant details, subscription IDs, or deployed endpoints.
 - Let learners select/build components from outcomes and constraints. Keep the
-  complete solution architecture and prescriptive answer steps in private Finale.
+  complete solution architecture and prescriptive answer steps in private coach content.
 
-Copy the completed learner pages to the coach source without editing them.
+Create each coach edition from the completed learner page. Interleave private
+coach blocks after the relevant learner sections without changing learner text.
+Every coach page must cover preparation, concepts and misconceptions, readiness,
+progress signals, acceptable alternatives, assessment, diagnostics,
+intervention, recovery, retest, debrief and early-finisher guidance.
+Use these H3 headings exactly across the marked overlays:
+
+- `### Coach context`
+- `### Coach concept briefing`
+- `### Coach readiness check`
+- `### Coach progress signals`
+- `### Reference approach and alternatives`
+- `### Coach assessment`
+- `### Intervention and recovery`
+- `### Coach debrief`
 
 ## Finale coach-notes contract
 
@@ -198,17 +215,15 @@ Start from `assets/finale-page.template.md`. The private
 
 - Set `lab.audience` to `coach` and `lab.isfinale` to `true`.
 - Map all five challenges by number and exact title.
-- Give the objective, expected outcome, completion evidence, talking points,
-  common blockers, recovery guidance, hint escalation, fallback checkpoint,
-  demo prompts, and security reminders for each challenge.
+- Link each challenge summary to its coach edition and identify its readiness,
+  escalation boundary and wrap-up prompt without duplicating detailed diagnostics.
 - Include the event wrap-up and handoff guidance.
 - Avoid credentials, deployed endpoint values, customer data, and tenant or
   subscription identifiers.
 
-Follow [coach guidance quality](references/finale-coach-notes.md), not just its section labels.
-Write for a coach who did not build the reference: explain concepts, valid solution approaches,
-diagnostic interpretation, safe repairs, retests, intervention cues and exact fallback dependencies.
-Keep detailed solution instructions private. Do not equate an eight-label Finale with coach readiness.
+Follow [coach guidance quality](references/finale-coach-notes.md) across the
+coach editions, solution overview, deployment guide and Finale. Write for a
+coach who did not build the reference. Keep detailed solution instructions private.
 
 Finale is a distinct coach page. Exclude it from learner/coach challenge hash
 comparison, but require it in private-package validation.
@@ -279,11 +294,12 @@ Remove every template token before publication. Preserve an organization-approve
 1. Create every deployment-critical artifact and put it at every listed
   package destination before deployment handoff.
 1. Create both documentation roots and common repository files.
-1. Generate five learner challenge pages in dependency order.
+1. Generate three core learner challenge pages followed by two optional advanced pages.
 1. Add media only when the file exists and meaningful alt text is available.
-1. Copy learner pages, media, resources, and `Allfiles/` byte for byte to the
-  coach root.
-1. Generate the private Finale with coach notes for all five challenges.
+1. Copy media, resources, and `Allfiles/` byte for byte to the coach root.
+1. Create a coach edition of every challenge by interleaving marked private
+  guidance while preserving all learner content.
+1. Generate the private Finale as event-level navigation, wrap-up and debrief guidance.
 1. Run the validation script.
 1. Run [hack-content-review](../hack-content-review/SKILL.md), repair findings and record its current evidence.
    Keep the private report outside both documentation roots. Human review and rehearsal are recommended,
@@ -316,11 +332,12 @@ See `references/validation-checklist.md` for manual release checks.
 ## Non-negotiable rules
 
 - Do not publish Finale or any coach notes in `packages/hack/`.
-- Do not weaken byte-for-byte parity for the five challenge pages.
+- Do not change learner content inside a coach edition. Removing marked
+  coach-only blocks must reproduce its learner page exactly.
 - Do not place multiple industries in one scenario package.
 - Do not rename `Instructions`, change its capitalization, or add `Labs` between
   `Instructions` and the industry folder.
-- Do not reduce the existing five-challenge progression to three.
+- Do not make either optional advanced challenge a prerequisite for core completion.
 - Do not create an Azure-hosted progress-tracking or challenge-checklist app.
   The repository's local authenticated CLI-launching workflow portal is tooling,
   not a learner app, and cannot auto-approve scenarios or deploy events.

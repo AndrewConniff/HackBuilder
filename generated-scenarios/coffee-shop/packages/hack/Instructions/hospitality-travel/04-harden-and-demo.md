@@ -17,10 +17,10 @@ lab:
 # Challenge 4 — Harden & Demo
 
 > ⏱️ **25 minutes** · Challenge 4 of 5 ·
+> Track: Optional advanced ·
 > Difficulty: ●●○ · Path: Low-code + Code-first
 
-**By the end of this challenge, you can demonstrate bounded independent evidence work, safe failure and retained
-earlier behavior.**
+**By the end of this challenge, you can demonstrate safe failure, recovery and retained earlier behavior.**
 
 ## Scenario
 
@@ -35,13 +35,13 @@ Finance is a reviewed-report recipient only, not a selected unit or implemented 
 
 ## What you will learn
 
-- Extend independent evidence handling with bounded combination and test a failed dependency.
-- Keep the model, MVP, citations, authorization and replay-safe human action working.
+- Optionally add repeatable failure, recovery and regression evidence without redesign.
+- Keep the complete core demo working and treat coordination as optional.
 - Collect observable evidence without secrets.
 
 ## High-level lab steps
 
-1. Bound independent evidence work.
+1. Select repeatable probes.
 1. Fail safely and recover.
 1. Demonstrate the business outcome.
 
@@ -49,12 +49,12 @@ Finance is a reviewed-report recipient only, not a selected unit or implemented 
 
 | Requirement | Evidence |
 | --- | --- |
-| Prior checkpoint | Grounding and a human-reviewed internal action work together without autonomous spending. |
+| Prior checkpoint | The demo-ready core works without either optional advanced challenge. |
 | Files | Download the local Allfiles payloads and read workflow-contract.md. |
 
 ## Goal
 
-You can demonstrate bounded independent evidence work, safe failure and retained earlier behavior.
+You can demonstrate safe failure, recovery and retained earlier behavior.
 
 ## Why this matters
 
@@ -63,37 +63,36 @@ Preserve the reviewed finance handoff without adding a selected business unit.
 
 ## Build on what works
 
-**Starting checkpoint:** Grounding and a human-reviewed internal action work together without autonomous spending.
+**Starting checkpoint:** The demo-ready core works without either optional advanced challenge.
 
-**Smallest useful increment:** Extend independent evidence handling with bounded combination and test a failed
-dependency.
+**Smallest useful increment:** Optionally add repeatable failure, recovery and regression evidence without redesign.
 
-**Keep working:** Keep the model, MVP, citations, authorization and replay-safe human action working.
+**Keep working:** Keep the complete core demo working and treat coordination as optional.
 
 ## Choose your path
 
 **Path A — Foundry portal (low-code)**
 
-### Step 1 — Bound independent evidence work
+### Step 1 — Select repeatable probes
 
-Keep the agent working while comparing independent readiness and margin evidence.
-Choose an application/SDK coordination boundary with a deadline, bounded concurrency and observable receipts.
+Use evaluation-cases.json to cover success, denied scope, missing evidence, replay and stale data.
+Keep optional coordination out of the pass criteria when Challenge 3 was skipped.
 
 ### Step 2 — Fail safely and recover
 
-Use evaluation-cases.json and an isolated dependency fault; a failed branch must block a completed close.
+Use an isolated dependency fault; a failed branch must block a completed close.
 Restore the dependency and retest earlier checkpoints; do not alter store grants or ledger completeness.
 
 ### Step 3 — Demonstrate the business outcome
 
 Show authorized evidence, one real completed agent response and a human-reviewed internal receipt.
-Use the portal for agent inspection; show coordination/action traces from your chosen application boundary.
+Separate passed, rejected, failed and unmeasured behavior; do not claim performance certification.
 
 <details>
 <summary><b>Path B — Foundry SDK (code-first)</b></summary>
 
-Coordinate independent evidence calls in your application using a shared deadline and cancellation.
-Record branch/completion events, inject one isolated failure and verify no success is synthesized.
+Run the supplied probes against your chosen boundary, inject one isolated failure and restore it.
+Record observable results without changing identity grants or claiming an SLO.
 
 Use the current verified SDK references in [resources](../../resources.md).
 
@@ -105,31 +104,31 @@ Use the current verified SDK references in [resources](../../resources.md).
 
 ## Done when
 
-- [ ] A real success has correlation/response receipts and source IDs, not just plausible prose.
-- [ ] Independent work is bounded; an injected dependency failure prevents a completed close.
+- [ ] A real core success has response receipts and source IDs, not just plausible prose.
+- [ ] An injected dependency failure prevents a completed close.
 - [ ] Recovery reruns the prior grounded response and replay-safe action without privilege expansion.
-- [ ] Your demo separates admitted success, rejection, failed work and unmeasured scaling.
+- [ ] Your demo separates passed, rejected, failed and unmeasured scaling.
 
 ## Stuck?
 
 <details>
 <summary>Hint 1 — nudge</summary>
 
-A completed narrative cannot hide a failed branch.
+A completed narrative cannot hide a failed dependency.
 
 </details>
 
 <details>
 <summary>Hint 2 — narrower</summary>
 
-A bounded deadline must cover all independent calls and combination work.
+Use one repeatable probe at a time and restore the dependency before regression.
 
 </details>
 
 <details>
 <summary>Hint 3 — recovery</summary>
 
-Fail one dependency in an isolated test; assert no completed close, restore it, then rerun the previous test.
+Assert no completed close on failure, restore it, then rerun the core explanation, denial and receipt.
 
 </details>
 
@@ -139,10 +138,23 @@ Compare a second permitted store without broadening identity grants or making th
 
 ## Fallback
 
-Demonstrate the last passing checkpoint and failed-test evidence honestly.
-Do not label unproved coordination, safe approval or scale targets as complete.
+Demonstrate the complete core checkpoint and any failed-test evidence honestly.
+Do not label unproved hardening, coordination or scale targets as complete.
+
+## Guided recovery
+
+Use this only after the progressive hints.
+
+1. Restore this safe state: The demo-ready core works without either optional advanced challenge.
+1. Verify this retained behavior: Keep the complete core demo working and treat coordination as optional.
+1. Record the unfinished capability honestly and continue only from the verified checkpoint.
+
+## Next challenge readiness
+
+- [ ] The current checkpoint has observable evidence and no secret values.
+- [ ] Keep the complete core demo working and treat coordination as optional.
 
 ## Summary
 
-Extend independent evidence handling with bounded combination and test a failed dependency.
+Optionally add repeatable failure, recovery and regression evidence without redesign.
 Retest the earlier checkpoint and save evidence of any remaining gap.

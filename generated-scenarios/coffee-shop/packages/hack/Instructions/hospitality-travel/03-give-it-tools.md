@@ -1,9 +1,9 @@
 ---
 lab:
-  title: "Give It Tools"
+  title: "Coordinate Evidence"
   module: "Fourth Coffee sales readiness and daily close"
   description: "Build the next safe sales-readiness checkpoint for Fourth Coffee."
-  duration: "35 minutes"
+  duration: "30 minutes"
   level: 200
   islab: true
   primarytopics:
@@ -14,13 +14,13 @@ lab:
 
 <!-- markdownlint-disable MD025 MD033 MD036 -->
 
-# Challenge 3 — Give It Tools
+# Challenge 3 — Coordinate Evidence
 
-> ⏱️ **35 minutes** · Challenge 3 of 5 ·
+> ⏱️ **30 minutes** · Challenge 3 of 5 ·
+> Track: Optional advanced ·
 > Difficulty: ●●○ · Path: Low-code + Code-first
 
-**By the end of this challenge, a scoped internal proposal can be reviewed and human-approved without duplicate
-action.**
+**By the end of this challenge, you can combine independent stock and margin evidence within explicit bounds.**
 
 ## Scenario
 
@@ -35,26 +35,26 @@ Finance is a reviewed-report recipient only, not a selected unit or implemented 
 
 ## What you will learn
 
-- Add one authenticated internal draft/review/approval boundary; keep writes outside agent authority.
-- Keep authorized citations and cross-store denial before any read.
+- Optionally add bounded independent evidence handling without changing the core architecture.
+- Keep the model, MVP, citations, authorization and replay-safe human action working.
 - Collect observable evidence without secrets.
 
 ## High-level lab steps
 
-1. Define the internal action.
-1. Review before approval.
-1. Prove repeat safety.
+1. Identify independent work.
+1. Bound combination.
+1. Regress the core.
 
 ## Prerequisites
 
 | Requirement | Evidence |
 | --- | --- |
-| Prior checkpoint | Grounded 001 evidence is cited and unauthorized store requests are denied. |
+| Prior checkpoint | The core demo explains authorized 001 evidence and returns one human-reviewed internal receipt. |
 | Files | Download the local Allfiles payloads and read workflow-contract.md. |
 
 ## Goal
 
-A scoped internal proposal can be reviewed and human-approved without duplicate action.
+You can combine independent stock and margin evidence within explicit bounds.
 
 ## Why this matters
 
@@ -63,37 +63,38 @@ Preserve the reviewed finance handoff without adding a selected business unit.
 
 ## Build on what works
 
-**Starting checkpoint:** Grounded 001 evidence is cited and unauthorized store requests are denied.
+**Starting checkpoint:** The core demo explains authorized 001 evidence and returns one human-reviewed internal
+receipt.
 
-**Smallest useful increment:** Add one authenticated internal draft/review/approval boundary; keep writes outside
-agent authority.
+**Smallest useful increment:** Optionally add bounded independent evidence handling without changing the core
+architecture.
 
-**Keep working:** Keep authorized citations and cross-store denial before any read.
+**Keep working:** Keep the model, MVP, citations, authorization and replay-safe human action working.
 
 ## Choose your path
 
 **Path A — Foundry portal (low-code)**
 
-### Step 1 — Define the internal action
+### Step 1 — Identify independent work
 
-Use workflow-contract.md to choose an authenticated application/SDK boundary.
-The portal remains a prompt-test surface, not a transactional authorization or order-write engine.
+Keep the core agent working while separating readiness and margin evidence.
+Use independent calls only where they improve reviewability; retain deterministic totals.
 
-### Step 2 — Review before approval
+### Step 2 — Bound combination
 
-Implement or demonstrate a scoped deterministic draft, explicit human review and durable confirmation.
-Keep the model advisory; it must not call a write action or decide a user's store entitlement.
+Choose an application/SDK boundary with one shared deadline, bounded concurrency and receipts.
+Do not present this as a portal-hosted workflow or expose the private reference graph.
 
-### Step 3 — Prove repeat safety
+### Step 3 — Regress the core
 
-Repeat the same approval, then change the source version and try a stale draft.
-Retest the grounded response and cross-store denial; never transmit to a supplier.
+Compare one coordinated result with the core result, then rerun the denial and replay checks.
+Return to the core checkpoint if coordination is incomplete.
 
 <details>
 <summary><b>Path B — Foundry SDK (code-first)</b></summary>
 
-Implement the contract in your authenticated application; use MI or DefaultAzureCredential for backend services.
-Persist the approval atomically with an idempotency key and optimistic concurrency.
+Coordinate independent evidence calls in your application using a shared deadline and cancellation.
+Record branch/completion events and preserve the complete core checkpoint.
 
 Use the current verified SDK references in [resources](../../resources.md).
 
@@ -105,31 +106,31 @@ Use the current verified SDK references in [resources](../../resources.md).
 
 ## Done when
 
-- [ ] A human-reviewed internal draft carries explicit quantities, units and authoritative totals.
-- [ ] Repeating the same confirmation returns the same durable receipt.
-- [ ] A stale version or unauthorized store approval is rejected with no side effect.
-- [ ] The earlier grounded reply and denied-store regression still pass.
+- [ ] Independent evidence work has a shared deadline, bounded concurrency and observable receipts.
+- [ ] The combined result preserves deterministic totals and authorized source IDs.
+- [ ] The core grounded reply, denial and replay-safe receipt still pass.
+- [ ] Skipping this optional challenge leaves the core demo complete.
 
 ## Stuck?
 
 <details>
 <summary>Hint 1 — nudge</summary>
 
-A proposal is not an approval.
+Start with the complete core result before adding another call.
 
 </details>
 
 <details>
 <summary>Hint 2 — narrower</summary>
 
-Bind the draft to its source version and the authenticated reviewer.
+Give all independent work one deadline and preserve deterministic totals outside model prose.
 
 </details>
 
 <details>
 <summary>Hint 3 — recovery</summary>
 
-Repeat the same confirmation key; return the original durable receipt rather than writing twice.
+If receipts or bounds are unclear, remove the optional branch and rerun the core demo.
 
 </details>
 
@@ -139,10 +140,24 @@ Compare a second permitted store without broadening identity grants or making th
 
 ## Fallback
 
-Keep grounding and a reviewable draft, but disable approval until durability/replay tests pass.
-Continue evaluation with draft-only evidence and disclose the uncompleted action.
+Return to the complete Challenge 2 core demo and record this optional increment as not attempted.
+Do not let incomplete coordination damage the grounded explanation or approval receipt.
+
+## Guided recovery
+
+Use this only after the progressive hints.
+
+1. Restore this safe state: The core demo explains authorized 001 evidence and returns one human-reviewed internal
+receipt.
+1. Verify this retained behavior: Keep the model, MVP, citations, authorization and replay-safe human action working.
+1. Record the unfinished capability honestly and continue only from the verified checkpoint.
+
+## Next challenge readiness
+
+- [ ] The current checkpoint has observable evidence and no secret values.
+- [ ] Keep the model, MVP, citations, authorization and replay-safe human action working.
 
 ## Summary
 
-Add one authenticated internal draft/review/approval boundary; keep writes outside agent authority.
+Optionally add bounded independent evidence handling without changing the core architecture.
 Retest the earlier checkpoint and save evidence of any remaining gap.

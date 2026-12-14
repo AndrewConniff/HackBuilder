@@ -104,9 +104,9 @@ def boundaries():
     assert manifest["teams"][0]["id"] == "01"
 
     # Concrete reference identifiers are prohibited; built-in RBAC definition GUIDs are portable APIs.
-    observation = json.loads((REPO / ".abcbuilder-portal/system-identity.json").read_text(encoding="utf-8-sig"))
-    ids = observation["identity"]["scope"]
-    forbidden = [ids["subscriptionId"], ids["tenantId"], ids["account"], "coffee-shop-ref", "swedencentral",
+    reference_region = json.loads((SCENARIO / "00-region-availability.json").read_text(encoding="utf-8-sig"))
+    forbidden = [reference_region["subscriptionId"], reference_region["tenantId"], "petender@microsoft.com",
+                 "coffee-shop-ref", "swedencentral",
                  "web-fc-keegvmxonq3wc", "fc-coffee-shop-keegvmxo", "stfckeegvmxonq3wc",
                  "a03f1a03-1b4b-402d-a807-0334996b560e"]
     for name in ROOTS:
@@ -136,8 +136,15 @@ def boundaries():
     for path in (public / "Allfiles").rglob("*"):
         if path.is_file():
             assert path.read_bytes() == (private / path.relative_to(public)).read_bytes()
+    coach_block = re.compile(
+        rb"\n<!-- coach-only:start -->\n.*?\n<!-- coach-only:end -->\n",
+        re.DOTALL,
+    )
     for path in (public / "Instructions").rglob("*.md"):
-        assert path.read_bytes() == (private / path.relative_to(public)).read_bytes()
+        coach_path = private / path.relative_to(public)
+        assert coach_block.sub(b"", coach_path.read_bytes()) == path.read_bytes(), (
+            f"Coach overlay removal does not reproduce learner page: {path.relative_to(public)}"
+        )
     assert len(list((public / "Instructions/hospitality-travel").glob("*.md"))) == 5
     print("Source/compiled starter denylist, exact fixtures/catalogs, coach baseline equality, "
           "isolation, sanitization, links and public/private parity passed.")

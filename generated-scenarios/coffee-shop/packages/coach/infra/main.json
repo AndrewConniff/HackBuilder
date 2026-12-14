@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.48.1.52935",
-      "templateHash": "8388524856231780308"
+      "version": "0.49.2.45890",
+      "templateHash": "15979116393104388706"
     }
   },
   "parameters": {
@@ -104,8 +104,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.48.1.52935",
-              "templateHash": "16418089487808325577"
+              "version": "0.49.2.45890",
+              "templateHash": "4341317238260912605"
             }
           },
           "parameters": {

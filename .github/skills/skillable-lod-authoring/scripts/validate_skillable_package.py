@@ -21,6 +21,8 @@ EXPECTED_INDUSTRIES = {
     "media-communications",
 }
 CHALLENGE_PREFIXES = ("00-", "01-", "02-", "03-", "04-")
+CORE_CHALLENGES = {0, 1, 2}
+ADVANCED_CHALLENGES = {3, 4}
 EXPECTED_CHALLENGE_FILES = (
     "00-secure-foundation.md",
     "01-build-the-agent.md",
@@ -50,17 +52,29 @@ REQUIRED_CHALLENGE_SECTIONS = (
     "## Stuck?",
     "## Stretch goal",
     "## Fallback",
+    "## Guided recovery",
+    "## Next challenge readiness",
     "## Summary",
 )
-COACH_NOTE_LABELS = (
-    "Objective and expected outcome",
-    "Completion evidence",
-    "Coach talking points",
-    "Common blockers and recovery",
-    "Hint escalation",
-    "Fallback checkpoint",
-    "Demo and debrief prompts",
-    "Security and governance reminders",
+COACH_OVERLAY_HEADINGS = (
+    "### Coach context",
+    "### Coach concept briefing",
+    "### Coach readiness check",
+    "### Coach progress signals",
+    "### Reference approach and alternatives",
+    "### Coach assessment",
+    "### Intervention and recovery",
+    "### Coach debrief",
+)
+FINALE_LABELS = (
+    "Coach challenge page",
+    "Readiness summary",
+    "Escalation boundary",
+    "Wrap-up prompt",
+)
+COACH_BLOCK_PATTERN = re.compile(
+    r"\n<!-- coach-only:start -->\n.*?\n<!-- coach-only:end -->\n",
+    re.DOTALL,
 )
 REQUIRED_NEXTSTEPS_SECTIONS = (
     "## Scenario context",
@@ -138,6 +152,7 @@ PUBLIC_FORBIDDEN_PATTERNS = (
     re.compile(r"\banswer key\b", re.IGNORECASE),
     re.compile(r"\bprivate coach\b", re.IGNORECASE),
     re.compile(r"\bexpected solution\b", re.IGNORECASE),
+    re.compile(r"coach-only:(?:start|end)", re.IGNORECASE),
     *SENSITIVE_VALUE_PATTERNS,
 )
 DEPLOYMENT_BYPASS_PATTERNS = (
@@ -415,6 +430,11 @@ def validate_challenge_page(path: Path, errors: list[str]) -> tuple[str, str, in
         heading_number is None or int(filename_number[1]) != int(heading_number[1])
     ):
         add_error(errors, f"{path} filename number must match its H1 challenge number.")
+    if filename_number:
+        number = int(filename_number[1])
+        expected_track = "Core" if number in CORE_CHALLENGES else "Optional advanced"
+        if not re.search(rf"\bTrack:\s*{re.escape(expected_track)}\b", text, re.IGNORECASE):
+            add_error(errors, f"{path} must identify its track as {expected_track}.")
 
     scenario = section_text(text, "## Scenario")
     if not scenario:
@@ -445,6 +465,33 @@ def compare_tree(source: Path, target: Path, errors: list[str]) -> None:
     for relative_path in source_files:
         if sha256(source / relative_path) != sha256(target / relative_path):
             add_error(errors, f"Copied file differs: {relative_path}")
+
+
+def learner_content_from_coach(path: Path, text: str, errors: list[str]) -> str:
+    starts = text.count("<!-- coach-only:start -->")
+    ends = text.count("<!-- coach-only:end -->")
+    if starts == 0 or starts != ends:
+        add_error(errors, f"{path} must contain balanced coach-only blocks.")
+        return text
+    learner_text = COACH_BLOCK_PATTERN.sub("", text)
+    if "coach-only:start" in learner_text or "coach-only:end" in learner_text:
+        add_error(errors, f"{path} has malformed coach-only block boundaries.")
+    return learner_text
+
+
+def validate_coach_challenge(path: Path, learner_page: Path, errors: list[str]) -> None:
+    text = read_text(path, errors)
+    validate_markdown_lines(path, text, errors)
+    validate_local_images(path, text, errors)
+    if TEMPLATE_TOKEN_PATTERN.search(text):
+        add_error(errors, f"{path} contains unresolved template tokens.")
+    if UUID_PATTERN.search(text):
+        add_error(errors, f"{path} contains a UUID-like identifier.")
+    if learner_content_from_coach(path, text, errors) != read_text(learner_page, errors):
+        add_error(errors, f"{path} changes learner content outside coach-only blocks.")
+    for heading in COACH_OVERLAY_HEADINGS:
+        if heading not in text:
+            add_error(errors, f"{path} is missing coach overlay heading {heading}.")
 
 
 def validate_finale(
@@ -478,8 +525,8 @@ def validate_finale(
         if not body:
             add_error(errors, f"{path} is missing exact mapping {heading}.")
             continue
-        for label in COACH_NOTE_LABELS:
-            if f"**{label}**" not in body:
+        for label in FINALE_LABELS:
+            if f"**{label}:**" not in body:
                 add_error(errors, f"{path} section {heading} is missing label {label}.")
 
     if "## Event wrap-up" not in text:
@@ -495,6 +542,16 @@ def validate_root_files(root: Path, private: bool, errors: list[str]) -> None:
             add_error(errors, f"Missing required file {root / filename}.")
     if not (root / "Allfiles" / "README.md").is_file():
         add_error(errors, f"Missing required file {root / 'Allfiles' / 'README.md'}.")
+    if not private:
+        readme = read_text(root / "README.md", errors)
+        for section in (
+            "## People and business outcome",
+            "## Architecture at a glance",
+            "## Before you begin",
+            "## Help and recovery",
+        ):
+            if section not in readme:
+                add_error(errors, f"{root / 'README.md'} is missing section {section}.")
 
 
 def validate_public_tree(root: Path, errors: list[str]) -> None:
@@ -561,8 +618,8 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
         coach_copy = coach_instructions / page.name
         if not coach_copy.is_file():
             add_error(errors, f"Missing coach copy {coach_copy}.")
-        elif sha256(page) != sha256(coach_copy):
-            add_error(errors, f"Coach challenge copy differs: {page.name}")
+        else:
+            validate_coach_challenge(coach_copy, page, errors)
 
     if len(modules) != 1 or "" in modules:
         add_error(errors, "All challenge pages must use one nonempty lab.module value.")
@@ -651,8 +708,8 @@ def validate_skill() -> list[str]:
             re.MULTILINE | re.DOTALL,
         )
         body = body_match.group(1) if body_match else ""
-        for label in COACH_NOTE_LABELS:
-            if f"**{label}**" not in body:
+        for label in FINALE_LABELS:
+            if f"**{label}:**" not in body:
                 add_error(errors, f"Finale Challenge {challenge_number} is missing label {label}.")
 
     nextsteps_template = read_text(SKILL_ROOT / "assets" / "nextsteps.template.MD", errors)

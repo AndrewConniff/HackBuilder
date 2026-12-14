@@ -53,10 +53,10 @@ Learner pages use stable sequence numbers:
 | --- | --- | --- |
 | Challenge 0 | `00-` | Secure foundation |
 | Challenge 1 | `01-` | Minimal viable agent |
-| Challenge 2 | `02-` | Grounding and citations |
-| Challenge 3 | `03-` | Authenticated tool or action |
-| Challenge 4 | `04-` | Evaluation, security, and demo |
-| Finale | `99-` | Private coach notes and wrap-up |
+| Challenge 2 | `02-` | Core demo-ready business outcome |
+| Challenge 3 | `03-` | Optional advanced capability |
+| Challenge 4 | `04-` | Optional advanced hardening and demo |
+| Finale | `99-` | Private event navigation and wrap-up |
 
 The two-digit filename prefix matches the visible challenge number, from
 `00-` for Challenge 0 through `04-` for Challenge 4. Finale retains `99-`
@@ -74,8 +74,9 @@ because it is a separate private coach page, not a learner challenge.
 | `Allfiles/` | Learner-safe downloads, starter files, and synthetic data |
 
 The private coach root additionally retains its solution overview and deployment
-guide. It uses the same challenge pages and common media so every participant
-instruction renders identically for a coach.
+guide. Each numbered page is a coach edition: learner content remains unchanged,
+while marked private overlays add preparation, assessment, intervention and
+recovery guidance beside the relevant section.
 
 Copy the complete `Allfiles/` tree to the coach root byte for byte. Do not put
 coach answers, solution code, credentials, or environment files in `Allfiles/`.
