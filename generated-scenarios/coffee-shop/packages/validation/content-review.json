@@ -3,8 +3,8 @@
   "reviewType": "ai-assisted",
   "referenceFingerprint": "a6b8c837aacd0fb288166358203d7c800117d40491702f83940fd6552134ed35",
   "contentFingerprint": "fc6549bffe9f760fa42a812a505151bef88ef713dc075d0199d49e98d0ff0054",
-  "rubricFingerprint": "27ffe20bbf76206272732afbcfafe40b2bd00f3861c0f26675ae204710a77fa0",
-  "summary": "The focused human-review repair makes Challenge 2 explicit: the portal configures and tests the advisory agent, while a learner-built application boundary owns authorization, scoped reads, deterministic calculations, approval and replay. Its guided recovery now restores the MVP, uses authorized 001-only evidence with source IDs, preserves deterministic draft calculations, proves denial and marks blocked durable approval as incomplete. The affected learner and coach desk review passes; human rehearsal, participant timing and manual accessibility testing remain unrecorded.",
+  "rubricFingerprint": "cd90de5915f2f838eec38fc37ee24a53a672e406d1a9f18e1de432cf5d99f680",
+  "summary": "The focused human-review repair makes Challenge 2 explicit: the portal configures and tests the advisory agent, while a learner-built application boundary owns authorization, scoped reads, deterministic calculations, approval and replay. Its guided recovery now restores the MVP, uses authorized 001-only evidence with source IDs, preserves deterministic draft calculations, proves denial and marks blocked durable approval as incomplete. The affected learner and coach desk review passes; the canonical instructional resource policy is unavailable in this branch, so the existing review behavior continues without claiming policy alignment. Human rehearsal, participant timing and manual accessibility testing remain unrecorded.",
   "assessments": [
     {
       "criterion": "business-relevance",
@@ -301,7 +301,7 @@
     }
   ],
   "status": "passed",
-  "recordedAtUtc": "2026-12-14T03:47:01.407979+00:00",
+  "recordedAtUtc": "2026-12-15T03:18:02.514450+00:00",
   "humanReview": "not_recorded",
   "pilotTesting": "not_recorded"
 }

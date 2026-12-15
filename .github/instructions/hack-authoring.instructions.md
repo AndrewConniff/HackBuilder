@@ -68,6 +68,24 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
   outcomes, constraints, optional portal/SDK routes and progressive hints;
   detailed solution architecture and answers belong in the private Finale.
 
+## Instructional resource policy
+
+If `.github/skills/hack-builder-workflow/references/allowed-azure-resources.md`
+exists, treat it as the canonical boundary for instructional recommendations.
+
+- Keep every named learner resource, configuration, alternative, hint, fallback
+  and stretch goal inside that policy.
+- Keep every coach reference approach, acceptable alternative, intervention and
+  recovery path inside the same policy.
+- Historical reference architecture is context, not permission to recommend an
+  unavailable or denied path for a new event.
+- When the required outcome cannot be taught within the policy, record a blocker
+  instead of suggesting an exception or substitute service.
+
+If the canonical file is absent, continue the existing authoring behavior. Do
+not invent an allowlist, block composition solely because the file is absent or
+claim that the generated instructions were policy-reviewed.
+
 ## Default output shape
 
 Apply [setup versus hack architecture](

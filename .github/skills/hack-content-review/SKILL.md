@@ -28,6 +28,14 @@ Do not edit the approved reference or saved suitability evidence to make a revie
 Use current verified product evidence already retained by the scenario; do not invent commands or UI paths.
 Do not place answer-bearing findings, source excerpts or review drafts in public learner directories.
 
+When
+`.github/skills/hack-builder-workflow/references/allowed-azure-resources.md`
+exists, read it as the canonical instructional resource boundary. Review
+recommendations in learner and coach content; do not perform ARM, Bicep,
+deployment-script or Azure-policy validation in this skill. If the file is
+absent, continue the normal eight-criterion review without blocking and do not
+claim resource-policy alignment.
+
 ## Design review
 
 During post-approval package planning, establish audience proficiency, assumed knowledge and target roles.
@@ -53,6 +61,11 @@ Distinguish estimated timing from measured timing. Raise a real scope conflict i
 1. Verify a new coach can use the solution overview and the current coach
    challenge page without searching Finale for essential intervention guidance.
    Confirm the marked overlays add substantive value rather than paraphrasing learner text.
+1. When the canonical instructional resource policy exists, review the learner
+   pages separately for named resources, configurations, alternatives, hints,
+   fallbacks and stretch goals. Then review private coach reference approaches,
+   acceptable alternatives, interventions and recovery paths. Historical
+   architecture does not authorize a recommendation for a new event.
 1. Fix in-scope package content, then repeat the affected review. Preserve learner
    text outside marked coach-only blocks.
    Allow at most two repair/review passes per invocation. If blockers remain, save truthful findings and stop.
@@ -92,6 +105,13 @@ Use schema version 1. Include:
   Name the actual learner page, matching numbered coach edition and relevant fixtures in the evidence.
 - `findings`: remaining issues only. Each has `criterion`, `severity` (`blocker` or `advisory`), `impact`,
   `recommendation`, and `evidence`. An empty list is allowed only after real review.
+- When `content-snapshot` includes `instructionPolicyFingerprint`, add
+  `instructionPolicy` with separate `learner` and `coach` objects. Each has
+  `status` (`aligned` or `changes_needed`), `rationale`, and audience-specific
+  `evidence`. An explicit off-policy recommendation is a blocker under
+  `attendee-clarity` or `coach-readiness`. An unconstrained but not explicitly
+  off-policy choice may remain advisory. Omit this section when the canonical
+  policy is unavailable.
 - Every `evidence` array contains local objects with `path` (scenario-relative), `line` (1-based integer),
   and `quote` (nonempty text occurring on that line). Use short quotes; no credentials or operational values.
 
@@ -104,6 +124,7 @@ For example, one evidence object is:
 Use real lines from the package, not this example. Do not supply human-review or pilot claims.
 The recorder sets `recordedAtUtc`, `humanReview: "not_recorded"` and `pilotTesting: "not_recorded"`.
 All criteria must be usable/strong and no blocker may remain for `passed`. Advisory findings stay visible.
+When instructional policy review is active, both audience statuses must be `aligned`.
 Rubric, reference, content or evidence changes invalidate the review; never just replace its fingerprints.
 
 ## Completion and rehearsal

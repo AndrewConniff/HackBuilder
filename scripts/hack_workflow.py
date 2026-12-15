@@ -242,6 +242,13 @@ CONTENT_REVIEW_RESOURCES = (
     ".github/skills/hack-content-review/references/quality-rubric.md",
     ".github/skills/hack-content-review/references/coach-review-example.md",
 )
+INSTRUCTION_POLICY_RESOURCE = (
+    ".github/skills/hack-builder-workflow/references/allowed-azure-resources.md"
+)
+
+
+def instruction_policy_path() -> Path:
+    return Path(__file__).resolve().parents[1] / INSTRUCTION_POLICY_RESOURCE
 
 
 def content_review_snapshot(root: Path) -> dict:
@@ -262,11 +269,15 @@ def content_review_snapshot(root: Path) -> dict:
     for name in CONTENT_REVIEW_RESOURCES:
         rubric.update(name.encode() + b"\0")
         rubric.update((Path(__file__).resolve().parents[1] / name).read_bytes())
-    return {
+    snapshot = {
         "referenceFingerprint": approval["referenceFingerprint"],
         "contentFingerprint": digest.hexdigest(),
         "rubricFingerprint": rubric.hexdigest(),
     }
+    policy = instruction_policy_path()
+    if policy.is_file():
+        snapshot["instructionPolicyFingerprint"] = hashlib.sha256(policy.read_bytes()).hexdigest()
+    return snapshot
 
 
 def require_review_text(value: dict, fields: tuple[str, ...]) -> None:
@@ -303,7 +314,8 @@ def validate_review_evidence(root: Path, evidence: object) -> None:
 def validate_content_review(root: Path, report: dict) -> str:
     if report.get("schemaVersion") != 1 or report.get("reviewType") != "ai-assisted":
         raise ValueError("Content review must use schemaVersion 1 and reviewType ai-assisted.")
-    if any(report.get(key) != value for key, value in content_review_snapshot(root).items()):
+    snapshot = content_review_snapshot(root)
+    if any(report.get(key) != value for key, value in snapshot.items()):
         raise ValueError("Content review is stale: review the current content and rubric again.")
     require_review_text(report, ("summary",))
     assessments = report.get("assessments")
@@ -362,9 +374,31 @@ def validate_content_review(root: Path, report: dict) -> str:
             raise ValueError("Content review finding requires a rubric criterion and blocker/advisory severity.")
         require_review_text(item, ("impact", "recommendation"))
         validate_review_evidence(root, item.get("evidence"))
+    policy_changes = False
+    if "instructionPolicyFingerprint" in snapshot:
+        policy_review = report.get("instructionPolicy")
+        if not isinstance(policy_review, dict) or set(policy_review) != {"learner", "coach"}:
+            raise ValueError("Content review must assess learner and coach instructional policy alignment.")
+        for audience, content_root in (
+            ("learner", Path("packages/hack")),
+            ("coach", Path("packages/coach-guide")),
+        ):
+            assessment = policy_review[audience]
+            if (
+                not isinstance(assessment, dict)
+                or assessment.get("status") not in {"aligned", "changes_needed"}
+            ):
+                raise ValueError("Instructional policy status must be aligned or changes_needed.")
+            require_review_text(assessment, ("rationale",))
+            validate_review_evidence(root, assessment.get("evidence"))
+            paths = [Path(entry["path"]) for entry in assessment["evidence"]]
+            if not any(path.is_relative_to(content_root) for path in paths):
+                raise ValueError(f"Instructional policy {audience} review must cite {content_root.as_posix()}.")
+            policy_changes = policy_changes or assessment["status"] == "changes_needed"
     needs_changes = (
         any(item["rating"] not in {"usable", "strong"} for item in assessments)
         or any(item["severity"] == "blocker" for item in findings)
+        or policy_changes
     )
     return "changes_needed" if needs_changes else "passed"
 

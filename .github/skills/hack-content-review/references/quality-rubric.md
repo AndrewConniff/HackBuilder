@@ -17,6 +17,27 @@ Assess each dimension independently. Do not average away weak dimensions or conv
 An estimated timing rationale can be usable without a pilot; never represent it as measured completion time.
 Human review, pilot testing and manual accessibility testing remain explicitly unrecorded unless actually performed.
 
+## Instructional resource policy
+
+When the canonical `allowed-azure-resources.md` exists, apply it as a
+cross-cutting instructional review rather than a ninth quality dimension.
+
+- Learner steps, alternatives, hints, fallbacks and stretch goals recommend only
+  permitted resources and configurations.
+- Coach reference approaches, acceptable alternatives, interventions and
+  recovery paths stay inside the same boundary.
+- An older reference architecture can be described as historical context but
+  cannot authorize a recommendation for a new event.
+- An explicit off-policy recommendation is a blocker under `attendee-clarity`
+  or `coach-readiness`.
+- A generic resource choice that is not explicitly off-policy may be advisory
+  when it needs a clearer boundary.
+
+Review learner and coach instructions separately and cite their actual passages.
+This is not ARM, Bicep, deployment-script or Azure-policy validation. When the
+canonical policy file is absent, omit this cross-cutting assessment, continue
+the default rubric and do not claim policy alignment.
+
 ## Dimensions
 
 ### business-relevance

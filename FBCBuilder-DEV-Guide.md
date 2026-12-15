@@ -729,6 +729,12 @@ The recorder checks the JSON contract, evidence, coverage and fingerprints; it d
 Attendee-clarity evidence must cite public learner content. Coach-readiness
 evidence must cite the private solution overview and a numbered coach edition.
 Every challenge trace cites both its learner page and corresponding coach edition.
+When the canonical `allowed-azure-resources.md` exists, the snapshot also
+includes its fingerprint and the review records separate learner and coach
+instructional-policy assessments. This checks recommendations, alternatives,
+hints and recovery guidance only; it does not inspect technical artifacts.
+When the policy is absent, the existing eight-criterion review continues
+without blocking and does not claim policy alignment.
 It writes `packages/validation/content-review.json`, including a derived passed/changes-needed result.
 Weak, missing or unverified criteria and any remaining blocker prevent new package completion.
 Advisory findings remain visible. Review records explicitly leave human review and pilot testing unrecorded.

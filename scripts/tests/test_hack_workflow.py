@@ -306,6 +306,80 @@ class ApprovalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "numbered coach edition"):
             workflow.record_content_review(self.root, report)
 
+    def test_instruction_policy_is_optional_and_requires_audience_specific_review_when_present(self) -> None:
+        self.package_evidence()
+        self.approve()
+        missing_policy = self.root / "packages" / "validation" / "missing-policy.md"
+        with patch.object(workflow, "instruction_policy_path", return_value=missing_policy):
+            report = self.content_report()
+            self.assertNotIn("instructionPolicyFingerprint", report)
+            self.assertEqual("passed", workflow.record_content_review(self.root, report)["status"])
+
+        policy = self.root / "packages" / "validation" / "allowed-azure-resources.md"
+        policy.write_text("# Allowed resources\nUse only approved instructional paths.", encoding="utf-8")
+        with patch.object(workflow, "instruction_policy_path", return_value=policy):
+            report = self.content_report()
+            self.assertIn("instructionPolicyFingerprint", report)
+            with self.assertRaisesRegex(ValueError, "learner and coach"):
+                workflow.record_content_review(self.root, report)
+
+            report["instructionPolicy"] = {
+                "learner": {
+                    "status": "aligned",
+                    "rationale": "Learner recommendations stay within the canonical boundary.",
+                    "evidence": [{
+                        "path": "packages/hack/Instructions/retail/00-challenge.md",
+                        "line": 2,
+                        "quote": "Explain the evidence.",
+                    }],
+                },
+                "coach": {
+                    "status": "aligned",
+                    "rationale": "Coach alternatives and recovery stay within the canonical boundary.",
+                    "evidence": [{
+                        "path": "packages/coach-guide/Instructions/retail/00-challenge.md",
+                        "line": 3,
+                        "quote": "Coach diagnosis and recovery.",
+                    }],
+                },
+            }
+            self.assertEqual("passed", workflow.record_content_review(self.root, report)["status"])
+
+            report["instructionPolicy"]["coach"]["status"] = "changes_needed"
+            self.assertEqual("changes_needed", workflow.record_content_review(self.root, report)["status"])
+
+    def test_instruction_policy_change_invalidates_recorded_review(self) -> None:
+        self.package_evidence()
+        self.approve()
+        policy = self.root / "packages" / "validation" / "allowed-azure-resources.md"
+        policy.write_text("# Allowed resources\nVersion one.", encoding="utf-8")
+        with patch.object(workflow, "instruction_policy_path", return_value=policy):
+            report = self.content_report()
+            report["instructionPolicy"] = {
+                "learner": {
+                    "status": "aligned",
+                    "rationale": "Learner recommendations are aligned.",
+                    "evidence": [{
+                        "path": "packages/hack/Instructions/retail/00-challenge.md",
+                        "line": 2,
+                        "quote": "Explain the evidence.",
+                    }],
+                },
+                "coach": {
+                    "status": "aligned",
+                    "rationale": "Coach recommendations are aligned.",
+                    "evidence": [{
+                        "path": "packages/coach-guide/Instructions/retail/00-challenge.md",
+                        "line": 3,
+                        "quote": "Coach diagnosis and recovery.",
+                    }],
+                },
+            }
+            workflow.record_content_review(self.root, report)
+            policy.write_text("# Allowed resources\nVersion two.", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                workflow.current_content_review(self.root)
+
     def test_review_invalidation_covers_coach_content_and_rubric_but_not_technical_logs(self) -> None:
         self.package_evidence()
         self.approve()
