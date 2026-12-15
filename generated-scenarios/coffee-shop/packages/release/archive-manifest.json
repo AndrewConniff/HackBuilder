@@ -3,7 +3,7 @@
   "archives": [
     {
       "filename": "coffee-shop-learner.zip",
-      "sha256": "3d0fcfd4a798448fd01a282449c4b3027f20b65c4f305a3c936641a1148887b6",
+      "sha256": "7de8918b1ed7647fed6f0093658ba36bd5ce594d48b88c7a80e3cb95c4b08bd5",
       "files": 24,
       "roots": [
         "participant",
@@ -13,8 +13,8 @@
     },
     {
       "filename": "coffee-shop-private-coach.zip",
-      "sha256": "f51b7a954e5e81dd26b004f4c88054059f3c949cf4ff42a3b9d5dfdfaf9ca296",
-      "files": 123,
+      "sha256": "10552216495e4dd3b21c53cc1b6ccee5f2bc637998ec4a146f7a094d60b0c063",
+      "files": 67,
       "roots": [
         "coach",
         "coach-guide"

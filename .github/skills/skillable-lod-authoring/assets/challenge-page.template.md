@@ -17,13 +17,18 @@ lab:
 # <CHALLENGE_NUMBER> — <CHALLENGE_TITLE>
 
 > ⏱️ **<MINUTES> minutes** · Challenge <ZERO_BASED_NUMBER> of 5 ·
-> Difficulty: <DIFFICULTY> · Path: Low-code + Code-first
+> Track: <CORE_OR_OPTIONAL_ADVANCED> · Difficulty: <DIFFICULTY> ·
+> Path: Low-code + Code-first
 
 **By the end of this challenge, <OBSERVABLE_OUTCOME>.**
 
 ## Scenario
 
 <USE_THE_UNCHANGED_SCENARIO_TEXT>
+
+**Persona:** <PERSONA_AND_RESPONSIBILITY>
+
+**Business decision:** <DECISION_THIS_CAPABILITY_SUPPORTS>
 
 ## What you will learn
 
@@ -110,6 +115,19 @@ lab:
 ## Fallback
 
 <PRESERVE_THE_LAST_WORKING_CHECKPOINT_AND_ENABLE_THE_NEXT_CHALLENGE>
+
+## Guided recovery
+
+Use this only after the progressive hints.
+
+1. <MINIMUM_LEARNER_SAFE_RECOVERY_ACTION>
+1. <VERIFY_THE_RESTORED_CHECKPOINT>
+1. <STATE_WHAT_REMAINS_INCOMPLETE>
+
+## Next challenge readiness
+
+- [ ] <REQUIRED_STATE_FOR_THE_NEXT_CORE_CHALLENGE_OR_CORE_COMPLETION>
+- [ ] <EARLIER_CAPABILITY_STILL_WORKS>
 
 ## Summary
 

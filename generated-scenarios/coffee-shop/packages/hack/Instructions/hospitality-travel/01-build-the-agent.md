@@ -17,6 +17,7 @@ lab:
 # Challenge 1 — Build the MVP
 
 > ⏱️ **30 minutes** · Challenge 1 of 5 ·
+> Track: Core ·
 > Difficulty: ●●○ · Path: Low-code + Code-first
 
 **By the end of this challenge, a real Foundry agent answers a store manager's sales-readiness question.**
@@ -140,6 +141,19 @@ Compare a second permitted store without broadening identity grants or making th
 
 Keep the smallest real prompt-agent response and defer instruction polish.
 Use this checkpoint for grounding; do not substitute a canned answer for invocation.
+
+## Guided recovery
+
+Use this only after the progressive hints.
+
+1. Restore this safe state: A real identity-authenticated model request succeeds.
+1. Verify this retained behavior: Keep identity-based model access and the no-key boundary.
+1. Record the unfinished capability honestly and continue only from the verified checkpoint.
+
+## Next challenge readiness
+
+- [ ] The current checkpoint has observable evidence and no secret values.
+- [ ] Keep identity-based model access and the no-key boundary.
 
 ## Summary
 

@@ -26,6 +26,9 @@ The guard also requires process COFFEE_EXPECTED_SUBSCRIPTION_ID and COFFEE_EXPEC
 COFFEE_DEPLOY_AUTHORIZED=yes is an execution guard, never standalone proof of actual user consent.
 Supply COFFEE_STORE_PASSWORD and COFFEE_AREA_PASSWORD only in process memory through an approved secret input path.
 Never put passwords in azd environment files, command logs, ARM parameters, repositories or the event manifest.
+Generate unique values for each destination. Write participant usernames, roles and participant passwords only to
+the gitignored `.private/participant-access.json`; write coach credentials only to
+`.private/coach-access.json`. Apply restrictive local access and never copy reference passwords.
 
 After authorized what-if/consent, azd up runs:
 
@@ -41,6 +44,8 @@ Bootstrap adds absent snapshots and preserves existing stock; existing accounts 
 No directory registration, Graph write or end-user Entra consent is part of this approved design.
 Use storeman001 for 001, storeman002 for 002 and petender for north 001/002, with separately supplied passwords.
 These are technical local usernames, not catalog people or operator identity requirements.
+Participants receive only participant access material. Coaches retain a separate administrator path and never
+use coach credentials as a learner recovery shortcut.
 
 ## Team installation
 

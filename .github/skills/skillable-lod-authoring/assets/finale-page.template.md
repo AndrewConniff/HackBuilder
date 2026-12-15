@@ -16,182 +16,73 @@ lab:
 
 <!-- markdownlint-disable MD025 MD036 -->
 
-# Finale — Coach notes
+# Finale — Coach event guide
 
-Use this private page to facilitate each challenge, recover blocked teams, and
-run the final debrief. Do not share this page with participants.
+Use this private page for event-level preparation, challenge navigation and the
+final debrief. Facilitate each challenge from its coach edition, where private
+guidance appears beside the learner instructions. Do not share coach pages with participants.
 
 **Business scope:** <APPROVED_INDUSTRY_BUSINESS_UNITS_PERSONAS_AND_HANDOFFS>
 
+**Coach preparation:** <CONCEPT_BRIEFING_PREREQUISITES_FIXTURE_CHECKS_AND_PRIVATE_REFERENCE_LINKS>
+
+**Review limitations:** <WHAT_WAS_EXECUTED_WHAT_WAS_DESK_REVIEWED_AND_WHAT_REMAINS_UNVERIFIED>
+
+## Facilitation approach
+
+- <HOW_TO_USE_CORE_AND_OPTIONAL_ADVANCED_CHALLENGES>
+- <WHEN_TO_NUDGE_DIAGNOSE_RECOVER_OR_DEFER>
+- <HOW_TO_SUPPORT_MIXED_EXPERIENCE_TABLES_AND_EARLY_FINISHERS>
+
 ## Challenge 0 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./00-secure-foundation.md)
 
-- <EXPECTED_OUTCOME>
+**Readiness summary:** <STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_USE_GUIDED_RECOVERY_OR_STOP_UNSAFE_WORK>
 
-- <OBSERVABLE_EVIDENCE>
-
-**Coach talking points**
-
-- <WHY_THIS_CHECKPOINT_MATTERS>
-
-**Common blockers and recovery**
-
-- <BLOCKER_AND_RECOVERY_PATH>
-
-**Hint escalation**
-
-- <WHEN_TO_USE_EACH_HINT_LEVEL>
-
-**Fallback checkpoint**
-
-- <MINIMUM_STATE_FOR_THE_NEXT_CHALLENGE>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 1 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./01-build-the-agent.md)
 
-- <EXPECTED_OUTCOME>
+**Readiness summary:** <STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_USE_GUIDED_RECOVERY_OR_STOP_UNSAFE_WORK>
 
-- <OBSERVABLE_EVIDENCE>
-
-**Coach talking points**
-
-- <WHY_THIS_CHECKPOINT_MATTERS>
-
-**Common blockers and recovery**
-
-- <BLOCKER_AND_RECOVERY_PATH>
-
-**Hint escalation**
-
-- <WHEN_TO_USE_EACH_HINT_LEVEL>
-
-**Fallback checkpoint**
-
-- <MINIMUM_STATE_FOR_THE_NEXT_CHALLENGE>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 2 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./02-ground-it.md)
 
-- <EXPECTED_OUTCOME>
+**Readiness summary:** <STARTING_STATE_CORE_COMPLETION_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_USE_GUIDED_RECOVERY_OR_STOP_UNSAFE_WORK>
 
-- <OBSERVABLE_EVIDENCE>
-
-**Coach talking points**
-
-- <WHY_THIS_CHECKPOINT_MATTERS>
-
-**Common blockers and recovery**
-
-- <BLOCKER_AND_RECOVERY_PATH>
-
-**Hint escalation**
-
-- <WHEN_TO_USE_EACH_HINT_LEVEL>
-
-**Fallback checkpoint**
-
-- <MINIMUM_STATE_FOR_THE_NEXT_CHALLENGE>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 3 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./03-give-it-tools.md)
 
-- <EXPECTED_OUTCOME>
+**Readiness summary:** <OPTIONAL_ADVANCED_STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_RETURN_TO_CORE_COMPLETION>
 
-- <OBSERVABLE_EVIDENCE>
-
-**Coach talking points**
-
-- <WHY_THIS_CHECKPOINT_MATTERS>
-
-**Common blockers and recovery**
-
-- <BLOCKER_AND_RECOVERY_PATH>
-
-**Hint escalation**
-
-- <WHEN_TO_USE_EACH_HINT_LEVEL>
-
-**Fallback checkpoint**
-
-- <MINIMUM_STATE_FOR_THE_NEXT_CHALLENGE>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Challenge 4 — <EXACT_CHALLENGE_TITLE>
 
-**Objective and expected outcome**
+**Coach challenge page:** [Open the coach edition](./04-harden-and-demo.md)
 
-- <EXPECTED_OUTCOME>
+**Readiness summary:** <OPTIONAL_ADVANCED_STARTING_STATE_AND_EXPECTED_END_STATE>
 
-**Completion evidence**
+**Escalation boundary:** <WHEN_TO_RETURN_TO_CORE_COMPLETION>
 
-- <OBSERVABLE_EVIDENCE>
-
-**Coach talking points**
-
-- <WHY_THIS_CHECKPOINT_MATTERS>
-
-**Common blockers and recovery**
-
-- <BLOCKER_AND_RECOVERY_PATH>
-
-**Hint escalation**
-
-- <WHEN_TO_USE_EACH_HINT_LEVEL>
-
-**Fallback checkpoint**
-
-- <MINIMUM_STATE_FOR_THE_NEXT_CHALLENGE>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
+**Wrap-up prompt:** <BUSINESS_OR_TECHNICAL_REFLECTION>
 
 ## Event wrap-up
 
@@ -205,9 +96,9 @@ run the final debrief. Do not share this page with participants.
 
 - [ ] <FOUNDATION_CHECK>
 - [ ] <MVP_CHECK>
-- [ ] <GROUNDING_CHECK>
-- [ ] <TOOL_CHECK>
-- [ ] <HARDENING_CHECK>
+- [ ] <CORE_BUSINESS_OUTCOME_CHECK>
+- [ ] <OPTIONAL_ADVANCED_CHECK_IF_ATTEMPTED>
+- [ ] <SAFETY_AND_GOVERNANCE_CHECK>
 
 ### Debrief prompts
 

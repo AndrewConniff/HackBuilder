@@ -7,7 +7,7 @@
   "source": "explicit user decision in composition handoff chat",
   "decision": "extend-hospitality",
   "statement": "Extend Skillable templates and validator support for Hospitality & Travel, preserving the approved coffee-shop scenario",
-  "referenceFingerprint": "3be67e02fd1b4246759f567203e037070ff9447bf9a634d3f555d545e954871c",
+  "referenceFingerprint": "a6b8c837aacd0fb288166358203d7c800117d40491702f83940fd6552134ed35",
   "systemObservationsReused": [
     ".abcbuilder-portal/system-identity.json",
     ".abcbuilder-portal/system-prerequisites.json"

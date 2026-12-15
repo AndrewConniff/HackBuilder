@@ -63,6 +63,59 @@ lab:
                 self.assertEqual("Observable business outcome.", scenario.strip())
                 self.assertEqual(30, duration)
 
+    def test_challenge_tracks_match_core_and_optional_advanced_numbers(self) -> None:
+        frontmatter = """---
+lab:
+  title: Test challenge
+  module: Test module
+  description: Test
+  duration: 30 minutes
+  level: 200
+  islab: true
+  primarytopics: Foundry
+---
+"""
+        for number, track in ((0, "Core"), (3, "Optional advanced")):
+            with self.subTest(number=number), tempfile.TemporaryDirectory() as temp:
+                page = Path(temp) / validator.EXPECTED_CHALLENGE_FILES[number]
+                body = "\n".join(
+                    section + "\nObservable business outcome.\n"
+                    for section in validator.REQUIRED_CHALLENGE_SECTIONS
+                )
+                page.write_text(
+                    f"{frontmatter}# Challenge {number} \u2014 Test challenge\nTrack: {track}\n{body}",
+                    encoding="utf-8",
+                )
+                errors: list[str] = []
+                validator.validate_challenge_page(page, errors)
+                self.assertFalse(any("identify its track" in error for error in errors), errors)
+
+    def test_coach_blocks_strip_to_exact_learner_content(self) -> None:
+        learner = "# Challenge 0 \u2014 Test\n\n## Scenario\n\nLearner content.\n"
+        coach = (
+            "# Challenge 0 \u2014 Test\n\n## Scenario\n\nLearner content.\n"
+            "\n<!-- coach-only:start -->\n"
+            "### Coach context\n\nPrivate guidance.\n"
+            "<!-- coach-only:end -->\n"
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "00-secure-foundation.md"
+            errors: list[str] = []
+            stripped = validator.learner_content_from_coach(path, coach, errors)
+            self.assertEqual(learner, stripped)
+            self.assertEqual([], errors)
+
+    def test_malformed_coach_blocks_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "00-secure-foundation.md"
+            errors: list[str] = []
+            validator.learner_content_from_coach(
+                path,
+                "Learner\n<!-- coach-only:start -->\nPrivate\n",
+                errors,
+            )
+            self.assertTrue(any("balanced coach-only blocks" in error for error in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -37,11 +37,13 @@ Grounded prose is advisory; decimal structured figures are authoritative.
 Only an isolated empty resource group is provisionable; exact local fixtures are provided.
 No hosting, storage, model, agents, cloud data load or starter app is preprovided.
 Learners choose components and retain the approved behavior through progressive checkpoints.
-Private Finale holds exact expected figures and recovery guidance.
+Each numbered coach edition holds its own expected figures, diagnostics, recovery and retest guidance.
+Finale provides event navigation and wrap-up only.
 
 ## Disclosed limitations
 
-Approved response: Approve suitability with disclosed limitations.
+Approved response: I approve Fourth Coffee as workable and suitable for local hack composition with the
+disclosed limitations.
 Actual reference functional runtime tests passed; new coach/team runtime is not independently verified.
 Ten-read p95 2.41 seconds missed 1 second. Ten simultaneous closes: 2 completed, 8 HTTP 409 rejected.
 Ten-user close target is not met; 9.50 seconds for one area close is not sustained-load certification.

@@ -30,8 +30,9 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
   not generic app dev.
 - **Total length is always 3 hours**, structured as 10 min kickoff + 150 min of
   challenges + 20 min wrap-up and demos.
-- **4–5 challenges**, each 25–40 minutes, and the challenge minutes must sum to
-  150. Show the running total.
+- **Five pages** totaling 150 build minutes: three core challenges that reach a
+  demo-ready business outcome plus two optional advanced challenges. Show the
+  running total and core-completion checkpoint.
 - **Every build challenge offers two paths**: a Foundry portal (low-code) path
   first, and a Foundry SDK (code-first) path collapsed underneath.
 - Invoke the `azure-foundry-hack-builder` skill for the actual writing — it
@@ -66,6 +67,24 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
 - Learners decide what components/resources to build. Public content supplies
   outcomes, constraints, optional portal/SDK routes and progressive hints;
   detailed solution architecture and answers belong in the private Finale.
+
+## Instructional resource policy
+
+If `.github/skills/hack-builder-workflow/references/allowed-azure-resources.md`
+exists, treat it as the canonical boundary for instructional recommendations.
+
+- Keep every named learner resource, configuration, alternative, hint, fallback
+  and stretch goal inside that policy.
+- Keep every coach reference approach, acceptable alternative, intervention and
+  recovery path inside the same policy.
+- Historical reference architecture is context, not permission to recommend an
+  unavailable or denied path for a new event.
+- When the required outcome cannot be taught within the policy, record a blocker
+  instead of suggesting an exception or substitute service.
+
+If the canonical file is absent, continue the existing authoring behavior. Do
+not invent an allowlist, block composition solely because the file is absent or
+claim that the generated instructions were policy-reviewed.
 
 ## Default output shape
 
@@ -115,10 +134,12 @@ generated-scenarios/<project>/
             └── 99-finale.md
 ```
 
-The five numbered coach challenge files are exact copies of the learner pages.
 Use filename prefixes `00-` through `04-` to match visible Challenge 0 through Challenge 4.
-`99-finale.md` is private, contains the coach notes for every challenge, and
-must not appear in `packages/hack/`.
+Each numbered coach page preserves the complete learner page and interleaves
+marked private coach guidance beside the relevant learner sections. Removing
+those blocks must reproduce the learner page exactly. `99-finale.md` remains
+private event-level navigation, wrap-up and debrief guidance and must not appear
+in `packages/hack/`.
 
 ## Default writing style
 
@@ -134,6 +155,8 @@ must not appear in `packages/hack/`.
 - Success criteria are observable and checkable in under a minute — never
   "works correctly" or "good quality".
 - Hints are always collapsed in `<details>`, in three escalating levels.
+- Coach overlays explain preparation, expected states, acceptable alternatives,
+  diagnosis, interpretation, intervention, recovery, retest, timing and debrief value.
 
 ## Ask me only when
 

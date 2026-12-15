@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("hack_workflow", ROOT / "scripts" / "hack_workflow.py")
@@ -134,6 +135,25 @@ class ApprovalTests(unittest.TestCase):
             (self.root / "packages" / name / "README.md").write_text("package content", encoding="utf-8")
         for name in ("08-hack-package-contract.md", "nextsteps.MD", "09-hack-event-manifest.json"):
             (self.root / name).write_text("package metadata", encoding="utf-8")
+        (self.root / "packages" / "coach-guide" / "solution-overview.md").write_text(
+            "# Solution overview\nUnderstand the business flow and architecture.",
+            encoding="utf-8",
+        )
+        for number in range(5):
+            page = self.root / "packages" / "hack" / "Instructions" / "retail" / f"{number:02d}-challenge.md"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(f"# Challenge {number}\nExplain the evidence.", encoding="utf-8")
+            coach_page = (
+                self.root / "packages" / "coach-guide" / "Instructions" / "retail" / f"{number:02d}-challenge.md"
+            )
+            coach_page.parent.mkdir(parents=True, exist_ok=True)
+            coach_page.write_text(
+                f"# Challenge {number}\nExplain the evidence.\nCoach diagnosis and recovery.",
+                encoding="utf-8",
+            )
+        finale = self.root / "packages" / "coach-guide" / "Instructions" / "retail" / "99-finale.md"
+        finale.parent.mkdir(parents=True, exist_ok=True)
+        finale.write_text("# Coach guidance\nInspect inputs, correct the scope and retest.", encoding="utf-8")
         evidence = {"allCommandsPassed": True, "checks": [
             {"name": name, "exitCode": 0, "command": ["test"]}
             for name in workflow.PACKAGE_CHECKS
@@ -142,12 +162,59 @@ class ApprovalTests(unittest.TestCase):
             json.dumps(evidence), encoding="utf-8",
         )
 
+    def content_report(self) -> dict:
+        generic_evidence = [{"path": "packages/coach-guide/README.md", "line": 1, "quote": "package content"}]
+        learner_evidence = [{
+            "path": "packages/hack/Instructions/retail/00-challenge.md",
+            "line": 1,
+            "quote": "# Challenge 0",
+        }]
+        coach_evidence = [
+            {
+                "path": "packages/coach-guide/solution-overview.md",
+                "line": 1,
+                "quote": "# Solution overview",
+            },
+            {
+                "path": "packages/coach-guide/Instructions/retail/00-challenge.md",
+                "line": 3,
+                "quote": "Coach diagnosis and recovery.",
+            },
+        ]
+        return {
+            "schemaVersion": 1, "reviewType": "ai-assisted", **workflow.content_review_snapshot(self.root),
+            "summary": "Reviewed the learner and coach content; timing remains estimated.",
+            "assessments": [
+                {"criterion": criterion, "rating": "usable", "rationale": "Supported by the inspected package.",
+                 "evidence": (
+                     learner_evidence if criterion == "attendee-clarity"
+                     else coach_evidence if criterion == "coach-readiness"
+                     else generic_evidence
+                 )}
+                for criterion in workflow.CONTENT_CRITERIA
+            ],
+            "challenges": [
+                {"number": number, "persona": "Store manager", "businessOutcome": "Supported decision",
+                 "objective": "Explain evidence", "activity": "Inspect scoped facts",
+                 "completionEvidence": "Source-backed explanation", "coachSupport": "Inspect and retest",
+                 "timingBasis": "Estimated reading and build budget, not pilot-tested", "evidence": [
+                     {"path": f"packages/hack/Instructions/retail/{number:02d}-challenge.md",
+                      "line": 1, "quote": f"# Challenge {number}"},
+                     {"path": f"packages/coach-guide/Instructions/retail/{number:02d}-challenge.md",
+                      "line": 3, "quote": "Coach diagnosis and recovery."},
+                 ]}
+                for number in range(5)
+            ],
+            "findings": [],
+        }
+
     def test_package_receipt_requires_approval_and_detects_changed_packages(self) -> None:
         self.package_evidence()
         workflow.snapshot(self.root)
         with self.assertRaisesRegex(ValueError, "Explicit user approval"):
             workflow.record_packages(self.root)
         workflow.record_decision(self.root, "Approved for hack authoring", "approved")
+        workflow.record_content_review(self.root, self.content_report())
         workflow.record_packages(self.root)
         self.assertEqual("packages_validated", workflow.current_packages(self.root)["status"])
         workflow.check_approval(self.root)
@@ -164,6 +231,203 @@ class ApprovalTests(unittest.TestCase):
         path.write_text(json.dumps(evidence), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "required commands"):
             workflow.record_packages(self.root)
+
+    def test_new_package_completion_requires_current_content_review_not_human_or_pilot(self) -> None:
+        self.package_evidence()
+        self.approve()
+        with self.assertRaises(OSError):
+            workflow.record_packages(self.root)
+        report = self.content_report()
+        report.update(humanReview="passed", pilotTesting="passed")
+        recorded = workflow.record_content_review(self.root, report)
+        self.assertEqual("not_recorded", recorded["humanReview"])
+        self.assertEqual("not_recorded", recorded["pilotTesting"])
+        workflow.record_packages(self.root)
+        self.assertEqual(2, workflow.current_packages(self.root)["schemaVersion"])
+
+    def test_content_ratings_and_blockers_determine_result_not_claimed_status(self) -> None:
+        self.package_evidence()
+        self.approve()
+        for rating in ("missing", "weak", "unverified"):
+            with self.subTest(rating=rating):
+                report = self.content_report()
+                report["status"] = "passed"
+                report["assessments"][0]["rating"] = rating
+                self.assertEqual("changes_needed", workflow.record_content_review(self.root, report)["status"])
+                with self.assertRaisesRegex(ValueError, "requires changes"):
+                    workflow.record_packages(self.root)
+        report = self.content_report()
+        report["findings"] = [{
+            "criterion": "coach-readiness", "severity": "blocker", "impact": "Coach cannot recover",
+            "recommendation": "Add the missing diagnostic interpretation", "evidence": report["assessments"][0]["evidence"],
+        }]
+        self.assertEqual("changes_needed", workflow.record_content_review(self.root, report)["status"])
+        report["findings"][0]["severity"] = "advisory"
+        self.assertEqual("passed", workflow.record_content_review(self.root, report)["status"])
+
+    def test_review_rejects_missing_coverage_empty_rationale_and_fabricated_evidence(self) -> None:
+        self.package_evidence()
+        self.approve()
+        for field in ("assessments", "challenges"):
+            report = self.content_report()
+            report[field].pop()
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                workflow.record_content_review(self.root, report)
+        for evidence in (
+            [], [{"path": "../outside.md", "line": 1, "quote": "outside"}],
+            [{"path": "packages/coach-guide/README.md", "line": 2, "quote": "package content"}],
+            [{"path": "packages/coach-guide/README.md", "line": 1, "quote": "invented quote"}],
+        ):
+            report = self.content_report()
+            report["assessments"][0]["evidence"] = evidence
+            with self.subTest(evidence=evidence), self.assertRaises(ValueError):
+                workflow.record_content_review(self.root, report)
+        report = self.content_report()
+        report["assessments"][0]["rationale"] = " "
+        with self.assertRaisesRegex(ValueError, "nonempty"):
+            workflow.record_content_review(self.root, report)
+
+    def test_review_requires_audience_specific_evidence(self) -> None:
+        self.package_evidence()
+        self.approve()
+        report = self.content_report()
+        attendee = next(item for item in report["assessments"] if item["criterion"] == "attendee-clarity")
+        attendee["evidence"] = report["assessments"][0]["evidence"]
+        with self.assertRaisesRegex(ValueError, "public learner content"):
+            workflow.record_content_review(self.root, report)
+
+        report = self.content_report()
+        coach = next(item for item in report["assessments"] if item["criterion"] == "coach-readiness")
+        coach["evidence"] = [{
+            "path": "packages/coach-guide/solution-overview.md",
+            "line": 1,
+            "quote": "# Solution overview",
+        }]
+        with self.assertRaisesRegex(ValueError, "numbered coach edition"):
+            workflow.record_content_review(self.root, report)
+
+    def test_instruction_policy_is_optional_and_requires_audience_specific_review_when_present(self) -> None:
+        self.package_evidence()
+        self.approve()
+        missing_policy = self.root / "packages" / "validation" / "missing-policy.md"
+        with patch.object(workflow, "instruction_policy_path", return_value=missing_policy):
+            report = self.content_report()
+            self.assertNotIn("instructionPolicyFingerprint", report)
+            self.assertEqual("passed", workflow.record_content_review(self.root, report)["status"])
+
+        policy = self.root / "packages" / "validation" / "allowed-azure-resources.md"
+        policy.write_text("# Allowed resources\nUse only approved instructional paths.", encoding="utf-8")
+        with patch.object(workflow, "instruction_policy_path", return_value=policy):
+            report = self.content_report()
+            self.assertIn("instructionPolicyFingerprint", report)
+            with self.assertRaisesRegex(ValueError, "learner and coach"):
+                workflow.record_content_review(self.root, report)
+
+            report["instructionPolicy"] = {
+                "learner": {
+                    "status": "aligned",
+                    "rationale": "Learner recommendations stay within the canonical boundary.",
+                    "evidence": [{
+                        "path": "packages/hack/Instructions/retail/00-challenge.md",
+                        "line": 2,
+                        "quote": "Explain the evidence.",
+                    }],
+                },
+                "coach": {
+                    "status": "aligned",
+                    "rationale": "Coach alternatives and recovery stay within the canonical boundary.",
+                    "evidence": [{
+                        "path": "packages/coach-guide/Instructions/retail/00-challenge.md",
+                        "line": 3,
+                        "quote": "Coach diagnosis and recovery.",
+                    }],
+                },
+            }
+            self.assertEqual("passed", workflow.record_content_review(self.root, report)["status"])
+
+            report["instructionPolicy"]["coach"]["status"] = "changes_needed"
+            self.assertEqual("changes_needed", workflow.record_content_review(self.root, report)["status"])
+
+    def test_instruction_policy_change_invalidates_recorded_review(self) -> None:
+        self.package_evidence()
+        self.approve()
+        policy = self.root / "packages" / "validation" / "allowed-azure-resources.md"
+        policy.write_text("# Allowed resources\nVersion one.", encoding="utf-8")
+        with patch.object(workflow, "instruction_policy_path", return_value=policy):
+            report = self.content_report()
+            report["instructionPolicy"] = {
+                "learner": {
+                    "status": "aligned",
+                    "rationale": "Learner recommendations are aligned.",
+                    "evidence": [{
+                        "path": "packages/hack/Instructions/retail/00-challenge.md",
+                        "line": 2,
+                        "quote": "Explain the evidence.",
+                    }],
+                },
+                "coach": {
+                    "status": "aligned",
+                    "rationale": "Coach recommendations are aligned.",
+                    "evidence": [{
+                        "path": "packages/coach-guide/Instructions/retail/00-challenge.md",
+                        "line": 3,
+                        "quote": "Coach diagnosis and recovery.",
+                    }],
+                },
+            }
+            workflow.record_content_review(self.root, report)
+            policy.write_text("# Allowed resources\nVersion two.", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                workflow.current_content_review(self.root)
+
+    def test_review_invalidation_covers_coach_content_and_rubric_but_not_technical_logs(self) -> None:
+        self.package_evidence()
+        self.approve()
+        report = self.content_report()
+        workflow.record_content_review(self.root, report)
+        logs = self.root / "packages" / "validation" / "local-checks.json"
+        logs.write_text(logs.read_text() + "\n", encoding="utf-8")
+        workflow.current_content_review(self.root)
+        original = workflow.content_review_snapshot(self.root)
+        with patch.object(workflow, "content_review_snapshot", return_value={**original, "rubricFingerprint": "new"}):
+            with self.assertRaisesRegex(ValueError, "stale"):
+                workflow.current_content_review(self.root)
+        (self.root / "packages" / "coach-guide" / "README.md").write_text("revised guidance", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            workflow.current_content_review(self.root)
+        workflow.check_approval(self.root)
+
+    def test_historical_package_receipt_stays_valid_without_inventing_content_review(self) -> None:
+        self.package_evidence()
+        self.approve()
+        receipt = {
+            "schemaVersion": 1, "status": "packages_validated", "eventDeployed": False,
+            "referenceFingerprint": workflow.check_approval(self.root)["referenceFingerprint"],
+            "packageFingerprint": workflow.package_fingerprint(self.root),
+        }
+        path = self.root / "packages" / "validation" / "composition-status.json"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.assertEqual(1, workflow.current_packages(self.root)["schemaVersion"])
+        self.assertFalse((self.root / workflow.CONTENT_REVIEW_FILE).exists())
+
+    def test_cli_records_changes_needed_and_exits_nonzero_then_accepts_a_current_review(self) -> None:
+        self.package_evidence()
+        self.approve()
+        path = self.root / "packages" / "validation" / "review-input.json"
+        report = self.content_report()
+        report["assessments"][0]["rating"] = "weak"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        command = [sys.executable, str(ROOT / "scripts" / "hack_workflow.py"),
+                   "record-content-review", str(self.root), "--input", str(path)]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("changes needed", result.stderr)
+        self.assertEqual("changes_needed", workflow.current_content_review(self.root)["status"])
+        report["assessments"][0]["rating"] = "usable"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("passed", workflow.current_content_review(self.root)["status"])
 
     def test_empty_approval_is_rejected(self) -> None:
         workflow.snapshot(self.root)

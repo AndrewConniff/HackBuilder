@@ -913,6 +913,28 @@ class VisualizerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "only after current package validation"):
             self.studio.export("test-scenario", "learner")
 
+    def test_content_review_is_explicit_read_only_and_invalid_evidence_never_passes(self) -> None:
+        self.save()
+        folder = self.studio.folder("test-scenario")
+        self.assertEqual("not_recorded", self.studio.scenario("test-scenario")["contentReview"]["status"])
+        report = folder / portal.hack_workflow.CONTENT_REVIEW_FILE
+        report.parent.mkdir(parents=True)
+        report.write_text("{}", encoding="utf-8")
+        before = report.read_bytes()
+        with patch.object(portal.hack_workflow, "current_content_review",
+                          side_effect=ValueError("Content review is stale")):
+            result = self.studio.scenario("test-scenario")["contentReview"]
+        self.assertEqual("stale", result["status"])
+        self.assertIn("stale", result["reason"])
+        self.assertEqual(before, report.read_bytes())
+        with patch.object(portal.hack_workflow, "current_content_review", return_value={
+            "status": "changes_needed", "summary": "Recovery instructions missing", "recordedAtUtc": "now",
+            "findings": [{"severity": "blocker"}, {"severity": "advisory"}],
+        }):
+            result = self.studio.scenario("test-scenario")["contentReview"]
+        self.assertEqual("changes_needed", result["status"])
+        self.assertEqual((1, 1), (result["blockers"], result["advisories"]))
+
     def test_current_receipt_does_not_unlock_exports_during_a_build(self) -> None:
         self.save()
         portal_status.report(self.root, "test-scenario", "application", "running", "Revising reference")
@@ -933,6 +955,12 @@ class VisualizerTests(unittest.TestCase):
             (path / "credentials.json").write_text("secret", encoding="utf-8")
             (path / ".runtime").mkdir()
             (path / ".runtime" / "credentials.json").write_text("secret", encoding="utf-8")
+        report = folder / portal.hack_workflow.CONTENT_REVIEW_FILE
+        report.parent.mkdir(parents=True)
+        report.write_text('{"summary": "Private review answers"}', encoding="utf-8")
+        self.assertEqual(report, self.studio.file("test-scenario", portal.hack_workflow.CONTENT_REVIEW_FILE))
+        self.assertEqual("review", next(item["audience"] for item in self.studio.files("test-scenario")
+                                       if item["path"] == portal.hack_workflow.CONTENT_REVIEW_FILE))
         with patch.object(self.studio, "package_status", return_value={"status": "packages_validated"}):
             with zipfile.ZipFile(io.BytesIO(self.studio.export("test-scenario", "learner"))) as archive:
                 self.assertEqual({"packages/hack/README.md", "packages/participant/README.md"}, set(archive.namelist()))

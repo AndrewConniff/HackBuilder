@@ -2,8 +2,9 @@
 
 ## Approval and unchanged scope
 
-Reference fingerprint: `3be67e02fd1b4246759f567203e037070ff9447bf9a634d3f555d545e954871c`.
-User suitability response: **Approve suitability with disclosed limitations**.
+Reference fingerprint: `a6b8c837aacd0fb288166358203d7c800117d40491702f83940fd6552134ed35`.
+User suitability response:
+**“I approve Fourth Coffee as workable and suitable for local hack composition with the disclosed limitations.”**
 Composition rechecked approval before planning; the approved reference remains read-only.
 
 Exact intake industry: **Hospitality & Travel**; canonical Skillable slug: `hospitality-travel`.
@@ -70,16 +71,31 @@ Starter needs no URL and has no app to build. Verify source and compiled ARM con
 | --- | --- | --- | --- |
 | 0 Secure Foundation | 25 | Safe identity and real model request | Keep isolated files; pair on valid access |
 | 1 Build the MVP | 30 | Useful real agent reply by minute 15 | Preserve minimal prompt response |
-| 2 Ground It | 35 | Scoped source IDs and deterministic numbers | Use authorized 001 slice only |
-| 3 Give It Tools | 35 | Scoped internal draft/approval, replay safe | Draft only; mark action incomplete |
-| 4 Harden & Demo | 25 | Failure-safe coordination and regression evidence | Demo last passing checkpoint honestly |
+| 2 Complete the Sales Flow | 40 | Demo-ready scoped decision and action | Safe 001 slice and reviewed draft |
+| 3 Coordinate Evidence | 30 | Optional bounded evidence work | Return to core checkpoint |
+| 4 Harden & Demo | 25 | Optional failure and recovery evidence | Demo core checkpoint honestly |
 
 Learners decide hosting, retrieval and action boundaries without a completed public architecture.
 Portal-first paths support creating/testing prompt agents; scope checks, deterministic arithmetic,
-durability and concurrent orchestration require their application/SDK boundary.
-No unsupported portal-only workflow or autonomous order-write tool is promised.
-By Challenge 4 require independent evidence work, bounded combination and a partial-failure negative.
-Full branch roster, trade-offs, endpoint route and exact calculations stay in private Finale.
+durability and optional concurrent orchestration require their application/SDK boundary.
+No unsupported portal-only workflow or autonomous order-write tool is promised. Challenge 2 is the core
+completion checkpoint: authorized explanation, deterministic figures, reviewed proposal, replay safety and denial.
+Challenges 3 and 4 are optional advanced work and cannot be prerequisites for that three-minute business demo.
+Full branch roster, trade-offs, endpoint route and exact calculations stay in private coach material.
+
+## Post-approval learning design review
+
+The audience is mixed-skill technical participants who can navigate Azure resources or write a small SDK
+integration but may be new to Foundry identity boundaries and agent evaluation. The kickoff orients them to the
+sales personas, minimum starter, local fixtures, safe action boundary and dual-path choice. Each page defines one
+increment, observable evidence, progressive hints, guided recovery and next-checkpoint readiness.
+
+The 150-minute route is estimated, not pilot measured. It includes reading, service waits, configuration,
+debugging and evidence capture: 25 minutes for access, 30 for the first useful agent, 40 for the complete core
+business flow, then two optional advanced increments of 30 and 25 minutes. Portal work is limited to supported
+agent creation and inspection; application authorization, deterministic arithmetic, durable approval and
+coordination remain SDK/application responsibilities. Alternative component choices pass when they preserve the
+approved scope, safety boundaries and observable outcomes rather than matching the private topology.
 
 ## Integration and isolation contract
 

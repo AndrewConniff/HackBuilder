@@ -1,0 +1,103 @@
+name: FBC Builder CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Enable Windows long paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Python regression tests
+        shell: pwsh
+        run: python -m unittest discover -s scripts\tests -p "test_*.py"
+
+      - name: Validate portal JavaScript
+        shell: pwsh
+        run: |
+          node --check portal\visualizer.js
+          node --check portal\markdown.js
+          node --test scripts\tests\portal_visualizer.test.cjs
+
+      - name: Test VS Code chat bridge
+        shell: pwsh
+        run: node --test tools\vscode-chat-bridge\bridge.test.cjs
+
+      - name: Validate Skillable authoring skill
+        shell: pwsh
+        run: |
+          python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py --check-skill
+          python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py --help
+
+      - name: Validate Coffee Shop content evidence
+        shell: pwsh
+        run: |
+          python scripts\hack_workflow.py check-approval generated-scenarios\coffee-shop
+          python scripts\hack_workflow.py check-content-review generated-scenarios\coffee-shop
+          python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py generated-scenarios\coffee-shop\packages --industry hospitality-travel
+
+      - name: Smoke test portal server
+        shell: pwsh
+        run: |
+          $portal = Start-Process python `
+            -ArgumentList @("-u", "scripts\portal_visualizer.py", "--port", "8765", "--quiet-url") `
+            -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              if ($portal.HasExited) {
+                throw "Portal exited before becoming healthy with code $($portal.ExitCode)."
+              }
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 2
+              } catch {
+                Start-Sleep -Milliseconds 500
+              }
+            } until ($health.status -eq "ok" -or (Get-Date) -ge $deadline)
+
+            if ($health.status -ne "ok") {
+              throw "Portal did not become healthy within 30 seconds."
+            }
+
+            $page = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -TimeoutSec 5
+            if ($page.StatusCode -ne 200 -or $page.Content -notmatch "FBC Builder") {
+              throw "Portal home page did not return the expected content."
+            }
+          } finally {
+            if (-not $portal.HasExited) {
+              Stop-Process -Id $portal.Id
+              $portal.WaitForExit()
+            }
+          }

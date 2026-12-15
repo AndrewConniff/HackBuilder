@@ -65,7 +65,10 @@ The contract records:
 - Learner design decisions, observable challenge checkpoints and fallback paths.
 - Integration placeholders and the starter's explicit not-configured behavior.
 - Distinct coach and participant azd environments/resource groups.
-- Five progressive challenges totaling 150 minutes, plus kickoff and wrap-up.
+- Three core challenges reaching a demo-ready outcome plus two optional advanced
+  challenges, totaling 150 minutes with kickoff and wrap-up.
+- A design review using [hack-content-review](../../hack-content-review/SKILL.md):
+  audience, business-task/objective/evidence mapping, dependencies and estimated route-specific timing.
 - Package validation and separately requested event rollout acceptance.
 
 Do not automatically preserve all supporting resources. Provide only isolation,
@@ -106,28 +109,40 @@ Create public and private Skillable roots with `README.md`, `index.md`,
 `_config.yml`, `_build.yml`, `resources.md`, `Allfiles/`, and five challenge pages
 under `Instructions/<industry-slug>/`. Use the same scenario throughout.
 
-Challenges state outcomes, constraints, required evidence, starting checkpoint,
-smallest useful increment, retained behavior and regression test. Learners
-choose and implement components. Provide portal-first and collapsed SDK options,
-three escalating collapsed hints and a fallback preserving prior progress.
-Do not turn the primary task into a prescribed reference-solution walkthrough.
+Challenges 0-2 are core and reach a meaningful business outcome. Challenges 3-4
+are optional advanced work and must not be required for core completion.
+Every challenge states outcomes, constraints, required evidence, starting
+checkpoint, smallest useful increment, retained behavior and regression test.
+Learners choose and implement components. Provide portal-first and collapsed SDK
+options, three escalating collapsed hints, guided recovery that preserves prior
+progress, and explicit next-challenge readiness. Do not turn the primary task
+into a prescribed reference-solution walkthrough.
 
 Challenge 0 establishes access, safe identity and required foundation.
-Challenge 1 proves an MVP agent; 2 adds grounding; 3 adds an authenticated action;
-4 hardens/evaluates the working solution without redesign. Match these
-capabilities to the approved scenario rather than inventing unrelated work.
+Challenge 1 proves an MVP agent; Challenge 2 completes the highest-value business
+flow. Challenges 3 and 4 add scenario-relevant advanced capabilities, evaluation
+or hardening without redesign. Match capabilities to the approved scenario
+rather than forcing a generic service sequence.
 
 The private coach guide has `solution-overview.md`, `deployment-guide.md`,
-byte-identical learner challenge/media/payload copies and
-`Instructions/<industry-slug>/99-finale.md`. Keep the full architecture, detailed
-solution steps, resource decisions and coach notes only in private material.
-Finale maps every challenge and never appears in the public source.
+learner-safe media/payload copies, coach editions of all five challenge pages and
+`Instructions/<industry-slug>/99-finale.md`. Each coach edition preserves the
+complete learner page and interleaves marked private guidance beside the relevant
+learner sections. Keep full architecture, detailed solution steps, resource
+decisions and coach guidance only in private material. Finale provides
+event-level navigation, wrap-up and debrief guidance and never appears publicly.
 
 Create `09-hack-event-manifest.json` with the requested team count (default one,
 range 1-20). All new deployments remain `planned`. A manifest does not authorize
 rollout. No deployment state or URLs may be copied from another environment.
 
 ## Validation and return
+
+Use [hack-content-review](../../hack-content-review/SKILL.md) to review both learner and private coach material,
+fix in-scope content gaps and record `packages/validation/content-review.json`.
+The helper records AI-assisted review only; it cannot establish human approval or a pilot.
+Keep this report and review drafts out of both documentation roots and release archives.
+Any content change requires a fresh review; changing only technical logs does not.
 
 Run from the package directory, adapting app paths only when an app exists:
 

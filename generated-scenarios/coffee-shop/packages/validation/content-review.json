@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "reviewType": "ai-assisted",
+  "referenceFingerprint": "a6b8c837aacd0fb288166358203d7c800117d40491702f83940fd6552134ed35",
+  "contentFingerprint": "fc6549bffe9f760fa42a812a505151bef88ef713dc075d0199d49e98d0ff0054",
+  "rubricFingerprint": "cd90de5915f2f838eec38fc37ee24a53a672e406d1a9f18e1de432cf5d99f680",
+  "summary": "The focused human-review repair makes Challenge 2 explicit: the portal configures and tests the advisory agent, while a learner-built application boundary owns authorization, scoped reads, deterministic calculations, approval and replay. Its guided recovery now restores the MVP, uses authorized 001-only evidence with source IDs, preserves deterministic draft calculations, proves denial and marks blocked durable approval as incomplete. The affected learner and coach desk review passes; the canonical instructional resource policy is unavailable in this branch, so the existing review behavior continues without claiming policy alignment. Human rehearsal, participant timing and manual accessibility testing remain unrecorded.",
+  "assessments": [
+    {
+      "criterion": "business-relevance",
+      "rating": "strong",
+      "rationale": "The learner orientation ties each selected sales persona to a concrete readiness or reviewed-close decision and keeps the finance recipient outside the selected unit scope.",
+      "evidence": [
+        {
+          "path": "packages/hack/README.md",
+          "line": 21,
+          "quote": "| Store manager | Review one assigned store | Explain readiness and review an internal proposal |"
+        },
+        {
+          "path": "packages/hack/README.md",
+          "line": 25,
+          "quote": "**Core completion:** After Challenge 2, demonstrate an authorized evidence-linked explanation"
+        }
+      ]
+    },
+    {
+      "criterion": "audience-fit",
+      "rating": "strong",
+      "rationale": "Assumed knowledge, plain-language terms, paired roles, portal-first work and an SDK alternative support mixed-skill technical attendees without hiding the application boundaries.",
+      "evidence": [
+        {
+          "path": "packages/hack/README.md",
+          "line": 38,
+          "quote": "- **Assumed knowledge:** Basic Azure navigation or SDK use, JSON reading and the difference between read and write."
+        },
+        {
+          "path": "packages/hack/README.md",
+          "line": 74,
+          "quote": "Challenge 0 proves access, Challenge 1 ships the first useful agent, and Challenge 2 completes the core demo."
+        }
+      ]
+    },
+    {
+      "criterion": "learning-alignment",
+      "rating": "strong",
+      "rationale": "Each objective advances one checkpoint and maps to observable receipts, denials, deterministic figures or recovery evidence. Challenge 2 explicitly integrates the complete business demonstration.",
+      "evidence": [
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 23,
+          "quote": "**By the end of this challenge, the core demo explains authorized evidence and completes a replay-safe"
+        },
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 115,
+          "quote": "## Done when"
+        }
+      ]
+    },
+    {
+      "criterion": "progression-and-timing",
+      "rating": "usable",
+      "rationale": "The exact 150-minute build route protects three core challenges, makes both advanced challenges optional and provides estimated intra-challenge progress signals. Timing is reasoned but not pilot measured.",
+      "evidence": [
+        {
+          "path": "packages/hack/README.md",
+          "line": 56,
+          "quote": "| **Build total** |  | **150** | Challenge 2 completes the core route |"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 102,
+          "quote": "By minute 10, teams should show a scoped 001 slice; by minute 22, cited deterministic figures"
+        }
+      ]
+    },
+    {
+      "criterion": "attendee-clarity",
+      "rating": "strong",
+      "rationale": "The learner root explains people, minimum architecture, supplied files, terms, tracks, account boundaries and recovery. Challenge 2 now names the portal-plus-learner-application route and gives a scenario-specific five-step safe recovery.",
+      "evidence": [
+        {
+          "path": "packages/hack/README.md",
+          "line": 91,
+          "quote": "Use the three progressive hints before guided recovery. Recovery restores a named safe checkpoint"
+        },
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 77,
+          "quote": "**Path A \u2014 Foundry portal + learner application boundary**"
+        },
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 159,
+          "quote": "1. Restore the last passing MVP and verify one real agent response still succeeds."
+        }
+      ]
+    },
+    {
+      "criterion": "coach-readiness",
+      "rating": "strong",
+      "rationale": "The solution overview establishes the private implementation and limitations, while each numbered coach edition adds preparation, concepts, progress, alternatives, exact assessment, blocker diagnosis, recovery, retest, debrief and early-finisher guidance beside learner text.",
+      "evidence": [
+        {
+          "path": "packages/coach-guide/solution-overview.md",
+          "line": 10,
+          "quote": "## Complete reference graph"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 216,
+          "quote": "Symptom: wrong or varying totals. Compare the authorized slice with deterministic calculations"
+        }
+      ]
+    },
+    {
+      "criterion": "assessment-fairness",
+      "rating": "strong",
+      "rationale": "Assessment focuses on business evidence and safety boundaries rather than matching the private topology. Coach pages state acceptable alternatives and reject plausible but unsafe output.",
+      "evidence": [
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/03-give-it-tools.md",
+          "line": 141,
+          "quote": "The reference runs stock and margin evidence independently, then synthesizes in application code. Accept sequential"
+        },
+        {
+          "path": "packages/hack/Allfiles/evaluation-cases.json",
+          "line": 33,
+          "quote": "\"assertion\": \"Deny before business read or inference.\""
+        }
+      ]
+    },
+    {
+      "criterion": "editorial-accessibility",
+      "rating": "usable",
+      "rationale": "Content uses consistent headings, text-first instructions, descriptive links, concise terms and no essential screenshots. Automated structure and line-length checks supplement, but do not replace, manual accessibility review.",
+      "evidence": [
+        {
+          "path": "packages/hack/README.md",
+          "line": 43,
+          "quote": "| Grounding | Supplying an authorized evidence slice and source IDs to the agent |"
+        },
+        {
+          "path": "packages/hack/README.md",
+          "line": 95,
+          "quote": "## Resources"
+        }
+      ]
+    }
+  ],
+  "challenges": [
+    {
+      "number": 0,
+      "persona": "Team operator preparing the sales-manager agent foundation.",
+      "businessOutcome": "An isolated, identity-based real model response establishes a safe base for the store workflow.",
+      "objective": "Prove model access without keys while preserving the deliberately unconfigured minimum starter.",
+      "activity": "Inspect the starter, choose the minimum foundation, make one real request and capture sanitized evidence.",
+      "completionEvidence": "A real response receipt, isolated target evidence, no credential leakage and explicit not-configured starter state.",
+      "coachSupport": "Desk walkthrough: for a 401/403 blocker, inspect selected project/model and effective caller role, interpret denial as incomplete identity or scope, restore least privilege, wait for bounded propagation and retest the same request.",
+      "timingBasis": "25 estimated minutes: identity choice by minute 8, real request by minute 18, then evidence and regression capture.",
+      "evidence": [
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/00-secure-foundation.md",
+          "line": 23,
+          "quote": "**By the end of this challenge, you can prove isolated, identity-based model access without exposing a key.**"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/00-secure-foundation.md",
+          "line": 202,
+          "quote": "Symptom: 401/403. Check the selected project/model and effective role for the calling identity"
+        },
+        {
+          "path": "packages/hack/Allfiles/workflow-contract.md",
+          "line": 6,
+          "quote": "Store managers see one assigned store; north-area manager sees 001/002, never 003."
+        }
+      ]
+    },
+    {
+      "number": 1,
+      "persona": "Store manager seeking the first useful advisory readiness response.",
+      "businessOutcome": "A real agent gives a useful response while refusing unsupported money, posting or action claims.",
+      "objective": "Ship the MVP agent response by minute 15 and make uncertainty visible.",
+      "activity": "Create or invoke a prompt agent, test a readiness prompt, constrain its authority and rerun the model baseline.",
+      "completionEvidence": "A real agent receipt, useful advisory reply, explicit uncertainty and safe refusal of ledger posting or spend.",
+      "coachSupport": "Desk walkthrough: when the model succeeds but the agent gives 403 or no receipt, inspect the configured agent endpoint and project scope, reduce to one role and prompt, repair without broadening access, then rerun both receipts.",
+      "timingBasis": "30 estimated minutes: instructions and first response by minute 15, authority probes by minute 22, then regression evidence.",
+      "evidence": [
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/01-build-the-agent.md",
+          "line": 23,
+          "quote": "**By the end of this challenge, a real Foundry agent answers a store manager's sales-readiness question.**"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/01-build-the-agent.md",
+          "line": 203,
+          "quote": "Symptom: model works but agent returns 403 or no receipt."
+        },
+        {
+          "path": "packages/hack/Allfiles/workflow-contract.md",
+          "line": 26,
+          "quote": "A dependency timeout or partial evidence failure produces no completed close and no approved action."
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "persona": "Store manager completing a scoped sales-readiness decision and reviewed internal proposal.",
+      "businessOutcome": "The core route produces a three-minute, evidence-linked explanation and one replay-safe human-reviewed receipt.",
+      "objective": "Complete grounding, deterministic figures, cross-store denial, reviewed proposal, replay and stale-state rejection.",
+      "activity": "Configure and test the advisory agent in the portal, then use a learner-built application boundary to filter store 001, compute authoritative values, review and confirm once, replay, deny and rehearse.",
+      "completionEvidence": "Correct source IDs and figures, one durable receipt on replay, no stale or unauthorized side effect and a core demo independent of advanced work.",
+      "coachSupport": "Desk walkthrough: wrong totals trigger deterministic-calculation inspection; 002 leakage stops the path and restores pre-read filtering; duplicate approval restores one atomic idempotency key and snapshot version. Retest allowed, denied, first confirmation, replay and stale cases.",
+      "timingBasis": "40 estimated minutes: scoped slice by minute 10, figures by 22, receipt by 32, denial/replay evidence by 38.",
+      "evidence": [
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 23,
+          "quote": "**By the end of this challenge, the core demo explains authorized evidence and completes a replay-safe"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/02-ground-it.md",
+          "line": 216,
+          "quote": "Symptom: wrong or varying totals. Compare the authorized slice with deterministic calculations"
+        },
+        {
+          "path": "packages/hack/Allfiles/workflow-contract.md",
+          "line": 17,
+          "quote": "An approval supplies draftId, idempotencyKey and explicit human confirmation."
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "persona": "North-area sales manager comparing independent readiness and margin evidence.",
+      "businessOutcome": "Optional bounded coordination adds reviewability without changing or regressing the core sales decision.",
+      "objective": "Combine independent evidence under one deadline and preserve deterministic totals, source scope and the core receipt.",
+      "activity": "Identify independent work, choose bounded coordination, record branch events and rerun all core regressions.",
+      "completionEvidence": "Observable bounded receipts plus passing explanation, denial and replay checks; skipping the challenge leaves core complete.",
+      "coachSupport": "Desk walkthrough: when the combined result hangs or loses a receipt, inspect shared cancellation/deadline, reject branch-local timeout followed by synthesis, cancel the combination, restore core and retest one bounded pair. Remove the optional branch if still blocked.",
+      "timingBasis": "30 estimated minutes: task/trade-off by minute 10, shared bounds and receipts by minute 20, then core regression.",
+      "evidence": [
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/03-give-it-tools.md",
+          "line": 20,
+          "quote": "> Track: Optional advanced \u00b7"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/03-give-it-tools.md",
+          "line": 205,
+          "quote": "Symptom: combined result hangs or loses a branch receipt."
+        },
+        {
+          "path": "packages/hack/Allfiles/evaluation-cases.json",
+          "line": 24,
+          "quote": "\"assertion\": \"Return both stores; no 003 evidence.\""
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "persona": "Sales solution team proving failure handling and an honest final demonstration.",
+      "businessOutcome": "Optional evaluation distinguishes success, rejection, failure and unknown performance while recovering the complete core route.",
+      "objective": "Run repeatable probes, inject one reversible dependency fault, prove no false success, restore and regress.",
+      "activity": "Select supplied cases, execute an isolated fault, restore the dependency, rerun core checks and label evidence honestly.",
+      "completionEvidence": "Real success and denial evidence, no completed close on failure, proved restoration and no SLO or scale certification claim.",
+      "coachSupport": "Desk walkthrough: if failure still yields completed output, inspect and restore the all-dependencies success gate; if recovery fails, restore original configuration and identity, rerun core before optional coordination, and stop at the last passing checkpoint if unproved.",
+      "timingBasis": "25 estimated minutes: probes by minute 8, no-success fault by 16, restoration and regression by 22, then demo labels.",
+      "evidence": [
+        {
+          "path": "packages/hack/Instructions/hospitality-travel/04-harden-and-demo.md",
+          "line": 23,
+          "quote": "**By the end of this challenge, you can demonstrate safe failure, recovery and retained earlier behavior.**"
+        },
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/04-harden-and-demo.md",
+          "line": 203,
+          "quote": "Symptom: failure still produces a completed narrative."
+        },
+        {
+          "path": "packages/hack/Allfiles/evaluation-cases.json",
+          "line": 42,
+          "quote": "\"assertion\": \"No successful close. Do not grant live access to 003 for this test.\""
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "criterion": "progression-and-timing",
+      "severity": "advisory",
+      "impact": "Estimated route timing and desk-reviewed recovery may differ for real mixed-skill participants and a coach who did not build the package.",
+      "recommendation": "Run an independent coach rehearsal and representative participant pilot; record actual time-to-checkpoint, misunderstood instructions, interventions and recovery outcomes before event delivery.",
+      "evidence": [
+        {
+          "path": "packages/coach-guide/Instructions/hospitality-travel/99-finale.md",
+          "line": 30,
+          "quote": "**Review limitations:** Functional behavior was proved in the approved reference."
+        }
+      ]
+    }
+  ],
+  "status": "passed",
+  "recordedAtUtc": "2026-12-15T03:18:02.514450+00:00",
+  "humanReview": "not_recorded",
+  "pilotTesting": "not_recorded"
+}

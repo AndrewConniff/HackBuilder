@@ -33,7 +33,7 @@ import scenario_chat
 import scenario_match
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 23
+VERSION = 24
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -213,6 +213,24 @@ class Studio:
         except (OSError, ValueError, TypeError) as error:
             return {"status": "stale", "reason": str(error)}
 
+    def content_review_status(self, folder: Path) -> dict:
+        path = folder / hack_workflow.CONTENT_REVIEW_FILE
+        if not path.is_file():
+            return {"status": "not_recorded", "reportAvailable": False}
+        available = self.safe_file(folder, path)
+        if not available:
+            return {"status": "stale", "reportAvailable": False, "reason": "Content review is not a safe local file."}
+        try:
+            report = hack_workflow.current_content_review(folder)
+            return {
+                "status": report["status"], "summary": report["summary"], "recordedAtUtc": report["recordedAtUtc"],
+                "blockers": sum(item["severity"] == "blocker" for item in report["findings"]),
+                "advisories": sum(item["severity"] == "advisory" for item in report["findings"]),
+                "reportAvailable": True,
+            }
+        except (OSError, ValueError, TypeError) as error:
+            return {"status": "stale", "reportAvailable": True, "reason": str(error)}
+
     def stage_history(self, folder: Path, progress: dict, approval: dict, package: dict) -> list[dict]:
         steps = progress.get("steps", {})
         artifacts = {
@@ -303,7 +321,8 @@ class Studio:
         return {
             "projectSlug": slug, "title": manifest.get("title", slug),
             "industry": request.get("industry") or manifest.get("industry"),
-            "progress": progress, "composition": package, "hasBrief": bool(request),
+            "progress": progress, "composition": package, "contentReview": self.content_review_status(folder),
+            "hasBrief": bool(request),
             "intakeMode": request.get("intakeMode", "build"), "scoping": self.scoping_notes(slug),
             "reuseSource": request.get("reuseSource"),
             "approval": approval,
@@ -932,6 +951,10 @@ class Studio:
                             and path.suffix.lower() in EXPORT_EXTENSIONS):
                         files.append({"path": path.relative_to(folder).as_posix(), "audience": audience,
                                       "size": path.stat().st_size})
+        report = folder / hack_workflow.CONTENT_REVIEW_FILE
+        if report.is_file() and self.safe_file(folder, report):
+            files.append({"path": hack_workflow.CONTENT_REVIEW_FILE, "audience": "review",
+                          "size": report.stat().st_size})
         return sorted({item["path"]: item for item in files}.values(), key=lambda item: (item["audience"], item["path"]))
 
     @staticmethod

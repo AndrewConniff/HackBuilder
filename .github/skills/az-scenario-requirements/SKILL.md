@@ -101,6 +101,13 @@ During scoping, the only extra writes are candidate metadata and the review bind
 
 ## Requirements procedure
 
+Before architecture, record the intended learner roles, assumed proficiency and business tasks worth learning.
+Check that the simplest proposed agentic pattern serves those tasks and offers a realistic learning increment.
+Reuse supplied audience details; ask only about material ambiguity. This is a learning-potential check in requirements,
+not permission to design challenges, create package plans or start composition before suitability approval.
+Full instructional and coach-content review happens post-approval through
+[hack-content-review](../hack-content-review/SKILL.md).
+
 1. Read the user's prompt and existing scenario evidence. Use the portal's
    validated project slug when supplied. Record business outcome, personas,
    constraints, requested services and WAF priorities; selections are not consent.

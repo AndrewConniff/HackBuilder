@@ -706,6 +706,58 @@ excluding the receipt itself and standard build directories.
 Changing package evidence/content can invalidate the receipt as well as changing the reference.
 `current_packages` checks both fingerprints; stale validation blocks export rather than silently accepting it.
 
+### AI-assisted content review
+
+The composition context executes [hack-content-review](.github/skills/hack-content-review/SKILL.md) directly.
+It reviews eight instructional dimensions and traces three core plus two
+optional advanced challenges to business outcomes, activities, completion
+evidence and coach support. It performs a learner-only core walkthrough and a
+coach blocker walkthrough for each challenge. This is separate from build,
+runtime and structural Skillable validation.
+The rubric is provisional until calibrated with independent reviewers and delivery evidence.
+
+```powershell
+python scripts\hack_workflow.py content-snapshot generated-scenarios\<slug>
+python scripts\hack_workflow.py record-content-review generated-scenarios\<slug> --input <private-review-json>
+python scripts\hack_workflow.py check-content-review generated-scenarios\<slug>
+python scripts\hack_workflow.py record-packages generated-scenarios\<slug>
+```
+
+`content-snapshot` prints reference, content and rubric fingerprints without changing scenario files.
+The reviewer uses actual file/line quotes, not structural label presence, to justify ratings and findings.
+The recorder checks the JSON contract, evidence, coverage and fingerprints; it does not judge semantic quality.
+Attendee-clarity evidence must cite public learner content. Coach-readiness
+evidence must cite the private solution overview and a numbered coach edition.
+Every challenge trace cites both its learner page and corresponding coach edition.
+When the canonical `allowed-azure-resources.md` exists, the snapshot also
+includes its fingerprint and the review records separate learner and coach
+instructional-policy assessments. This checks recommendations, alternatives,
+hints and recovery guidance only; it does not inspect technical artifacts.
+When the policy is absent, the existing eight-criterion review continues
+without blocking and does not claim policy alignment.
+It writes `packages/validation/content-review.json`, including a derived passed/changes-needed result.
+Weak, missing or unverified criteria and any remaining blocker prevent new package completion.
+Advisory findings remain visible. Review records explicitly leave human review and pilot testing unrecorded.
+
+New composition receipts use schema version 2 and require current passing content review.
+Unchanged schema version 1 receipts retain their historical behavior; the UI reports absent content review
+as not recorded, never as passed. Recording packages again opts into the new requirement.
+Reference, package-content or rubric changes invalidate review; command logs and review reports are excluded
+from the content fingerprint to avoid circular evidence. They still participate in the package receipt fingerprint.
+Keep drafts/logs/archives under `packages/validation/`, outside the four content roots.
+
+The existing Create hack view displays content status, remaining finding counts and a private local JSON preview.
+The report has its own `review` file audience and is excluded from both learner and coach ZIP exports.
+There is no review scheduler, new model endpoint, human-approval control or pilot gate in the portal.
+Recommend independent coach rehearsal and participant testing before delivery; do not claim either occurred.
+
+Coach editions preserve learner content outside
+`<!-- coach-only:start -->` and `<!-- coach-only:end -->` blocks. The Skillable
+validator removes those blocks and compares the remaining content with the
+learner page. It also requires private preparation, concept, progress,
+assessment, intervention and debrief headings. Finale provides event-level
+navigation and wrap-up rather than being the only source of challenge guidance.
+
 ## 11. Catalog matching and isolated adaptation
 
 ### Three different catalogs
