@@ -32,16 +32,16 @@ host's configured model preferences without pins.
 The scenario orchestrator owns requirements, architecture, AVM-first Bicep, both
 diagrams, application development, authorized deployment, runtime acceptance and
 demonstration. The composition agent distills the minimum starter and authors
-challenges, learner content and private coach materials only after approval.
+challenges, learner content and coach materials only after approval.
 Each performs every procedure directly in its own context through skills.
 There is no specialist fanout, deployment agent, nested conductor or automatic
 cross-agent handoff. Scenario jobs stop at review; they never auto-start composition.
 
-Final composition also produces the private
-`packages/Skillable Deployment Package/skillable-deployment.zip`.
-Its single ARM template supports learner/reference modes (learner default) and ships with all supporting assets.
+Final composition also produces the public-ready `packages/Skillable Repository/`.
+It contains separate challenger and coach deployment assets and instruction folders.
+Coach guidance and solutions in this repository are public.
 The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
-and `scripts/skillable_delivery.py` define authoring, ZIP validation and the no-deployment boundary.
+and `scripts/skillable_delivery.py` define repository validation and the no-deployment boundary.
 
 On **2026-10-22**, the former requirements, architecture, diagram, Bicep,
 development, deployment, demonstration and contribution agent bodies were moved
@@ -68,7 +68,7 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | --- | --- |
 | `hack-builder-workflow` | Phase boundaries and approval; invoked for "build a hack" |
 | `azure-foundry-hack-builder` | Post-approval challenge/content rules |
-| `skillable-lod-authoring` | Page templates, industry catalog, private Finale, validator |
+| `skillable-lod-authoring` | Page templates, industry catalog, coach Finale, repository validator |
 | `az-consolidated` | Technical defaults, AVM, synthetic identity catalogs, diagram patterns |
 | `az-scenario-requirements` | Story, industry, services/WAF intake and requirements evidence |
 | `az-scenario-architecture` | Reference design, identity/data flows, SKUs, cost and WAF trade-offs |

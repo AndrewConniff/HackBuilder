@@ -12,6 +12,8 @@ do not reinterpret a display state as permission.
 
 All generated references and hacks now use the [mandatory allowed-resource policy](
 .github/skills/hack-builder-workflow/references/allowed-azure-resources.md).
+The portal records its selected profile as `resourceRestrictionProfile`; `fbc` is currently the only option
+and is the default for new and legacy intake. It applies across all phases and package audiences.
 Only explicit agentic-solution policy maintenance may change its JSON constraints and governance document;
 scenario prompts, saved manifests and deployment approvals cannot override it.
 Run `python scripts\resource_policy.py <compiled-template.json>` for compiled reference/starter/coach IaC.
@@ -709,31 +711,26 @@ skillable-arm-learner   skillable-arm-reference  skillable-delivery
 ```
 
 `record-packages` requires `allCommandsPassed: true`, every recorded exit code exactly integer zero,
-all required names, all four package directories, a valid final Skillable delivery ZIP and current reference approval.
+all required names, all four package directories, a valid final Skillable repository and current reference approval.
 It writes `composition-status.json` with reference/package fingerprints and `eventDeployed: false`.
-New receipts also identify `skillableDeliveryArchive`.
+New receipts identify `skillableRepository` and use schema version 2.
 The package fingerprint covers contract, inventory, planned event manifest and package files,
 excluding the receipt itself and standard build directories.
 Changing package evidence/content can invalidate the receipt as well as changing the reference.
 `current_packages` checks both fingerprints; stale validation blocks export rather than silently accepting it.
 
 The final packaging helper is `scripts\skillable_delivery.py`.
-Author `packages\Skillable Deployment Package\content` according to the
-[single-template contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md),
+Author `packages\Skillable Repository` according to the
+[repository contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md),
 then run its `build <scenario>` and `validate <scenario>` commands.
-Both require current reference approval. One resource-group ARM JSON supports learner/reference modes
-with learner default; external templates and a second ARM file are rejected.
-The ZIP must contain every declared mode dependency and match unpacked content byte for byte.
-Build also creates `instructions/learner.zip` from `packages/hack/` and `instructions/coach.zip`
-from `packages/coach-guide/`. Both documentation roots must already be complete.
-Each manifest mode must set `instructionBundle` to its matching archive and include it in `requiredFiles`;
-cross-audience instruction dependencies are rejected.
-Validation checks the bundled files against their sources, including shared challenge/media/data parity.
-The coach bundle adds private Finale notes, the solution overview and deployment guide.
-Configure Skillable instructions or explicit asset/lifecycle delivery per audience; ARM does not distribute these files.
-Only learner instructions and permitted learner assets may reach learner profiles or VMs.
-Keep the combined operator ZIP and coach/reference assets private.
-Both mode-specific resource/initialization tests remain scenario-authored checks, not an ARM evaluator in this helper.
+Both require current reference approval. Challenger and coach assets each have an independent
+resource-group ARM template, mandatory-target deployment wrapper, initializer and file manifest.
+Build copies completed documentation roots into separate instruction folders and refuses to overwrite
+changed copies. Validation checks both folders against their sources and checks each template against policy.
+The complete repository is public, including coach notes and the solution.
+Both audience resource/initialization tests remain scenario-authored checks, not proof of an Azure deployment.
+After local validation, ask the user to create a new public repository or reuse an existing one.
+Recommend a new one; existing-repository publication requires a reviewed replacement/deletion scope and explicit consent.
 The normal Skillable validator and new package receipts require this delivery; historical receipts are not rewritten.
 No existing scenario is rebuilt or deployed by changing this workflow.
 
@@ -926,10 +923,12 @@ packages\
   coach\                  Sanitized full reference
   participant\            Minimum deployable learner starter
   hack\                   Public learner instructions
-  coach-guide\            Private solution guidance and Finale
-  Skillable Deployment Package\
-    skillable-deployment.zip  Private, single-ARM, learner/reference operator handoff
-    content\                 Unpacked delivery sources and supporting payloads
+  coach-guide\            Sanitized solution guidance and Finale
+  Skillable Repository\
+    Challenger Assets\       Challenger deployment and supporting payloads
+    Coach Assets\            Coach deployment and supporting payloads
+    Challenger Instructions\ Challenger Skillable instructions
+    Coach Instructions\      Coach Skillable instructions and guide
   validation\
     local-checks.json
     composition-status.json
@@ -960,7 +959,7 @@ Preserve these invariants during maintenance:
 1. No suitability-approval endpoint, automatic affirmative response or composition scheduling.
 1. No replacement native conversation on missing/ambiguous identity.
 1. No automatic replay after uncertain delivery.
-1. No learner access to private coach files.
+1. Learner exports exclude coach files; coach content in the public Skillable repository is publicly accessible.
 1. No source-to-target inheritance of credentials, evidence, consent, approval or deployment state.
 1. No weakening private networking, identity or RBAC to work around an external denial.
 

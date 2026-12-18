@@ -1,14 +1,14 @@
-"""Verify the single-template, dual-mode Skillable release archive."""
+"""Verify public Skillable repository assembly and audience-specific deployment guards."""
 
 from __future__ import annotations
 
 import copy
-import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -16,47 +16,41 @@ import skillable_delivery as delivery
 
 
 def delivery_content(packages: Path) -> Path:
-    content = packages / delivery.DELIVERY_FOLDER / "content"
-    content.mkdir(parents=True)
+    repository = packages / delivery.DELIVERY_FOLDER
+    repository.mkdir(parents=True)
+    (repository / "README.md").write_text("Public Skillable repository.\n", encoding="utf-8")
     template = {
         "$schema": delivery.TEMPLATE_SCHEMA,
         "contentVersion": "1.0.0.0",
-        "parameters": {
-            "deploymentMode": {
-                "type": "string", "allowedValues": ["learner", "reference"], "defaultValue": "learner",
-            },
-        },
         "resources": [{
-            "condition": "[equals(parameters('deploymentMode'), 'reference')]",
             "type": "Microsoft.Storage/storageAccounts/queueServices/queues", "apiVersion": "2023-05-01",
             "name": "fixture/default/events",
         }],
     }
-    (content / delivery.TEMPLATE_NAME).write_text(json.dumps(template), encoding="utf-8")
-    for mode in delivery.MODES:
-        (content / f"azuredeploy.parameters.{mode}.json").write_text(
-            json.dumps({"parameters": {"deploymentMode": {"value": mode}}}), encoding="utf-8",
+    for audience, (asset_folder, _, source_folder) in delivery.AUDIENCES.items():
+        assets = repository / asset_folder
+        assets.mkdir()
+        (assets / delivery.TEMPLATE_NAME).write_text(json.dumps(template), encoding="utf-8")
+        (assets / "README.md").write_text("Deployment instructions.\n", encoding="utf-8")
+        shutil.copyfile(delivery.DEPLOY_SCRIPT, assets / "Deploy.ps1")
+        (assets / "Initialize.ps1").write_text(
+            "param([Parameter(Mandatory)][guid]$SubscriptionId,"
+            "[Parameter(Mandatory)][string]$ResourceGroup)\n", encoding="utf-8",
         )
-    (content / "README.md").write_text("Private lab delivery; not deployed.\n", encoding="utf-8")
-    (content / "scripts").mkdir()
-    (content / "scripts" / "Deploy.ps1").write_text("throw 'Fixture only; never deploy'\n", encoding="utf-8")
-    for mode, (folder, _) in delivery.INSTRUCTION_BUNDLES.items():
-        root = packages / folder
+        manifest = {"schemaVersion": 1, "audience": audience,
+                    "requiredFiles": sorted(delivery.ASSET_FILES - {"deployment-manifest.json"})}
+        (assets / "deployment-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        source = packages / source_folder
         names = delivery.INSTRUCTION_ROOT_FILES | {
             f"Instructions/retail/{name}" for name in delivery.EXPECTED_CHALLENGE_FILES
         } | {"Instructions/retail/media/diagram.svg", "Allfiles/seed.csv"}
-        if mode == "reference":
+        if audience == "coach":
             names |= delivery.COACH_GUIDE_FILES | {"Instructions/retail/99-finale.md"}
         for name in names:
-            path = root / name
+            path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f"Instruction fixture: {name}\n", encoding="utf-8")
-    manifest = {"schemaVersion": 1, "modes": {
-        mode: {"instructionBundle": bundle, "requiredFiles": [bundle], "postDeployScripts": []}
-        for mode, (_, bundle) in delivery.INSTRUCTION_BUNDLES.items()
-    }}
-    (content / "deployment-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    return content
+    return repository
 
 
 class SkillableDeliveryTests(unittest.TestCase):
@@ -64,224 +58,217 @@ class SkillableDeliveryTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.packages = Path(temporary.name) / "packages"
-        self.content = delivery_content(self.packages)
-        self.template_path = self.content / delivery.TEMPLATE_NAME
-        self.template = delivery.read_object(self.template_path)
+        self.repository = delivery_content(self.packages)
 
-    def write_template(self, value: dict) -> None:
-        self.template_path.write_text(json.dumps(value), encoding="utf-8")
+    def assets(self, audience: str) -> Path:
+        return self.repository / delivery.AUDIENCES[audience][0]
 
-    def test_builds_one_root_template_with_both_modes_and_all_declared_dependencies(self) -> None:
-        (self.content / "data").mkdir()
-        (self.content / "data" / "seed.csv").write_text("id\nsynthetic-1\n", encoding="utf-8")
-        manifest_path = self.content / "deployment-manifest.json"
-        manifest = delivery.read_object(manifest_path)
-        manifest["modes"]["reference"]["requiredFiles"].append("data/seed.csv")
-        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-        archive = delivery.build_delivery(self.packages)
-        self.assertEqual(archive, delivery.validate_delivery(self.packages))
-        with zipfile.ZipFile(archive) as packed:
-            self.assertIn("data/seed.csv", packed.namelist())
-            self.assertEqual(
-                self.template, json.loads(packed.read("azuredeploy.json")),
-            )
-            self.assertNotIn(delivery.DELIVERY_FOLDER, packed.namelist())
+    def test_builds_public_repository_with_four_separate_audience_directories(self) -> None:
+        repository = delivery.build_delivery(self.packages)
+        self.assertEqual(repository, delivery.validate_delivery(self.packages))
+        for audience, (assets, instructions, _) in delivery.AUDIENCES.items():
+            with self.subTest(audience=audience):
+                self.assertTrue((repository / assets / "Deploy.ps1").is_file())
+                for page in delivery.EXPECTED_CHALLENGE_FILES:
+                    self.assertTrue((repository / instructions / "Instructions" / "retail" / page).is_file())
+        self.assertTrue((repository / "Coach Instructions" / "Instructions" / "retail" / "99-finale.md").is_file())
+        self.assertFalse((repository / "Challenger Instructions" / "Instructions" / "retail" / "99-finale.md").exists())
 
-    def test_bundles_complete_instructions_for_each_audience_without_mixing_coach_notes(self) -> None:
-        archive = delivery.build_delivery(self.packages)
-        with zipfile.ZipFile(archive) as packed:
-            for name in ("instructions/learner.zip", "instructions/coach.zip"):
-                with self.subTest(bundle=name), zipfile.ZipFile(io.BytesIO(packed.read(name))) as instructions:
-                    for page in delivery.EXPECTED_CHALLENGE_FILES:
-                        self.assertEqual(
-                            (self.packages / "hack" / "Instructions" / "retail" / page).read_bytes(),
-                            instructions.read(f"Instructions/retail/{page}"),
-                        )
-                    for shared in ("resources.md", "Allfiles/seed.csv", "Instructions/retail/media/diagram.svg"):
-                        self.assertEqual(
-                            (self.packages / "hack" / shared).read_bytes(), instructions.read(shared),
-                        )
-                    coach_files = {"solution-overview.md", "deployment-guide.md", "Instructions/retail/99-finale.md"}
-                    if name.endswith("coach.zip"):
-                        self.assertTrue(coach_files.issubset(instructions.namelist()))
-                        self.assertEqual(
-                            (self.packages / "coach-guide" / "Instructions" / "retail" / "99-finale.md").read_bytes(),
-                            instructions.read("Instructions/retail/99-finale.md"),
-                        )
-                    else:
-                        self.assertTrue(coach_files.isdisjoint(instructions.namelist()))
-
-    def test_rejects_missing_challenges_or_coach_finale(self) -> None:
-        for folder, page in (("hack", "04-harden-and-demo.md"), ("coach-guide", "99-finale.md")):
-            with self.subTest(folder=folder):
-                path = self.packages / folder / "Instructions" / "retail" / page
-                original = path.read_bytes()
-                path.unlink()
-                with self.assertRaisesRegex(ValueError, "Missing .* instruction files"):
-                    delivery.build_delivery(self.packages)
-                path.write_bytes(original)
-
-    def test_rejects_coach_material_in_learner_sources_and_mismatched_copies(self) -> None:
-        leaked = self.packages / "hack" / "Allfiles" / "99-finale.md"
-        leaked.write_text("Private coach notes", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "must not contain coach-only"):
+    def test_rejects_missing_or_mismatched_instruction_content(self) -> None:
+        path = self.packages / "hack" / "Instructions" / "retail" / delivery.EXPECTED_CHALLENGE_FILES[-1]
+        original = path.read_bytes()
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing challenger instruction"):
             delivery.build_delivery(self.packages)
-        leaked.unlink()
-        coach_page = self.packages / "coach-guide" / "Instructions" / "retail" / "00-secure-foundation.md"
-        coach_page.write_text("Different challenge", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "match the learner file byte for byte"):
+        path.write_bytes(original)
+        coach = self.packages / "coach-guide" / "Instructions" / "retail" / path.name
+        coach.write_text("different", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "match the challenger"):
             delivery.build_delivery(self.packages)
 
-    def test_requires_matching_instruction_bundle_and_rejects_cross_audience_dependencies(self) -> None:
-        path = self.content / "deployment-manifest.json"
-        original = delivery.read_object(path)
-        for mode in delivery.MODES:
-            for field in ("instructionBundle", "requiredFiles", "postDeployScripts"):
-                with self.subTest(mode=mode, field=field):
-                    manifest = copy.deepcopy(original)
-                    other = "instructions/coach.zip" if mode == "learner" else "instructions/learner.zip"
-                    entry = manifest["modes"][mode]
-                    if field == "instructionBundle":
-                        entry[field] = other
-                    else:
-                        entry[field].append(other)
-                    path.write_text(json.dumps(manifest), encoding="utf-8")
-                    with self.assertRaisesRegex(ValueError, "instructionBundle|other audience"):
-                        delivery.build_delivery(self.packages)
-        for field in ("instructionBundle", "requiredFiles"):
-            with self.subTest(missing=field):
-                manifest = copy.deepcopy(original)
-                if field == "instructionBundle":
-                    del manifest["modes"]["learner"][field]
-                else:
-                    manifest["modes"]["learner"][field] = []
-                path.write_text(json.dumps(manifest), encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "instructionBundle"):
-                    delivery.build_delivery(self.packages)
-
-    def test_detects_stale_instruction_sources_and_rebuilds_both_archives(self) -> None:
+    def test_changed_sources_do_not_overwrite_existing_repository_files(self) -> None:
         delivery.build_delivery(self.packages)
-        (self.packages / "hack" / "README.md").write_text("Updated learner entry point", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "learner.zip is stale"):
-            delivery.validate_delivery(self.packages)
-        archive = delivery.build_delivery(self.packages)
-        self.assertEqual(archive, delivery.validate_delivery(self.packages))
-        with zipfile.ZipFile(archive) as packed:
-            with zipfile.ZipFile(io.BytesIO(packed.read("instructions/learner.zip"))) as instructions:
-                self.assertEqual(b"Updated learner entry point", instructions.read("README.md"))
+        source = self.packages / "hack" / "README.md"
+        target = self.repository / "Challenger Instructions" / "README.md"
+        original = target.read_bytes()
+        source.write_text("Changed instruction source", encoding="utf-8")
+        for action in (delivery.build_delivery, delivery.validate_delivery):
+            with self.subTest(action=action), self.assertRaisesRegex(ValueError, "stale"):
+                action(self.packages)
+            self.assertEqual(original, target.read_bytes())
 
-    def test_rejects_coach_notes_added_to_the_learner_archive(self) -> None:
-        delivery.build_delivery(self.packages)
-        with zipfile.ZipFile(self.content / "instructions" / "learner.zip", "a") as packed:
-            packed.writestr("Instructions/retail/99-finale.md", "Coach-only answers")
-        with self.assertRaisesRegex(ValueError, "learner.zip must contain exactly"):
-            delivery.validate_delivery(self.packages)
-
-    def test_rejects_external_templates_and_non_resource_group_scope(self) -> None:
-        for properties in (
-            {"templateLink": {"uri": "https://example.invalid/template.json"}},
-            {"template": self.template, "parametersLink": {"uri": "https://example.invalid/parameters.json"}},
-        ):
-            with self.subTest(properties=properties):
-                template = copy.deepcopy(self.template)
-                template["resources"] = [{
-                    "type": "Microsoft.Resources/deployments", "properties": properties,
-                }]
-                self.write_template(template)
-                with self.assertRaisesRegex(ValueError, "templateLink/parametersLink"):
-                    delivery.build_delivery(self.packages)
-        template = copy.deepcopy(self.template)
-        template["$schema"] = (
-            "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#"
-        )
-        self.write_template(template)
-        with self.assertRaisesRegex(ValueError, "resource-group"):
-            delivery.build_delivery(self.packages)
-
-    def test_inline_nested_templates_remain_in_one_file(self) -> None:
-        self.template["resources"] = [{
-            "type": "Microsoft.Resources/deployments",
-            "condition": "[equals(parameters('deploymentMode'), 'reference')]",
-            "properties": {"mode": "Incremental", "template": {
-                "$schema": delivery.TEMPLATE_SCHEMA, "contentVersion": "1.0.0.0", "resources": [],
-            }},
-        }]
-        self.write_template(self.template)
-        delivery.build_delivery(self.packages)
-        self.template["resources"][0]["resourceGroup"] = "another-group"
-        self.write_template(self.template)
-        with self.assertRaisesRegex(ValueError, "inside the Skillable resource group"):
-            delivery.build_delivery(self.packages)
-
-    def test_resource_policy_cannot_be_bypassed_by_mode_or_nested_deployment(self) -> None:
-        forbidden = {"type": "Microsoft.Sql/servers", "condition": False}
-        for resource in (
-            forbidden,
-            {"type": "Microsoft.Resources/deployments", "properties": {"template": {
-                "$schema": delivery.TEMPLATE_SCHEMA, "resources": [forbidden],
-            }}},
-        ):
-            with self.subTest(resource=resource):
-                self.template["resources"].append(resource)
-                self.write_template(self.template)
-                with self.assertRaisesRegex(ValueError, "not allowed by repository policy"):
-                    delivery.build_delivery(self.packages)
-                self.template["resources"].pop()
-
-    def test_requires_safe_default_and_actual_mode_selection(self) -> None:
-        for change in ("default", "unused", "wrong-parameters"):
+    def test_rejects_missing_undeclared_or_wrong_audience_assets(self) -> None:
+        assets = self.assets("challenger")
+        manifest_path = assets / "deployment-manifest.json"
+        original = delivery.read_object(manifest_path)
+        for change in ("missing", "undeclared", "wrong-audience", "traversal"):
             with self.subTest(change=change):
-                template = copy.deepcopy(self.template)
-                if change == "default":
-                    template["parameters"]["deploymentMode"]["defaultValue"] = "reference"
-                elif change == "unused":
-                    template["resources"] = []
+                manifest = copy.deepcopy(original)
+                extra = assets / "extra.txt"
+                if change == "missing":
+                    manifest["requiredFiles"].append("missing.txt")
+                elif change == "undeclared":
+                    extra.write_text("extra", encoding="utf-8")
+                elif change == "wrong-audience":
+                    manifest["audience"] = "coach"
                 else:
-                    path = self.content / "azuredeploy.parameters.reference.json"
-                    path.write_text('{"parameters":{"deploymentMode":{"value":"learner"}}}', encoding="utf-8")
-                self.write_template(template)
-                with self.assertRaisesRegex(ValueError, "deploymentMode"):
+                    manifest["requiredFiles"].append("../coach.txt")
+                manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                with self.assertRaises(ValueError):
                     delivery.build_delivery(self.packages)
+                extra.unlink(missing_ok=True)
+        manifest_path.write_text(json.dumps(original), encoding="utf-8")
 
-    def test_rejects_extra_templates_missing_dependencies_and_unassigned_payloads(self) -> None:
-        extra = self.content / "extra.json"
-        extra.write_text(json.dumps(self.template), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "Only one ARM template"):
-            delivery.build_delivery(self.packages)
-        extra.write_text('{"synthetic": true}', encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "Assign every supporting file"):
-            delivery.build_delivery(self.packages)
-        extra.unlink()
-        manifest_path = self.content / "deployment-manifest.json"
-        manifest = delivery.read_object(manifest_path)
-        manifest["modes"]["learner"]["requiredFiles"] = ["missing.csv"]
-        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "Missing or unsafe manifest dependency"):
-            delivery.build_delivery(self.packages)
-
-    def test_rejects_cached_files_credentials_and_alternative_iac(self) -> None:
-        for name in (".env", "cacert.pem", "main.bicep", "main.tf", "credentials.json"):
-            with self.subTest(name=name):
-                path = self.content / name
-                path.write_text("not deliverable", encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "Unsafe or non-deliverable"):
+    def test_each_audience_must_use_guarded_deploy_wrapper_and_policy_compliant_arm(self) -> None:
+        for audience in delivery.AUDIENCES:
+            with self.subTest(audience=audience):
+                assets = self.assets(audience)
+                script = assets / "Deploy.ps1"
+                script.write_text("Write-Output 'unprotected'\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "mandatory-target wrapper"):
                     delivery.build_delivery(self.packages)
-                path.unlink()
-        self.template["parameters"]["password"] = {"type": "secureString", "defaultValue": "do-not-ship"}
-        self.write_template(self.template)
+                shutil.copyfile(delivery.DEPLOY_SCRIPT, script)
+                path = assets / delivery.TEMPLATE_NAME
+                template = delivery.read_object(path)
+                template["resources"].append({"type": "Microsoft.Sql/servers", "condition": False})
+                path.write_text(json.dumps(template), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "not allowed"):
+                    delivery.build_delivery(self.packages)
+                template["resources"].pop()
+                path.write_text(json.dumps(template), encoding="utf-8")
+
+    def test_rejects_external_templates_and_insecure_defaults(self) -> None:
+        path = self.assets("coach") / delivery.TEMPLATE_NAME
+        template = delivery.read_object(path)
+        template["resources"] = [{
+            "type": "Microsoft.Resources/deployments", "properties": {"templateLink": {"uri": "example"}},
+        }]
+        path.write_text(json.dumps(template), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "templateLink"):
+            delivery.build_delivery(self.packages)
+        template["resources"] = []
+        template["parameters"] = {"password": {"type": "secureString", "defaultValue": "do-not-ship"}}
+        path.write_text(json.dumps(template), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "secure parameter default"):
             delivery.build_delivery(self.packages)
 
-    def test_detects_stale_and_incomplete_archive_entries(self) -> None:
-        archive = delivery.build_delivery(self.packages)
-        (self.content / "README.md").write_text("changed after packaging", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "stale"):
-            delivery.validate_delivery(self.packages)
+    def test_required_arm_parameters_cannot_be_left_for_an_interactive_prompt(self) -> None:
+        assets = self.assets("challenger")
+        path = assets / delivery.TEMPLATE_NAME
+        template = delivery.read_object(path)
+        template["parameters"] = {"namePrefix": {"type": "string"}}
+        path.write_text(json.dumps(template), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "required parameters not supplied"):
+            delivery.build_delivery(self.packages)
+        parameters = assets / "azuredeploy.parameters.json"
+        parameters.write_text(json.dumps({"parameters": {"namePrefix": {"value": "fixture"}}}), encoding="utf-8")
+        manifest_path = assets / "deployment-manifest.json"
+        manifest = delivery.read_object(manifest_path)
+        manifest["requiredFiles"].append(parameters.name)
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         delivery.build_delivery(self.packages)
-        with zipfile.ZipFile(archive, "w") as packed:
-            packed.writestr("azuredeploy.json", "{}")
-        with self.assertRaisesRegex(ValueError, "exactly the content files"):
+
+    def test_rejects_obvious_credentials_and_unportable_files(self) -> None:
+        assets = self.assets("challenger")
+        initializer = assets / "Initialize.ps1"
+        original = initializer.read_text(encoding="utf-8")
+        initializer.write_text('client_secret = "this-is-a-fake-long-secret"\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Potential credential"):
+            delivery.build_delivery(self.packages)
+        initializer.write_text(original, encoding="utf-8")
+        (assets / "private.pem").write_text("not deliverable", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Unsafe or non-deliverable"):
+            delivery.build_delivery(self.packages)
+
+    def test_public_coach_instructions_are_checked_for_accidental_credentials(self) -> None:
+        delivery.build_delivery(self.packages)
+        path = self.repository / "Coach Instructions" / "Instructions" / "retail" / "99-finale.md"
+        path.write_text('client_secret = "this-is-a-fake-long-secret"\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Potential credential in public repository"):
             delivery.validate_delivery(self.packages)
+
+
+@unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 is required to exercise the deployment wrapper")
+class DeploymentWrapperTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.packages = self.root / "packages"
+        self.repository = delivery_content(self.packages)
+        self.trace = self.root / "trace.txt"
+
+    def run_wrapper(self, folder: str, arguments: str, native_failure: bool = False) -> subprocess.CompletedProcess:
+        script = self.repository / folder / "Deploy.ps1"
+        initializer = script.parent / "Initialize.ps1"
+        trace = str(self.trace).replace("'", "''")
+        initializer.write_text(
+            f"param([guid]$SubscriptionId,[string]$ResourceGroup)\n"
+            f"Add-Content -LiteralPath '{trace}' -Value \"initialize:$SubscriptionId/$ResourceGroup\"\n",
+            encoding="utf-8",
+        )
+        path = str(script).replace("'", "''")
+        command = (
+            f"function az {{ Add-Content -LiteralPath '{trace}' -Value ($args -join ' '); "
+            f"$global:LASTEXITCODE = {'1' if native_failure else '0'} }}; "
+            f"& '{path}' {arguments}"
+        )
+        return subprocess.run(
+            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", command],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+
+    def test_both_audiences_use_explicit_target_and_run_initializer(self) -> None:
+        subscription = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        for folder, group in (("Challenger Assets", "Starter_Group01"), ("Coach Assets", "Solution_Group")):
+            with self.subTest(folder=folder):
+                self.trace.unlink(missing_ok=True)
+                result = self.run_wrapper(folder, f"-SubscriptionId {subscription} -ResourceGroup {group}")
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                trace = self.trace.read_text(encoding="utf-8")
+                self.assertIn(f"--subscription {subscription}", trace)
+                self.assertIn(f"--resource-group {group}", trace)
+                self.assertIn(f"initialize:{subscription}/{group}", trace)
+
+    def test_missing_target_wrong_group_and_native_failure_do_not_initialize(self) -> None:
+        subscription = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        cases = (
+            ("-ResourceGroup Starter_Group01", False),
+            (f"-SubscriptionId {subscription}", False),
+            (f"-SubscriptionId {subscription} -ResourceGroup Solution_Group", False),
+            (f"-SubscriptionId {subscription} -ResourceGroup Starter_Group01", True),
+        )
+        for arguments, failure in cases:
+            with self.subTest(arguments=arguments, failure=failure):
+                self.trace.unlink(missing_ok=True)
+                result = self.run_wrapper("Challenger Assets", arguments, failure)
+                self.assertNotEqual(0, result.returncode)
+                self.assertNotIn("initialize:", self.trace.read_text() if self.trace.exists() else "")
+
+    def test_whatif_does_not_run_azure_or_initialization(self) -> None:
+        result = self.run_wrapper(
+            "Challenger Assets",
+            "-SubscriptionId aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa -ResourceGroup Starter_Group01 -WhatIf",
+        )
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertFalse(self.trace.exists())
+
+    def test_initializer_failure_is_not_reported_as_success(self) -> None:
+        script = self.repository / "Challenger Assets" / "Deploy.ps1"
+        initializer = script.parent / "Initialize.ps1"
+        initializer.write_text(
+            "param([guid]$SubscriptionId,[string]$ResourceGroup)\nexit 9\n", encoding="utf-8",
+        )
+        command = (
+            "function az { $global:LASTEXITCODE = 0 }; "
+            f"& '{str(script).replace(chr(39), chr(39) * 2)}' "
+            "-SubscriptionId aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa -ResourceGroup Starter_Group01"
+        )
+        result = subprocess.run(
+            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", command],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

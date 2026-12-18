@@ -1,248 +1,153 @@
-# Skillable deployment package
+# Skillable repository delivery
 
-## Final deliverable
+## Deliverable
 
-After the learner, coach, starter and solution packages pass their local checks,
-create this additional private delivery folder for every newly composed hack:
+After explicit reference approval, author and validate a public GitHub-ready
+repository under `packages/Skillable Repository/`:
 
 ```text
-packages/
-  Skillable Deployment Package/
-    skillable-deployment.zip
-    content/
-      README.md
-      azuredeploy.json
-      azuredeploy.parameters.learner.json
-      azuredeploy.parameters.reference.json
-      deployment-manifest.json
-      instructions/
-        learner.zip
-        coach.zip
-      scripts/
-        Deploy.ps1
-      payload/
-        learner/
-        reference/
+Skillable Repository/
+  README.md
+  Challenger Assets/
+    README.md
+    Deploy.ps1
+    Initialize.ps1
+    azuredeploy.json
+    deployment-manifest.json
+    ... required challenger assets ...
+  Coach Assets/
+    README.md
+    Deploy.ps1
+    Initialize.ps1
+    azuredeploy.json
+    deployment-manifest.json
+    ... required coach assets ...
+  Challenger Instructions/
+    ... challenger Skillable instruction root ...
+  Coach Instructions/
+    ... coach Skillable instruction root and guide ...
 ```
 
-Omit empty payload directories. ZIP entries start directly with `README.md`,
-`azuredeploy.json` and the other content files, not an extra parent directory.
-The ZIP is the operator handoff. Keep the unpacked content for review and reproducible rebuilding.
-Never put this combined solution-bearing ZIP or its content in learner downloads,
-`packages/hack`, `packages/participant` or either documentation root's `Allfiles`.
-The portal's existing learner and coach exports remain unchanged; open the package folder for this ZIP.
+Both deployment folders are self-contained and independent. Include all scripts,
+applications, fixtures, data and other files required by their confirmed
+provisioning inventories. Add other requested files when appropriate.
+The challenger folder provides the starter and necessary support applications;
+it must not complete assigned agent-building exercises. The coach folder
+provides the complete sanitized solution. Do not copy deployment state.
 
-## Single ARM template and two modes
+The user explicitly accepted public coach materials. **Everything in this
+repository is publicly accessible**, including the coach solution and guide.
+Skillable may present the appropriate folder to each audience, but this does not
+make the other folder private. Never publish credentials, keys, real endpoints,
+tenant/subscription IDs, customer data or private operational evidence.
 
-Every mode must comply with the [mandatory resource policy](
-../../hack-builder-workflow/references/allowed-azure-resources.md).
-Reference approval is not a resource-policy exception. The delivery helper checks the actual
-ARM resource set, including inactive conditions and nested templates; unlisted types, disallowed
-SKUs and unresolved constrained values block packaging.
-Do not provision hidden dependencies from supporting scripts or amend the policy for a hack prompt.
+## Challenger and coach instructions
 
-Before authoring, read the [Skillable ARM and ACP compatibility instructions][arm-acp-instructions]
-and the supplied [41-633 - FBC_ACP v1.json][skillable-acp].
-The supplied JSON is a deny-policy rule, not the deployment template to copy.
-Every delivery must satisfy both that ACP and FBC policy, including the operator-confirmed mapping to
-`Solution_Group` or `Starter_Group01` through `Starter_Group05`.
-Keep both policies unchanged; incompatible types, settings or destination groups block the affected delivery.
-The existing local helpers do not evaluate this ACP; document the compatibility review and pending destination checks.
+The source roots remain `packages/hack/` and `packages/coach-guide/`. Assemble
+them into the two instruction folders with `scripts/skillable_delivery.py`.
+There are four challenge Markdown pages: three core pages and one optional
+bonus page containing separately identified Bonus 1 and Bonus 2. The core
+scenario is complete after the third page. The full event fits three hours.
 
-`azuredeploy.json` is the only ARM template anywhere in the delivery content.
-It contains every resource, dependency, role assignment, identity, network setting,
-model deployment and supported initialization resource needed for either mode.
-Derive it from the approved sanitized coach and participant IaC, not from a live export.
-Preserve the approved reference; do not redesign it or copy operational state.
+The coach guide maps each challenge to the observable work each team must
+complete before moving on, including fallback guidance. Mark both bonus steps
+optional. The guide and solution are publicly readable; do not describe them as
+private or promise that challengers cannot find them.
 
-Use the resource-group deployment schema:
-`https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#`.
-Expose `deploymentMode` as a string with `allowedValues: ["learner", "reference"]`
-and `defaultValue: "learner"`. Both parameter examples target the same template;
-each sets its matching mode and contains only portable, non-secret inputs.
+## Deployment contract
 
-- `learner` provisions the confirmed minimum participant starter from the
-  [learner and coach provisioning inventory](
-  ../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) and omission matrix.
-  Include required support apps, test data, access and setup unless building them is an explicit,
-  instructed learner task.
-  Follow policy ownership: starter-provided Foundry account, learner-created projects, and other resources as recorded.
-  No completed assigned agent exercises, reference-only services or coach credentials.
-  An empty resource set is valid only when policy ownership and all confirmed preprovided dependencies are satisfied.
-- `reference` provisions the complete sanitized approved solution with its real application,
-  data, identity/RBAC and required initialization. This mode is for instructors/operators.
-- Mode conditions must gate resources, child resources, assignments, deployment scripts,
-  configuration, outputs and artifact installation together. ARM conditions do not cascade
-  automatically to child resources. Do not evaluate references to absent resources.
-- Inline nested deployments are allowed inside this same JSON file. Embed every module's
-  template in `properties.template`; no `templateLink`, `parametersLink`, template spec,
-  Bicep registry dependency or second ARM file at deployment time.
-- Keep all deployments inside the Skillable-provided resource group. Do not create resource
-  groups, subscriptions or cross-group deployments. Generate unique names from that group.
-  Use the destination resource-group location or explicit portable service-location parameters,
-  preserving verified model availability and colocation constraints without a reference-region default.
-- Do not embed fixed subscription/tenant IDs, deployed endpoints, credentials or private keys.
-  Supply secure parameters at launch through approved Skillable mechanisms; never ship their values.
-  Preserve managed identity, least privilege and private-network controls.
+Read the [resource restrictions][policy], [Skillable ACP guidance][arm] and
+confirmed audience provisioning inventory before authoring.
+Use the [learner and coach provisioning inventory](
+../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
+Each audience has one self-contained resource-group `azuredeploy.json`; the two
+templates are independent, not modes of a shared template. Inline nested ARM
+templates are allowed; external template links are not. Check every resource,
+including conditional resources, against the selected policy and supplied ACP.
+Never silently weaken identity or security controls to make a deployment pass.
 
-Compile the scenario-specific unified Bicep locally if used for authoring, then include only its
-compiled ARM JSON in this delivery. Do not concatenate JSON or copy resource arrays without
-reconciling parameters, variables, outputs, scope and dependency expressions.
-The JSON must fit ARM's 4 MiB template limit; do not split it or switch to external links to evade the contract.
-If the approved architecture cannot fit one resource-group deployment, stop with the exact compatibility
-blocker. Do not claim a complete Skillable package or silently omit infrastructure.
-Directory operations and subscription-level grants are not ordinary resource-group ARM resources:
-document their required host permissions and block unsupported requirements rather than inventing ARM equivalents.
+Copy [the deployment wrapper][wrapper] as each audience's `Deploy.ps1`.
+It requires an explicit `-SubscriptionId` and `-ResourceGroup`, with no defaults,
+uses that subscription on every Azure CLI call, checks the ACP's permitted group
+names and runs the adjacent `Initialize.ps1` after a successful deployment.
+It does not sign in, change the default subscription or create resource groups.
+Any static `azuredeploy.parameters.json` must contain no secure values.
+Supply every ARM parameter without a default in that file; a template needing a
+secure pre-deployment value cannot pass this contract.
 
-## Everything required in the ZIP
+Author an audience-specific, idempotent `Initialize.ps1` with those same required
+destination parameters. It must deploy or publish the required application,
+load data, configure connections and run readiness checks. Use managed identity
+and least-privilege RBAC wherever supported. When an approved policy and design
+require a key, retrieve it at runtime with the scoped identity and pass it
+securely to the intended service; do not print it or persist it in the repository,
+deployment outputs or logs. Surface native-command and initialization failures.
+If a needed secure pre-deployment input or unsupported dependency cannot be
+handled safely by this wrapper, stop and report the exact blocker rather than
+claiming the deployment is complete.
 
-### Audience-specific instruction bundles
-
-The delivery build creates two separate instruction archives from the completed documentation roots:
-
-| Deployment mode | Source | Required bundle | Audience |
-| --- | --- | --- | --- |
-| `learner` | `packages/hack/` | `instructions/learner.zip` | Every learner/hacker lab |
-| `reference` | `packages/coach-guide/` | `instructions/coach.zip` | Coaches/instructors only |
-
-Each archive starts directly with its source root's files, without an extra parent directory.
-The learner bundle includes all five challenges, entry pages, resources, media and learner-safe `Allfiles`.
-The coach bundle includes the same learner challenges and supporting files byte for byte, plus
-`solution-overview.md`, `deployment-guide.md` and the private `Instructions/<industry-slug>/99-finale.md`.
-Never put those coach-only files in the learner source or assign the coach bundle to learner mode.
-
-Author the source documentation before running `build`; do not hand-edit the generated bundles.
-The helper requires both complete roots, verifies shared challenge/data/media parity and builds each bundle.
-Validation compares each archive's exact file list and bytes with its source, so changed documentation
-requires rebuilding the bundles and the outer delivery ZIP.
-The normal Skillable validator still checks challenge quality, frontmatter, sensitive text and Finale content.
-
-ARM resource mode selection does not distribute adjacent Markdown or ZIP files.
-The manifest's required `instructionBundle` field identifies which archive the Skillable operator must bind
-to that mode's lab instructions or explicitly configured asset/lifecycle delivery.
-Configure every learner lab profile to receive the learner bundle and the coach profile to receive the coach bundle.
-For VM-based delivery, copy and extract only the selected audience's archive and permitted mode assets.
-Never place the combined operator ZIP, the reference payload or the coach bundle on a learner-accessible VM or download.
-Keep relative paths intact when importing/extracting instructions so media and `Allfiles` links continue to work.
-Record the actual profile binding, instruction entry point, asset placement and any extraction action in the README.
-This manifest is a local delivery contract, not automatic Skillable Studio configuration or an ARM deployment output.
-Studio import, audience access and lifecycle execution remain unverified until separately authorized and tested.
-
-### Application and initialization payloads
-
-Include published app bundles or container build contexts, dependency manifests,
-synthetic fixtures, grounding documents, schemas, evaluation inputs, load/seed scripts,
-initialization tools, smoke tests and cleanup guidance used by either mode.
-Use portable relative paths. Reuse sanitized artifacts already produced by composition.
-Do not include local environments, certificates, caches, downloaded toolchains, secrets,
-deployment receipts or unrelated scenario evidence.
-
-ARM cannot automatically consume an adjacent local ZIP or perform every service data-plane operation.
-Embed supported resource configuration and deployment-script content in the single ARM file.
-For unavoidable app publishing, image building or data-plane initialization, include the actual
-payload and idempotent scripts in the ZIP and list their order explicitly per mode.
-These scripts must not provision hidden infrastructure or fetch another template.
-They must fail visibly on errors and on schema/count/acceptance mismatches.
-Never run reference-only initialization for learner mode.
-
-`scripts/Deploy.ps1` must accept an explicit destination resource group and mode
-(default learner), use `$PSScriptRoot`-relative paths, and invoke this one template with the
-matching parameter file. It must not depend on the authoring checkout, Bicep, azd or a second template.
-Use already-authenticated Azure CLI, propagate native failures, require real deployment consent,
-then run only the selected mode's post-deployment scripts.
-Document a validate/what-if path that does not publish apps, load data or provision resources.
-For Skillable lifecycle actions, allow initialization after Studio has deployed the template,
-without provisioning the infrastructure a second time.
-Do not sign in, change subscription defaults or weaken security automatically.
-
-`README.md` must document:
-
-- Private operator-only distribution, both modes, their resource matrix and expected starting states.
-- The confirmed learner/coach provisioning inventory, including working provided support apps/data, explicit learner
-  tasks, setup order and readiness checks; minimum must not hide an app-building prerequisite.
-- Required tools, resource-group permissions, model/quota/region prerequisites and unresolved blockers.
-- Importing this ARM JSON into a Studio Cloud Resource Template, binding parameters, and selecting a mode.
-- Binding each mode's instruction bundle to the matching Skillable audience, including every learner profile.
-- Where to place only the selected mode's assets in its lab VM and which lifecycle actions extract/publish/load them.
-- Exact local validation, what-if, deployment, mode-specific initialization and smoke-test commands.
-- Runtime secure-parameter injection without committing values, and isolated cleanup for the lab group.
-- Which checks ran locally and which destination/Studio checks remain pending.
-  Local authoring is not proof of a deployed Skillable lab.
-
-Declare all supporting file dependencies in `deployment-manifest.json`:
+Each asset folder has a `deployment-manifest.json` listing every file in that
+folder except the manifest itself:
 
 ```json
 {
   "schemaVersion": 1,
-  "modes": {
-    "learner": {
-      "instructionBundle": "instructions/learner.zip",
-      "requiredFiles": ["instructions/learner.zip"],
-      "postDeployScripts": []
-    },
-    "reference": {
-      "instructionBundle": "instructions/coach.zip",
-      "requiredFiles": [
-        "instructions/coach.zip",
-        "payload/reference/app.zip",
-        "payload/reference/seed.json"
-      ],
-      "postDeployScripts": ["scripts/Initialize-Reference.ps1"]
-    }
-  }
+  "audience": "challenger",
+  "requiredFiles": ["README.md", "Deploy.ps1", "Initialize.ps1", "azuredeploy.json"]
 }
 ```
 
-Use this shape, replacing example application paths with actual files; instruction bundle paths are fixed.
-Paths are ZIP-root-relative with `/` separators.
-Every supporting file must belong to at least one mode; common files may belong to both.
-Each mode must include its own `instructionBundle` in `requiredFiles` and must not reference the other bundle
-in either file dependencies or post-deployment scripts.
-Thus `requiredFiles` cannot be empty even when a mode needs no application payload.
-An empty `postDeployScripts` list is valid when that mode genuinely needs no post-deployment work.
-Include the instruction bundles, other artifacts and their mode dependencies as deployment-critical entries
-in `nextsteps.MD`.
-The manifest and ZIP checks prove declared-file completeness, not that an author listed every runtime dependency.
+Use `coach` for the coach folder and list actual relative file paths, including
+all payloads and parameter files. README files explain prerequisites, the exact
+target, required permissions, setup and recovery, expected starting state and
+how to run and verify the scripts. Document pending live checks honestly.
 
-## Build, validate and finish
+## Build and validate
 
-From the repository root, after current reference approval and content authoring:
+Author the two asset folders and repository README before assembling instructions:
 
 ```powershell
 python scripts\skillable_delivery.py build generated-scenarios\{project}
 python scripts\skillable_delivery.py validate generated-scenarios\{project}
+python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py `
+  generated-scenarios\{project}\packages --industry <industry-slug>
 ```
 
-The helper rejects missing dependencies, extra/external templates, non-resource-group scope,
-unsafe paths, insecure parameter values, absent modes and stale or incomplete archives.
-It does not generate a generic solution, generally evaluate ARM expressions or deploy Azure resources.
-It packages existing learner/coach documentation but does not author challenges or configure Skillable profiles.
-The resource-policy checker resolves only explicit constrained values and bounded parameter/variable references;
-unsupported constrained expressions block rather than assume compliance.
-Scenario-specific tests must verify both modes against the approved resource matrix,
-including child-resource conditions, absent-resource outputs, starter omissions,
-reference completeness, artifact selection and failure behavior of deployment scripts.
-Confirm the learner/reference manifest entries select only their own instruction bundle.
-Check that every intended learner profile uses the learner instructions and that only coaches can access Finale;
-local ZIP checks do not prove profile permissions or instruction rendering.
-Record actual successful commands as `skillable-arm-learner`, `skillable-arm-reference`
-and `skillable-delivery` in `packages/validation/local-checks.json`.
-Run the normal Skillable validator and archive checks afterward, then record the package receipt.
-Changed content requires rebuilding the ZIP, rerunning checks and recording a fresh receipt.
+The builder creates missing instruction folders and checks existing ones against
+their sources. It will not overwrite a changed instruction folder; reconcile it
+explicitly and rebuild. The validator checks the required layout, manifests,
+wrapper, template scope and resource policy. It cannot prove an initializer
+actually publishes applications, retrieves keys safely, populates data or works
+in Skillable. Test each audience's scripts, failure paths and complete inventory
+locally with mocks; run real fresh-group deployments and acceptance tests only
+with separate Azure authorization. Record actual test commands and results.
+Use `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`
+as the existing receipt check names for challenger ARM, coach ARM and repository
+validation respectively.
 
-Finish by linking the exact `Skillable Deployment Package/skillable-deployment.zip` path,
-identifying both modes, reporting local results and pending destination tests, and stating
-**packages validated; event not deployed**. Adding this workflow does not repackage existing scenarios.
-After a separate authorized rollout, test both fresh modes in isolated destination groups,
-their acceptance checks, repeated initialization and two concurrent lab launches for naming isolation.
+## GitHub destination and publication
 
-## Sources
+After local validation, ask the user whether to **create a new public
+repository** (recommended) or **reuse an existing public repository**. Ask for
+the exact GitHub owner, repository name and destination branch. Never guess.
+Do not create a repository or push merely because package authoring was approved.
 
-- [Skillable Azure resource template best practices](
-  https://docs.skillable.com/docs/azure-resource-templates-best-practices)
-- [Skillable Studio resource template configuration](
-  https://docs.skillable.com/docs/configure-a-resource-template-to-a-resource-group)
-- [ARM inline nested templates](https://learn.microsoft.com/azure/azure-resource-manager/templates/linked-templates)
+When reusing a repository, warn prominently that the destination will be
+overwritten and existing files may be replaced or deleted. Inspect the target
+branch and present the exact additions, replacements and deletions. Recommend a
+new repository, and obtain explicit confirmation of that exact repository,
+branch and replacement scope before changing it. Preserve files outside the
+confirmed replacement scope. A private repository must not be made public
+without separate explicit visibility-change consent. If the branch changed
+since review, stop and review again. Never force-push or bypass branch protection.
 
-[arm-acp-instructions]: ../../../instructions/skillable-arm.instructions.md
-[skillable-acp]: <../../../../41-633 - FBC_ACP v1.json>
+Review the entire repository, including coach content and packaged payloads,
+for secrets and private information before public publication. Local static
+checks do not replace this review or GitHub secret scanning. Use `gh` and an
+isolated working directory, not the FBC Builder worktree's staged changes.
+Report the published URL and actual checks. Publication does not authorize an
+Azure deployment, event rollout or Skillable Studio configuration.
+
+[policy]: ../../hack-builder-workflow/references/allowed-azure-resources.md
+[arm]: ../../../instructions/skillable-arm.instructions.md
+[wrapper]: ../assets/deploy-skillable.template.ps1

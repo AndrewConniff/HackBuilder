@@ -2,13 +2,14 @@
 
 ## Structure
 
-- [ ] Public learner and private coach roots are separate.
+- [ ] Challenger and coach instruction roots are separate and both are public in the final repository.
 - [ ] Both roots contain `README.md`, `index.md`, `_config.yml`, `_build.yml`,
       `resources.md`, and `Allfiles/README.md`.
 - [ ] Both roots use the same canonical `Instructions/<industry-slug>/` path.
-- [ ] Exactly five learner challenge pages use prefixes `00-` through `04-`.
-- [ ] Each filename prefix matches its visible H1 challenge number, 0 through 4.
-- [ ] The private coach root contains the same five files plus `99-finale.md`.
+- [ ] Exactly four challenger pages use prefixes `00-` through `03-`.
+- [ ] Each filename prefix matches its visible H1 challenge number, 0 through 3.
+- [ ] The coach root contains the same four files plus `99-finale.md`.
+- [ ] The first three pages complete the core; the fourth contains two optional bonus steps.
 - [ ] No learner Finale page exists.
 - [ ] The scenario root contains exactly one case-sensitive `nextsteps.MD`.
 
@@ -22,7 +23,7 @@
 
 ## Challenge quality
 
-- [ ] The five challenge durations total 150 minutes.
+- [ ] The four page durations total 150 minutes.
 - [ ] Every challenge uses the same scenario.
 - [ ] Industry, `businessUnits`, personas, app/data and learner/coach evidence
       match the approved scope; Generic has no unit targeting.
@@ -30,8 +31,8 @@
       badges, Markdown checkboxes and alert callouts are preserved.
 - [ ] Challenge 0 establishes identity, access, and a model request.
 - [ ] Challenge 1 reaches the minimal viable agent.
-- [ ] Challenges 2 and 3 add one capability each.
-- [ ] Challenge 4 hardens and demonstrates the accumulated solution.
+- [ ] Challenge 2 completes the core scenario.
+- [ ] Challenge 3 offers optional tool and hardening increments.
 - [ ] Every page identifies its checkpoint, retained behavior, regression test,
       evidence, hints, and fallback.
 - [ ] Portal and SDK paths use current, verified product behavior.
@@ -39,10 +40,10 @@
 ## Finale
 
 - [ ] Finale contains one section for every challenge number and exact title.
-- [ ] Every challenge section includes all eight required coach-note labels.
+- [ ] Every challenge section includes all required coach-note labels and team completion checks.
 - [ ] Finale includes wrap-up, handoff, and cleanup guidance.
 - [ ] Finale is excluded from parity comparison only because it is coach-only.
-- [ ] Finale is included in private repository and Skillable page validation.
+- [ ] Finale is included in the public repository and coach Skillable page validation.
 
 ## Supporting artifacts and next steps
 
@@ -82,26 +83,25 @@
 Local package validation completes authoring without event deployment.
 The deployment checks below apply only after a separate explicit rollout request.
 
-### Final Skillable delivery archive
+### Final Skillable repository
 
-- [ ] `packages/Skillable Deployment Package/skillable-deployment.zip` exists as a private operator deliverable.
-- [ ] The ZIP contains exactly one resource-group ARM template, `azuredeploy.json`, with inline modules only.
-- [ ] The same template supports learner/reference modes, defaults to learner, and has both parameter examples.
-- [ ] Learner and coach starting environments match the confirmed provisioning inventory and current policy ownership.
+- [ ] `packages/Skillable Repository/` contains the four audience asset and instruction folders.
+- [ ] Each asset folder contains its own resource-group ARM template with inline modules only.
+- [ ] Each `Deploy.ps1` requires an explicit subscription ID and resource group without defaults.
+- [ ] Each `Initialize.ps1` installs and checks its audience's required applications and data.
+- [ ] Challenger and coach starting environments match the confirmed provisioning inventory and current policy.
 - [ ] Required support apps/data/setup are provided, or have explicit learner tasks, instructions, time and fallback.
 - [ ] Provided support apps and data paths work without falsely reporting incomplete agent exercises as complete.
-- [ ] Learner mode omits completed assigned agent exercises, reference-only services and coach credentials.
-- [ ] Reference mode includes the full approved sanitized solution, dependencies, configuration and RBAC.
-- [ ] Both mode-selection tests cover child resources, outputs and initialization without deploying resources.
-- [ ] Every required app/data payload and initialization script exists in the ZIP and is declared per mode.
-- [ ] Build-generated `instructions/learner.zip` and `instructions/coach.zip` match their documentation sources.
-- [ ] Each mode selects its own `instructionBundle` and lists it in `requiredFiles`, never the other audience's bundle.
-- [ ] Learner instructions include all five challenges, resources, media and `Allfiles`, with no coach-only guides.
-- [ ] Coach instructions also include the private Finale, solution overview and deployment guide.
-- [ ] README explains Studio import, parameter binding, asset placement, lifecycle order and permissions.
-- [ ] README maps every learner profile and the coach profile to the correct instructions and delivery action.
-- [ ] Combined operator ZIP, reference payloads and coach instructions are never placed on learner-accessible systems.
-- [ ] ZIP entries match the unpacked content byte for byte; the combined delivery is absent from learner exports.
+- [ ] Challenger assets omit completed assigned agent exercises and coach credentials.
+- [ ] Coach assets include the sanitized full solution, dependencies, configuration and RBAC.
+- [ ] Local tests cover both deployment wrappers and initializers, including native-command failures.
+- [ ] Each audience manifest lists all of its deployment dependencies.
+- [ ] Both instruction folders match their source roots byte for byte.
+- [ ] Challenger instructions include all four pages with no coach guide.
+- [ ] Coach instructions include the Finale, solution overview and deployment guide.
+- [ ] README explains Studio import, explicit target inputs, asset placement, setup order and permissions.
+- [ ] Coach content is described as publicly accessible; no credentials or private evidence are published.
+- [ ] The destination choice and any existing-repository overwrite scope have explicit user confirmation.
 - [ ] `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery` have real passing command evidence.
 - [ ] Local-only checks are not represented as a successful Skillable Studio deployment.
 
@@ -117,9 +117,9 @@ The deployment checks below apply only after a separate explicit rollout request
 - [ ] Successful deployment-critical entries are updated to `azure-verified`.
 - [ ] Package and deployment evidence is attached to the GitHub pull request.
 - [ ] Planned follow-up work was not used to bypass deployment testing.
-- [ ] For Skillable delivery, both modes pass fresh-group acceptance and concurrent lab naming-isolation checks.
-- [ ] Every learner lab renders the learner instructions and cannot access the coach bundle or Finale.
-- [ ] The coach lab renders all challenges and private coach notes with working media/download links.
+- [ ] For Skillable delivery, both audiences pass fresh-group acceptance and concurrent lab naming-isolation checks.
+- [ ] Each lab renders its intended instruction folder with working media/download links.
+- [ ] GitHub visibility is not misrepresented: the public coach folder remains accessible to everyone.
 
 ## Automated check
 

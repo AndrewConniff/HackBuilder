@@ -72,6 +72,18 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual(set(approved), set(result["services"]))
         portal.prerequisite_profiles.plan(result["services"])
 
+    def test_resource_restriction_profile_is_defaulted_recorded_and_cannot_be_overridden(self) -> None:
+        catalog = self.studio.catalog()
+        self.assertEqual([{"id": "fbc", "name": "FBC Resource Restrictions"}],
+                         catalog["resourceRestrictionProfiles"])
+        self.assertEqual("fbc", self.studio.intake(self.data)["resourceRestrictionProfile"])
+        self.studio.save_brief({**self.data, "resourceRestrictionProfile": "fbc"})
+        state = portal_status.scenario_state(self.root, "test-scenario")
+        self.assertEqual("fbc", json.loads((state / "request.json").read_text())["resourceRestrictionProfile"])
+        for value in ("none", "", None, True, []):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "resource restriction profile"):
+                self.studio.intake({**self.data, "resourceRestrictionProfile": value})
+
     def test_scoping_intake_is_explicit_and_legacy_briefs_default_to_build(self) -> None:
         self.assertEqual("build", self.studio.intake(self.data)["intakeMode"])
         self.studio.save_brief({**self.data, "intakeMode": "scope"})

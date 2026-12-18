@@ -1024,6 +1024,17 @@ async function initialize() {
     ...entry, name: index === 0 ? entry.name : `${String(index).padStart(2, "0")}. ${entry.name}`,
   })), "ai-decides", describePattern);
   describePattern(patterns.find((entry) => entry.id === "ai-decides"));
+  if (!Array.isArray(catalog.resourceRestrictionProfiles)
+      || !catalog.resourceRestrictionProfiles.some((entry) => entry.id === catalog.defaultResourceRestrictionProfile)) {
+    throw new Error("Resource restrictions are unavailable. Restart the portal and refresh.");
+  }
+  $("resource-restriction-profile").replaceChildren(...catalog.resourceRestrictionProfiles.map((entry) => {
+    const option = document.createElement("option");
+    option.value = entry.id;
+    option.textContent = entry.name;
+    return option;
+  }));
+  $("resource-restriction-profile").value = catalog.defaultResourceRestrictionProfile;
   for (const key of ["services", "businessUnits", "pillars", "domains"]) choices(catalog, key);
   $("prompt").addEventListener("input", () => queueMatches());
   $("prompt").addEventListener("blur", () => queueMatches(true));
@@ -1098,7 +1109,8 @@ async function initialize() {
         throw new Error("Choose a source scenario and select Modify brief from source before continuing.");
       }
       const value = { projectSlug: $("slug").value, industry: selectedChoice("industry"), prompt: $("prompt").value,
-        agenticPattern: selectedChoice("agenticPattern"), intakeMode: scoping ? "scope" : "build" };
+        agenticPattern: selectedChoice("agenticPattern"), intakeMode: scoping ? "scope" : "build",
+        resourceRestrictionProfile: $("resource-restriction-profile").value };
       if (!value.industry || !value.agenticPattern) throw new Error("Choose one industry and one workflow pattern.");
       for (const key of ["services", "businessUnits", "pillars", "domains"]) {
         value[key] = [...document.querySelectorAll(`input[name="${key}"]:checked`)].map((input) => input.value);

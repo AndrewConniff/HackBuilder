@@ -127,14 +127,14 @@ as a package blocker. Do not edit the source ACP or central policy to make a pac
 
 ## ARM authoring and package requirements
 
-Preserve the complete [delivery contract][delivery-contract]: one self-contained `azuredeploy.json`,
-learner/reference modes with learner default, portable parameter examples and all required payloads in the private ZIP.
+Preserve the complete [delivery contract][delivery-contract]: separate challenger and coach asset folders,
+each with a self-contained `azuredeploy.json`, mandatory target inputs and its required payloads and scripts.
 The ACP describes permitted requests; it is not a resource inventory to provision in full.
 
 - Derive resources from the approved sanitized reference and minimum starter, not from ACP branches.
-- Review both modes, every parameter choice, inline nested template, child and extension resource,
+- Review both audience templates, every parameter choice, inline nested template, child and extension resource,
   dependency, identity/role assignment, initialization script and service-created infrastructure.
-- Keep mode conditions consistent across parents, children, outputs and initialization.
+- Keep conditions consistent across parents, children, outputs and initialization.
   An inactive condition does not exempt forbidden infrastructure from FBC's packaging checks.
 - Do not fetch external templates or provision hidden resources from scripts.
   Keep the source ACP as an authoring reference, not a policy-installation payload.
@@ -148,7 +148,7 @@ Run the existing resource-policy, delivery build/validate and Skillable package 
 [delivery contract][delivery-contract]. These local checks enforce the repository policy and packaging structure;
 they do not evaluate this supplied ACP or prove its Azure assignment, aliases, permissions or effective enforcement.
 
-Include a compatibility review in the private delivery `README.md` covering:
+Include a sanitized compatibility review in the public delivery `README.md` covering:
 
 - The ACP source filename and reviewed revision or digest, FBC policy reference and any unresolved differences.
 - The actual operator-confirmed group mapping and resource matrix for each mode.
@@ -156,8 +156,8 @@ Include a compatibility review in the private delivery `README.md` covering:
 - Supporting-script and provider-created dependencies, including permission and scope requirements.
 - Local commands with observed results; pending Azure validation, what-if, Studio import and runtime checks.
 
-Run destination validation and what-if for both modes only within separately authorized cloud scope,
-using the same template and each mode's matching parameter example in its mapped group.
+Run destination validation and what-if for both audiences only within separately authorized cloud scope,
+using each audience's own template and parameters in its mapped group.
 Real Studio launch/runtime tests remain pending until authorized and observed; local packaging is not deployment proof.
 
 On `RequestDisallowedByPolicy`, retain the failing resource/type and returned policy identifiers in private

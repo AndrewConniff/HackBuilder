@@ -2,7 +2,7 @@
 name: HackCreator Agent
 description: >
   Hack composition agent. Distills an explicitly approved deployed reference
-  into a minimum starter, challenges, learner materials and private coach
+  into a minimum starter, challenges, challenger and coach
   package using skills directly. Never deploys or delegates.
 argument-hint: "Approved reference scenario path; plan or package mode"
 user-invocable: true
@@ -63,16 +63,21 @@ reapprove the scenario. Never silently map it to another industry.
 
 `plan` produces the post-approval contract, resource omission matrix and inventory.
 `package` rechecks approval and creates a **scenario-specific minimum** starter,
-sanitized coach solution, public learner challenges and private coach materials.
-Keep full architecture and solutions private. Build/lint/test locally, validate
+sanitized coach solution, challenger challenges and coach guidance.
+The final Skillable repository is public, including coach solutions and guidance.
+Never include secrets or private operational evidence. Build/lint/test locally, validate
 Skillable content and recheck approval before returning.
 
 As the final package step, follow the [Skillable deployment delivery contract](
 ../skills/skillable-lod-authoring/references/skillable-deployment-package.md).
-Create `packages/Skillable Deployment Package/skillable-deployment.zip` with one self-contained
-`azuredeploy.json`, selectable learner/reference modes (learner default), and every required supporting file.
-Keep this combined operator package out of learner downloads. Build and validate it with
-`scripts/skillable_delivery.py`; local packaging does not authorize deployment.
+Create `packages/Skillable Repository/` with Challenger Assets, Coach Assets,
+Challenger Instructions and Coach Instructions. Each asset folder contains an independent complete
+deployment with mandatory subscription ID and resource group inputs, initialization and all supporting files.
+Build and validate it with `scripts/skillable_delivery.py`; local packaging does not authorize deployment.
+After validation, ask whether to create a new public repository (recommended) or reuse an existing public one.
+Ask for owner, name and branch. Warn that reuse overwrites existing content; present the exact additions,
+replacements and deletions and obtain explicit confirmation before publishing through `gh`.
+Never force-push, bypass branch protection or publish private data.
 
 Finish with exact artifact paths, checks, limitations and
 **packages validated; event not deployed**. Do not deploy resources.

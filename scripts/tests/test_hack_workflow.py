@@ -164,14 +164,16 @@ class ApprovalTests(unittest.TestCase):
     def test_package_receipt_requires_complete_current_skillable_delivery(self) -> None:
         self.package_evidence()
         self.approve()
-        archive = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER / "skillable-deployment.zip"
-        archive.unlink()
-        with self.assertRaises(OSError):
+        repository = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER
+        readme = repository / "README.md"
+        original = readme.read_bytes()
+        readme.unlink()
+        with self.assertRaisesRegex(ValueError, "root README"):
             workflow.record_packages(self.root)
-        workflow.skillable_delivery.build_delivery(self.root / "packages")
+        readme.write_bytes(original)
         receipt = workflow.record_packages(self.root)
-        self.assertEqual(archive.relative_to(self.root).as_posix(), receipt["skillableDeliveryArchive"])
-        archive.write_bytes(b"changed")
+        self.assertEqual(repository.relative_to(self.root).as_posix(), receipt["skillableRepository"])
+        readme.write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "stale"):
             workflow.current_packages(self.root)
 
@@ -184,7 +186,7 @@ class ApprovalTests(unittest.TestCase):
                 workflow.current_packages(self.root)
             self.assertEqual("approved", workflow.check_approval(self.root)["approval"]["decision"])
 
-    def test_delivery_cli_requires_approval_then_builds_and_validates_the_operator_zip(self) -> None:
+    def test_delivery_cli_requires_approval_then_builds_and_validates_the_repository(self) -> None:
         self.package_evidence()
         command = [sys.executable, "-B", str(ROOT / "scripts" / "skillable_delivery.py")]
         blocked = subprocess.run(
@@ -198,7 +200,7 @@ class ApprovalTests(unittest.TestCase):
                 [*command, action, str(self.root)], capture_output=True, text=True, timeout=15, check=False,
             )
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-            self.assertIn("skillable-deployment.zip", result.stdout)
+            self.assertIn("Skillable Repository", result.stdout)
             self.assertIn("passed", result.stdout)
 
     def test_package_receipt_rejects_failed_or_missing_checks(self) -> None:

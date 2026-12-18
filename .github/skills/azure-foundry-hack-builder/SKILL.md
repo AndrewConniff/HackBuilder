@@ -51,8 +51,8 @@ deliverables that share one design:
 - A **hacker file set** that is safe for a public GitHub repository and teaches
    participants to build the omitted Foundry solution.
 - A **coach guide** that explains the complete solution and deployment process
-   and includes exact copies of the hacker challenges plus a private Finale
-   page containing coach notes for every challenge.
+   and includes exact copies of the challenger pages plus a Finale
+   page containing team completion checks and coach notes for every page.
 - A scenario-level **supporting-artifact plan** named `nextsteps.MD` that
    specifies every synthetic dataset, source document, media file, contract,
    evaluation set, and installation script required by the design.
@@ -75,18 +75,17 @@ retain independent coach administration and keep the complete reference topology
 | Theme           | Building AI **agents** - not apps, fine-tuning, or data engineering         |
 | Total length    | 3 hours (180 min)                                                           |
 | Structure       | 10 min kickoff + 150 min build across challenges + 20 min wrap/demo         |
-| Challenge count | 4-5 challenges, each 25-40 min                                              |
+| Challenge count | Three core pages and one page with two optional bonus steps                 |
 | Audience        | Mixed skill - every challenge has a low-code and a code-first path          |
 
 ## Time budget (default — adjust only if the user overrides)
 
 | Block                           | Minutes | Content                                       |
 | ------------------------------- | ------- | --------------------------------------------- |
-| Challenge 0 - Secure Foundation | 25      | Project, model, identity, and baseline test   |
-| Challenge 1 - Build the MVP     | 35      | First end-to-end agent response               |
-| Challenge 2 - Ground It         | 35      | Add one knowledge source and citations        |
-| Challenge 3 - Give It Tools     | 35      | Add one authenticated action                  |
-| Challenge 4 - Harden & Demo     | 30      | Eval, least privilege, tracing, and demo      |
+| Challenge 0 - Secure Foundation | 40      | Project, model, identity, and baseline test   |
+| Challenge 1 - Build the MVP     | 40      | First end-to-end agent response               |
+| Challenge 2 - Ground It         | 40      | Complete core scenario and verify outcome     |
+| Challenge 3 - Optional bonuses  | 30      | Bonus 1: action; Bonus 2: hardening and demo   |
 | Wrap-up                         | 20      | Demos + judging                               |
 
 Rule: the sum of all challenge minutes must equal 150. State the running total
@@ -103,9 +102,9 @@ Challenges must extend one continuously working solution in dependency order:
    first half of Challenge 1. Improve instructions only after that checkpoint.
 3. **Grounded increment:** Add one knowledge source and citations while keeping
    the original MVP response path working.
-4. **Action increment:** Add one useful tool with agent identity, managed
+4. **Optional action increment:** Add one useful tool with agent identity, managed
    identity, `DefaultAzureCredential`, or a managed connection.
-5. **Hardening increment:** Add tracing, evaluation, safety tests,
+5. **Optional hardening increment:** Add tracing, evaluation, safety tests,
    least-privilege review, and the demo without changing the architecture.
 
 Every challenge states its starting checkpoint, adds one smallest useful
@@ -119,7 +118,8 @@ After the approval gate, read the approved
 [agentic pattern contract](../az-scenario-requirements/references/agentic-patterns.md).
 Derive a small progressive coordination increment from that proven behavior, not a tour of all 18 patterns.
 Preserve industry/unit ownership, fixtures, safety gates and observable success/failure evidence.
-Keep pattern trade-offs, the full solution graph and exact implementation in private coach notes.
+Put pattern trade-offs, the full solution graph and exact implementation in coach notes.
+The final Skillable repository is public, including those notes.
 Do not add new patterns or invent unsupported low-code routes; a material scope change needs reapproval.
 
 1. **Read the input.** Extract: industry/brand, approved `businessUnits`, the business problem, the end
@@ -157,8 +157,8 @@ Do not add new patterns or invent unsupported low-code routes; a material scope 
    mappings in the artifact plan. Reuse exact catalog names in datasets,
    knowledge documents, tool fixtures, evaluations, and challenge narratives;
    never invent people as part of synthetic-data generation.
-5. **Map to the time budget.** Assign the extracted specifics into Challenges
-   0–4. If the input has no data source, use the synthetic-data fallback.
+5. **Map to the time budget.** Complete the core in Challenges 0–2 and combine
+   the last two optional increments in Challenge 3. Use synthetic data when needed.
 6. **Read the Skillable contract** in
    `.github/skills/skillable-lod-authoring/SKILL.md` and select its canonical
    industry slug.
@@ -173,7 +173,7 @@ Do not add new patterns or invent unsupported low-code routes; a material scope 
    deployment-critical entry, wire idempotent load or installation hooks, and
    update its `nextsteps.MD` status to `packaged`.
 11. **Create Finale** from the Skillable Finale template. Map every challenge's
-   coach notes in the private coach source only.
+   coach notes in the coach source, which becomes public in the final repository.
 12. **Self-check** against the checklist below before delivering. Validate both
    deployable projects locally and stop at **packages validated; event not deployed**.
    Only a separate explicit event request lets the scenario orchestrator execute
@@ -198,9 +198,8 @@ generated-scenarios/<project>/
    │     ├─ 00-secure-foundation.md
    │     ├─ 01-build-the-agent.md
    │     ├─ 02-ground-it.md
-   │     ├─ 03-give-it-tools.md
-   │     └─ 04-harden-and-demo.md
-   └─ coach-guide/               # Private coach documentation
+   │     └─ 03-bonus-tools-and-hardening.md
+   └─ coach-guide/               # Coach documentation
       ├─ README.md
       ├─ index.md
       ├─ _config.yml
@@ -213,8 +212,7 @@ generated-scenarios/<project>/
          ├─ 00-secure-foundation.md
          ├─ 01-build-the-agent.md
          ├─ 02-ground-it.md
-         ├─ 03-give-it-tools.md
-         ├─ 04-harden-and-demo.md
+         ├─ 03-bonus-tools-and-hardening.md
          └─ 99-finale.md          # Coach notes for every challenge
 ```
 
@@ -231,15 +229,15 @@ generated-scenarios/<project>/
 - **Build an MVP before extensions** — Challenge 1 must produce a useful
    end-to-end response before grounding, tools, evaluation, or polish.
 - **Security is progressive, not postponed** — identity, RBAC, and secret safety
-   are foundation requirements; Challenge 4 verifies and tightens them.
+   are foundation requirements; optional Bonus 2 verifies and tightens them.
 - **Add one capability at a time** — grounding and tools extend the working MVP
    and each challenge includes a regression check.
 - **No challenge exceeds 40 minutes.** If a challenge needs more, split it.
 - Code snippets stay under ~15 lines. Longer code belongs in the starter kit,
   not the challenge text.
-- The public learner and private coach roots use the same canonical industry
+- The challenger and coach roots use the same canonical industry
    slug from the Skillable authoring skill.
-- Finale is mandatory in the private coach root, prohibited in the public
+- Finale is mandatory in the coach root, prohibited in the
    learner root, and excluded from challenge hash parity only because it is a
    distinct coach-facing page.
 - Keep `nextsteps.MD` at the scenario root with its exact filename. Do not copy
@@ -249,8 +247,8 @@ generated-scenarios/<project>/
    only when no challenge or deployed acceptance path depends on it.
 - Package validation does not deploy an event. Only a separate explicit event
    request authorizes coach/team `azd up` and Azure acceptance testing.
-- Public challenges specify observable goals and constraints, not the completed
-   architecture or prescriptive solution steps. Keep answers in private Finale.
+- Challenger pages specify observable goals and constraints, not the completed
+   architecture or prescriptive solution steps. Coach Finale is publicly accessible.
 
 ## Pre-delivery checklist
 
@@ -267,7 +265,7 @@ generated-scenarios/<project>/
 - [ ] Both documentation roots contain the required Skillable/Jekyll root files
 - [ ] Challenge pages use valid `lab` frontmatter beneath the selected industry
    folder in `Instructions`
-- [ ] Private `99-finale.md` maps coach notes to every challenge
+- [ ] Coach `99-finale.md` maps team completion checks and notes to every page
 - [ ] Public learner content contains no Finale page or coach notes
 - [ ] Scenario-root `nextsteps.MD` inventories all supporting artifacts with
    exact files, schemas, fake-data constraints, Azure targets, package paths,
@@ -278,8 +276,8 @@ generated-scenarios/<project>/
 - [ ] Challenge 0 identifies the minimum starter and what learners must build
 - [ ] Challenge 0 proves model access with identity and RBAC but no pasted keys
 - [ ] Challenge 1 reaches a minimal viable end-to-end response before refinement
-- [ ] Challenges 2-4 each preserve and retest an earlier working capability
-- [ ] Challenge 4 hardens the accumulated solution instead of redesigning it
+- [ ] Challenge 2 and both optional bonus steps preserve and retest prior behavior
+- [ ] Optional Bonus 2 hardens the accumulated solution instead of redesigning it
 - [ ] Coach and participant deployment instructions use distinct azd
    environment names and distinct resource groups
 - [ ] Each challenge has: time badge, goal, why-it-matters, steps, success
@@ -300,7 +298,7 @@ generated-scenarios/<project>/
 - `.github/skills/skillable-lod-authoring/assets/challenge-page.template.md` —
    exact challenge page skeleton
 - `.github/skills/skillable-lod-authoring/assets/finale-page.template.md` —
-   exact private coach Finale skeleton
+   exact coach Finale skeleton
 - `.github/skills/skillable-lod-authoring/assets/nextsteps.template.MD` —
    scenario-level supporting-artifact and delivery plan
 - `.github/skills/skillable-lod-authoring/references/scenario-artifact-inventory.md` —

@@ -6,7 +6,7 @@
 the single canonical location for notes covering every challenge and the event
 wrap-up.
 
-Finale is not a sixth participant challenge. It does not change the 150-minute
+Finale is not a challenger page. It does not change the 150-minute
 build total and is excluded from challenge-page parity checks.
 
 ## Required mapping
@@ -16,13 +16,13 @@ Create one H2 section for each visible challenge number and exact title:
 1. Challenge 0 — Secure Foundation
 1. Challenge 1 — Build the MVP
 1. Challenge 2 — Ground It
-1. Challenge 3 — Give It Tools
-1. Challenge 4 — Harden & Demo
+1. Challenge 3 — Optional bonuses: tools and hardening
 
 Under each section, include these bold labels:
 
 - **Objective and expected outcome**
 - **Completion evidence**
+- **Before moving on**
 - **Coach talking points**
 - **Common blockers and recovery**
 - **Hint escalation**
@@ -36,7 +36,7 @@ identifiers.
 
 ## Coach guidance quality
 
-Coach notes must help a coach answer three questions quickly:
+Coach notes must give each team's before-moving-on checklist and help a coach answer three questions quickly:
 
 1. What should be working now?
 1. What evidence proves completion?
@@ -48,12 +48,12 @@ recovery, and debrief value.
 ## Answer handling
 
 Finale may contain coach-only expected outcomes and troubleshooting details. It
-must remain in the private coach source. Never copy it to `packages/hack/`, link
-to it from learner pages, or include its content in participant hints.
+belongs in the coach source, not `packages/hack/`, learner links or hints.
+The final Skillable repository is public, including this coach page.
 
 ## Event wrap-up
 
-After the five challenge sections, include:
+After the four challenge sections, include:
 
 - A three-minute demonstration sequence.
 - Cross-challenge regression checks.

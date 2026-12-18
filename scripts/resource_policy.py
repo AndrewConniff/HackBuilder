@@ -14,6 +14,8 @@ POLICY_PATH = (
     Path(__file__).resolve().parents[1] / ".github" / "skills" / "hack-builder-workflow"
     / "assets" / "allowed-azure-resources.json"
 )
+DEFAULT_PROFILE = "fbc"
+PROFILES = ({"id": DEFAULT_PROFILE, "name": "FBC Resource Restrictions"},)
 REFERENCE = re.compile(r"\[(parameters|variables)\('([^']+)'\)\]", re.IGNORECASE)
 GLOBAL_TYPES = {
     "microsoft.communication/communicationservices",

@@ -67,10 +67,11 @@ The contract records:
 - Learner design decisions, observable challenge checkpoints and fallback paths.
 - Integration placeholders and the starter's explicit not-configured behavior.
 - Distinct coach and participant azd environments/resource groups.
-- Five progressive challenges totaling 150 minutes, plus kickoff and wrap-up.
+- Three core challenges and a fourth page with two optional bonuses,
+  totaling 150 allocated minutes plus kickoff and wrap-up.
 - Package validation and separately requested event rollout acceptance.
-- The final private Skillable delivery: one resource-group ARM JSON with learner/reference modes,
-  mode-specific payload/initialization dependencies and any unsupported single-group compatibility blockers.
+- The final public Skillable repository: separate challenger and coach resource-group templates,
+  scripts and payloads, and any unsupported destination compatibility blockers.
 
 Do not automatically preserve all supporting resources. Provide required support apps, test-data tools,
 fixtures, access and setup by default unless building them is an explicit learner task with usable instructions,
@@ -108,8 +109,8 @@ the learner's missing agent integration is complete. Require an app URL only whe
 An app may be omitted only when the confirmed inventory establishes it is unnecessary or explicitly learner-built.
 An empty learner resource set must still satisfy policy ownership and every confirmed preprovided dependency.
 
-Create public and private Skillable roots with `README.md`, `index.md`,
-`_config.yml`, `_build.yml`, `resources.md`, `Allfiles/`, and five challenge pages
+Create challenger and coach Skillable roots with `README.md`, `index.md`,
+`_config.yml`, `_build.yml`, `resources.md`, `Allfiles/`, and four challenge pages
 under `Instructions/<industry-slug>/`. Use the same scenario throughout.
 
 Challenges state outcomes, constraints, required evidence, starting checkpoint,
@@ -119,27 +120,25 @@ three escalating collapsed hints and a fallback preserving prior progress.
 Do not turn the primary task into a prescribed reference-solution walkthrough.
 
 Challenge 0 establishes access, safe identity and required foundation.
-Challenge 1 proves an MVP agent; 2 adds grounding; 3 adds an authenticated action;
-4 hardens/evaluates the working solution without redesign. Match these
+Challenge 1 proves an MVP agent; 2 adds grounding and completes the core.
+Challenge 3 has two optional bonuses: an authenticated action and hardening. Match these
 capabilities to the approved scenario rather than inventing unrelated work.
 
-The private coach guide has `solution-overview.md`, `deployment-guide.md`,
+The coach guide has `solution-overview.md`, `deployment-guide.md`,
 byte-identical learner challenge/media/payload copies and
 `Instructions/<industry-slug>/99-finale.md`. Keep the full architecture, detailed
-solution steps, resource decisions and coach notes only in private material.
-Finale maps every challenge and never appears in the public source.
+solution steps, resource decisions and coach notes in coach material, not challenger pages.
+Finale maps every challenge and is publicly accessible in the final repository.
 
 Create `09-hack-event-manifest.json` with the requested team count (default one,
 range 1-20). All new deployments remain `planned`. A manifest does not authorize
 rollout. No deployment state or URLs may be copied from another environment.
 
-As the final deliverable, create `packages/Skillable Deployment Package/content/`
-and `skillable-deployment.zip` under that same named folder.
-Follow the [single-template delivery contract](../../skillable-lod-authoring/references/skillable-deployment-package.md):
-one `azuredeploy.json` includes all infrastructure, inline modules and learner/reference mode selection.
-Default to learner. Include all required app/data assets, parameter examples, deploy/initialization scripts
-and Studio import/lifecycle instructions. Preserve the minimum-starter boundary in learner mode.
-The combined package contains solution material and is private, not part of learner exports.
+As the final deliverable, create `packages/Skillable Repository/`.
+Follow the [repository delivery contract](../../skillable-lod-authoring/references/skillable-deployment-package.md):
+separate challenger and coach assets and instruction folders, each with its own complete deployment.
+Include required apps/data, initialization, target parameters and Studio instructions.
+The final repository and its coach content are public; exclude all secrets.
 
 ## Validation and return
 
@@ -172,8 +171,8 @@ python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package
 python scripts\hack_workflow.py check-approval generated-scenarios\{project}
 ```
 
-Build the delivery before the Skillable validator runs; it validates the archive too.
-Run scenario-specific resource-selection and initialization tests for both modes.
+Build the delivery before the Skillable validator runs; it validates the repository too.
+Run scenario-specific resource-selection and initialization tests for both audiences.
 Record these commands as `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`,
 alongside the existing required command evidence, before `hack_workflow.py record-packages`.
 

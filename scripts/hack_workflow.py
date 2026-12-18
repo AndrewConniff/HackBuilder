@@ -268,16 +268,16 @@ def record_packages(root: Path) -> dict:
     for name in ("coach", "participant", "hack", "coach-guide"):
         if not (root / "packages" / name).is_dir():
             raise ValueError(f"Missing package: {name}")
-    delivery_archive = skillable_delivery.validate_delivery(root / "packages")
+    delivery_repository = skillable_delivery.validate_delivery(root / "packages")
     result = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "status": "packages_validated",
         "checkedAtUtc": utc_now(),
         "referenceFingerprint": approval["referenceFingerprint"],
         "packageFingerprint": package_fingerprint(root),
         "resourcePolicyFingerprint": resource_policy.policy_fingerprint(),
         "eventDeployed": False,
-        "skillableDeliveryArchive": delivery_archive.relative_to(root).as_posix(),
+        "skillableRepository": delivery_repository.relative_to(root).as_posix(),
     }
     path = root / "packages" / "validation" / "composition-status.json"
     temporary = path.with_suffix(".tmp")
@@ -290,7 +290,7 @@ def current_packages(root: Path) -> dict:
     approval = check_approval(root)
     result = read_object(root / "packages" / "validation" / "composition-status.json")
     if (
-        result.get("schemaVersion") != 1
+        result.get("schemaVersion") != 2
         or result.get("status") != "packages_validated"
         or result.get("referenceFingerprint") != approval["referenceFingerprint"]
         or result.get("packageFingerprint") != package_fingerprint(root)

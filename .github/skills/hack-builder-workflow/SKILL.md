@@ -21,6 +21,8 @@ specialists, invokes the other agent, or starts a subagent fanout.
 Read [the canonical allowed-resource policy](references/allowed-azure-resources.md)
 before scoping or choosing resources. It applies to every phase, all resources/dependencies,
 both agent contexts, reused scenarios and all learner/coach/event modes.
+The portal identifies this currently sole profile as **FBC Resource Restrictions** (`fbc`),
+selected by default. Its selection applies globally to the scenario and all deliverables.
 Its deny-by-default types, SKUs and caps override older examples and service preferences.
 Brief confirmation, architecture/deployment consent and suitability approval do not override it.
 Only an explicit policy-maintenance request may edit the policy; never amend it to satisfy a hack prompt.
@@ -66,8 +68,9 @@ The normal user flow is:
 1. The agent deploys, repairs in-scope errors and proves real application behavior.
 1. Approve the working scenario's suitability in chat; record the reviewed fingerprint.
    Open the separate `HackCreator Agent` context to produce and validate hack materials.
-1. Receive the final private Skillable deployment ZIP with one ARM template and learner/reference modes.
-   View files and export separate learner/private coach ZIPs in the portal.
+1. Receive the final GitHub-ready Skillable repository with independent challenger and coach deployments
+   and separate instruction folders. Coach material in that repository is public.
+   The portal's separate learner/coach exports remain available.
 
 Permissions and approvals belong to the actual VS Code session. The portal neither grants them nor
 creates another permission/decision queue. No repeated preflight, target, build or deployment approval
@@ -748,12 +751,14 @@ Only after `check-approval` passes:
    `packages/hack/`, and `packages/coach-guide/`, plus the event manifest.
 1. Build/lint both IaC projects and test the starter's intended incomplete state.
    The approved reference tests remain the complete-solution baseline.
-1. Create the final private `packages/Skillable Deployment Package/skillable-deployment.zip`
-   using the [single-template delivery contract](../skillable-lod-authoring/references/skillable-deployment-package.md).
-   Include one resource-group ARM JSON with learner/reference modes (learner default)
-   and all application/data/initialization assets. Validate both modes, rebuild the archive,
-   run the Skillable validator and record the complete package receipt.
-1. Present **packages validated; event not deployed** and stop.
+1. Create `packages/Skillable Repository/` using the
+   [repository delivery contract](../skillable-lod-authoring/references/skillable-deployment-package.md).
+   Include separate complete challenger and coach deployments, their applications, data and initialization,
+   plus separate instruction folders. Validate both and record the complete package receipt.
+1. Ask whether to create a new public GitHub repository or reuse an existing one, including owner,
+   repository and branch. Recommend a new repository. For reuse, warn of overwritten content and
+   obtain explicit confirmation of the reviewed replacement scope before publication.
+1. Present actual publication and validation status and **event not deployed**.
 
 The coach is a sanitized deployable copy of the approved solution, not a second
 independently designed implementation. Do not redeploy an identical copy merely
