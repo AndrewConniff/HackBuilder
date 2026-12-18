@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Restaurant.Web/Restaurant.Web.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Restaurant.Tests/Restaurant.Tests.csproj" />
-  </Folder>
-</Solution>
