@@ -10,6 +10,17 @@ Use [AGENTS.md](AGENTS.md) for repository conventions and the [workflow contract
 If an implementation and a safety/approval contract disagree, fix the implementation;
 do not reinterpret a display state as permission.
 
+All generated references and hacks now use the [mandatory allowed-resource policy](
+.github/skills/hack-builder-workflow/references/allowed-azure-resources.md).
+The portal records its selected profile as `resourceRestrictionProfile`; `fbc` is currently the only option
+and is the default for new and legacy intake. It applies across all phases and package audiences.
+Only explicit agentic-solution policy maintenance may change its JSON constraints and governance document;
+scenario prompts, saved manifests and deployment approvals cannot override it.
+Run `python scripts\resource_policy.py <compiled-template.json>` for compiled reference/starter/coach IaC.
+Skillable delivery build/validation runs the same checker automatically.
+Local checks are not deployed Azure Policy or proof of non-ARM behavior; unresolved regions,
+model versions and provisioned Cosmos caps remain explicit blockers.
+
 ## Contents
 
 - [1. Product and execution model](#1-product-and-execution-model)
@@ -696,15 +707,32 @@ coach-bicep-build       coach-bicep-lint       participant-bicep-build
 participant-bicep-lint  coach-build            coach-tests
 coach-script-guards    starter-status         package-boundaries
 skillable              release-archives
+skillable-arm-learner   skillable-arm-reference  skillable-delivery
 ```
 
 `record-packages` requires `allCommandsPassed: true`, every recorded exit code exactly integer zero,
-all required names, all four package directories and current reference approval.
+all required names, all four package directories, a valid final Skillable repository and current reference approval.
 It writes `composition-status.json` with reference/package fingerprints and `eventDeployed: false`.
+New receipts identify `skillableRepository` and use schema version 2.
 The package fingerprint covers contract, inventory, planned event manifest and package files,
 excluding the receipt itself and standard build directories.
 Changing package evidence/content can invalidate the receipt as well as changing the reference.
 `current_packages` checks both fingerprints; stale validation blocks export rather than silently accepting it.
+
+The final packaging helper is `scripts\skillable_delivery.py`.
+Author `packages\Skillable Repository` according to the
+[repository contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md),
+then run its `build <scenario>` and `validate <scenario>` commands.
+Both require current reference approval. Challenger and coach assets each have an independent
+resource-group ARM template, mandatory-target deployment wrapper, initializer and file manifest.
+Build copies completed documentation roots into separate instruction folders and refuses to overwrite
+changed copies. Validation checks both folders against their sources and checks each template against policy.
+The complete repository is public, including coach notes and the solution.
+Both audience resource/initialization tests remain scenario-authored checks, not proof of an Azure deployment.
+After local validation, ask the user to create a new public repository or reuse an existing one.
+Recommend a new one; existing-repository publication requires a reviewed replacement/deletion scope and explicit consent.
+The normal Skillable validator and new package receipts require this delivery; historical receipts are not rewritten.
+No existing scenario is rebuilt or deployed by changing this workflow.
 
 ## 11. Catalog matching and isolated adaptation
 
@@ -895,14 +923,24 @@ packages\
   coach\                  Sanitized full reference
   participant\            Minimum deployable learner starter
   hack\                   Public learner instructions
-  coach-guide\            Private solution guidance and Finale
+  coach-guide\            Sanitized solution guidance and Finale
+  Skillable Repository\
+    Challenger Assets\       Challenger deployment and supporting payloads
+    Coach Assets\            Coach deployment and supporting payloads
+    Challenger Instructions\ Challenger Skillable instructions
+    Coach Instructions\      Coach Skillable instructions and guide
   validation\
     local-checks.json
     composition-status.json
 ```
 
-The starter contains indispensable access/isolation/fixtures/prerequisites, not automatically
-all non-Foundry infrastructure from the completed reference.
+Requirements and architecture must contain the confirmed [learner/coach provisioning inventory](
+.github/skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) for every new scenario.
+Confirm provided resources, apps, data, access, setup and explicit learner-built work at the existing design review.
+The starter provides required support apps and test-data tooling unless building them is an explicitly instructed task.
+No instructions means the builder supplies a required data-test app; minimum does not mean missing prerequisites.
+Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+Keep assigned agent exercises incomplete and do not automatically retain unrelated reference infrastructure.
 The event manifest is a plan, not proof that any team environment exists.
 Rollout uses a coach environment and distinct zero-padded team IDs, resource groups and azd environments.
 Every requested target needs real acceptance; an app-less starter needs no invented URL.
@@ -921,7 +959,7 @@ Preserve these invariants during maintenance:
 1. No suitability-approval endpoint, automatic affirmative response or composition scheduling.
 1. No replacement native conversation on missing/ambiguous identity.
 1. No automatic replay after uncertain delivery.
-1. No learner access to private coach files.
+1. Learner exports exclude coach files; coach content in the public Skillable repository is publicly accessible.
 1. No source-to-target inheritance of credentials, evidence, consent, approval or deployment state.
 1. No weakening private networking, identity or RBAC to work around an external denial.
 

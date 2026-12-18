@@ -59,20 +59,25 @@ The contract records:
 - The approved reference fingerprint, unchanged story, supported industry slug
   and exact `businessUnits`, including selected personas and cross-unit handoffs.
 - Full coach solution and a **scenario-specific minimum** participant starter.
+- The confirmed [learner and coach provisioning inventory](
+  ../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory), reconciled to both package modes.
 - A private resource matrix: reference resource, preprovided/learner-built/
   coach-only disposition, rationale, challenge dependency and acceptance check.
 - A stripped-down starter architecture showing only preprovided resources.
 - Learner design decisions, observable challenge checkpoints and fallback paths.
 - Integration placeholders and the starter's explicit not-configured behavior.
 - Distinct coach and participant azd environments/resource groups.
-- Five progressive challenges totaling 150 minutes, plus kickoff and wrap-up.
+- Three core challenges and a fourth page with two optional bonuses,
+  totaling 150 allocated minutes plus kickoff and wrap-up.
 - Package validation and separately requested event rollout acceptance.
+- The final public Skillable repository: separate challenger and coach resource-group templates,
+  scripts and payloads, and any unsupported destination compatibility blockers.
 
-Do not automatically preserve all supporting resources. Provide only isolation,
-access and indispensable fixtures/prerequisites. Learners determine which
-components/resources to build. Explain each exception to the minimal boundary.
-No Foundry accounts, projects, models, agents or completed agent logic in starter
-IaC/code. No completed solution architecture or answer key in public materials.
+Do not automatically preserve all supporting resources. Provide required support apps, test-data tools,
+fixtures, access and setup by default unless building them is an explicit learner task with usable instructions,
+time, checkpoint and fallback. An app needed to test data must not be left for learners to invent.
+Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+Keep assigned agent exercises incomplete; no completed agent solution or answer key in public materials.
 
 Inventory exact supporting-artifact filenames, schemas, synthetic rules,
 destinations, Azure targets, load hooks, tests and owners in `nextsteps.MD`.
@@ -87,7 +92,7 @@ Create all four self-contained roots:
 | Root | Contents |
 | --- | --- |
 | `packages/coach/` | Sanitized deployable copy of the approved reference, full app and IaC |
-| `packages/participant/` | Minimum starter IaC, safe fixtures, optional incomplete app |
+| `packages/participant/` | Confirmed starter IaC, working required support apps/data, incomplete agent exercises |
 | `packages/hack/` | Public Skillable learner repository and outcome-led challenges |
 | `packages/coach-guide/` | Private solution overview, deployment guide, challenge copies and Finale |
 
@@ -99,11 +104,13 @@ approved source untouched. Do not copy `.azure/`, build caches, `.env` files,
 Remove omitted resources' modules, dependencies, role assignments, outputs,
 configuration, load hooks and completed implementation together. The starter
 must compile and intentionally report missing learner configuration rather than
-fabricate successful chat. No app or application URL is required when no starter
-app is included. An empty resource-group starter is valid.
+fabricate successful chat. A working provided support app must retain its data/test behavior without pretending
+the learner's missing agent integration is complete. Require an app URL only when an app is included.
+An app may be omitted only when the confirmed inventory establishes it is unnecessary or explicitly learner-built.
+An empty learner resource set must still satisfy policy ownership and every confirmed preprovided dependency.
 
-Create public and private Skillable roots with `README.md`, `index.md`,
-`_config.yml`, `_build.yml`, `resources.md`, `Allfiles/`, and five challenge pages
+Create challenger and coach Skillable roots with `README.md`, `index.md`,
+`_config.yml`, `_build.yml`, `resources.md`, `Allfiles/`, and four challenge pages
 under `Instructions/<industry-slug>/`. Use the same scenario throughout.
 
 Challenges state outcomes, constraints, required evidence, starting checkpoint,
@@ -113,19 +120,25 @@ three escalating collapsed hints and a fallback preserving prior progress.
 Do not turn the primary task into a prescribed reference-solution walkthrough.
 
 Challenge 0 establishes access, safe identity and required foundation.
-Challenge 1 proves an MVP agent; 2 adds grounding; 3 adds an authenticated action;
-4 hardens/evaluates the working solution without redesign. Match these
+Challenge 1 proves an MVP agent; 2 adds grounding and completes the core.
+Challenge 3 has two optional bonuses: an authenticated action and hardening. Match these
 capabilities to the approved scenario rather than inventing unrelated work.
 
-The private coach guide has `solution-overview.md`, `deployment-guide.md`,
+The coach guide has `solution-overview.md`, `deployment-guide.md`,
 byte-identical learner challenge/media/payload copies and
 `Instructions/<industry-slug>/99-finale.md`. Keep the full architecture, detailed
-solution steps, resource decisions and coach notes only in private material.
-Finale maps every challenge and never appears in the public source.
+solution steps, resource decisions and coach notes in coach material, not challenger pages.
+Finale maps every challenge and is publicly accessible in the final repository.
 
 Create `09-hack-event-manifest.json` with the requested team count (default one,
 range 1-20). All new deployments remain `planned`. A manifest does not authorize
 rollout. No deployment state or URLs may be copied from another environment.
+
+As the final deliverable, create `packages/Skillable Repository/`.
+Follow the [repository delivery contract](../../skillable-lod-authoring/references/skillable-deployment-package.md):
+separate challenger and coach assets and instruction folders, each with its own complete deployment.
+Include required apps/data, initialization, target parameters and Studio instructions.
+The final repository and its coach content are public; exclude all secrets.
 
 ## Validation and return
 
@@ -151,10 +164,17 @@ the corresponding challenge rather than an invalid starter hook.
 Run from the repository root:
 
 ```powershell
+python scripts\skillable_delivery.py build generated-scenarios\{project}
+python scripts\skillable_delivery.py validate generated-scenarios\{project}
 python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py `
   generated-scenarios\{project}\packages --industry <industry-slug>
 python scripts\hack_workflow.py check-approval generated-scenarios\{project}
 ```
+
+Build the delivery before the Skillable validator runs; it validates the repository too.
+Run scenario-specific resource-selection and initialization tests for both audiences.
+Record these commands as `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`,
+alongside the existing required command evidence, before `hack_workflow.py record-packages`.
 
 Return artifact paths, exact local validation results, omission matrix, known
 limitations and **packages validated; event not deployed**. Do not deploy resources.

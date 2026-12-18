@@ -24,10 +24,21 @@ is not a separate agent. Read the
 [preserved deployment detail](./references/historical-deployment.md) as needed.
 Historical personas, tool declarations and handoffs are inactive.
 
+Deployment consent does not override the [mandatory resource policy](
+../hack-builder-workflow/references/allowed-azure-resources.md).
+Require the compiled-template resource check and the non-ARM policy review before provisioning.
+Do not introduce forbidden infrastructure through setup/publishing scripts or recovery steps.
+
 Default to **reference** scope. Never require a hack contract or manifest for
 root reference deployment. A separate explicit event-deployment request and
 validated packages are prerequisites for event scope. Require an application
 URL only if the starter actually includes a deployed application.
+
+For event scope, verify both audiences against the confirmed [learner and coach provisioning inventory](
+../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
+Install and test every preprovided support app, synthetic dataset, loader and access dependency for coach and each team.
+Do not defer those dependencies to undocumented learner work or apply historical blanket Foundry-omission guidance.
+Preserve the intended incomplete agent exercises; working support behavior is not proof of completed learner agents.
 
 The portal only hands off to VS Code and visualizes progress. Perform authorized readiness/what-if in that session.
 Present exact targets, actual what-if, cost and required directory operations in the architecture review in chat.

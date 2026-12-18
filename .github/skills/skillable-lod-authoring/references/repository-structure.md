@@ -21,7 +21,7 @@ The researched repository uses these conventions:
 - Media uses relative paths and meaningful alt text.
 
 The reference does not define a Finale page. This repository adds Finale as a
-mandatory private coach page because the coached hack workflow requires notes
+mandatory coach page because the coached hack workflow requires notes
 for every challenge.
 
 ## Scenario package roots
@@ -31,11 +31,11 @@ A generated scenario has two documentation roots:
 | Root | Visibility | Skillable audience |
 | --- | --- | --- |
 | `packages/hack/` | Public | Participants |
-| `packages/coach-guide/` | Private | Coaches |
+| `packages/coach-guide/` | Public in the Skillable repository | Coaches |
 
-Each root is independently GitHub-ready. A publisher may place them in separate
-repositories or apply repository-level access controls, but must not merge the
-private coach files into the public learner root.
+Both roots are assembled into separate instruction folders in one public
+Skillable repository. Coach material is publicly accessible; do not merge it
+into the challenger instruction root or claim that GitHub hides it.
 
 The scenario root also contains `nextsteps.MD`. This file is the detailed
 supporting-artifact inventory and delivery plan. It is not copied into either
@@ -54,13 +54,12 @@ Learner pages use stable sequence numbers:
 | Challenge 0 | `00-` | Secure foundation |
 | Challenge 1 | `01-` | Minimal viable agent |
 | Challenge 2 | `02-` | Grounding and citations |
-| Challenge 3 | `03-` | Authenticated tool or action |
-| Challenge 4 | `04-` | Evaluation, security, and demo |
-| Finale | `99-` | Private coach notes and wrap-up |
+| Challenge 3 | `03-` | Optional tool and hardening bonus steps |
+| Finale | `99-` | Coach notes and wrap-up |
 
 The two-digit filename prefix matches the visible challenge number, from
-`00-` for Challenge 0 through `04-` for Challenge 4. Finale retains `99-`
-because it is a separate private coach page, not a learner challenge.
+`00-` for Challenge 0 through `03-` for Challenge 3. Finale retains `99-`
+because it is a separate coach page, not a learner challenge.
 
 ## Root files
 
@@ -73,7 +72,7 @@ because it is a separate private coach page, not a learner challenge.
 | `resources.md` | Verified common links and optional assets |
 | `Allfiles/` | Learner-safe downloads, starter files, and synthetic data |
 
-The private coach root additionally retains its solution overview and deployment
+The coach root additionally retains its solution overview and deployment
 guide. It uses the same challenge pages and common media so every participant
 instruction renders identically for a coach.
 
@@ -99,6 +98,12 @@ The file contains:
 Keep planned release enrichment separate from deployment-critical work. A
 runtime artifact cannot remain deferred when packages are handed to deployment.
 
+## Final operator delivery
+
+Every newly composed hack includes `packages/Skillable Repository/`, with separate challenger
+and coach deployment assets and instruction folders. Follow the
+[repository delivery contract](skillable-deployment-package.md). Coach content is public in this repository.
+
 ## Media rules
 
 Place industry-specific media at
@@ -115,8 +120,8 @@ Place industry-specific media at
 
 The bundled `index.template.md` lists pages whose path contains
 `Instructions/` and whose `lab.islab` value is true. The public root naturally
-contains only learner pages. The private root also lists Finale because Finale
-is a coach-facing Skillable instruction page.
+contains only learner pages. The coach root also lists Finale because Finale
+is a coach-facing Skillable instruction page. Both roots are public in the final repository.
 
 Keep page order deterministic through two-digit filename prefixes. Do not rely
 on title sorting.

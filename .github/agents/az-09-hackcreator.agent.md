@@ -2,7 +2,7 @@
 name: HackCreator Agent
 description: >
   Hack composition agent. Distills an explicitly approved deployed reference
-  into a minimum starter, challenges, learner materials and private coach
+  into a minimum starter, challenges, challenger and coach
   package using skills directly. Never deploys or delegates.
 argument-hint: "Approved reference scenario path; plan or package mode"
 user-invocable: true
@@ -29,6 +29,10 @@ An explicitly user-attested historical deployment is supported by the workflow's
 evidence path when the one-off environment was deleted. `check-approval` still must pass.
 Preserve attestation limitations in private coach/release notes; never upgrade them into
 independently verified tests or a live URL. Do not redeploy solely for composition.
+Also enforce the [mandatory resource policy](
+../skills/hack-builder-workflow/references/allowed-azure-resources.md).
+Approval and historical evidence do not grandfather a forbidden design. Validate compiled reference/starter/coach
+IaC before composition/release; report incompatibility rather than redesigning the reference or editing policy.
 In noninteractive jobs, return **decision required** and stop when evidence,
 consent or an industry decision is missing; never infer consent from unavailable
 interactive tools.
@@ -59,9 +63,21 @@ reapprove the scenario. Never silently map it to another industry.
 
 `plan` produces the post-approval contract, resource omission matrix and inventory.
 `package` rechecks approval and creates a **scenario-specific minimum** starter,
-sanitized coach solution, public learner challenges and private coach materials.
-Keep full architecture and solutions private. Build/lint/test locally, validate
+sanitized coach solution, challenger challenges and coach guidance.
+The final Skillable repository is public, including coach solutions and guidance.
+Never include secrets or private operational evidence. Build/lint/test locally, validate
 Skillable content and recheck approval before returning.
+
+As the final package step, follow the [Skillable deployment delivery contract](
+../skills/skillable-lod-authoring/references/skillable-deployment-package.md).
+Create `packages/Skillable Repository/` with Challenger Assets, Coach Assets,
+Challenger Instructions and Coach Instructions. Each asset folder contains an independent complete
+deployment with mandatory subscription ID and resource group inputs, initialization and all supporting files.
+Build and validate it with `scripts/skillable_delivery.py`; local packaging does not authorize deployment.
+After validation, ask whether to create a new public repository (recommended) or reuse an existing public one.
+Ask for owner, name and branch. Warn that reuse overwrites existing content; present the exact additions,
+replacements and deletions and obtain explicit confirmation before publishing through `gh`.
+Never force-push, bypass branch protection or publish private data.
 
 Finish with exact artifact paths, checks, limitations and
 **packages validated; event not deployed**. Do not deploy resources.
@@ -75,7 +91,8 @@ For both portal and standalone work, persist exact command results in
 `packages/validation/local-checks.json` with `checks` entries containing `name`, `command`, `exitCode`
 and `allCommandsPassed: true` only after success. Required names are coach-bicep-build,
 coach-bicep-lint, participant-bicep-build, participant-bicep-lint, coach-build, coach-tests,
-coach-script-guards, starter-status, package-boundaries, skillable and release-archives.
+coach-script-guards, starter-status, package-boundaries, skillable, release-archives,
+skillable-arm-learner, skillable-arm-reference and skillable-delivery.
 After validation run `python scripts\hack_workflow.py record-packages generated-scenarios\{projectSlug}`.
 This records a reference/package-bound receipt so read-only portal refresh can see work done outside
 the portal job. Package changes invalidate it; revalidate before recording again. Never fabricate results.

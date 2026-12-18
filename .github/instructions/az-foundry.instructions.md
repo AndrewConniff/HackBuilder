@@ -131,8 +131,9 @@ Copilot agents execute all implementation and authoring directly through skills.
 
 Do not accept a placeholder-only coach chatbot. Missing project endpoint,
 model deployment, agent ID, or agent automation is a failed completion gate.
-The participant starter may intentionally omit Foundry resources only when the
-hack contract requires learners to create them.
+The participant starter follows policy ownership and the confirmed learner/coach provisioning inventory.
+The starter provides the Foundry account; learners create projects. Omit other resources only when consistent with
+policy and an explicit, instructed learner task or documented exclusion. Do not apply a blanket Foundry omission.
 
 ## Completion Evidence
 

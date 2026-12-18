@@ -26,6 +26,11 @@ Classify every artifact before work begins:
   test. It must reach `packaged` before deployment handoff.
 - `release-enrichment` improves the lab or release but is not required for the
   deployed acceptance path. It may remain `planned` after deployment testing.
+- The final `packages/Skillable Repository/` is deployment-critical. Inventory each
+  audience's ARM template, deployment manifest, README, scripts and supporting payloads.
+  Follow [the delivery contract][skillable-delivery].
+
+[skillable-delivery]: ../../.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md
 
 Use one of these statuses:
 
@@ -97,23 +102,23 @@ filename when one artifact represents a document collection.
 
 - [ ] Create a branch for the scenario package work.
 - [ ] Add all created assets only at their listed repository destinations.
-- [ ] Keep private coach material out of `packages/hack/` and public repositories.
+- [ ] Keep coach material out of `packages/hack/`; review it for public repository safety.
 - [ ] Confirm learner-safe assets match under `packages/hack/Allfiles/` and
       `packages/coach-guide/Allfiles/`.
 - [ ] Run the Skillable package validator and sensitive-data checks.
-- [ ] Complete coach and participant deployment testing before publication.
+- [ ] Build and validate the public-ready Skillable repository and both audience deployments.
+- [ ] Record local checks and any pending separately authorized Azure deployment testing.
 - [ ] Commit the scenario, package assets, and this updated inventory together.
-- [ ] Push the branch to GitHub and open a pull request with validation and
-      deployment evidence.
+- [ ] Ask whether to create a new public repository or overwrite an existing one.
+- [ ] Recommend a new repository; if reusing one, review replacement/deletion scope and obtain explicit confirmation.
+- [ ] Publish only with explicit authorization and include actual validation evidence.
 - [ ] Merge or publish only after required reviews and checks pass.
 
 Record the intended repositories and visibility before pushing:
 
 | Content | GitHub destination | Visibility | Publication state |
 | --- | --- | --- | --- |
-| Scenario and deployable packages | <SCENARIO_REPOSITORY> | <VISIBILITY> | <STATE> |
-| Learner instructions | <LEARNER_REPOSITORY> | Public | <STATE> |
-| Coach guide | <COACH_REPOSITORY> | Private | <STATE> |
+| Skillable repository, including coach guide | <SKILLABLE_REPOSITORY> | Public | <STATE> |
 
 ## Azure load and installation plan
 

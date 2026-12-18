@@ -30,14 +30,14 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
   not generic app dev.
 - **Total length is always 3 hours**, structured as 10 min kickoff + 150 min of
   challenges + 20 min wrap-up and demos.
-- **4–5 challenges**, each 25–40 minutes, and the challenge minutes must sum to
-  150. Show the running total.
+- Three core challenge pages complete the scenario; a fourth page contains two
+  clearly optional bonus steps. Allocate 150 minutes across the pages and show the total.
 - **Every build challenge offers two paths**: a Foundry portal (low-code) path
   first, and a Foundry SDK (code-first) path collapsed underneath.
 - Invoke the `azure-foundry-hack-builder` skill for the actual writing — it
   carries the layout, style, and template.
 - Apply `.github/skills/skillable-lod-authoring/SKILL.md` for the GitHub-ready
-  repository shape, `lab` frontmatter, industry path, and private Finale.
+  repository shape, `lab` frontmatter, industry path, and coach guide.
 - Create scenario-root `nextsteps.MD` from the Skillable template. Give every
   supporting artifact an exact filename, detailed schema or structure,
   synthetic-data rules, package destinations, Azure target, creation and
@@ -58,14 +58,23 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
   acceptance path depends on them.
 - Package authoring ends at local validation. Coach/team event deployment and
   Azure testing require a separate explicit rollout request.
+- As the final authoring step, create the public-ready `packages/Skillable Repository/`.
+  Follow `.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md`.
+  Include independent challenger and coach deployment assets and separate instruction folders.
+  Coach materials in this repository are public. Keep secrets and private operational evidence out.
 - Parameterize coach/participant regions from destination azd configuration; never hardcode or default to
   the reference-validation region. Do not copy its subscription, tenant, `.azure` or quota/access evidence.
   Document fresh destination-subscription regional/model/SKU checks for actual event rollout.
-- Preprovide only scenario-specific minimum access, isolation and indispensable
-  fixtures. Do not retain all non-Foundry infrastructure by default.
+- Use the confirmed [learner and coach provisioning inventory](
+  ../skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
+  State what is created for each audience and what learners must build.
+  Preprovide required support apps, test-data tooling, fixtures, access and setup unless building them is an explicit
+  learner task with usable instructions, time, checkpoint and fallback. No instructions means a required data-test app
+  is supplied by the builder, not silently assigned to learners.
+  Follow policy ownership; do not retain all non-Foundry infrastructure or complete assigned agent exercises by default.
 - Learners decide what components/resources to build. Public content supplies
   outcomes, constraints, optional portal/SDK routes and progressive hints;
-  detailed solution architecture and answers belong in the private Finale.
+  detailed solution architecture and answers belong in the coach guide, which is publicly accessible.
 
 ## Default output shape
 
@@ -102,7 +111,7 @@ generated-scenarios/<project>/
     │   ├── _build.yml
     │   ├── resources.md
     │   ├── Allfiles/
-    │   └── Instructions/<industry-slug>/00-..04-*.md
+    │   └── Instructions/<industry-slug>/00-..03-*.md
     └── coach-guide/
         ├── README.md
         ├── index.md
@@ -111,14 +120,16 @@ generated-scenarios/<project>/
         ├── resources.md
         ├── Allfiles/
         └── Instructions/<industry-slug>/
-            ├── 00-..04-*.md
+            ├── 00-..03-*.md
             └── 99-finale.md
 ```
 
-The five numbered coach challenge files are exact copies of the learner pages.
-Use filename prefixes `00-` through `04-` to match visible Challenge 0 through Challenge 4.
-`99-finale.md` is private, contains the coach notes for every challenge, and
-must not appear in `packages/hack/`.
+The four numbered coach challenge files are exact copies of the learner pages.
+Use prefixes `00-` through `03-`. `99-finale.md` contains the team completion checks
+and coach notes and must not appear in `packages/hack/`; it is public in the final repository.
+
+The final delivery is `packages/Skillable Repository/`. Verify both audience resource sets,
+initialization scripts and instruction folders before recording package validation.
 
 ## Default writing style
 

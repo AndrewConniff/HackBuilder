@@ -18,8 +18,8 @@ lab:
 
 # Finale — Coach notes
 
-Use this private page to facilitate each challenge, recover blocked teams, and
-run the final debrief. Do not share this page with participants.
+Use this coach page to assess each team, recover blocked teams, and run the
+final debrief. This page is publicly accessible in the Skillable repository.
 
 **Business scope:** <APPROVED_INDUSTRY_BUSINESS_UNITS_PERSONAS_AND_HANDOFFS>
 
@@ -32,6 +32,10 @@ run the final debrief. Do not share this page with participants.
 **Completion evidence**
 
 - <OBSERVABLE_EVIDENCE>
+
+**Before moving on**
+
+- [ ] <TEAM_COMPLETION_CHECK>
 
 **Coach talking points**
 
@@ -67,6 +71,10 @@ run the final debrief. Do not share this page with participants.
 
 - <OBSERVABLE_EVIDENCE>
 
+**Before moving on**
+
+- [ ] <TEAM_COMPLETION_CHECK>
+
 **Coach talking points**
 
 - <WHY_THIS_CHECKPOINT_MATTERS>
@@ -100,6 +108,10 @@ run the final debrief. Do not share this page with participants.
 **Completion evidence**
 
 - <OBSERVABLE_EVIDENCE>
+
+**Before moving on**
+
+- [ ] <TEAM_COMPLETION_CHECK>
 
 **Coach talking points**
 
@@ -135,39 +147,9 @@ run the final debrief. Do not share this page with participants.
 
 - <OBSERVABLE_EVIDENCE>
 
-**Coach talking points**
+**Before moving on**
 
-- <WHY_THIS_CHECKPOINT_MATTERS>
-
-**Common blockers and recovery**
-
-- <BLOCKER_AND_RECOVERY_PATH>
-
-**Hint escalation**
-
-- <WHEN_TO_USE_EACH_HINT_LEVEL>
-
-**Fallback checkpoint**
-
-- <MINIMUM_STATE_FOR_THE_NEXT_CHALLENGE>
-
-**Demo and debrief prompts**
-
-- <PROMPT_FOR_THE_TEAM>
-
-**Security and governance reminders**
-
-- <RELEVANT_REMINDER>
-
-## Challenge 4 — <EXACT_CHALLENGE_TITLE>
-
-**Objective and expected outcome**
-
-- <EXPECTED_OUTCOME>
-
-**Completion evidence**
-
-- <OBSERVABLE_EVIDENCE>
+- [ ] <TEAM_COMPLETION_CHECK_OR_OPTIONAL_BONUS>
 
 **Coach talking points**
 
@@ -206,8 +188,7 @@ run the final debrief. Do not share this page with participants.
 - [ ] <FOUNDATION_CHECK>
 - [ ] <MVP_CHECK>
 - [ ] <GROUNDING_CHECK>
-- [ ] <TOOL_CHECK>
-- [ ] <HARDENING_CHECK>
+- [ ] <OPTIONAL_BONUS_CHECKS>
 
 ### Debrief prompts
 

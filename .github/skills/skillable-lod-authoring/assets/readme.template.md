@@ -12,11 +12,10 @@ Build a Microsoft Foundry agent that <ONE_LINE_OUTCOME>.
 
 | Page | Time | Outcome |
 | --- | --- | --- |
-| [Secure Foundation](Instructions/<INDUSTRY_SLUG>/00-secure-foundation.md) | 25 min | Access and baseline |
-| [Build the MVP](Instructions/<INDUSTRY_SLUG>/01-build-the-agent.md) | 35 min | End-to-end response |
-| [Ground It](Instructions/<INDUSTRY_SLUG>/02-ground-it.md) | 35 min | Grounded citations |
-| [Give It Tools](Instructions/<INDUSTRY_SLUG>/03-give-it-tools.md) | 35 min | Authenticated action |
-| [Harden & Demo](Instructions/<INDUSTRY_SLUG>/04-harden-and-demo.md) | 30 min | Evaluation and demo |
+| [Secure Foundation](Instructions/<INDUSTRY_SLUG>/00-secure-foundation.md) | <CORE_TIME> | Access and baseline |
+| [Build the MVP](Instructions/<INDUSTRY_SLUG>/01-build-the-agent.md) | <CORE_TIME> | End-to-end response |
+| [Ground It](Instructions/<INDUSTRY_SLUG>/02-ground-it.md) | <CORE_TIME> | Complete core scenario |
+| [Optional bonus](Instructions/<INDUSTRY_SLUG>/03-bonus-tools-and-hardening.md) | <BONUS_TIME> | Tools and hardening |
 | **Build total** | **150 min** | |
 
 ## Prerequisites

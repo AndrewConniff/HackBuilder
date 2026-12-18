@@ -32,10 +32,16 @@ host's configured model preferences without pins.
 The scenario orchestrator owns requirements, architecture, AVM-first Bicep, both
 diagrams, application development, authorized deployment, runtime acceptance and
 demonstration. The composition agent distills the minimum starter and authors
-challenges, learner content and private coach materials only after approval.
+challenges, learner content and coach materials only after approval.
 Each performs every procedure directly in its own context through skills.
 There is no specialist fanout, deployment agent, nested conductor or automatic
 cross-agent handoff. Scenario jobs stop at review; they never auto-start composition.
+
+Final composition also produces the public-ready `packages/Skillable Repository/`.
+It contains separate challenger and coach deployment assets and instruction folders.
+Coach guidance and solutions in this repository are public.
+The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
+and `scripts/skillable_delivery.py` define repository validation and the no-deployment boundary.
 
 On **2026-10-22**, the former requirements, architecture, diagram, Bicep,
 development, deployment, demonstration and contribution agent bodies were moved
@@ -62,7 +68,7 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | --- | --- |
 | `hack-builder-workflow` | Phase boundaries and approval; invoked for "build a hack" |
 | `azure-foundry-hack-builder` | Post-approval challenge/content rules |
-| `skillable-lod-authoring` | Page templates, industry catalog, private Finale, validator |
+| `skillable-lod-authoring` | Page templates, industry catalog, coach Finale, repository validator |
 | `az-consolidated` | Technical defaults, AVM, synthetic identity catalogs, diagram patterns |
 | `az-scenario-requirements` | Story, industry, services/WAF intake and requirements evidence |
 | `az-scenario-architecture` | Reference design, identity/data flows, SKUs, cost and WAF trade-offs |
@@ -202,11 +208,14 @@ scenario decision. Never silently map another industry.
 | `az-agent-research-first.instructions.md` | Matching agent/skill/scenario Markdown; bounded evidence reuse |
 | `az-foundry.instructions.md` | Matching Azure/agent artifacts; current resource model and phase-specific acceptance |
 | `hack-authoring.instructions.md` | Package/contract/inventory content; also explicitly read by authoring |
+| [Skillable ARM instructions][skillable-arm-instructions] | ARM/delivery files; explicit delivery-contract reading |
 | `az-markdown.instructions.md` | Markdown style and template requirements |
 | Bicep, .NET, PowerShell, Python instructions | Their matching file types |
 | `az-code-commenting.instructions.md` | Cross-cutting comment guidance |
 | `az-azure-artifacts.instructions.md` | Generated artifact template headings |
 | `style-guide.md` | Explicit authoring reference, not an automatically applied instruction file |
+
+[skillable-arm-instructions]: .github/instructions/skillable-arm.instructions.md
 
 The former `hack-authoring-instructions.md` was a personal-instruction note
 without discovery metadata. It now has scoped frontmatter and the conventional

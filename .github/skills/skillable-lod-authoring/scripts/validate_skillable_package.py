@@ -10,6 +10,14 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL_ROOT.parents[2] / "scripts"))
+from skillable_delivery import (
+    COACH_GUIDE_FILES,
+    EXPECTED_CHALLENGE_FILES,
+    INSTRUCTION_ROOT_FILES,
+    validate_delivery,
+)
+
 EXPECTED_INDUSTRIES = {
     "financial-services",
     "healthcare",
@@ -20,14 +28,7 @@ EXPECTED_INDUSTRIES = {
     "hospitality-travel",
     "media-communications",
 }
-CHALLENGE_PREFIXES = ("00-", "01-", "02-", "03-", "04-")
-EXPECTED_CHALLENGE_FILES = (
-    "00-secure-foundation.md",
-    "01-build-the-agent.md",
-    "02-ground-it.md",
-    "03-give-it-tools.md",
-    "04-harden-and-demo.md",
-)
+CHALLENGE_PREFIXES = ("00-", "01-", "02-", "03-")
 REQUIRED_LAB_KEYS = {
     "title",
     "module",
@@ -55,6 +56,7 @@ REQUIRED_CHALLENGE_SECTIONS = (
 COACH_NOTE_LABELS = (
     "Objective and expected outcome",
     "Completion evidence",
+    "Before moving on",
     "Coach talking points",
     "Common blockers and recovery",
     "Hint escalation",
@@ -104,10 +106,12 @@ REQUIRED_SKILL_FILES = (
     "references/finale-coach-notes.md",
     "references/scenario-artifact-inventory.md",
     "references/validation-checklist.md",
+    "references/skillable-deployment-package.md",
     "assets/industry-catalog.json",
     "assets/challenge-page.template.md",
     "assets/finale-page.template.md",
     "assets/nextsteps.template.MD",
+    "assets/deploy-skillable.template.ps1",
     "assets/index.template.md",
     "assets/readme.template.md",
     "assets/resources.template.md",
@@ -481,20 +485,23 @@ def validate_finale(
         for label in COACH_NOTE_LABELS:
             if f"**{label}**" not in body:
                 add_error(errors, f"{path} section {heading} is missing label {label}.")
+        checkpoint = re.search(
+            r"^\*\*Before moving on\*\*[ \t]*\r?\n(.*?)(?=^\*\*[^*\r\n]+\*\*|\Z)",
+            body,
+            re.MULTILINE | re.DOTALL,
+        )
+        if checkpoint and not re.search(r"^[ \t]*[-*][ \t]+\[[ xX]\][ \t]+\S", checkpoint.group(1), re.MULTILINE):
+            add_error(errors, f"{path} section {heading} needs a nonempty Before moving on checklist.")
 
     if "## Event wrap-up" not in text:
         add_error(errors, f"{path} is missing the Event wrap-up section.")
 
 
 def validate_root_files(root: Path, private: bool, errors: list[str]) -> None:
-    required = {"README.md", "index.md", "_config.yml", "_build.yml", "resources.md"}
-    if private:
-        required.update({"solution-overview.md", "deployment-guide.md"})
+    required = INSTRUCTION_ROOT_FILES | (COACH_GUIDE_FILES if private else set())
     for filename in sorted(required):
         if not (root / filename).is_file():
             add_error(errors, f"Missing required file {root / filename}.")
-    if not (root / "Allfiles" / "README.md").is_file():
-        add_error(errors, f"Missing required file {root / 'Allfiles' / 'README.md'}.")
 
 
 def validate_public_tree(root: Path, errors: list[str]) -> None:
@@ -538,10 +545,14 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
     validate_single_industry(learner_root / "Instructions", industry, errors)
     validate_single_industry(coach_root / "Instructions", industry, errors)
     validate_public_tree(learner_root, errors)
+    try:
+        validate_delivery(packages_root)
+    except (OSError, ValueError, TypeError) as error:
+        add_error(errors, f"Skillable deployment package: {error}")
 
     learner_pages = sorted(learner_instructions.glob("[0-9][0-9]-*.md"))
-    if len(learner_pages) != 5:
-        add_error(errors, f"{learner_instructions} must contain exactly five challenge pages.")
+    if len(learner_pages) != 4:
+        add_error(errors, f"{learner_instructions} must contain exactly four challenge pages.")
     for prefix in CHALLENGE_PREFIXES:
         matches = [path for path in learner_pages if path.name.startswith(prefix)]
         if len(matches) != 1:
@@ -564,6 +575,15 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
         elif sha256(page) != sha256(coach_copy):
             add_error(errors, f"Coach challenge copy differs: {page.name}")
 
+    bonus_page = learner_instructions / EXPECTED_CHALLENGE_FILES[-1]
+    if bonus_page.is_file():
+        bonus = read_text(bonus_page, errors)
+        if not re.search(r"\boptional\b", bonus, re.IGNORECASE):
+            add_error(errors, f"{bonus_page} must identify the bonus work as optional.")
+        for number in (1, 2):
+            if not re.search(rf"\bbonus\s+{number}\b", bonus, re.IGNORECASE):
+                add_error(errors, f"{bonus_page} must identify Bonus {number}.")
+
     if len(modules) != 1 or "" in modules:
         add_error(errors, "All challenge pages must use one nonempty lab.module value.")
     if len(scenarios) != 1 or "" in scenarios:
@@ -584,7 +604,7 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
     coach_pages = sorted(path.name for path in coach_instructions.glob("[0-9][0-9]-*.md"))
     expected_coach_pages = sorted((*EXPECTED_CHALLENGE_FILES, "99-finale.md"))
     if coach_pages != expected_coach_pages:
-        add_error(errors, f"{coach_instructions} must contain five challenge copies and only one Finale page.")
+        add_error(errors, f"{coach_instructions} must contain four challenge copies and only one Finale page.")
 
     learner_resources = learner_root / "resources.md"
     coach_resources = coach_root / "resources.md"
@@ -640,7 +660,7 @@ def validate_skill() -> list[str]:
             add_error(errors, f"Challenge template is missing section {section}.")
 
     finale_template = read_text(SKILL_ROOT / "assets" / "finale-page.template.md", errors)
-    for challenge_number in range(5):
+    for challenge_number in range(4):
         heading_prefix = f"## Challenge {challenge_number} —"
         if heading_prefix not in finale_template:
             add_error(errors, f"Finale template is missing Challenge {challenge_number} mapping.")

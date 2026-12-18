@@ -20,6 +20,12 @@ description: >
    handoffs and acceptance. Generic means an industry workflow without unit targeting.
    For adaptations, source architecture is read-only guidance, not inherited
    deployment state, scopes, approvals or runtime evidence. Confirm the new target design.
+1. Reconcile the requirements' [learner and coach provisioning inventory](
+   ../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) with the actual resource/data design.
+   Confirm each audience's starting resources, support apps, fixtures, identities, setup and readiness checks in the
+   existing architecture/deployment review. Include required support app hosting and initialization in cost and policy
+   checks; do not assume learners will build a missing data-test app without an explicit task and usable instructions.
+   This inventory does not create challenge plans or packages before suitability approval.
 1. Use current Microsoft Foundry guidance and AVM metadata. Prefer the simplest
    design meeting business, identity, networking, residency and WAF requirements.
    Explain requested services that are unnecessary or unavailable; do not silently
