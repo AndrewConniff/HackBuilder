@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import itertools
 import json
 import math
@@ -17,10 +18,13 @@ POLICY_PATH = (
 DEFAULT_PROFILE = "fbc"
 PROFILES = ({"id": DEFAULT_PROFILE, "name": "FBC Resource Restrictions"},)
 REFERENCE = re.compile(r"\[(parameters|variables)\('([^']+)'\)\]", re.IGNORECASE)
+LITERAL_JSON = re.compile(r"\[json\('((?:[^']|'')*)'\)\]", re.IGNORECASE)
 GLOBAL_TYPES = {
     "microsoft.communication/communicationservices",
     "microsoft.communication/emailservices",
     "microsoft.communication/emailservices/domains",
+    "microsoft.network/privatednszones",
+    "microsoft.network/privatednszones/virtualnetworklinks",
 }
 UNLOCATED_TYPES = {"microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions"}
 
@@ -44,6 +48,15 @@ def policy_fingerprint() -> str:
 def values(value: object, template: dict, seen: tuple[str, ...] = ()) -> list:
     if not isinstance(value, str) or not value.startswith("["):
         return [value]
+    literal = LITERAL_JSON.fullmatch(value)
+    if literal:
+        def reject_constant(constant: str) -> None:
+            raise ValueError(f"Nonfinite JSON constant: {constant}")
+
+        try:
+            return [json.loads(literal.group(1).replace("''", "'"), parse_constant=reject_constant)]
+        except ValueError as error:
+            raise ValueError(f"Invalid literal ARM JSON: {value}") from error
     match = REFERENCE.fullmatch(value)
     if not match:
         raise ValueError(f"Cannot prove constrained ARM expression is policy-safe: {value}")
@@ -103,15 +116,20 @@ def check_fields(resource: dict, template: dict, rules: dict) -> None:
 
 
 def validate_template(template: dict) -> None:
+    _validate_template(template, load_policy(), author_validation=False)
+
+
+def _validate_template(template: dict, policy: dict, *, author_validation: bool) -> None:
     if "resources" not in template:
         raise ValueError("A compiled ARM template must declare resources, even when the array is empty.")
-    policy = load_policy()
     allowed = {name.lower(): rules for name, rules in policy["resourceTypes"].items()}
     storage_count = 0
     workload_region: str | None = None
 
     def inspect(document: dict, parent_type: str = "") -> None:
         nonlocal storage_count, workload_region
+        if not author_validation and document.get("metadata", {}).get("fbcPurpose") == "author-validation":
+            raise ValueError("Author-validation artifacts are not delivery templates.")
         resources = document.get("resources", [])
         if isinstance(resources, dict):
             resources = list(resources.values())
@@ -243,6 +261,77 @@ def validate_template(template: dict) -> None:
             inspect({**document, "resources": resource.get("resources", [])}, resource_type)
 
     inspect(template)
+
+
+def validate_author_validation_template(template: dict) -> None:
+    """Validate the shared author-only capability, never a delivery-policy override."""
+    policy = load_policy()
+    configuration = policy["authorValidation"]
+    metadata = template.get("metadata", {})
+    if metadata.get("fbcPurpose") != configuration["purpose"] or metadata.get("notForDelivery") is not True:
+        raise ValueError("Author validation requires explicit purpose and notForDelivery metadata.")
+    resources = template.get("resources")
+    if not isinstance(resources, list) or any("resources" in item for item in resources):
+        raise ValueError("Author validation requires a flat, explicitly bounded resource array.")
+    limits = {name.lower(): limit for name, limit in configuration["maximumDeclarations"].items()}
+    counts: dict[str, int] = {}
+    for resource in resources:
+        resource_type = resource.get("type", "").lower()
+        if resource_type not in limits:
+            raise ValueError(f"Resource type is not allowed in author validation: {resource_type}")
+        counts[resource_type] = counts.get(resource_type, 0) + 1
+        if counts[resource_type] > limits[resource_type]:
+            raise ValueError(f"Author-validation declaration limit exceeded: {resource_type}")
+        if resource_type == "microsoft.network/virtualnetworks":
+            properties = resource.get("properties", {})
+            prefixes = properties.get("addressSpace", {}).get("addressPrefixes", [])
+            if len(prefixes) != 1:
+                raise ValueError("Author VNet requires one literal private IPv4 address space.")
+            network = ipaddress.IPv4Network(prefixes[0])
+            private_ranges = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+            if network.prefixlen < 24 or not any(network.subnet_of(ipaddress.IPv4Network(item)) for item in private_ranges):
+                raise ValueError("Author VNet must be private and no larger than /24.")
+            subnets = properties.get("subnets", [])
+            if len(subnets) != 2:
+                raise ValueError("Author VNet requires exactly two separate subnets.")
+            ranges = [ipaddress.IPv4Network(item["properties"]["addressPrefix"]) for item in subnets]
+            if any(not item.subnet_of(network) for item in ranges) or ranges[0].overlaps(ranges[1]):
+                raise ValueError("Author subnet ranges must be contained and nonoverlapping.")
+            delegated = [
+                (item, address) for item, address in zip(subnets, ranges)
+                if item["properties"].get("delegations")
+            ]
+            if len(delegated) != 1 or delegated[0][1].prefixlen > 27:
+                raise ValueError("Exactly one Container Apps subnet of at least /27 is required.")
+            delegation = delegated[0][0]["properties"]["delegations"]
+            if len(delegation) != 1 or delegation[0]["properties"]["serviceName"] != "Microsoft.App/environments":
+                raise ValueError("Only the Container Apps environment delegation is permitted.")
+        if resource_type == "microsoft.app/jobs":
+            check_fields(resource, template, {
+                "properties.configuration.triggerType": {"in": ["Manual"]},
+                "properties.configuration.manualTriggerConfig.parallelism": {"in": [1]},
+                "properties.configuration.manualTriggerConfig.replicaCompletionCount": {"in": [1]},
+                "properties.configuration.replicaRetryLimit": {"in": [0]},
+                "properties.configuration.replicaTimeout": {"min": 1, "max": 600},
+            })
+        if resource_type == "microsoft.authorization/roleassignments":
+            role = values(resource.get("properties", {}).get("roleDefinitionId"), template)
+            if len(role) != 1 or not isinstance(role[0], str) or role[0].rsplit("/", 1)[-1] not in configuration["setupRoleIds"]:
+                raise ValueError("Author role assignment must use an explicitly permitted service role.")
+            if not resource.get("scope"):
+                raise ValueError("Author service roles require an explicit resource scope, never group/subscription scope.")
+            scope = resource["scope"]
+            scoped_types = ("microsoft.storage/storageaccounts", "microsoft.containerregistry/registries",
+                            "microsoft.cognitiveservices/accounts")
+            expression = re.fullmatch(r"\[resourceId\('([^']+)'(?:,\s*'[^']+')+\)\]", scope, re.IGNORECASE) if isinstance(scope, str) else None
+            literal = isinstance(scope, str) and re.fullmatch(
+                r"/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\.[^/]+/[^/]+/.+", scope, re.IGNORECASE,
+            )
+            target = expression[1].lower() if expression else scope.lower() if literal else ""
+            if not any(target.startswith(item) or f"/providers/{item}/" in target for item in scoped_types):
+                raise ValueError("Author service roles must target an approved data-service resource.")
+    effective = {**policy, "resourceTypes": {**policy["resourceTypes"], **configuration["resourceTypes"]}}
+    _validate_template(template, effective, author_validation=True)
 
 
 def main() -> int:

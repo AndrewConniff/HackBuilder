@@ -1,22 +1,75 @@
 {
   "schemaVersion": 1,
   "source": "FBC workbook 2026-11-10; owner policy edits 2026-11-24",
-  "approvedRegions": [],
+  "approvedRegions": ["westus3"],
   "cosmosAutoscaleMaxThroughput": null,
   "models": {
     "gpt-4.1-mini": [],
-    "gpt-5-mini": [],
+    "gpt-5-mini": ["2025-08-07"],
     "gpt-4.1": [],
     "gpt-5": [],
     "text-embedding-3-small": []
   },
   "maxModelTpm": 50000,
-  "modelCapacityTpm": {},
+  "modelCapacityTpm": {
+    "gpt-5-mini/2025-08-07": 1000
+  },
   "serviceIds": [
     "foundry", "cosmos-db", "ai-search", "storage", "container-apps", "functions",
     "key-vault", "managed-identity", "service-bus", "monitor", "event-grid",
     "automation", "container-registry", "communication-email", "logic-apps"
   ],
+  "authorValidation": {
+    "purpose": "author-validation",
+    "resourceTypes": {
+      "Microsoft.Network/virtualNetworks": {
+        "properties.addressSpace.addressPrefixes": {"length": 1},
+        "properties.subnets": {"length": 2}
+      },
+      "Microsoft.Network/networkSecurityGroups": {},
+      "Microsoft.Network/privateEndpoints": {
+        "properties.privateLinkServiceConnections": {"length": 1},
+        "properties.privateLinkServiceConnections.*.properties.groupIds": {"length": 1},
+        "properties.privateLinkServiceConnections.*.properties.groupIds.*": {"in": ["blob"]}
+      },
+      "Microsoft.Network/privateEndpoints/privateDnsZoneGroups": {
+        "properties.privateDnsZoneConfigs": {"length": 1}
+      },
+      "Microsoft.Network/privateDnsZones": {
+        "name": {"in": ["privatelink.blob.core.windows.net"]}
+      },
+      "Microsoft.Network/privateDnsZones/virtualNetworkLinks": {
+        "properties.registrationEnabled": {"in": [false]}
+      }
+    },
+    "maximumDeclarations": {
+      "Microsoft.Network/virtualNetworks": 1,
+      "Microsoft.Network/networkSecurityGroups": 1,
+      "Microsoft.Network/privateEndpoints": 1,
+      "Microsoft.Network/privateEndpoints/privateDnsZoneGroups": 1,
+      "Microsoft.Network/privateDnsZones": 1,
+      "Microsoft.Network/privateDnsZones/virtualNetworkLinks": 1,
+      "Microsoft.App/managedEnvironments": 1,
+      "Microsoft.App/containerApps": 1,
+      "Microsoft.App/jobs": 1,
+      "Microsoft.ManagedIdentity/userAssignedIdentities": 1,
+      "Microsoft.CognitiveServices/accounts/projects": 1,
+      "Microsoft.Authorization/roleAssignments": 8
+    },
+    "setupRoleIds": [
+      "7f951dda-4ed3-4680-a7ca-43fe172d538d",
+      "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+      "53ca6127-db72-4b80-b1b0-d745d6d5456d",
+      "eed3b665-ab3a-47b6-8f48-c9382fb1dad6"
+    ],
+    "providerManagedResourceTypes": {
+      "Microsoft.Network/networkInterfaces": {"maximumCount": 1},
+      "Microsoft.Network/loadBalancers": {"maximumCount": 1, "sku.name": "Standard"},
+      "Microsoft.Network/publicIPAddresses": {"maximumCount": 2, "sku.name": "Standard"},
+      "Microsoft.Network/privateDnsZones/A": {"maximumCount": 1},
+      "Microsoft.Storage/storageAccounts/privateEndpointConnections": {"maximumCount": 1}
+    }
+  },
   "resourceTypes": {
     "Microsoft.Storage/storageAccounts": {
       "kind": {"in": ["StorageV2"]},

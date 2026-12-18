@@ -62,6 +62,7 @@ class ResourcePolicyTests(unittest.TestCase):
             "Microsoft.ServiceFabric/managedClusters", "Microsoft.MachineLearningServices/workspaces",
             "Microsoft.EventGrid/namespaces", "Microsoft.Network/virtualNetworks",
             "Microsoft.Automation/automationAccounts/hybridRunbookWorkerGroups",
+            "Microsoft.Resources/resourceGroups",
         ):
             with self.subTest(resource_type=resource_type), self.assertRaisesRegex(ValueError, "not allowed"):
                 policy.validate_template({
@@ -108,6 +109,27 @@ class ResourcePolicyTests(unittest.TestCase):
             policy.validate_template({"resources": [{
                 "type": "Microsoft.Resources/deployments", "properties": {"templateLink": {"uri": "elsewhere"}},
             }]})
+
+    def test_bicep_json_decimal_literals_keep_cpu_pairs_and_replica_caps(self) -> None:
+        resource = app()
+        resources = resource["properties"]["template"]["containers"][0]["resources"]
+        resources["cpu"] = "[json('0.5')]"
+        policy.validate_template({"resources": [resource]})
+        resources["memory"] = "0.5Gi"
+        with self.assertRaisesRegex(ValueError, "CPU/memory"):
+            policy.validate_template({"resources": [resource]})
+        resources["memory"] = "1Gi"
+        resource["properties"]["template"]["scale"]["maxReplicas"] = "[json('4')]"
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            policy.validate_template({"resources": [resource]})
+
+    def test_json_literals_cannot_hide_invalid_values_or_dynamic_expressions(self) -> None:
+        for expression in ("[json('0.75')]", "[json('false')]", "[json('NaN')]",
+                           "[json('not-json')]", "[json(parameters('cpu'))]"):
+            resource = app()
+            resource["properties"]["template"]["containers"][0]["resources"]["cpu"] = expression
+            with self.subTest(expression=expression), self.assertRaises(ValueError):
+                policy.validate_template({"resources": [resource]})
 
     def test_pending_regions_and_unsupported_expressions_are_not_success_defaults(self) -> None:
         self.policy["approvedRegions"] = []
@@ -190,6 +212,20 @@ class ResourcePolicyTests(unittest.TestCase):
             with self.subTest(index=index), self.assertRaisesRegex(ValueError, "allowed values|bounds"):
                 policy.validate_template({"resources": invalid})
 
+    def test_verified_gpt5_mini_capacity_options_stay_within_50000_tpm(self) -> None:
+        template = {
+            "parameters": {"capacity": {"allowedValues": [10, 50], "defaultValue": 10}},
+            "resources": [{
+                "type": "Microsoft.CognitiveServices/accounts/deployments",
+                "sku": {"name": "GlobalStandard", "capacity": "[parameters('capacity')]"},
+                "properties": {"model": {"name": "gpt-5-mini", "version": "2025-08-07"}},
+            }],
+        }
+        policy.validate_template(template)
+        template["parameters"]["capacity"]["allowedValues"].append(51)
+        with self.assertRaisesRegex(ValueError, "TPM exceeds"):
+            policy.validate_template(template)
+
     def test_consumption_jobs_cannot_bypass_scale_limits_with_concurrent_executions(self) -> None:
         resource = {
             "type": "Microsoft.App/jobs", "location": "eastus",
@@ -221,6 +257,60 @@ class ResourcePolicyTests(unittest.TestCase):
         self.assertEqual(1, result.returncode)
         self.assertIn("Resource policy blocked:", result.stderr)
         self.assertNotIn("passed", result.stdout)
+
+    def test_author_validation_never_becomes_a_delivery_or_intake_permission(self) -> None:
+        template = {"metadata": {"fbcPurpose": "author-validation", "notForDelivery": True}, "resources": []}
+        policy.validate_author_validation_template(template)
+        with self.assertRaisesRegex(ValueError, "not delivery"):
+            policy.validate_template(template)
+        template["resources"] = [{"type": "Microsoft.Compute/virtualMachines", "condition": False}]
+        with self.assertRaisesRegex(ValueError, "not allowed"):
+            policy.validate_author_validation_template(template)
+        template["resources"] = [{"type": "Microsoft.Network/publicIPAddresses", "location": "eastus"}]
+        with self.assertRaisesRegex(ValueError, "not allowed"):
+            policy.validate_author_validation_template(template)
+
+    def test_author_networks_require_private_nonoverlapping_bounded_subnets(self) -> None:
+        network = {
+            "type": "Microsoft.Network/virtualNetworks", "location": "eastus",
+            "properties": {"addressSpace": {"addressPrefixes": ["10.242.0.0/24"]}, "subnets": [
+                {"name": "apps", "properties": {"addressPrefix": "10.242.0.0/27", "delegations": [
+                    {"name": "apps", "properties": {"serviceName": "Microsoft.App/environments"}},
+                ]}},
+                {"name": "endpoints", "properties": {"addressPrefix": "10.242.0.32/28"}},
+            ]},
+        }
+        template = {"metadata": {"fbcPurpose": "author-validation", "notForDelivery": True}, "resources": [network]}
+        policy.validate_author_validation_template(template)
+        for prefix in ("0.0.0.0/0", "10.242.0.0/16"):
+            invalid = copy.deepcopy(template)
+            invalid["resources"][0]["properties"]["addressSpace"]["addressPrefixes"] = [prefix]
+            with self.subTest(prefix=prefix), self.assertRaisesRegex(ValueError, "private"):
+                policy.validate_author_validation_template(invalid)
+        network["properties"]["subnets"][1]["properties"]["addressPrefix"] = "10.242.0.0/28"
+        with self.assertRaisesRegex(ValueError, "nonoverlapping"):
+            policy.validate_author_validation_template(template)
+
+    def test_author_jobs_are_manual_bounded_and_do_not_gain_owner(self) -> None:
+        job = {
+            "type": "Microsoft.App/jobs", "location": "eastus",
+            "properties": {
+                "template": {"containers": [{"resources": {"cpu": 0.5, "memory": "1Gi"}}]},
+                "configuration": {"triggerType": "Manual", "replicaTimeout": 600, "replicaRetryLimit": 0,
+                                  "manualTriggerConfig": {"parallelism": 1, "replicaCompletionCount": 1}},
+            },
+        }
+        template = {"metadata": {"fbcPurpose": "author-validation", "notForDelivery": True}, "resources": [job]}
+        policy.validate_author_validation_template(template)
+        job["properties"]["configuration"]["replicaTimeout"] = 601
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            policy.validate_author_validation_template(template)
+        template["resources"] = [{
+            "type": "Microsoft.Authorization/roleAssignments", "scope": "/subscriptions/fixture/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/test",
+            "properties": {"roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635"},
+        }]
+        with self.assertRaisesRegex(ValueError, "service role"):
+            policy.validate_author_validation_template(template)
 
 
 if __name__ == "__main__":

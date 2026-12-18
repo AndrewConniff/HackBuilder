@@ -43,25 +43,42 @@ that a static resource/SKU check cannot prove.
 | Prompt flow / ML workspaces (14) | Denied; use Agent Framework workflows where suitable. |
 | Service Bus (5) | Basic and Standard allowed; select within scenario requirements. |
 | Agent setup (13) | Basic default; standard only if security review requires data in the lab subscription. |
+| Approved region | `westus3`, authorized through explicit central-policy maintenance; one common workload region per hack. |
+| Exact model version | `gpt-5-mini` / `2025-08-07`; GlobalStandard; 1,000 TPM per capacity unit (verified below). |
 | Email domains (22) | Azure-managed only; the custom-domain suggestion does not override the deny rule. |
 | GitHub plan (25) | Free only; the Team upgrade suggestion does not approve Team. |
 | Authentication | Individual service entries override the workbook's general keys/identity statement. |
 | Publication | Human-reviewed instruction changes; publication still requires explicit task authorization. |
 | Key Vault teardown | Disposable-lab settings do not grant permission to purge any vault. |
 
-These remaining inputs were **not** specified by the workbook or the owner's answers:
+The owner-approved region/model pairing is listed in Microsoft's
+[Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
+Documented availability is not proof of live subscription quota. This maintenance does not
+approve any excluded resource type, source security relaxation or Skillable ACP change.
 
-- **Approved regions:** no region IDs were supplied. "Yes" is not a region ID.
-  Propose and verify one common region for a complete hack, but record its approval through
-  an explicit policy maintenance edit before provisioning location-bound resources.
-  Global service metadata locations do not authorize a workload region.
-- **Exact model versions:** the owner selected the pasted model names:
-  `gpt-4.1-mini`, `gpt-5-mini`, `gpt-4.1`, `gpt-5`, `text-embedding-3-small`.
-  No exact versions were supplied. Do not invent versions or treat current availability as approval.
-  Resolve the version allowlist through a policy edit; use `GlobalStandard` only, at most
+Read-only Azure subscription metadata verified the exact model/version in `westus3` on
+November 25, 2026 (UTC). Its AIServices model catalog entry exposes the GlobalStandard SKU,
+usage name `OpenAI.GlobalStandard.gpt-5-mini`, and rate-limit counts of 1 request and
+1,000 tokens per 60 seconds per capacity unit. The matching regional usage entry explicitly
+labels its unit "One Thousand Tokens Per Minute - gpt-5-mini - GlobalStandard".
+The central `modelCapacityTpm` entry therefore records 1,000 TPM per unit for this approved SKU.
+Capacity 10 means 10,000 TPM; capacity 50 reaches the unchanged 50,000 TPM limit.
+This conversion does not reserve capacity, prove application behavior or authorize deployment.
+Check live target quota separately; other model/version conversions remain unverified.
+
+These remaining inputs are unresolved:
+
+- **Additional regions:** no regions besides `westus3` are approved. Resolve additions through
+  explicit policy maintenance, not a hack prompt. Global service metadata locations do not
+  authorize a workload region.
+- **Remaining exact model versions:** `gpt-4.1-mini`, `gpt-4.1`, `gpt-5` and
+  `text-embedding-3-small` still have no approved versions. Do not invent versions or treat
+  current availability as approval. Resolve additions through a policy edit; use `GlobalStandard`, at most
   50,000 TPM per deployment. Approximately 10,000 TPM is the minimum planning configuration,
-  not a reservation or proof of quota. Verify and record tokens per capacity unit for each
-  approved model/version in `modelCapacityTpm`; do not assume every model has the same conversion.
+  not a reservation or proof of quota.
+- **Other model TPM conversions:** verify authoritative model/SKU rate-limit metadata before
+  recording any additional `modelCapacityTpm` entry. Do not infer it from source capacity or
+  assume every model has the same conversion. Unrecorded conversions remain blocked.
 - **Cosmos autoscale cap:** the workbook says at least 3,000 RU/s per project for standard
   agent setup, but supplies no numeric maximum account-throughput limit. That is not a
   3,000 RU/s upper cap. Provisioned autoscale stays blocked until a policy edit sets the cap
@@ -140,7 +157,46 @@ Unlisted supporting resources require a deliberate policy edit, even if they are
 normally generated automatically. A pre-existing Skillable resource group is deployment scope,
 not permission to create another group or other out-of-list infrastructure.
 
+For author-only validation, a new empty resource group may be created as a separate operation
+only after explicit approval of its exact subscription, name and approved region.
+This does not add `Microsoft.Resources/resourceGroups` to the resource allowlist or permit
+group creation inside delivery templates or initialization scripts. Workload deployment,
+role grants, image/agent publication, account initialization and teardown still require their
+own scoped authorization. All workload resource limits remain unchanged; final Skillable
+delivery continues to target a supplied existing resource group.
+
 ## Identity, data and operations
+
+### Separately approved author-validation networking
+
+The owner's explicit maintenance approval adds a shared **author-validation** capability,
+not a per-hack exception. The `resourceTypes` delivery allowlist and portal service choices
+are unchanged. Delivery checks reject `metadata.fbcPurpose: author-validation`, even when
+an artifact contains otherwise permitted types. Never ship these artifacts in a lab package.
+
+Use `python scripts\author_validation.py <author-only-arm.json>` for this separate scope.
+It reads the same canonical constraints, requires `notForDelivery: true`, rejects nested
+deployments and unlisted types, and bounds declarations. Networking is limited to one
+private IPv4 VNet no larger than /24, two nonoverlapping subnets (one delegated Container
+Apps subnet at least /27), one NSG, one Blob private endpoint and its DNS group,
+and one `privatelink.blob.core.windows.net` zone/link. An initialization job is manual,
+single-replica, no automatic retries, and at most 600 seconds. Setup uses only the listed
+resource-scoped service roles; broad Owner/Contributor and RBAC delegation are not added.
+
+The canonical policy separately records expected provider-managed NIC, Blob connection,
+DNS A record, Standard load balancer and at most two Standard public IPs. These are not
+permission to declare such infrastructure directly. Inventory actual generated resources
+in the explicitly approved environment infrastructure group and stop on unexpected types,
+counts or SKUs. The service-created group's exact name requires scoped approval; arbitrary
+group creation in ARM remains denied. Existing monitoring-resource discrepancies must
+remain visible, not be silently whitelisted by this networking maintenance.
+
+This capability authorizes no cloud operation by itself. Obtain explicit target,
+networking, setup identity/roles, runner-publication and initialization approval, retain
+stronger tenant controls, and run exact-artifact Azure validation/what-if before deployment.
+Do not use exclusion tags, policy exemptions, public-network enablement, shared keys,
+VMs, VPNs or other unlisted infrastructure. Keep the delivery ARM and application unchanged
+and record private-path acceptance separately from the final public-network deployment.
 
 Use synthetic data and fake events only. Reuse the repository company/person catalogs.
 Storage holds synthetic JSON/CSV/documents and RAG sources; Container Apps hosts the synthetic
@@ -204,7 +260,9 @@ The checker uses only the repository policy: no prompt override or alternate-pol
 It rejects unlisted resource types, forbidden SKUs, checked cap violations and unresolved
 policy-constrained values. Constrained ARM parameters need bounded `allowedValues`;
 a safe default with an unrestricted override is not proof of compliance.
-Unsupported expressions fail explicitly, never as assumed-safe values.
+Literal `json('...')` expressions are decoded before checking the same type, CPU/memory
+and numeric bounds; this supports Bicep's fractional CPU output without granting exceptions.
+Dynamic `json(...)` arguments and unsupported expressions fail explicitly, never as assumed-safe values.
 
 Skillable delivery build/validation runs the same check automatically against its single
 ARM template, including both modes and conditional resources. A condition is not an exemption.
