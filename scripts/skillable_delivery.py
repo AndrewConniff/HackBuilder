@@ -233,19 +233,24 @@ def validate_assets(root: Path, audience: str) -> None:
         )
 
 
-def validate_delivery(packages: Path) -> Path:
-    repository = packages / DELIVERY_FOLDER
+def _validate_repository_content(repository: Path, sources: dict[str, dict[str, Path]]) -> Path:
     if not (repository / "README.md").is_file():
         raise ValueError("The Skillable repository requires a root README.md.")
-    sources = instruction_sources(packages)
     for name, path in regular_files(repository).items():
         if path.suffix.lower() in {".ps1", ".json", ".md", ".txt", ".yaml", ".yml"}:
             if SECRET_PATTERN.search(path.read_text(encoding="utf-8-sig")):
                 raise ValueError(f"Potential credential in public repository file: {name}")
-    for audience, (asset_folder, instruction_folder, _) in AUDIENCES.items():
-        validate_assets(repository / asset_folder, audience)
+    for audience, (_, instruction_folder, _) in AUDIENCES.items():
         same_files(regular_files(repository / instruction_folder), sources[audience], instruction_folder)
     return repository
+
+
+def validate_delivery(packages: Path) -> Path:
+    repository = packages / DELIVERY_FOLDER
+    sources = instruction_sources(packages)
+    for audience, (asset_folder, _, _) in AUDIENCES.items():
+        validate_assets(repository / asset_folder, audience)
+    return _validate_repository_content(repository, sources)
 
 
 def build_delivery(packages: Path) -> Path:
@@ -253,8 +258,9 @@ def build_delivery(packages: Path) -> Path:
     if not repository.is_dir() or repository.is_symlink():
         raise ValueError(f"Author the Skillable repository assets first: {repository}")
     sources = instruction_sources(packages)
-    for audience, (asset_folder, instruction_folder, _) in AUDIENCES.items():
+    for audience, (asset_folder, _, _) in AUDIENCES.items():
         validate_assets(repository / asset_folder, audience)
+    for audience, (_, instruction_folder, _) in AUDIENCES.items():
         destination = repository / instruction_folder
         if destination.exists():
             same_files(regular_files(destination), sources[audience], instruction_folder)
@@ -266,7 +272,7 @@ def build_delivery(packages: Path) -> Path:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
             staged.rename(destination)
-    return validate_delivery(packages)
+    return _validate_repository_content(repository, sources)
 
 
 def main() -> int:

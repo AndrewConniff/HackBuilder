@@ -18,6 +18,9 @@ Only explicit agentic-solution policy maintenance may change its JSON constraint
 scenario prompts, saved manifests and deployment approvals cannot override it.
 Run `python scripts\resource_policy.py <compiled-template.json>` for compiled reference/starter/coach IaC.
 Skillable delivery build/validation runs the same checker automatically.
+Assembly validates source instructions once and each audience's assets once before copying instructions,
+then checks the assembled repository for unsafe content and instruction parity.
+Standalone validation and package receipt recording still run fresh checks; no cross-request cache is used.
 Local checks are not deployed Azure Policy or proof of non-ARM behavior; unresolved regions,
 model versions and provisioned Cosmos caps remain explicit blockers.
 

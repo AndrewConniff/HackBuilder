@@ -66,6 +66,11 @@ class SystemToolsTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="fbc system tools ")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
+        self.local_app_data = self.root / "localappdata"
+        self.environment = self.local_app_data / "FBCBuilder" / ".venv"
+        self.environment_patch = patch.dict(os.environ, {"LOCALAPPDATA": str(self.local_app_data)})
+        self.environment_patch.start()
+        self.addCleanup(self.environment_patch.stop)
         for name in ("scripts", "system-tools"):
             (self.root / name).mkdir()
         for relative in (
@@ -123,6 +128,7 @@ function Update-SetupProcessPath {{ }}
                 self.assertFalse(self.outcome.parent.exists())
                 self.assertFalse(self.cache.exists())
                 self.assertFalse((self.root / ".venv").exists())
+                self.assertFalse(self.environment.exists())
 
     def test_check_forwards_system_contributor_and_report_options(self) -> None:
         result = self.run_script("-Mode", "Check", "-SkipVSCode", "-ReportPath", str(self.outcome))
@@ -164,6 +170,7 @@ function Update-SetupProcessPath {{ }}
         self.assertFalse(self.cache.exists())
         self.assertFalse(self.outcome.exists())
         self.assertFalse((self.root / ".venv").exists())
+        self.assertFalse(self.environment.exists())
 
     def test_check_and_install_cannot_be_combined(self) -> None:
         result = self.run_script("-Mode", "Check", "-Install")
@@ -261,7 +268,7 @@ function Test-Python {{
     $global:LASTEXITCODE = 0
     if ($args -contains '-c') {{ return 'Simulated Python' }}
     if ($args -contains 'venv') {{
-        $directory = Join-Path $root '.venv\\Scripts'
+        $directory = Join-Path $args[-1] 'Scripts'
         $null = New-Item -ItemType Directory -Path $directory -Force
         $null = New-Item -ItemType File -Path (Join-Path $directory 'python.exe')
         return

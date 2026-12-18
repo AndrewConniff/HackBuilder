@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import skillable_delivery as delivery
@@ -73,6 +74,27 @@ class SkillableDeliveryTests(unittest.TestCase):
                     self.assertTrue((repository / instructions / "Instructions" / "retail" / page).is_file())
         self.assertTrue((repository / "Coach Instructions" / "Instructions" / "retail" / "99-finale.md").is_file())
         self.assertFalse((repository / "Challenger Instructions" / "Instructions" / "retail" / "99-finale.md").exists())
+
+    def test_build_checks_sources_and_each_asset_set_once_without_caching_later_validation(self) -> None:
+        with (
+            patch.object(delivery, "instruction_sources", wraps=delivery.instruction_sources) as sources,
+            patch.object(delivery, "validate_assets", wraps=delivery.validate_assets) as assets,
+        ):
+            delivery.build_delivery(self.packages)
+            self.assertEqual(1, sources.call_count)
+            self.assertEqual(len(delivery.AUDIENCES), assets.call_count)
+        path = self.assets("coach") / "Deploy.ps1"
+        path.write_text("changed", encoding="utf-8")
+        for action in (delivery.build_delivery, delivery.validate_delivery):
+            with self.subTest(action=action), self.assertRaisesRegex(ValueError, "mandatory-target wrapper"):
+                action(self.packages)
+
+    def test_invalid_coach_assets_block_assembly_before_instruction_folders_are_created(self) -> None:
+        (self.assets("coach") / "Deploy.ps1").write_text("changed", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "mandatory-target wrapper"):
+            delivery.build_delivery(self.packages)
+        for _, instruction_folder, _ in delivery.AUDIENCES.values():
+            self.assertFalse((self.repository / instruction_folder).exists())
 
     def test_rejects_missing_or_mismatched_instruction_content(self) -> None:
         path = self.packages / "hack" / "Instructions" / "retail" / delivery.EXPECTED_CHALLENGE_FILES[-1]
