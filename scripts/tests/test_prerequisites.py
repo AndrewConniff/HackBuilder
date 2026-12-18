@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.metadata
+import io
 import json
 import os
 import shutil
@@ -11,7 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_prerequisites as prerequisites
@@ -20,6 +22,123 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class PrerequisiteChecksTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.local_app_data = Path(self.temporary.name) / "localappdata"
+        self.environment_patch = patch.dict(os.environ, {"LOCALAPPDATA": str(self.local_app_data)})
+        self.environment_patch.start()
+        self.addCleanup(self.environment_patch.stop)
+
+    @unittest.skipUnless(os.name == "nt", "Windows local-only environment")
+    def test_local_environment_is_used_instead_of_synced_repository_environment(self) -> None:
+        root = Path(self.temporary.name) / "OneDrive" / "workspace"
+        expected = self.local_app_data / "FBCBuilder" / ".venv"
+        for environment_path in (root / ".venv", expected):
+            interpreter = environment_path / "Scripts" / "python.exe"
+            interpreter.parent.mkdir(parents=True)
+            interpreter.touch()
+        with (
+            patch.dict(os.environ, {"PATH": "", "ProgramFiles": str(root / "absent")}),
+            patch.object(prerequisites.sys, "prefix", str(expected)),
+            patch.object(prerequisites, "package_requirements", return_value=[]),
+            patch.object(prerequisites, "run_command", return_value=(0, "No broken requirements")),
+        ):
+            environment = prerequisites.execution_environment(root)
+            checks = {item["id"]: item for item in prerequisites.python_checks(root)}
+        self.assertEqual(str(expected), environment["VIRTUAL_ENV"])
+        self.assertEqual(str(expected / "Scripts") + os.pathsep, environment["PATH"])
+        self.assertTrue(checks["venv"]["ok"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows local-only environment")
+    def test_missing_local_app_data_is_an_explicit_configuration_error(self) -> None:
+        with patch.dict(os.environ):
+            os.environ.pop("LOCALAPPDATA")
+            with self.assertRaisesRegex(ValueError, "LOCALAPPDATA"):
+                prerequisites.execution_environment(Path(self.temporary.name) / "OneDrive" / "workspace")
+
+    @unittest.skipUnless(os.name == "nt", "Windows sync-aware environment")
+    def test_normal_clone_keeps_its_environment_even_when_external_environment_exists(self) -> None:
+        root = Path(self.temporary.name) / "workspace"
+        for folder in (root / ".venv", self.local_app_data / "FBCBuilder" / ".venv"):
+            (folder / "Scripts").mkdir(parents=True)
+            (folder / "Scripts" / "python.exe").touch()
+        with patch.dict(os.environ):
+            os.environ.pop("LOCALAPPDATA")
+            environment = prerequisites.execution_environment(root)
+        self.assertEqual(str(root / ".venv"), environment["VIRTUAL_ENV"])
+        self.assertIsNone(prerequisites.environment_notice(root))
+
+    @unittest.skipUnless(os.name == "nt", "Windows sync roots")
+    def test_custom_sync_roots_use_path_boundaries_and_standard_folder_names(self) -> None:
+        base = Path(self.temporary.name)
+        with patch.dict(os.environ, {"OneDriveCommercial": str(base / "Company files")}):
+            for path, synced in (
+                (base / "Company files", True),
+                (base / "Company files" / "workspace", True),
+                (base / "Company files backup" / "workspace", False),
+                (base / "OneDrive - Example" / "workspace", True),
+                (base / "SharePoint" / "workspace", True),
+                (base / "OneDriveBackup" / "workspace", False),
+            ):
+                with self.subTest(path=path):
+                    self.assertEqual(synced, prerequisites.synced_directory(path))
+
+    @unittest.skipUnless(os.name == "nt", "Windows sync-aware environment")
+    def test_sync_notice_explains_sharepoint_restrictions_and_preserves_existing_files(self) -> None:
+        root = Path(self.temporary.name) / "OneDrive" / "workspace"
+        old = root / ".venv" / "preserve.txt"
+        old.parent.mkdir(parents=True)
+        old.write_text("existing environment", encoding="utf-8")
+        notice = prerequisites.environment_notice(root)
+        self.assertIn("SharePoint certificate-file sync restrictions", notice)
+        self.assertIn(str(self.local_app_data / "FBCBuilder" / ".venv"), notice)
+        self.assertEqual("existing environment", old.read_text(encoding="utf-8"))
+        with patch.dict(os.environ, {"LOCALAPPDATA": str(root / "localappdata")}):
+            with self.assertRaisesRegex(ValueError, "outside OneDrive/SharePoint"):
+                prerequisites.virtual_environment(root)
+
+    @unittest.skipUnless(os.name == "nt", "Windows SharePoint sync registration")
+    def test_registered_sharepoint_library_is_detected_without_a_standard_folder_name(self) -> None:
+        import winreg
+
+        library = Path(self.temporary.name) / "Example organization" / "Team documents"
+        with (
+            patch.object(winreg, "OpenKey", side_effect=[MagicMock(), MagicMock()]),
+            patch.object(winreg, "QueryInfoKey", return_value=(1, 0, 0)),
+            patch.object(winreg, "EnumKey", return_value="Business1!Library"),
+            patch.object(winreg, "QueryValueEx", return_value=(str(library), winreg.REG_SZ)),
+        ):
+            self.assertTrue(prerequisites.synced_directory(library / "workspace"))
+
+    def test_environment_path_mode_does_not_run_prerequisite_checks(self) -> None:
+        root = Path(self.temporary.name) / "workspace"
+        output = io.StringIO()
+        with (
+            patch.object(prerequisites, "ROOT", root),
+            patch.object(sys, "argv", ["check_prerequisites.py", "--environment-path"]),
+            patch.object(prerequisites, "build_report") as report,
+            contextlib.redirect_stdout(output),
+        ):
+            self.assertEqual(0, prerequisites.main())
+        report.assert_not_called()
+        self.assertEqual(str(root / ".venv"), output.getvalue().strip())
+
+    @unittest.skipUnless(os.name == "nt", "Windows sync notice")
+    def test_synced_json_checks_keep_notice_on_stderr(self) -> None:
+        root = Path(self.temporary.name) / "OneDrive" / "workspace"
+        output, error = io.StringIO(), io.StringIO()
+        with (
+            patch.object(prerequisites, "ROOT", root),
+            patch.object(sys, "argv", ["check_prerequisites.py", "--json"]),
+            patch.object(prerequisites, "build_report", return_value={"ready": True, "checks": []}),
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(error),
+        ):
+            self.assertEqual(0, prerequisites.main())
+        self.assertTrue(json.loads(output.getvalue())["ready"])
+        self.assertIn("SharePoint certificate-file sync restrictions", error.getvalue())
+
     def test_k6_is_checked_only_for_selected_load_tests_and_gates_validation(self) -> None:
         profile = prerequisites.profiles.plan(["foundry"], load_tests=True)
         self.assertEqual(["local-validation"], next(
@@ -323,7 +442,13 @@ class WindowsSetupTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix="fbc setup test ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name) / "OneDrive" / "workspace"
+        self.root.mkdir(parents=True)
+        self.local_app_data = Path(self.temporary.name) / "localappdata"
+        self.environment = self.local_app_data / "FBCBuilder" / ".venv"
+        self.environment_patch = patch.dict(os.environ, {"LOCALAPPDATA": str(self.local_app_data)})
+        self.environment_patch.start()
+        self.addCleanup(self.environment_patch.stop)
         (self.root / "scripts").mkdir()
         self.script = self.root / "scripts" / "Install-Prerequisites.ps1"
         shutil.copyfile(ROOT / "scripts" / self.script.name, self.script)
@@ -360,6 +485,39 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
         self.assertFalse(json.loads(result.stdout)["ready"])
         self.assertFalse((self.root / ".venv").exists())
+        self.assertFalse(self.environment.exists())
+        self.assertIn("SharePoint certificate-file sync restrictions", result.stderr)
+
+    def test_setup_matches_python_selection_for_local_and_custom_synced_clones(self) -> None:
+        base = Path(self.temporary.name)
+        with patch.dict(os.environ, {"OneDriveCommercial": str(base / "Company files")}):
+            for root in (base / "workspace", self.root, base / "Company files" / "workspace",
+                         base / "Company files backup" / "workspace"):
+                with self.subTest(root=root):
+                    script = str(self.script).replace("'", "''")
+                    quoted_root = str(root).replace("'", "''")
+                    result = subprocess.run(
+                        ["pwsh", "-NoProfile", "-Command",
+                         f". '{script}'; Get-SetupEnvironment -RepositoryRoot '{quoted_root}'"],
+                        capture_output=True, text=True, timeout=15, check=False,
+                    )
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual(str(prerequisites.virtual_environment(root)), result.stdout.strip())
+
+    def test_setup_detects_registered_sharepoint_library(self) -> None:
+        script = str(self.script).replace("'", "''")
+        library = str(Path(self.temporary.name) / "Team documents").replace("'", "''")
+        result = subprocess.run(
+            ["pwsh", "-NoProfile", "-Command",
+             f". '{script}'; "
+             "function Test-Path { param($LiteralPath) return $true }; "
+             "function Get-ChildItem { param($LiteralPath) [PSCustomObject]@{PSPath='library'} }; "
+             f"function Get-ItemProperty {{ param($LiteralPath) [PSCustomObject]@{{MountPoint='{library}'}} }}; "
+             f"Get-SetupEnvironment -RepositoryRoot '{library}\\workspace'"],
+            capture_output=True, text=True, timeout=15, check=False,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(str(self.environment), result.stdout.strip())
 
     def test_json_output_stays_parseable_when_persisting_an_outcome(self) -> None:
         path = self.root / "check-outcome.json"
@@ -377,6 +535,7 @@ class WindowsSetupTests(unittest.TestCase):
         for operation in ("Graphviz", "virtual environment", "requirements.txt", "bicep install"):
             self.assertIn(operation, result.stdout)
         self.assertFalse((self.root / ".venv").exists())
+        self.assertFalse(self.environment.exists())
 
     def test_install_requires_agreements(self) -> None:
         result = self.run_setup("-Install", "-GraphvizBin", str(self.root / "absent"))
@@ -404,8 +563,8 @@ class WindowsSetupTests(unittest.TestCase):
                 record.unlink()
 
     def test_incomplete_environment_is_preserved(self) -> None:
-        environment = self.root / ".venv"
-        environment.mkdir()
+        environment = self.environment
+        environment.mkdir(parents=True)
         marker = environment / "preserve"
         marker.write_text("user data")
         result = self.run_setup("-Install", "-WhatIf", "-GraphvizBin", str(self.root / "absent"))
@@ -439,7 +598,7 @@ function Test-Python {{
     $global:LASTEXITCODE = 0
     if ($args -contains '-c') {{ return 'Simulated Python' }}
     if ($args -contains 'venv') {{
-        $directory = Join-Path $root '.venv\\Scripts'
+        $directory = Join-Path $args[-1] 'Scripts'
         $null = New-Item -ItemType Directory -Path $directory -Force
         $null = New-Item -ItemType File -Path (Join-Path $directory 'python.exe')
         return
@@ -491,7 +650,8 @@ exit $LASTEXITCODE
         trace = (self.root / "trace").read_text(encoding="utf-8")
         self.assertIn("--id Graphviz.Graphviz --exact --source winget", trace)
         self.assertIn("bicep install", trace)
-        self.assertTrue((self.root / ".venv" / "Scripts" / "python.exe").exists())
+        self.assertTrue((self.environment / "Scripts" / "python.exe").exists())
+        self.assertFalse((self.root / ".venv").exists())
         self.assertTrue((self.root / "pip-completed").exists())
         self.assertFalse((self.root / "browser-completed").exists())
 

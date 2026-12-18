@@ -53,7 +53,7 @@ The conditional matrix below describes scenario validation, not additional Syste
 | Service Bus, Monitor | Application packages; live messaging/telemetry tests remain separate |
 | Explicit remote image build | No local Docker gate; separate authorization is still required for Azure builds |
 
-The shared checklist includes Python, repository `.venv`, all packages in `requirements.txt`, dependency consistency,
+The shared checklist includes Python, the FBC Builder environment, all packages in `requirements.txt`, dependency consistency,
 Git, PowerShell 7+, .NET 10 SDK, Graphviz, Azure CLI, azd and Azure CLI Bicep.
 VS Code with GitHub Copilot and the `code` launcher handles agent conversations;
 the retired portal runner's Copilot CLI and Python Playwright/Chromium dependencies are not required.
@@ -72,7 +72,9 @@ The raw checker/portal retain their narrower runtime profile; contributor checks
 Run a selected-service audit outside a worker:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\check_prerequisites.py `
+$environmentPath = python -B scripts\check_prerequisites.py --environment-path
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the Python environment.' }
+& "$environmentPath\Scripts\python.exe" scripts\check_prerequisites.py `
     --services foundry container-apps cosmos-db service-bus --json
 ```
 
@@ -259,7 +261,8 @@ or `-IncludeDocker` for a Docker-only addition.
 
 Open a fresh terminal after installation, rerun check-only, then double-click
 [`Start-FBCBuilder.cmd`](Start-FBCBuilder.cmd). Do not restart a portal with active workers.
-The launcher and startup helper prefer the repository `.venv` for a **new** server and put its scripts on worker PATH.
+The launcher and startup helper prefer the local FBC Builder environment for a **new** server
+and put its scripts on worker PATH.
 Existing servers are reused without changing their interpreter or environment.
 
 If PowerShell blocks the script, follow your organization's script-signing/approval procedure.
@@ -278,7 +281,7 @@ Installation can bootstrap missing Python through WinGet; a missing-Python dry r
 | Azure CLI | Authorized Azure validation/deployment | `Microsoft.AzureCLI` |
 | Azure Developer CLI | `azd` provisioning/deployment workflows | `Microsoft.Azd` |
 | Azure CLI Bicep component | `az bicep build` and `az bicep lint` | Cached binary or manual `az bicep install` |
-| Repository `.venv` and Python requirements | Diagram generation and policy scanning | See below |
+| FBC Builder Python environment and requirements | Diagram generation and policy scanning | See below |
 | Node.js 22+, npm/npx | Included in setup; frontend tests and browser MCP | `OpenJS.NodeJS.LTS` |
 | GitHub CLI | Included in setup; user-requested publication | `GitHub.cli` |
 | Docker Desktop and running Linux engine | Full System profile / local container builds | `Docker.DockerDesktop` |
@@ -295,7 +298,9 @@ Docker Desktop is unsupported on Windows Server.
 
 The authoritative Python dependency list is [`requirements.txt`](requirements.txt):
 `diagrams`, `matplotlib`, `pillow` and `checkov`, including their minimum versions.
-Setup installs it into `.venv`, not system Python. No npm project/install task is required for the portal.
+Setup installs it into repository `.venv`, not system Python. Windows OneDrive/SharePoint clones
+instead use `%LOCALAPPDATA%\FBCBuilder\.venv` to keep dependencies outside sync.
+No npm project/install task is required for the portal.
 Generated applications restore their own NuGet packages; scenario-specific dependencies remain explicit local work.
 Use `az bicep build --file ...` and `az bicep lint --file ...`; a separate bare `bicep` command is not required.
 
@@ -303,7 +308,7 @@ The checker verifies:
 
 - Executables on this process's PATH and successful version probes.
 - A stable **10.x SDK** from `dotnet --list-sdks`; a runtime alone, SDK 9 or SDK 11 does not satisfy it.
-- Repository environment, package minimum versions and `pip check`.
+- FBC Builder environment, package minimum versions and `pip check`.
 - A real diagrams/Graphviz render to a temporary PNG, opened and verified with Pillow; temporary output is removed.
 - With the full System profile, a responsive Docker Linux engine, Functions Core Tools 4+ and k6.
 - With the complete system-tools entry point (or raw contributor option), Node.js 22+ and GitHub CLI.
@@ -313,7 +318,9 @@ For JSON output or direct Python checks:
 ```powershell
 .\scripts\Install-Prerequisites.ps1 -CheckOnly -Json
 .\scripts\Install-Prerequisites.ps1 -CheckOnly -SystemProfile -Json
-.\.venv\Scripts\python.exe -B scripts\check_prerequisites.py --system --json --contributor
+$environmentPath = python -B scripts\check_prerequisites.py --environment-path
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the Python environment.' }
+& "$environmentPath\Scripts\python.exe" -B scripts\check_prerequisites.py --system --json --contributor
 ```
 
 Exit codes are `0` for ready, `1` for unmet checks (including a dry-run plan with pending work),
@@ -373,12 +380,14 @@ Select an explicit interpreter if the Windows Store alias is unusable or several
     -PythonExecutable 'C:\Path\To\Python313\python.exe'
 ```
 
-An existing repository `.venv` takes precedence and is never deleted or replaced.
+Ordinary clones use the repository `.venv`. Windows clones detected inside OneDrive/SharePoint
+use `%LOCALAPPDATA%\FBCBuilder\.venv` instead. Neither environment is automatically moved, deleted or replaced.
 If incomplete or created with an incompatible Python, preserve it and recreate/repair it manually
 while workers are idle.
 The checker always reports which interpreter it actually used.
 
-New portal processes and workers prefer the repository `.venv` when present.
+New portal processes prefer the selected environment when present.
+macOS/Linux continue to use repository `.venv`.
 On Windows, when `dot` or `dotnet` is unresolved, they also expose an already installed executable
 under `%ProgramFiles%\Graphviz\bin` or `%ProgramFiles%\dotnet` on that process's PATH.
 Existing PATH selections take precedence. This does not install software, edit User/Machine PATH
@@ -423,17 +432,39 @@ az bicep install
 .venv/bin/python scripts/start_portal.py
 ```
 
-For manual Windows Python setup:
+For manual Windows Python setup, run from the repository root:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --requirement requirements.txt
+$environmentPath = python -B scripts\check_prerequisites.py --environment-path
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the Python environment.' }
+if (-not (Test-Path -LiteralPath $environmentPath)) { python -m venv $environmentPath }
+& "$environmentPath\Scripts\python.exe" -m pip install --requirement requirements.txt
 az bicep install
-.\.venv\Scripts\python.exe -B scripts\check_prerequisites.py
+& "$environmentPath\Scripts\python.exe" -B scripts\check_prerequisites.py
 ```
 
 No activation is necessary when invoking the environment's Python explicitly.
-The startup helper selects `.venv\Scripts\python.exe` on Windows and `.venv/bin/python` on macOS/Linux.
+The startup helper selects the same environment as setup and diagnostics.
+
+### OneDrive and SharePoint
+
+Keep the entire Windows Python environment outside OneDrive/SharePoint; do not move individual `cacert.pem` files.
+On Windows, detection checks the configured OneDrive environment roots, registered OneDrive/SharePoint
+library mount points and standard `OneDrive`, `OneDrive - ...`, `SharePoint` or `SharePoint - ...` folder names.
+Setup and startup display a recommendation and SharePoint certificate-file sync notice before using
+`%LOCALAPPDATA%\FBCBuilder\.venv`. Ordinary clones outside these locations keep repository `.venv`,
+even if an external FBC Builder environment already exists.
+Custom sync locations must be registered with OneDrive or exposed through its environment roots to be detected.
+Package installs and updates through that interpreter keep generated dependencies and CA bundles in the local folder.
+These package-provided bundles contain public CA certificates needed for HTTPS verification, not personal private keys.
+Do not disable certificate verification or archive certificates to bypass organizational sharing rules.
+
+Share source and `requirements.txt`, not the environment. On another computer, recreate the local environment
+with the setup above. The external environment is per-user and shared by detected synced FBC Builder copies
+on that computer; ordinary clones keep their own environments.
+If an older repository `.venv` exists, keep it until a replacement has been recreated and verified locally,
+then remove only that old generated folder while all processes using it are stopped.
+Do not simply drag a virtual environment to another location: installed launchers can embed its original path.
 
 ## Official installation references
 

@@ -588,7 +588,9 @@ The runtime diagram shows how data and requests move through the architecture du
 ### Prerequisites
 
 Use the [repository prerequisite setup](../../../PREREQUISITES.md) before starting workers:
-install root `requirements.txt` in `.venv` and native Graphviz with `dot` on the new server's PATH.
+install root `requirements.txt` in the FBC Builder environment
+(repository `.venv`, or `%LOCALAPPDATA%\FBCBuilder\.venv` for Windows OneDrive/SharePoint clones)
+and native Graphviz with `dot` on the new server's PATH.
 The checker performs an actual PNG render. A Python package alone does not install native Graphviz.
 Missing shared tools require a user-coordinated setup decision, not another in-worker installer attempt.
 

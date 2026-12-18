@@ -82,7 +82,8 @@ class Studio:
         value["resourceRestrictionProfiles"] = list(resource_policy.PROFILES)
         value["defaultResourceRestrictionProfile"] = resource_policy.DEFAULT_PROFILE
         value.update(portalMode="visualizer", backendEngineVersion=VERSION, workflowVersion=WORKFLOW_VERSION,
-                     systemControlsVersion=1, prerequisitesVersion=1, workerPathPolicyVersion=2)
+                     systemControlsVersion=1, prerequisitesVersion=1,
+                     workerPathPolicyVersion=check_prerequisites.WORKER_PATH_POLICY_VERSION)
         return value
 
     def folder(self, slug: str) -> Path:

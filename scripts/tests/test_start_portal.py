@@ -28,6 +28,9 @@ class PortalStartupTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.state = Path(self.temp.name)
+        self.environment_patch = patch.dict(os.environ, {"LOCALAPPDATA": str(self.state / "localappdata")})
+        self.environment_patch.start()
+        self.addCleanup(self.environment_patch.stop)
         self.state_patch = patch.object(launcher, "STATE", self.state)
         self.state_patch.start()
         self.addCleanup(self.state_patch.stop)
@@ -92,9 +95,10 @@ class PortalStartupTests(unittest.TestCase):
         self.assertEqual(["${workspaceFolder}\\scripts\\start_portal.py"], task["args"])
         self.assertNotIn("runOptions", task)
 
-    def test_new_server_prefers_repository_environment_and_preserves_other_environment(self) -> None:
+    def test_new_server_prefers_expected_environment_and_preserves_other_environment(self) -> None:
         root = self.state / "workspace"
-        scripts = root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        environment_path = launcher.virtual_environment(root)
+        scripts = environment_path / ("Scripts" if os.name == "nt" else "bin")
         scripts.mkdir(parents=True)
         interpreter = scripts / ("python.exe" if os.name == "nt" else "python")
         interpreter.touch()
@@ -109,11 +113,11 @@ class PortalStartupTests(unittest.TestCase):
             self.assertEqual(self.config, launcher.ensure_portal())
         self.assertEqual(str(interpreter), spawn.call_args.args[0][0])
         environment = spawn.call_args.kwargs["env"]
-        self.assertEqual(str(root / ".venv"), environment["VIRTUAL_ENV"])
+        self.assertEqual(str(environment_path), environment["VIRTUAL_ENV"])
         self.assertEqual(str(scripts) + os.pathsep + "original-path", environment["PATH"])
         self.assertEqual("preserved", environment["FBC_SETUP_TEST"])
 
-    def test_missing_repository_environment_keeps_current_interpreter(self) -> None:
+    def test_missing_expected_environment_keeps_current_interpreter(self) -> None:
         with (
             patch.object(launcher, "ROOT", self.state / "workspace"),
             patch.dict(os.environ, {"ProgramFiles": str(self.state / "programs")}),
@@ -123,6 +127,23 @@ class PortalStartupTests(unittest.TestCase):
             launcher.ensure_portal()
         self.assertEqual(sys.executable, spawn.call_args.args[0][0])
         self.assertEqual(os.environ["PATH"], spawn.call_args.kwargs["env"]["PATH"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows sync notice")
+    def test_startup_recommends_external_environment_only_for_synced_clones(self) -> None:
+        for folder, synced in (("workspace", False), ("OneDrive\\workspace", True)):
+            with self.subTest(folder=folder):
+                error = io.StringIO()
+                with (
+                    patch.object(launcher, "ROOT", self.state / folder),
+                    patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+                    patch.object(sys, "argv", ["start_portal.py", "--hook"]),
+                    patch.object(launcher, "ensure_portal", return_value=self.config),
+                    patch.object(launcher.webbrowser, "open", return_value=True),
+                    contextlib.redirect_stderr(error),
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    self.assertEqual(0, launcher.main())
+                self.assertEqual(synced, "SharePoint certificate-file sync restrictions" in error.getvalue())
 
     @unittest.skipUnless(os.name == "nt", "Windows click launcher")
     def test_click_launcher_runs_from_another_directory_and_returns_helper_status(self) -> None:

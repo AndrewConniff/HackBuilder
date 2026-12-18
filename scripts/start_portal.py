@@ -13,7 +13,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from check_prerequisites import WORKER_PATH_POLICY_VERSION, execution_environment
+from check_prerequisites import WORKER_PATH_POLICY_VERSION, environment_notice, execution_environment, virtual_environment
 from portal_status import state_directory
 from portal_visualizer import WORKFLOW_VERSION, VERSION as BACKEND_ENGINE_VERSION
 
@@ -87,8 +87,10 @@ def ensure_portal() -> dict:
     environment = execution_environment(ROOT)
     startup_id = secrets.token_hex(32)
     environment["FBCBUILDER_PORTAL_STARTUP_ID"] = startup_id
-    virtual_environment = ROOT / ".venv"
-    python = virtual_environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    environment_path = virtual_environment(ROOT)
+    python = environment_path / ("Scripts" if os.name == "nt" else "bin") / (
+        "python.exe" if os.name == "nt" else "python"
+    )
     if not python.is_file():
         python = Path(sys.executable)
     with (STATE / "server.log").open("ab") as log:
@@ -133,6 +135,9 @@ def main() -> int:
             print("Portal-launched CLI job: browser startup skipped.")
         return 0
     try:
+        notice = environment_notice(ROOT)
+        if notice:
+            print(notice, file=sys.stderr)
         config = ensure_portal()
         url = f"http://127.0.0.1:{config['port']}/"
         if not webbrowser.open(url):

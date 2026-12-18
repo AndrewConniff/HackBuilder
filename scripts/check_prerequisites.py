@@ -16,7 +16,7 @@ from pathlib import Path
 
 import prerequisite_profiles as profiles
 ROOT = Path(__file__).resolve().parents[1]
-WORKER_PATH_POLICY_VERSION = 2
+WORKER_PATH_POLICY_VERSION = 4
 TOOLS = (
     ("git", "Git", "git", ["--version"], None, "Git.Git"),
     ("powershell", "PowerShell 7+", "pwsh", ["--version"], 7, "Microsoft.PowerShell"),
@@ -68,9 +68,61 @@ NUGET_SMOKE = (
 )
 
 
+def synced_directory(root: Path) -> bool:
+    if os.name != "nt":
+        return False
+    import winreg
+
+    roots = [
+        os.environ[name] for name in ("OneDrive", "OneDriveCommercial", "OneDriveConsumer")
+        if os.environ.get(name)
+    ]
+    try:
+        providers = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\SyncEngines\Providers\OneDrive")
+    except FileNotFoundError:
+        providers = None
+    if providers is not None:
+        with providers:
+            for index in range(winreg.QueryInfoKey(providers)[0]):
+                with winreg.OpenKey(providers, winreg.EnumKey(providers, index)) as provider:
+                    try:
+                        mount, _ = winreg.QueryValueEx(provider, "MountPoint")
+                    except FileNotFoundError:
+                        continue
+                    if isinstance(mount, str) and mount:
+                        roots.append(mount)
+    resolved = root.resolve()
+    return any(resolved.is_relative_to(Path(folder).resolve()) for folder in roots) or any(
+        re.fullmatch(r"(?:OneDrive|SharePoint)(?: - .+)?", part, re.IGNORECASE)
+        for part in resolved.parts
+    )
+
+
+def virtual_environment(root: Path) -> Path:
+    if not synced_directory(root):
+        return root / ".venv"
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if not local_app_data:
+        raise ValueError("LOCALAPPDATA is required to locate the local FBC Builder Python environment.")
+    environment = Path(local_app_data) / "FBCBuilder" / ".venv"
+    if synced_directory(environment):
+        raise ValueError("LOCALAPPDATA must be outside OneDrive/SharePoint for the Python environment.")
+    return environment
+
+
+def environment_notice(root: Path) -> str | None:
+    if not synced_directory(root):
+        return None
+    return (
+        "OneDrive/SharePoint-synced repository detected. Recommend keeping Python dependencies outside sync: "
+        f"{virtual_environment(root)}. Keep the entire environment outside the synced folder to avoid "
+        "SharePoint certificate-file sync restrictions (such as cacert.pem). No existing files are moved."
+    )
+
+
 def execution_environment(root: Path) -> dict[str, str]:
     environment = os.environ.copy()
-    scripts = root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+    scripts = virtual_environment(root) / ("Scripts" if os.name == "nt" else "bin")
     if (scripts / ("python.exe" if os.name == "nt" else "python")).is_file():
         environment["VIRTUAL_ENV"] = str(scripts.parent)
         environment["PATH"] = str(scripts) + os.pathsep + environment.get("PATH", "")
@@ -103,7 +155,7 @@ def run_command(command: list[str], timeout: int = 45) -> tuple[int, str]:
 
 def check(identifier: str, name: str, ok: bool, detail: str, winget: str | None = None) -> dict:
     if identifier.startswith("python-package:") or identifier in {"venv", "pip-health"}:
-        fix = "While workers and the portal are stopped, prepare/repair the repository .venv from requirements.txt."
+        fix = "While workers and the portal are stopped, prepare/repair the FBC Builder environment from requirements.txt."
     elif identifier == "diagram-render":
         fix = "Repair Graphviz and the diagram Python packages, then rerun the real PNG rendering check."
     else:
@@ -175,15 +227,16 @@ def package_requirements(root: Path) -> list[tuple[str, str]]:
 
 
 def python_checks(root: Path) -> list[dict]:
+    expected_environment = virtual_environment(root)
     results = [
         check(
             "python", "Python 3.10+", sys.version_info >= (3, 10),
             f"{sys.executable}\n{sys.version.split()[0]}", "Python.Python.3.13",
         ),
         check(
-            "venv", "Repository Python environment",
-            sys.prefix != sys.base_prefix and Path(sys.prefix).resolve() == (root / ".venv").resolve(),
-            f"Expected {root / '.venv'}; current interpreter prefix is {sys.prefix}.",
+            "venv", "FBC Builder Python environment",
+            sys.prefix != sys.base_prefix and Path(sys.prefix).resolve() == expected_environment.resolve(),
+            f"Expected {expected_environment}; current interpreter prefix is {sys.prefix}.",
         ),
     ]
     for name, minimum in package_requirements(root):
@@ -192,7 +245,7 @@ def python_checks(root: Path) -> list[dict]:
             ok = minimum_satisfied(installed, minimum)
             detail = f"Installed {installed}; requires >= {minimum}."
         except importlib.metadata.PackageNotFoundError:
-            ok, detail = False, f"Missing; install {name}>={minimum} in the repository .venv."
+            ok, detail = False, f"Missing; install {name}>={minimum} in {expected_environment}."
         results.append(check(f"python-package:{name}", name, ok, detail))
     code, output = run_command([sys.executable, "-B", "-m", "pip", "check"])
     results.append(check("pip-health", "Python dependency consistency", code == 0, output[:1800]))
@@ -281,7 +334,7 @@ def service_report(services: list[str], build_mode: str = "auto", local_function
 
 def planned_checks(profile: dict, root: Path = ROOT) -> list[dict]:
     names = [(spec[0], spec[1]) for spec in TOOLS]
-    names += [("python", "Python 3.10+"), ("venv", "Repository Python environment")]
+    names += [("python", "Python 3.10+"), ("venv", "FBC Builder Python environment")]
     names += [(f"python-package:{name}", f"{name} >= {minimum}") for name, minimum in package_requirements(root)]
     names += [
         ("pip-health", "Python dependency consistency"), ("diagram-render", "Real PNG rendering"),
@@ -307,12 +360,21 @@ def main() -> int:
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--services", nargs="+", choices=sorted(profiles.SERVICE_REQUIREMENTS))
     scope.add_argument("--system", action="store_true", help="Use the portal's fixed full-toolchain System profile.")
+    scope.add_argument(
+        "--environment-path", action="store_true", help="Print the selected Python environment without checks.",
+    )
     parser.add_argument("--build-mode", choices=["auto", "local", "remote"], default="auto")
     parser.add_argument("--local-functions", action="store_true")
     parser.add_argument("--load-tests", action="store_true", help="Check k6 for an explicitly selected load-test design.")
     parser.add_argument("--stage", choices=list(profiles.STAGE_REQUIREMENTS))
     args = parser.parse_args()
     try:
+        notice = environment_notice(ROOT)
+        if notice:
+            print(notice, file=sys.stderr)
+        if args.environment_path:
+            print(virtual_environment(ROOT))
+            return 0
         if args.system and (args.build_mode != "auto" or args.local_functions or args.load_tests or args.docker):
             parser.error("--system already fixes local Docker, Functions and k6; omit other profile switches.")
         system = profiles.system_plan() if args.system else None

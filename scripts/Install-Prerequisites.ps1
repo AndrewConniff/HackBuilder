@@ -2,7 +2,7 @@
 .SYNOPSIS
     Checks FBC Builder prerequisites and optionally installs missing local tooling on Windows.
 .DESCRIPTION
-    Checks by default. -Install opts in to WinGet packages, a repository .venv,
+    Checks by default. -Install opts in to WinGet packages, a local-only Python environment,
     requirements.txt and the Azure CLI Bicep component. Never signs in, deploys,
     changes execution policies, stops processes or modifies Copilot permission rules.
 .PARAMETER CheckOnly
@@ -24,7 +24,7 @@
 .PARAMETER ReportPath
     Optional local JSON outcome, including checks, progress events and any error. Not written with -WhatIf.
 .PARAMETER PythonExecutable
-    Bootstrap interpreter used to create .venv. Existing repository environments are preserved.
+    Bootstrap interpreter used to create the local-only environment. Existing environments are preserved.
 .PARAMETER GraphvizBin
     Optional existing Graphviz bin directory to add to User PATH during -Install.
 .PARAMETER Json
@@ -114,10 +114,59 @@ function Assert-SetupIdle {
     }
 }
 
+function Test-SyncedDirectory {
+    <#
+    .SYNOPSIS
+        Detects OneDrive and SharePoint sync locations.
+    .DESCRIPTION
+        Checks configured roots, registered OneDrive library mount points and standard sync-folder names.
+        Mirrors check_prerequisites.py so setup can select a destination before Python is installed.
+    .EXAMPLE
+        Test-SyncedDirectory -Directory 'C:\Users\Example\OneDrive\HackBuilder'
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Directory)
+    $resolved = [IO.Path]::GetFullPath($Directory).TrimEnd('\', '/')
+    $roots = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer)
+    $providers = 'HKCU:\Software\SyncEngines\Providers\OneDrive'
+    if (Test-Path -LiteralPath $providers) {
+        foreach ($provider in Get-ChildItem -LiteralPath $providers) {
+            $roots += (Get-ItemProperty -LiteralPath $provider.PSPath).MountPoint
+        }
+    }
+    foreach ($root in $roots) {
+        if (-not $root) { continue }
+        $prefix = [IO.Path]::GetFullPath($root).TrimEnd('\', '/')
+        if ($resolved.Equals($prefix, [StringComparison]::OrdinalIgnoreCase) -or
+            $resolved.StartsWith($prefix + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return [bool](@($resolved -split '[\\/]' | Where-Object { $_ -match '^(OneDrive|SharePoint)( - .+)?$' }).Count)
+}
+
+function Get-SetupEnvironment {
+    <#
+    .SYNOPSIS
+        Selects a repository-local environment unless the repository is synced.
+    .DESCRIPTION
+        Returns its path without creating directories or changing environment variables.
+    .EXAMPLE
+        Get-SetupEnvironment -RepositoryRoot 'C:\FBCBuilder'
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepositoryRoot)
+    if (-not (Test-SyncedDirectory -Directory $RepositoryRoot)) { return (Join-Path $RepositoryRoot '.venv') }
+    if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA is required to locate the FBC Builder Python environment.' }
+    $environment = Join-Path $env:LOCALAPPDATA 'FBCBuilder\.venv'
+    if (Test-SyncedDirectory -Directory $environment) {
+        throw 'LOCALAPPDATA must be outside OneDrive/SharePoint for the Python environment.'
+    }
+    return $environment
+}
+
 function Get-SetupPython {
     <#
     .SYNOPSIS
-        Selects the repository virtual environment or the requested bootstrap Python.
+        Selects the appropriate virtual environment or the requested bootstrap Python.
     .DESCRIPTION
         Does not create or replace an environment.
     .EXAMPLE
@@ -125,7 +174,7 @@ function Get-SetupPython {
     #>
     [CmdletBinding()]
     param([string]$RepositoryRoot, [string]$Bootstrap)
-    $candidate = Join-Path $RepositoryRoot '.venv\Scripts\python.exe'
+    $candidate = Join-Path (Get-SetupEnvironment -RepositoryRoot $RepositoryRoot) 'Scripts\python.exe'
     if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
     return $Bootstrap
 }
@@ -322,6 +371,14 @@ if ($MyInvocation.InvocationName -eq '.') { return }
 $report = $null
 try {
     if ($env:OS -ne 'Windows_NT') { throw 'This installer targets Windows. See PREREQUISITES.md for manual setup.' }
+    $environmentPath = Get-SetupEnvironment -RepositoryRoot $repositoryRoot
+    if (Test-SyncedDirectory -Directory $repositoryRoot) {
+        $notice = "OneDrive/SharePoint-synced repository detected. Recommend keeping Python dependencies outside sync: " +
+            "$environmentPath. Keep the entire environment outside the synced folder to avoid SharePoint " +
+            "certificate-file sync restrictions (such as cacert.pem). No existing files are moved."
+        if ($Json) { [Console]::Error.WriteLine($notice) }
+        else { Write-Warning $notice }
+    }
     if ($CheckOnly -and $Install) { throw 'Choose -CheckOnly or -Install, not both.' }
     if ($Json -and $Install) { throw '-Json is a check-only report option.' }
     if ($Install -and -not $WhatIfPreference) {
@@ -345,8 +402,8 @@ try {
     }
     if (-not $pythonAvailable) {
         if (-not $Install) { throw 'A working Python 3.10+ is required. Use -PythonExecutable for its exact path.' }
-        if (Test-Path -LiteralPath (Join-Path $repositoryRoot '.venv')) {
-            throw 'Existing .venv is incomplete or unusable. Preserve/repair it manually; setup will not replace it.'
+        if (Test-Path -LiteralPath $environmentPath) {
+            throw "Existing environment is incomplete or unusable: $environmentPath. Setup will not replace it."
         }
         if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
             throw 'WinGet is unavailable. Install Microsoft App Installer through your approved software channel.'
@@ -403,14 +460,13 @@ try {
             }
         }
         Repair-SetupGraphvizPath -Directory $GraphvizBin
-        $environmentPath = Join-Path $repositoryRoot '.venv'
         $environmentPython = Join-Path $environmentPath 'Scripts\python.exe'
         if (-not (Test-Path -LiteralPath $environmentPython -PathType Leaf)) {
             if (Test-Path -LiteralPath $environmentPath) {
-                throw 'Existing .venv is incomplete. Preserve/repair it manually; setup will not delete or replace it.'
+                throw "Existing environment is incomplete: $environmentPath. Setup will not delete or replace it."
             }
-            if ($PSCmdlet.ShouldProcess($environmentPath, 'Create repository Python virtual environment')) {
-                Write-SetupStatus 'Python environment' 'creating' 'Creating .venv; existing environments are never replaced.'
+            if ($PSCmdlet.ShouldProcess($environmentPath, 'Create local-only Python virtual environment')) {
+                Write-SetupStatus 'Python environment' 'creating' "Creating $environmentPath; existing environments are preserved."
                 $result = Invoke-SetupCommand $python @('-m', 'venv', $environmentPath)
                 if ($result.ExitCode -ne 0) { throw "Virtual environment creation failed: $($result.Output)" }
             }
@@ -419,7 +475,7 @@ try {
             -not $_.ok -and ($_.id -like 'python-package:*' -or $_.id -in @('venv', 'pip-health'))
         })
         if ($pythonProblems.Count -gt 0 -and $PSCmdlet.ShouldProcess($environmentPath, 'Install requirements.txt with pip')) {
-            Write-SetupStatus 'Python dependencies' 'installing' 'Installing requirements.txt into .venv (network required).'
+            Write-SetupStatus 'Python dependencies' 'installing' "Installing requirements.txt into $environmentPath (network required)."
             $result = Invoke-SetupCommand $environmentPython @(
                 '-m', 'pip', 'install', '--requirement', (Join-Path $repositoryRoot 'requirements.txt')
             )

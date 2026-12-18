@@ -34,8 +34,10 @@ Install [Microsoft App Installer](https://learn.microsoft.com/windows/package-ma
 through your approved software channel first if `winget` is unavailable.
 WinGet selects available releases for the host; setup no longer pins a native installer catalog.
 Bicep is downloaded with `az bicep install`.
-Python dependencies are installed into the repository `.venv` from
+Python dependencies are installed into repository `.venv` for ordinary clones, or
+`%LOCALAPPDATA%\FBCBuilder\.venv` for detected Windows OneDrive/SharePoint clones, from
 [`requirements.txt`](../requirements.txt) using pip.
+Package updates through that environment keep CA bundles local; do not upload or archive it for SharePoint.
 Internet access is required; offline/download-only modes and cache parameters have been removed.
 For managed or unsupported hosts, use the [manual inventory and official downloads](
 ../FBC-Builder-HOWTO.md#manual-tool-inventory-and-official-downloads).

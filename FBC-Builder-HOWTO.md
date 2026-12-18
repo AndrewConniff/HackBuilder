@@ -191,7 +191,7 @@ review vendor agreements and explicitly select `-Install`:
 .\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose
 ```
 
-The script installs only missing/failed native tools, creates or preserves the repository `.venv`,
+The script installs only missing/failed native tools, creates or preserves the selected Python environment,
 installs [`requirements.txt`](requirements.txt), downloads the Azure CLI Bicep component,
 and reruns the complete selected checks.
 WinGet selects available releases; existing compatible versions are preserved rather than forcibly downgraded.
@@ -256,16 +256,24 @@ Narrow scenario checks may require less; a narrower successful report is not a f
 | Node.js LTS, npm/npx | [Node.js downloads][node-download] | Included in setup; `node --version` must be 22+ |
 | GitHub CLI | [GitHub CLI downloads][gh-download] | Included in setup; `gh --version` |
 
-The repository Python environment is also required, not just a global Python installation:
+The Python environment is also required, not just a global Python installation.
+Ordinary clones use repository `.venv`. Windows OneDrive/SharePoint clones use
+`%LOCALAPPDATA%\FBCBuilder\.venv`, with a notice explaining why dependencies must stay outside sync.
+Select the same destination as setup and the launcher:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --requirement requirements.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -B scripts\check_prerequisites.py --system
+$environmentPath = python -B scripts\check_prerequisites.py --environment-path
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the Python environment.' }
+if (-not (Test-Path -LiteralPath $environmentPath)) { python -m venv $environmentPath }
+& "$environmentPath\Scripts\python.exe" -m pip install --requirement requirements.txt
+& "$environmentPath\Scripts\python.exe" -m pip check
+& "$environmentPath\Scripts\python.exe" -B scripts\check_prerequisites.py --system
 ```
 
-Do not recreate or overwrite an existing `.venv`; preserve and repair it if necessary.
+Do not recreate or overwrite an existing environment; preserve and repair it if necessary.
+For synced clones, the launcher and setup scripts use the external folder so package updates keep `cacert.pem` there.
+Do not upload the environment or ZIP it to work around SharePoint certificate rules.
+See [OneDrive and SharePoint guidance](PREREQUISITES.md#onedrive-and-sharepoint) for moving an older environment.
 [`requirements.txt`](requirements.txt) is authoritative. Current minimums and official package pages:
 
 - [diagrams on PyPI](https://pypi.org/project/diagrams/): `>=0.23.4`.
