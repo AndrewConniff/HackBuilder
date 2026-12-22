@@ -677,19 +677,25 @@ class CustomizationTests(unittest.TestCase):
                 self.assertEqual(headings, re.findall(r"(?m)^## (.+)$", text))
                 self.assertIn(f"### {new_section}", text)
 
-    def test_exactly_two_canonical_agent_contexts_exist(self) -> None:
+    def test_canonical_agent_contexts_exist(self) -> None:
         agents = ROOT / ".github" / "agents"
         self.assertEqual(
-            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md"},
+            {
+                "az-01-conductor.agent.md",
+                "az-09-hackcreator.agent.md",
+                "m365-challenge-builder.agent.md",
+            },
             {path.name for path in agents.glob("*.agent.md")},
         )
         for filename, name in (
             ("az-01-conductor.agent.md", "az-01-conductor"),
             ("az-09-hackcreator.agent.md", "HackCreator Agent"),
+            ("m365-challenge-builder.agent.md", "m365-challenge-builder"),
         ):
             with self.subTest(agent=name):
                 text = (agents / filename).read_text(encoding="utf-8")
                 self.assertIn(f"name: {name}\n", text)
+                self.assertIn("agents: []", text)
 
     def test_adaptive_scoping_is_shared_without_new_agent_or_approval_context(self) -> None:
         requirements = (ROOT / ".github" / "skills" / "az-scenario-requirements" / "SKILL.md").read_text(
@@ -753,7 +759,7 @@ class CustomizationTests(unittest.TestCase):
         self.assertIn("Approve architecture & deploy", text)
         self.assertIn("Agent owns in-scope repairs", text)
 
-    def test_both_agents_execute_without_delegation(self) -> None:
+    def test_all_agents_execute_without_delegation(self) -> None:
         for path in (ROOT / ".github" / "agents").glob("*.agent.md"):
             with self.subTest(agent=path.name):
                 frontmatter = path.read_text(encoding="utf-8").split("---", 2)[1]

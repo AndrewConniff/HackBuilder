@@ -65,6 +65,8 @@ docker-compose*.yml text eol=lf
 
 # CI/CD files
 .github/** text eol=lf
+.github/**/*.png binary
+.github/**/*.ico binary
 azure-pipelines*.yml text eol=lf
 
 # Git hooks (husky)

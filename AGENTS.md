@@ -7,12 +7,20 @@ First prove a complete deployed business scenario. Obtain explicit approval of
 its usability, then derive a minimum learner starter and outcome-led challenges.
 Event rollout and publication are separate user choices.
 
-Exactly two active agent contexts exist: scenario orchestrator `az-01-conductor`
-and hack composition `HackCreator Agent`. Each performs its work directly through
-skills with no specialist delegation or agent fanout. The scenario context owns
-story, requirements, architecture, Bicep, app, authorized deployment/runtime checks
-and demonstration. Composition only distills the approved reference and authors
-the starter, challenges, learner and private coach materials.
+The Azure/Foundry workflow has two agent contexts: scenario orchestrator
+`az-01-conductor` and hack composition `HackCreator Agent`. A third, separate
+`m365-challenge-builder` reads the same intake brief, checks M365 platform fit
+first, and builds the Microsoft 365 version under
+`generated-scenarios/<slug>/m365-fallback/`. Every M365 build creates a learner
+pack for a learner repository and a coach pack for a private coach repository;
+both repositories are separate from the Azure deployment repository. It does not
+change the Azure flow or authorize pushes or Azure deployment.
+
+All three contexts perform their work directly through skills without specialist
+delegation or agent fanout. The Azure scenario context owns story, requirements,
+architecture, Bicep, app, authorized deployment/runtime checks and demonstration.
+Azure composition only distills the approved reference and authors the starter,
+challenges, learner and private coach materials.
 
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical
