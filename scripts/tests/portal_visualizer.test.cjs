@@ -28,8 +28,14 @@ class Element {
     this.textContent = "";
   }
   addEventListener(name, handler) { this.listeners[name] = handler; }
-  append(...children) { this.children.push(...children); }
-  replaceChildren(...children) { this.children = children; }
+  append(...children) {
+    for (const child of children) if (child && typeof child === "object") child.parentElement = this;
+    this.children.push(...children);
+  }
+  replaceChildren(...children) {
+    this.children = children;
+    for (const child of children) if (child && typeof child === "object") child.parentElement = this;
+  }
   add(child) { this.append(child); }
   setAttribute(name, value) { this[name] = value; }
   focus() { this.focused = true; }
@@ -51,6 +57,13 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     }
     return elements.get(id);
   };
+  for (const value of ["after_skillable", "after_brief"]) {
+    const input = new Element("input");
+    input.name = "m365FallbackTiming";
+    input.value = value;
+    input.checked = value === "after_skillable";
+    get("m365-fallback-timing").append(input);
+  }
   const inputs = (name) => {
     const found = [];
     const visit = (element) => {
@@ -146,7 +159,16 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         ? { portalMode: "visualizer", industries, services: [
           { id: "foundry", name: "Foundry" }, { id: "container-apps", name: "Container Apps" },
         ], businessUnits: [], pillars: [], domains: [],
-          agenticPatterns: patterns, backendEngineVersion: backendVersion }
+          agenticPatterns: patterns, backendEngineVersion: backendVersion,
+          recommendedResourceRestrictionProfile: "fbc",
+          resourceRestrictionProfiles: [
+            { id: "fbc", name: "Frontier Build Challenge (FBC) Azure Resource Policy",
+              kind: "azure", description: "FBC policy", resourceList: "policy.md",
+              serviceIds: ["foundry", "container-apps"], requiredServices: ["foundry"],
+              m365Fallback: "required" },
+            { id: "not-applicable", name: "Not Applicable", kind: "m365-only",
+              description: "M365 only", m365Fallback: "required", serviceIds: [] },
+          ] }
         : url === "/api/reuse-sources" ? { scenarios: [], errors: [] }
         : url === "/api/prerequisites/plan" ? { plan: profile,
           checks: [{ id: "dotnet", name: ".NET SDK", state: "not-checked", stages: ["application"] }],
@@ -184,8 +206,13 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     const input = group.find((entry) => entry.checked);
     if (input.listeners.change) input.listeners.change();
   };
+  const choosePolicy = (id = "fbc") => {
+    get("resource-restriction-profile").value = id;
+    get("resource-restriction-profile").listeners.change();
+    get("resource-policy-confirmation").checked = true;
+  };
   return { get, storage, listeners, system, requests, warnings, change, theme, choose, refresh, preview, render,
-    navigate, location, checkChoice, inputs, sendMessage,
+    navigate, location, checkChoice, choosePolicy, inputs, sendMessage,
     suggest: () => vm.runInContext("suggestMatches()", context),
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
@@ -202,6 +229,7 @@ function draft(ui) {
   ui.get("slug").value = "my-retail-target";
   ui.get("prompt").value = "Route retail support tickets with grounded document retrieval and human approval.";
   ui.checkChoice("industry", "Retail & Consumer Goods");
+  ui.choosePolicy();
 }
 
 test("Local suggestions are opt-in source choices, not automatic AI calls or handoffs", async () => {
@@ -726,22 +754,59 @@ test("Blocked or full browser storage leaves appearance usable and displays a no
   }
 });
 
-test("Start building still saves the brief and explicitly hands off the scenario", async () => {
+test("Intake requires the user to confirm a resource policy or build route", async () => {
   const ui = await portal();
   ui.get("slug").value = "test-scenario";
   ui.checkChoice("industry", "Manufacturing & Mobility");
   ui.get("prompt").value = "Build a scenario.";
   ui.get("intake").listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
+  assert.match(ui.get("error").textContent, /confirm the resource policy or build route/);
+  assert.equal(ui.requests.some((item) => item.url === "/api/scenarios" && item.options.method === "POST"), false);
+  assert.equal(ui.requests.some((item) => item.url === "/api/handoff" && item.options.method === "POST"), false);
+});
+
+test("Not Applicable submits only M365 tools and directly opens the M365 builder", async () => {
+  const ui = await portal();
+  ui.get("slug").value = "m365-only-demo";
+  ui.checkChoice("industry", "Manufacturing & Mobility");
+  ui.get("prompt").value = "Build a Microsoft 365 Copilot agent.";
+  ui.choosePolicy("not-applicable");
+  ui.get("m365-tools").value = "Agent Builder, SharePoint, and Teams";
+  assert.equal(ui.get("create").textContent, "Start M365 fallback");
+  assert.equal(ui.get("azure-services-fieldset").hidden, true);
+  ui.get("intake").listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
+  const brief = JSON.parse(saved.options.body);
+  assert.equal(brief.resourceRestrictionProfile, "not-applicable");
+  assert.equal(brief.m365Tools, "Agent Builder, SharePoint, and Teams");
+  assert.equal("agenticPattern" in brief, false);
+  assert.deepEqual(brief.services, []);
+  const handoff = ui.requests.find((item) => item.url === "/api/handoff" && item.options.method === "POST");
+  assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "m365-only-demo", phase: "m365-fallback" });
+});
+
+test("Start building still saves the brief and explicitly hands off the scenario", async () => {
+  const ui = await portal();
+  ui.get("slug").value = "test-scenario";
+  ui.checkChoice("industry", "Manufacturing & Mobility");
+  ui.get("prompt").value = "Build a scenario.";
+  ui.choosePolicy();
+  ui.checkChoice("m365FallbackTiming", "after_brief");
+  ui.get("intake").listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
   const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
   assert.equal(JSON.parse(saved.options.body).projectSlug, "test-scenario");
   assert.equal(JSON.parse(saved.options.body).agenticPattern, "ai-decides");
   assert.equal(JSON.parse(saved.options.body).intakeMode, "build");
+  assert.equal(JSON.parse(saved.options.body).m365FallbackTiming, "after_brief");
   const handoff = ui.requests.find((item) => item.url === "/api/handoff");
   assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "test-scenario", phase: "scenario" });
   assert.equal(ui.get("handoff-status").textContent, "Brief sent.");
   assert.equal(ui.get("create").disabled, false);
   assert.equal(ui.get("error").hidden, true);
+  assert.equal(ui.inputs("m365FallbackTiming").find((input) => input.checked).value, "after_skillable");
 });
 
 test("Refine with AI saves the same selections but requests scoping only, never a build", async () => {
@@ -750,6 +815,7 @@ test("Refine with AI saves the same selections but requests scoping only, never 
   ui.checkChoice("industry", "Manufacturing & Mobility");
   ui.checkChoice("agenticPattern", "human-in-the-loop");
   ui.get("prompt").value = "Help a fictional factory handle ambiguous quality incidents.";
+  ui.choosePolicy();
   ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "refine" } });
   assert.equal(ui.get("refine").disabled, true);
   assert.equal(ui.get("create").disabled, true);
@@ -770,9 +836,10 @@ test("Refine with AI saves the same selections but requests scoping only, never 
 
 test("Missing intake selections block refinement without saving or starting an agent", async () => {
   const ui = await portal();
+  ui.choosePolicy();
   ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "refine" } });
   await new Promise(setImmediate);
-  assert.match(ui.get("error").textContent, /Choose one industry/);
+  assert.match(ui.get("error").textContent, /Choose an industry/);
   assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
   assert.equal(ui.requests.some((entry) => entry.url === "/api/scenarios" && entry.options.method === "POST"), false);
   assert.equal(ui.get("refine").disabled, false);
@@ -783,6 +850,7 @@ test("A failed AI scoping launch surfaces its error rather than claiming that an
   ui.get("slug").value = "test-scenario";
   ui.checkChoice("industry", "Manufacturing & Mobility");
   ui.get("prompt").value = "An initial idea.";
+  ui.choosePolicy();
   ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "refine" } });
   await new Promise(setImmediate);
   assert.equal(ui.get("error").hidden, false);
@@ -1125,6 +1193,7 @@ test("Every explicit pattern updates its explanation and is included unchanged i
     ui.get("slug").value = "test-scenario";
     ui.checkChoice("industry", "Manufacturing & Mobility");
     ui.get("prompt").value = "A fictional manufacturer's supply quality workflow.";
+    ui.choosePolicy();
     ui.get("intake").listeners.submit({ preventDefault() {} });
     await new Promise(setImmediate);
     const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
@@ -1156,6 +1225,7 @@ test("Every catalog industry has an icon and a required single-choice control, n
     assert.equal(ui.inputs("industry").filter((input) => input.checked).length, 1);
     ui.get("slug").value = "test-scenario";
     ui.get("prompt").value = "A scenario.";
+    ui.choosePolicy();
     ui.get("intake").listeners.submit({ preventDefault() {} });
     await new Promise(setImmediate);
     const saved = ui.requests.filter((item) => item.url === "/api/scenarios" && item.options.method === "POST").at(-1);
@@ -1167,9 +1237,10 @@ test("Every catalog industry has an icon and a required single-choice control, n
 
 test("Missing industry selection reports an error without creating or handing off a scenario", async () => {
   const ui = await portal();
+  ui.choosePolicy();
   ui.get("intake").listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
-  assert.match(ui.get("error").textContent, /Choose one industry/);
+  assert.match(ui.get("error").textContent, /Choose an industry/);
   assert.equal(ui.requests.some((item) => item.url === "/api/handoff"), false);
   assert.equal(ui.requests.some((item) => item.url === "/api/scenarios" && item.options.method === "POST"), false);
 });
@@ -1425,6 +1496,22 @@ test("Validated hacks move to Create hack even when legacy granular reference re
   item.composition.status = "stale";
   await ui.refresh();
   assert.equal(ui.get("hack-board").children.length, 0);
+});
+
+test("Required FBC fallback can be started from Create hack after Skillable validation", async () => {
+  const item = scenario("approved", { canCompose: true, canStartM365Fallback: true });
+  item.resourceRestrictionProfile = "fbc";
+  item.m365FallbackTiming = "after_skillable";
+  const ui = await portal({ items: [item], hash: "#hack" });
+  await ui.choose();
+  assert.equal(ui.get("hack-m365-fallback-actions").hidden, false);
+  assert.equal(ui.get("open-m365-fallback-hack").hidden, false);
+  await ui.get("open-m365-fallback-hack").listeners.click();
+  const handoff = ui.requests.find((entry) => entry.url === "/api/handoff");
+  assert.deepEqual(JSON.parse(handoff.options.body), {
+    projectSlug: "test-scenario", phase: "m365-fallback",
+  });
+  assert.equal(ui.get("open-m365-fallback-hack").hidden, true);
 });
 
 test("Create hack hides an ineligible selection and restores it in Build & validate", async () => {

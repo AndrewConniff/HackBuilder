@@ -7,6 +7,12 @@ First prove a complete deployed business scenario. Obtain explicit approval of
 its usability, then derive a minimum learner starter and outcome-led challenges.
 Event rollout and publication are separate user choices.
 
+The portal requires an explicit Azure resource-policy/build-route selection.
+FBC requests confirm the Frontier Build Challenge Azure Resource Policy and
+include a separately launched M365 fallback. M365-only requests select
+Not Applicable, provide their requested tools and use the M365 builder without
+creating Azure resources or deployment.
+
 The Azure/Foundry workflow has two agent contexts: scenario orchestrator
 `az-01-conductor` and hack composition `HackCreator Agent`. A third, separate
 `m365-challenge-builder` reads the same intake brief, checks M365 platform fit
@@ -91,7 +97,8 @@ Every reference, adaptation and hack must follow the [allowed Azure resource pol
 Hack prompts cannot amend it; policy changes require explicit agentic-solution maintenance.
 Its resource/SKU limits override older skill examples, never stronger security requirements.
 Unlisted supporting resources and unresolved limits block affected work, not permission to improvise.
-Run `python scripts\resource_policy.py <compiled-template.json>` before deployment and composition.
+Run `python scripts\resource_policy.py <compiled-template.json> --profile <id>` before deployment
+and composition, using the confirmed Azure profile. The CLI defaults to `fbc` for existing callers.
 Skillable delivery validation runs the same check automatically. Preserve historical evidence.
 
 Use the [workflow scope and catalog contract](.github/skills/hack-builder-workflow/SKILL.md)

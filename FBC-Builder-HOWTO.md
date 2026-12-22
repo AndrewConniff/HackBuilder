@@ -56,19 +56,24 @@ Keep both available while building.
 | Local browser app | Saves briefs, opens chats, shows reports/files and exports packages. | Run agents. |
 | `az-01-conductor` | Builds, tests and demonstrates the authorized reference in VS Code. | Author an unapproved hack. |
 | `HackCreator Agent` | Derives learner/coach materials in VS Code after approval. | Automatically deploy an event. |
+| M365 builder | Checks fit and authors the M365-only/FBC companion. | No Azure work or pack publishing. |
 | Your Azure environment | Hosts authorized resources and the real Foundry runtime. | Host the local portal. |
 | You | Set goals, review decisions and approve scope/suitability. | Coordinate specialist agents. |
 
-The two canonical agents work through reusable repository **skills**: procedures for requirements, architecture,
+The Azure agents work through reusable repository **skills**: procedures for requirements, architecture,
 diagrams, infrastructure, application development, validation and authoring.
-They do not fan out work to specialist Copilot agents.
+The M365 builder also performs its work directly through its skill. No builder fans out to specialist agents.
 A multi-agent pattern selected for your business solution describes the **generated runtime**,
 not additional Copilot sessions building it.
 
 ### What happens when you select Start building?
 
-1. The portal saves your brief and prepares a scenario-specific handoff.
-1. It opens the repository in VS Code and requests the real `az-01-conductor` custom-agent chat.
+1. Select the resource policy/build route, read its description and confirm the selection.
+1. For an Azure/Foundry request, select **Frontier Build Challenge (FBC) Azure Resource Policy**.
+   The portal saves your brief and opens `az-01-conductor`.
+1. For an M365-only request, select **Not Applicable**, list the M365 tools to include, and submit.
+   The portal opens `m365-challenge-builder` directly; this route creates no Azure resources,
+   deployment or Skillable package.
 1. Copilot reads the handoff and existing scenario evidence, then works in that VS Code context.
 1. At stage boundaries, Copilot writes short JSON progress reports.
 1. The browser polls for those reports, normally every four seconds, and refreshes the dashboard.
@@ -85,6 +90,11 @@ not scenario implementation or Azure deployment.
 > [!IMPORTANT]
 > A browser status is the latest **reported state**, not a live process monitor.
 > Switching tabs, refreshing the board or reopening a chat does not grant permission or restart the build.
+
+Every FBC request also requires an M365 fallback from the same confirmed brief.
+Choose whether its separate agent chat becomes available after brief confirmation or after
+the Skillable package is validated. Start it with **Start M365 fallback** when available.
+Polling never starts or retries either route.
 
 ## Clone the repository and choose your starting route
 
@@ -554,8 +564,14 @@ Expand **Services, business units and architecture priorities**.
 
 *Figure 3. Optional selections constrain the design; they do not authorize provisioning.*
 
-- **Resource restrictions:** FBC Resource Restrictions is selected by default and applies across the
-  scenario, starter and coach deliverables. It is currently the only available profile.
+- **Resource policy:** Choose and confirm **Frontier Build Challenge (FBC) Azure Resource Policy**
+  for Azure/Foundry requests. It applies across the scenario, starter and coach deliverables.
+  The portal's policy lookup opens the canonical resource list and machine-readable constraints.
+  **Not Applicable** is only for M365-agent requests with no Azure resources or deployment.
+- **M365 fallback:** required for every FBC request. Choose to open its separate agent after brief
+  confirmation or after Skillable package validation. The portal requires you to start it with a button.
+- **M365 tools:** required for the Not Applicable route. List the tools for the M365 agent to assess.
+  Platform fit is checked before it authors the M365 version.
 - **Azure services:** Microsoft Foundry is the baseline. Select supporting services you need.
   The pictured example requests Service Bus and Monitor; your scenario may need a different set.
 - **Business units:** choose one or more specific units, or **Generic**.
@@ -967,6 +983,24 @@ replacements and deletions and confirm the target repository and branch before p
 Local validation does not deploy Azure resources or publish a Skillable lab.
 Existing scenarios are not repackaged automatically.
 See the [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md).
+
+### Required M365 fallback for FBC
+
+The M365 fallback is separate from the public Skillable repository and its coach content.
+Depending on your intake timing choice, **Start M365 fallback** appears after brief confirmation
+or after the Skillable package has passed validation. It opens a separate
+`m365-challenge-builder` conversation using the same confirmed brief.
+
+The builder checks whether the requested tools and workflow fit Microsoft 365 Copilot agents
+before authoring. Its output is stored at
+`generated-scenarios\<project>\m365-fallback\` and includes:
+
+- A learner pack for a learner repository.
+- A coach pack for a private coach repository.
+
+Both repositories are separate from the Azure deployment repository. The portal does not publish either pack;
+publishing requires a separate explicit request. For an M365-only request, choose **Not Applicable**
+at intake, list the desired M365 tools and submit. That route does not create an Azure reference or Skillable package.
 
 ### Event rollout and publication are separate
 

@@ -10,13 +10,16 @@ Use [AGENTS.md](AGENTS.md) for repository conventions and the [workflow contract
 If an implementation and a safety/approval contract disagree, fix the implementation;
 do not reinterpret a display state as permission.
 
-All generated references and hacks now use the [mandatory allowed-resource policy](
+Azure references and hacks use the [mandatory allowed-resource policy](
 .github/skills/hack-builder-workflow/references/allowed-azure-resources.md).
-The portal records its selected profile as `resourceRestrictionProfile`; `fbc` is currently the only option
-and is the default for new and legacy intake. It applies across all phases and package audiences.
+The portal profile registry at `portal/resource-policy-profiles.json` binds each route to its canonical list
+and machine-readable constraints. New intake requires explicit profile selection and confirmation.
+`fbc` is required for Azure/Foundry requests; `not-applicable` routes M365-only requests with no Azure work.
+The CLI checker retains `fbc` as its default for existing callers and legacy validation.
 Only explicit agentic-solution policy maintenance may change its JSON constraints and governance document;
 scenario prompts, saved manifests and deployment approvals cannot override it.
-Run `python scripts\resource_policy.py <compiled-template.json>` for compiled reference/starter/coach IaC.
+Run `python scripts\resource_policy.py <compiled-template.json> --profile <id>` for compiled
+reference/starter/coach IaC, using the confirmed Azure profile. The CLI defaults to `fbc`.
 Skillable delivery build/validation runs the same checker automatically.
 Assembly validates source instructions once and each audience's assets once before copying instructions,
 then checks the assembled repository for unsafe content and instruction parity.
@@ -108,7 +111,7 @@ HackBuilder\
   fictitious_company_names.csv      Synthetic company identities
   fictitious_people_names.csv       Synthetic people identities
   .github\
-    agents\                        Exactly two canonical custom agents
+    agents\                        Two Azure agents and a separate M365 builder
     skills\                        Canonical procedures, references and templates
     instructions\                  File-scoped standards
     copilot-instructions.md         Repository Copilot defaults
@@ -237,10 +240,14 @@ Canonical agents:
 
 | Definition | Stable name | Scope |
 | --- | --- | --- |
-| [az-01-conductor.agent.md][conductor] | `az-01-conductor` | Reference and separately requested rollout |
+| [az-01-conductor.agent.md][conductor] | `az-01-conductor` | Azure reference and separately requested rollout |
 | [az-09-hackcreator.agent.md][creator] | `HackCreator Agent` | Approved-reference authoring only |
+| [M365 agent][m365-agent] | `m365-challenge-builder` | M365-only route or FBC companion |
 
-Both use `agents: []`, expose read/search/edit/execute/web/todo tools, and inherit the host model preference.
+All use `agents: []`, expose no delegation tools and inherit the host model preference.
+The M365 agent performs a platform-fit check and writes under
+`generated-scenarios\<slug>\m365-fallback\`. Each build creates a learner pack for a learner repository
+and a coach pack for a private coach repository, separate from the Azure deployment repository.
 The numeric filename of HackCreator is not a third lifecycle stage or an agent registry ID.
 The conductor's inline `sessionStart` hook opens the portal; there is no separate shipped hooks directory.
 Hosts that do not execute scoped hooks use the documented first-interactive-action fallback.
@@ -306,6 +313,13 @@ The requirements skill asks only material prompt-specific questions and records 
 Normal build mode uses the same bounded gap review without forcing an interview when the brief is sufficient.
 Adaptation intake is forced into scoping regardless of which submit button the user chose.
 
+The form requires `resourceRestrictionProfile` and `resourcePolicyConfirmed: true`.
+FBC also records `m365FallbackTiming` (`after_brief` or `after_skillable`) and requires a separate,
+explicit M365 handoff action. Not Applicable requires M365 tools and rejects Azure service, priority
+and domain selections. It opens the M365 builder directly and creates no Azure workspace or deployment.
+The portal exposes the registry-selected canonical list/constraints through `GET /api/resource-policy`.
+Polling only displays status; it never launches or retries a handoff.
+
 **Confirm brief** and **Save changes** post a fingerprint-bound scoping response.
 Confirmation dispatches a fixed normal-workflow continuation to the existing native chat.
 Changes dispatch a scoping-only revision.
@@ -364,6 +378,7 @@ This is process-local locking, not a multi-process queue or distributed concurre
 | --- | --- | --- |
 | `/api/health` | None | `status` and exact workspace |
 | `/api/catalog` | None | Catalog choices plus compatibility versions |
+| `/api/resource-policy` | `profile` | Registry-selected human-readable list and machine-readable constraints |
 | `/api/reuse-sources` | None | Local/portable discovered source entries and errors |
 | `/api/reuse-source` | `project` | Inspected source snapshot and reusable inventory |
 | `/api/prerequisites/plan` | None | Fixed profile, planned checks, saved observations |
@@ -399,9 +414,11 @@ All POST bodies must be JSON objects of 1-32,768 bytes.
 | `/api/conversation/send` | Slug, phase, text, request ID | Relay one explicit message to existing chat |
 | `/api/open-package-folder` | Slug | Open verified packages directory in Windows Explorer |
 
-Handoff phases are `scenario`, `scoping`, `composition` and `deployment-review`.
+Handoff phases are `scenario`, `scoping`, `composition`, `deployment-review` and `m365-fallback`.
 Conversation phases are only `scenario` and `composition`; scoping/review belong to the scenario conversation.
 Composition handoff checks approval in the backend.
+The M365 fallback uses a separate custom-agent chat and a per-scenario handoff marker;
+an uncertain acknowledgement is surfaced rather than automatically retried.
 Deployment-review handoff additionally requires the displayed `reviewFingerprint`.
 `newChat` is an explicit backend option, not an automatic recovery fallback.
 Normal saved-session handoffs reopen the verified existing conversation.
@@ -528,10 +545,13 @@ Historical `projects\<slug>.json` records can also exist; they are not a current
 | `prompt` | Trimmed, nonempty, 1-6,000 characters |
 | `industry` | Exact repository CSV industry label |
 | `intakeMode` | `build` or `scope` |
+| `resourceRestrictionProfile` | Registered policy/build-route ID; required for new intake |
+| `resourcePolicyConfirmed` | Must be `true`; records explicit user confirmation |
 | `businessUnits` | Nonempty unique known IDs; Generic exclusive |
 | `agenticPattern` | Valid catalog ID; default `ai-decides` |
-| `services` | Unique known IDs; Foundry inserted as baseline |
-| `pillars`, `domains` | Unique known catalog IDs |
+| `services`, `pillars`, `domains` | Unique known IDs; Azure choices rejected for M365-only intake |
+| `m365FallbackTiming` | For FBC: `after_brief` or `after_skillable` |
+| `m365Tools` | Requested Microsoft 365 tools for the M365-only route |
 | `reuseSource` | Optional validated source snapshot; forces scoping |
 
 Creation rejects an existing brief or existing target workspace.
@@ -1219,6 +1239,7 @@ artifacts are evidence, not current portal paths. Cryptographic hashes and third
 [installer]: system-tools/Install-SystemTools.ps1
 [conductor]: .github/agents/az-01-conductor.agent.md
 [creator]: .github/agents/az-09-hackcreator.agent.md
+[m365-agent]: .github/agents/m365-challenge-builder.agent.md
 [foundry]: .github/instructions/az-foundry.instructions.md
 [research]: .github/instructions/az-agent-research-first.instructions.md
 [authoring]: .github/instructions/hack-authoring.instructions.md

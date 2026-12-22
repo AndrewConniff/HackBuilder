@@ -26,6 +26,8 @@ let briefMatchContext = "";
 let completedMatchInput = "";
 let inFlightMatchInput = "";
 let inFlightMatchVersion = 0;
+let resourceProfiles = [];
+let selectedResourceProfile = "";
 const conversations = new Map();
 const conversationDrafts = new Map();
 let conversationKey = "";
@@ -230,6 +232,7 @@ function updateSelectionVisibility() {
   $("open-agent").hidden = !visible;
   $("scenario-chat-link-status").hidden = !visible;
   renderConversation();
+  return visible;
 }
 
 function conversationScope() {
@@ -439,16 +442,23 @@ function renderMilestones(stages, listId, countId) {
 }
 async function detail() {
   const item = scenarios.find((entry) => entry.projectSlug === selected);
-  updateSelectionVisibility();
+  const visible = updateSelectionVisibility();
   if (!item) return;
+  const selectedProfile = resourceProfiles.find((profile) => profile.id === item.resourceRestrictionProfile);
+  const m365Only = selectedProfile?.kind === "m365-only";
   $("scenario-title").textContent = item.title;
-  $("scenario-status").textContent = group(item);
+  $("scenario-status").textContent = m365Only ? "M365-only" : group(item);
   $("summary").textContent = item.progress.summary;
   $("updated").textContent = item.progress.updatedAtUtc
     ? `Last agent report: ${new Date(item.progress.updatedAtUtc).toLocaleString()}. This is reported progress, not a process monitor.`
     : "No agent progress report yet. Existing files and old portal worker errors do not establish current agent state.";
   const stages = item.stages || [];
   $("scoping-notes").hidden = !item.scoping?.available;
+  $("reference-milestones").hidden = m365Only;
+  $("reference-agent-steps").hidden = m365Only;
+  $("reference-files-title").hidden = m365Only;
+  $("reference-files").hidden = m365Only;
+  $("deployment-review").hidden = m365Only;
   if (item.scoping?.available) renderMarkdown($("scoping-content"), item.scoping.text);
   else $("scoping-content").replaceChildren();
   if (scopingDraftSlug !== selected) {
@@ -472,6 +482,7 @@ async function detail() {
     for (const id of ["export-actions", "export-help", "learner-zip", "coach-zip"]) $(id).hidden = true;
   }
   $("open-agent").textContent = item.progress.status === "saved" ? "Start scenario chat" : "Open scenario chat";
+  $("open-agent").hidden = m365Only || !visible;
   $("scenario-chat-link-status").textContent = item.progress.status === "saved"
     ? "Starts this scenario's conversation and records its handoff trace."
     : "Automatically finds and reopens this scenario's existing conversation. No copying or new chat is needed.";
@@ -483,6 +494,22 @@ async function detail() {
   $("composition-help").hidden = !actions.canCompose;
   $("open-hack").hidden = !actions.canCompose && !actions.canExport;
   $("scenario-actions").hidden = !actions.canCompose && !actions.canExport;
+  const fallbackRequired = selectedProfile?.m365Fallback === "required";
+  const fallbackMessage = item.m365Fallback?.message
+    || (m365Only
+      ? "No Azure work will run. Start the M365 fallback in its separate agent chat."
+      : item.m365FallbackTiming === "after_brief"
+        ? "Required for FBC. Start the separate M365 agent using this confirmed intake."
+        : "Required for FBC. The separate M365 agent becomes available after Skillable package validation.");
+  for (const [section, button, status] of [
+    ["m365-fallback-actions", "open-m365-fallback", "m365-fallback-status"],
+    ["hack-m365-fallback-actions", "open-m365-fallback-hack", "hack-m365-fallback-status"],
+  ]) {
+    $(section).hidden = !fallbackRequired;
+    $(button).hidden = !actions.canStartM365Fallback;
+    $(button).disabled = busy;
+    $(status).textContent = fallbackMessage;
+  }
   $("hack-project-title").textContent = item.title;
   $("hack-status").textContent = group(item);
   $("hack-guidance").textContent = actions.canCompose
@@ -511,9 +538,12 @@ async function detail() {
   renderScopingResponse(item);
   $("open-agent").disabled = busy;
   $("open-composition").disabled = busy;
+  $("open-m365-fallback").disabled = busy;
+  $("open-m365-fallback-hack").disabled = busy;
   const slug = selected, version = selectionVersion;
   await loadConversation();
   if (version !== selectionVersion) return;
+  if (m365Only) $("conversation").hidden = true;
   await showDeploymentReview(item, slug, version);
   if (version !== selectionVersion) return;
   const files = await api(`/api/files?project=${encodeURIComponent(slug)}`);
@@ -604,6 +634,12 @@ async function handoff(phase) {
   $("handoff-status").textContent = value.message;
   $("scenario-handoff-status").textContent = value.message;
   $("hack-handoff-status").textContent = value.message;
+  if (phase === "m365-fallback") {
+    $("m365-fallback-status").textContent = value.message;
+    $("hack-m365-fallback-status").textContent = value.message;
+    $("open-m365-fallback").hidden = true;
+    $("open-m365-fallback-hack").hidden = true;
+  }
 }
 async function reopenChat(phase) {
   if (!selected) throw new Error("Select a scenario.");
@@ -654,6 +690,7 @@ async function action(work, scoping = false) {
   $("error").hidden = true;
   if (scoping) $("scoping-response-error").hidden = true;
   const buttons = ["create", "refine", "reuse-source", "reuse-load", "reuse-clear", "open-agent", "open-composition",
+    "open-m365-fallback", "open-m365-fallback-hack",
     "scoping-confirm", "scoping-modify", "scoping-request-changes", "scoping-cancel", "scoping-open-chat"];
   for (const id of buttons) $(id).disabled = true;
   try { await work(); } catch (value) {
@@ -693,6 +730,50 @@ function choices(catalog, key) {
 }
 function selectedChoice(name) {
   return document.querySelector(`input[name="${name}"]:checked`)?.value || "";
+}
+function updateResourcePolicySelection() {
+  const id = $("resource-restriction-profile").value;
+  const profile = resourceProfiles.find((entry) => entry.id === id);
+  const m365Only = profile?.kind === "m365-only";
+  if (selectedResourceProfile !== id) {
+    selectedResourceProfile = id;
+    $("resource-policy-confirmation").checked = false;
+  }
+  $("resource-policy-description").textContent = profile?.description || "Choose the policy for this request.";
+  $("resource-policy-confirmation-label").hidden = !profile;
+  $("resource-policy-confirmation-text").textContent = !profile ? "" : m365Only
+    ? "I confirm this is M365-only: no Azure resource policy, Azure resources or Azure deployment apply."
+    : `I confirm this request uses ${profile.name}. This selects policy guidance; it does not authorize deployment.`;
+  $("resource-policy-lookup").hidden = !profile?.resourceList;
+  $("resource-policy-lookup").href = profile?.resourceList ? `/api/resource-policy?profile=${encodeURIComponent(id)}` : "#";
+  $("resource-policy-lookup").textContent = profile?.resourceList ? "View this Azure resource list and constraints" : "";
+  $("m365-fallback-timing").hidden = !profile || m365Only || profile.m365Fallback !== "required";
+  $("m365-only-tools").hidden = !m365Only;
+  $("m365-tools").required = Boolean(m365Only);
+  $("refine").hidden = Boolean(m365Only);
+  $("create").textContent = m365Only ? "Start M365 fallback" : "Start building";
+  $("pattern-options").hidden = Boolean(m365Only);
+  $("pattern-help").hidden = Boolean(m365Only);
+  $("azure-services-fieldset").hidden = Boolean(m365Only);
+  $("azure-pillars-fieldset").hidden = Boolean(m365Only);
+  $("azure-domains-fieldset").hidden = Boolean(m365Only);
+  for (const input of document.querySelectorAll('input[name="services"]')) {
+    const permitted = Boolean(profile?.serviceIds?.includes(input.value)) && !m365Only;
+    input.parentElement.hidden = !permitted;
+    input.disabled = !permitted || (profile?.requiredServices || []).includes(input.value);
+    if (!permitted) input.checked = false;
+    if (permitted && (profile?.requiredServices || []).includes(input.value)) input.checked = true;
+  }
+  if (m365Only) {
+    for (const key of ["pillars", "domains"]) {
+      for (const input of document.querySelectorAll(`input[name="${key}"]`)) input.checked = false;
+    }
+  }
+}
+function resetM365FallbackTiming() {
+  const timing = [...document.querySelectorAll('input[name="m365FallbackTiming"]')]
+    .find((input) => input.value === "after_skillable");
+  if (timing) timing.checked = true;
 }
 function industryIcon(name) {
   const paths = {
@@ -994,6 +1075,11 @@ function chooseScenarioEntry(mode) {
   if (mode === "new") {
     reuseSource = null;
     acceptedMatchTitle = "";
+    $("resource-restriction-profile").value = "";
+    updateResourcePolicySelection();
+    $("resource-policy-confirmation").checked = false;
+    $("m365-tools").value = "";
+    resetM365FallbackTiming();
     $("reuse-source").value = "";
     $("reuse-preview").hidden = true;
     $("reuse-clear").hidden = true;
@@ -1025,17 +1111,22 @@ async function initialize() {
   })), "ai-decides", describePattern);
   describePattern(patterns.find((entry) => entry.id === "ai-decides"));
   if (!Array.isArray(catalog.resourceRestrictionProfiles)
-      || !catalog.resourceRestrictionProfiles.some((entry) => entry.id === catalog.defaultResourceRestrictionProfile)) {
+      || !catalog.resourceRestrictionProfiles.some((entry) => entry.id === catalog.recommendedResourceRestrictionProfile)) {
     throw new Error("Resource restrictions are unavailable. Restart the portal and refresh.");
   }
-  $("resource-restriction-profile").replaceChildren(...catalog.resourceRestrictionProfiles.map((entry) => {
+  resourceProfiles = catalog.resourceRestrictionProfiles;
+  $("resource-restriction-profile").replaceChildren(
+    new Option("Choose a policy or route", ""),
+    ...resourceProfiles.map((entry) => {
     const option = document.createElement("option");
     option.value = entry.id;
     option.textContent = entry.name;
     return option;
   }));
-  $("resource-restriction-profile").value = catalog.defaultResourceRestrictionProfile;
+  $("resource-restriction-profile").value = "";
   for (const key of ["services", "businessUnits", "pillars", "domains"]) choices(catalog, key);
+  $("resource-restriction-profile").addEventListener("change", updateResourcePolicySelection);
+  updateResourcePolicySelection();
   $("prompt").addEventListener("input", () => queueMatches());
   $("prompt").addEventListener("blur", () => queueMatches(true));
   $("intake").addEventListener("change", () => queueMatches());
@@ -1084,6 +1175,16 @@ async function initialize() {
         input.checked = values.includes(input.value) || (key === "services" && input.value === "foundry");
       }
     }
+    $("resource-restriction-profile").value = source.intake.resourceRestrictionProfile || "";
+    updateResourcePolicySelection();
+    $("m365-tools").value = source.intake.m365Tools || "";
+    $("resource-policy-confirmation").checked = false;
+    if (source.intake.m365FallbackTiming) {
+      const timing = document.querySelector(
+        `input[name="m365FallbackTiming"][value="${source.intake.m365FallbackTiming}"]`,
+      );
+      if (timing) timing.checked = true;
+    }
     describePattern(patterns.find((entry) => entry.id === source.intake.agenticPattern));
     renderMarkdown($("reuse-brief"), source.brief);
     $("reuse-preview").hidden = false;
@@ -1109,9 +1210,23 @@ async function initialize() {
         throw new Error("Choose a source scenario and select Modify brief from source before continuing.");
       }
       const value = { projectSlug: $("slug").value, industry: selectedChoice("industry"), prompt: $("prompt").value,
-        agenticPattern: selectedChoice("agenticPattern"), intakeMode: scoping ? "scope" : "build",
-        resourceRestrictionProfile: $("resource-restriction-profile").value };
-      if (!value.industry || !value.agenticPattern) throw new Error("Choose one industry and one workflow pattern.");
+        intakeMode: scoping ? "scope" : "build",
+        resourceRestrictionProfile: $("resource-restriction-profile").value,
+        resourcePolicyConfirmed: $("resource-policy-confirmation").checked };
+      const m365Only = resourceProfiles.find((profile) => profile.id === value.resourceRestrictionProfile)?.kind
+        === "m365-only";
+      if (!value.industry || (!m365Only && !selectedChoice("agenticPattern"))) {
+        throw new Error("Choose an industry and, for an Azure scenario, one workflow pattern.");
+      }
+      if (!value.resourceRestrictionProfile || !value.resourcePolicyConfirmed) {
+        throw new Error("Choose and confirm the resource policy or build route.");
+      }
+      if (m365Only) value.m365Tools = $("m365-tools").value;
+      else {
+        value.agenticPattern = selectedChoice("agenticPattern");
+        value.m365FallbackTiming = document.querySelector('input[name="m365FallbackTiming"]:checked')?.value
+          || "after_skillable";
+      }
       for (const key of ["services", "businessUnits", "pillars", "domains"]) {
         value[key] = [...document.querySelectorAll(`input[name="${key}"]:checked`)].map((input) => input.value);
       }
@@ -1120,10 +1235,18 @@ async function initialize() {
       navigate("build");
       await refresh();
       await select(value.projectSlug);
-      await handoff(scoping ? "scoping" : "scenario");
+      if (m365Only) await handoff("m365-fallback");
+      else await handoff(scoping ? "scoping" : "scenario");
+      $("resource-restriction-profile").value = "";
+      updateResourcePolicySelection();
+      $("resource-policy-confirmation").checked = false;
+      $("m365-tools").value = "";
+      resetM365FallbackTiming();
     });
   });
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
+  $("open-m365-fallback").addEventListener("click", () => action(() => handoff("m365-fallback")));
+  $("open-m365-fallback-hack").addEventListener("click", () => action(() => handoff("m365-fallback")));
   $("conversation-input").addEventListener("input", () => {
     const scope = conversationScope();
     if (!scope) return;

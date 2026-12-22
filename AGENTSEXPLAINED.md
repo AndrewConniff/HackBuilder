@@ -180,12 +180,22 @@ The [local portal](portal/README.md) is now visualization only. From the reposit
 python scripts\start_portal.py
 ```
 
-The portal saves intake, opens `code chat --mode az-01-conductor` (or `HackCreator Agent`),
+The portal saves intake, opens the selected canonical VS Code agent
+(`az-01-conductor`, `HackCreator Agent` or `m365-challenge-builder`),
 reads `portal_status.py` JSON reports and displays/exports files.
 All actual implementation, permissions, approvals and deployment happen in VS Code.
 It has no Copilot CLI runner, stage scheduler, Azure setup pipeline or portal decision queue.
 The retired runner code and dashboard have been removed; private state remains diagnostic history only.
 No new timing or successful-agent-execution claim is inferred from this implementation change.
+
+New intake requires explicit confirmation of a registered resource-policy/build route.
+The profile registry is `portal/resource-policy-profiles.json`; each Azure profile points to
+its canonical human-readable resource list and machine-readable constraints.
+FBC selects the Frontier Build Challenge policy and requires a separate M365 fallback handoff.
+M365-only intake selects Not Applicable, requires a list of M365 tools and opens
+`m365-challenge-builder` directly. It creates no Azure reference, resources, deployment or Skillable package.
+For FBC, the user chooses whether the M365 handoff is available after brief confirmation or
+after Skillable package validation. A required button starts the separate handoff; polling never dispatches it.
 
 ### Portal cleanup and retained evidence
 

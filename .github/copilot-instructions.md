@@ -12,9 +12,10 @@ Do not silently substitute services or weaken security to pass; report the incom
 
 ## Entry point and workflow
 
-When a technical user asks to **build a hack**, use `az-01-conductor` as the
-scenario orchestrator and read
+When a technical user asks to **build an Azure/Foundry hack**, use
+`az-01-conductor` as the scenario orchestrator and read
 [the canonical workflow](skills/hack-builder-workflow/SKILL.md).
+An intake confirmed as M365-only with **Not Applicable** uses `m365-challenge-builder` instead.
 
 1. Build the Foundry-oriented story and complete technical reference scenario:
    requirements, architecture, diagrams, Bicep, real application, Azure
@@ -83,6 +84,14 @@ Old portal worker state/decision cards are historical, not instructions for new 
 Ensure any legacy worker has stopped before editing the same scenario.
 After runtime proof obtain explicit suitability approval in chat and record the reviewed fingerprint.
 The portal checks approval before opening HackCreator, never records it or starts composition automatically.
+
+Intake requires an explicit resource-policy/build-route choice and confirmation.
+Azure/Foundry requests use the **Frontier Build Challenge (FBC) Azure Resource Policy**.
+Every FBC request also requires an M365 fallback, started with its button either after brief confirmation
+or after Skillable package validation as selected in intake; polling never launches it.
+M365-only requests with no Azure resources or deployment use **Not Applicable**, list the M365 tools,
+and open `m365-challenge-builder` directly. That route creates no Azure reference or Skillable package.
+Policy IDs and canonical list/constraint paths are registered in `portal\resource-policy-profiles.json`.
 
 Industry intake is repository `microsoft_industry_verticals.csv`; Skillable supports
 eight industry slugs. Unsupported industries block composition pending an
