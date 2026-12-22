@@ -47,6 +47,8 @@ class AdaptationTests(unittest.TestCase):
         self.data = {
             **self.source_request, "projectSlug": "retail-target", "industry": "Retail & Consumer Goods",
             "businessUnits": ["operations"], "prompt": "A retail inventory assistant",
+            "resourceRestrictionProfile": "fbc", "resourcePolicyConfirmed": True,
+            "m365FallbackTiming": "after_skillable",
             "reuseSource": self.selection(),
         }
 

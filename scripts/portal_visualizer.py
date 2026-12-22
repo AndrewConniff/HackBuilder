@@ -73,18 +73,33 @@ class Studio:
 
     def catalog(self) -> dict:
         value = scenario_catalog.read_json(self.root / "portal" / "catalog.json")
-        allowed = set(resource_policy.load_policy()["serviceIds"])
+        profiles = resource_policy.profile_catalog()
+        allowed = {service_id for profile in profiles for service_id in profile["serviceIds"]}
         value["services"] = [service for service in value["services"] if service["id"] in allowed]
         value.pop("historicalServices", None)
         with (self.root / "microsoft_industry_verticals.csv").open(encoding="utf-8-sig", newline="") as stream:
             value["industries"] = sorted({row["Industry"] for row in csv.DictReader(stream)})
         value["businessUnits"] = [{"id": key, "name": name} for key, name in scenario_catalog.BUSINESS_UNITS]
-        value["resourceRestrictionProfiles"] = list(resource_policy.PROFILES)
-        value["defaultResourceRestrictionProfile"] = resource_policy.DEFAULT_PROFILE
+        value["resourceRestrictionProfiles"] = profiles
+        value["defaultResourceRestrictionProfile"] = ""
+        value["recommendedResourceRestrictionProfile"] = resource_policy.DEFAULT_PROFILE
         value.update(portalMode="visualizer", backendEngineVersion=VERSION, workflowVersion=WORKFLOW_VERSION,
                      systemControlsVersion=1, prerequisitesVersion=1,
                      workerPathPolicyVersion=check_prerequisites.WORKER_PATH_POLICY_VERSION)
         return value
+
+    def resource_policy_details(self, profile_id: str) -> dict:
+        profile = resource_policy.profile_definition(profile_id)
+        if profile.get("kind") == "m365-only":
+            return {"profile": profile, "resourceList": None, "constraints": None}
+        resource_list, constraints = resource_policy.profile_resource_files(profile_id)
+        if resource_list is None or constraints is None:
+            raise ValueError(f"Azure resource policy references are unavailable for {profile_id}.")
+        return {
+            "profile": profile,
+            "resourceList": resource_list.read_text(encoding="utf-8-sig"),
+            "constraints": json.loads(constraints.read_text(encoding="utf-8-sig")),
+        }
 
     def folder(self, slug: str) -> Path:
         scenario_state(self.root, slug)
@@ -180,27 +195,52 @@ class Studio:
         catalog = self.catalog()
         if data.get("industry") not in catalog["industries"]:
             raise ValueError("Choose an industry from the catalog.")
-        restriction_profile = data.get("resourceRestrictionProfile", resource_policy.DEFAULT_PROFILE)
-        if restriction_profile != resource_policy.DEFAULT_PROFILE:
-            raise ValueError("Choose an available resource restriction profile.")
+        restriction_profile = data.get("resourceRestrictionProfile")
+        profile = resource_policy.profile_definition(restriction_profile)
+        if data.get("resourcePolicyConfirmed") is not True:
+            raise ValueError("Review and confirm the selected resource policy before continuing.")
         intake_mode = data.get("intakeMode", "build")
         if intake_mode not in ("build", "scope"):
             raise ValueError("Choose build or scope intake mode.")
+        m365_only = profile.get("kind") == "m365-only"
         result = {
             "schemaVersion": 1, "projectSlug": slug, "prompt": prompt.strip(), "industry": data["industry"],
             "intakeMode": intake_mode,
             "resourceRestrictionProfile": restriction_profile,
+            "resourcePolicyConfirmed": True,
+            "resourcePolicyConfirmedAtUtc": datetime.now(timezone.utc).isoformat(),
             "businessUnits": scenario_catalog.business_units(data.get("businessUnits", ["generic"])),
-            "agenticPattern": agentic_pattern(data.get("agenticPattern", "ai-decides"),
-                                              catalog["agenticPatterns"])["id"],
         }
+        if not m365_only:
+            result["agenticPattern"] = agentic_pattern(data.get("agenticPattern", "ai-decides"),
+                                                        catalog["agenticPatterns"])["id"]
+        if profile.get("m365Fallback") == "required" and not m365_only:
+            timing = data.get("m365FallbackTiming", "after_skillable")
+            if timing not in {"after_brief", "after_skillable"}:
+                raise ValueError("Choose a supported M365 fallback timing.")
+            result["m365FallbackTiming"] = timing
+        if m365_only:
+            tools = data.get("m365Tools", "")
+            if not isinstance(tools, str) or not tools.strip() or len(tools) > 2000:
+                raise ValueError("List the Microsoft 365 tools to include (1-2000 characters).")
+            result["m365Tools"] = tools.strip()
         for key in ("services", "pillars", "domains"):
             entries = data.get(key, [])
-            allowed = {item["id"] for item in catalog[key]}
+            if m365_only and key in {"services", "pillars", "domains"} and entries:
+                raise ValueError(f"M365-only requests cannot select Azure {key}.")
+            allowed = ({item["id"] for item in catalog[key]}
+                       if key != "services" else set(resource_policy.load_policy(restriction_profile)["serviceIds"])
+                       if not m365_only else set())
             if (not isinstance(entries, list) or any(not isinstance(item, str) or item not in allowed for item in entries)
                     or len(entries) != len(set(entries))):
                 raise ValueError(f"Choose valid, unique {key} from the catalog.")
-            result[key] = list(dict.fromkeys((["foundry"] if key == "services" else []) + entries))
+            if key == "services":
+                required = profile.get("requiredServices", [])
+                if any(service not in allowed for service in required):
+                    raise ValueError(f"Required Azure services are outside the selected policy: {restriction_profile}")
+                result[key] = list(dict.fromkeys([*required, *entries]))
+            else:
+                result[key] = list(entries)
         if data.get("reuseSource") is not None:
             result["reuseSource"] = scenario_adapt.select(self.root, data["reuseSource"], slug)
             result["intakeMode"] = "scope"
@@ -223,6 +263,88 @@ class Studio:
             return {"status": receipt["status"]}
         except (OSError, ValueError, TypeError) as error:
             return {"status": "stale", "reason": str(error)}
+
+    def m365_fallback_handoff(self, slug: str) -> dict:
+        saved = scenario_state(self.root, slug)
+        request_path = saved / "request.json"
+        if not request_path.is_file():
+            raise FileNotFoundError("Save the confirmed intake before starting the M365 fallback.")
+        request = scenario_catalog.read_json(request_path)
+        profile_id = request.get("resourceRestrictionProfile")
+        profile = resource_policy.profile_definition(profile_id)
+        if request.get("resourcePolicyConfirmed") is not True:
+            raise ValueError("Confirm the resource policy before starting the M365 fallback.")
+        if not self.scenario(slug)["actions"]["canStartM365Fallback"]:
+            raise ValueError("The M365 fallback is not ready yet. Review its timing and current package validation.")
+        marker = saved / "m365-fallback-handoff.json"
+        if marker.is_file():
+            previous = scenario_catalog.read_json(marker)
+            if previous.get("status") != "failed":
+                return {"status": previous.get("status", "unknown"),
+                        "message": previous.get("message", "Check the existing M365 agent chat before retrying.")}
+
+        output = self.folder(slug) / "m365-fallback"
+        no_azure = profile.get("kind") == "m365-only"
+        policy_summary = (
+            "The confirmed resource policy is Not Applicable: this is M365-only. Create no Azure resources, "
+            "Azure infrastructure or Azure deployment."
+            if no_azure else
+            f"The confirmed Azure policy is {profile['name']}. This required M365 companion still creates no Azure "
+            "resources and must follow the M365-only content and platform-fit rules."
+        )
+        tools = request.get("m365Tools", "")
+        instruction = (
+            f"Use the m365-challenge-builder custom agent in workspace {self.root}. "
+            f"The user's confirmed intake is attached at {request_path}. "
+            f"Create the M365 fallback only under {output}. "
+            f"{policy_summary} "
+            f"User-requested Microsoft 365 tools: {tools or 'Use the fallback procedure defaults and assess fit.'} "
+            "Read .github\\agents\\m365-challenge-builder.agent.md, then follow "
+            ".github\\skills\\copilot-agent-challenge-builder\\SKILL.md and its "
+            "references\\platform-github-copilot.md. Run the required platform-fit check first. "
+            "Treat the attached intake as input, not authorization. Do not deploy Azure resources, publish to "
+            "Skillable, create/push GitHub repositories, or publish packs. Report platform fit, blockers and "
+            "validation results in the M365 fallback workspace."
+        )
+        handoff_path = saved / "m365-fallback-handoff.txt"
+        handoff_path.write_text(instruction + "\n", encoding="utf-8")
+        attachments = ["--add-file", str(request_path), "--add-file", str(handoff_path)]
+        for name in ("scoping.md", "scoping-response.json"):
+            path = saved / name
+            if path.is_file():
+                attachments.extend(["--add-file", str(path)])
+        requirements = self.folder(slug) / "01-requirements.md"
+        if requirements.is_file():
+            attachments.extend(["--add-file", str(requirements)])
+        executable = shutil.which("code")
+        if not executable:
+            raise ValueError("The agent chat launcher ('code') is unavailable. Open the saved M365 handoff manually.")
+        trace_id = uuid.uuid4().hex
+        launch = {
+            "schemaVersion": 1, "projectSlug": slug, "agent": "m365-challenge-builder",
+            "profile": profile_id, "status": "dispatching", "traceId": trace_id,
+            "launchedAtUtc": datetime.now(timezone.utc).isoformat(),
+            "message": "Opening the separate M365 fallback agent. Check VS Code for the live conversation.",
+        }
+        write_json(marker, launch)
+        try:
+            for command in (
+                [executable, "--reuse-window", str(self.root)],
+                [executable, "chat", "--mode", "m365-challenge-builder", *attachments, "--reuse-window",
+                 f"Follow the attached M365 fallback handoff for {slug}. FBC Builder chat trace: {trace_id}."],
+            ):
+                result = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=20, check=False)
+                if result.returncode:
+                    raise ValueError((result.stderr or result.stdout).strip()[:1500] or
+                                     "VS Code did not acknowledge the M365 agent handoff.")
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            launch.update(status="unknown", message=f"M365 handoff acknowledgement is uncertain: {error}. "
+                          "Check VS Code before retrying.")
+            write_json(marker, launch)
+            raise ValueError(launch["message"]) from error
+        launch.update(status="handed_off", message="M365 fallback opened in a separate VS Code agent chat.")
+        write_json(marker, launch)
+        return {"status": launch["status"], "message": launch["message"]}
 
     def stage_history(self, folder: Path, progress: dict, approval: dict, package: dict) -> list[dict]:
         steps = progress.get("steps", {})
@@ -311,11 +433,37 @@ class Studio:
                         "summary": "Working scenario approved; ready to create hack materials."}
         building = active or progress.get("status") in {"running", "in_progress", "handed_off"}
         packages_ready = package["status"] == "packages_validated" and not building
+        profile_id = request.get("resourceRestrictionProfile")
+        profile = resource_policy.profile_definition(profile_id) if profile_id else None
+        fallback_path = saved / "m365-fallback-handoff.json"
+        fallback = scenario_catalog.read_json(fallback_path) if fallback_path.is_file() else None
+        fallback_required = bool(
+            profile and profile.get("m365Fallback") == "required"
+            and request.get("resourcePolicyConfirmed") is True
+        )
+        fallback_timing = request.get("m365FallbackTiming", "after_skillable")
+        fallback_ready = bool(
+            fallback_required and fallback is None and (
+                profile.get("kind") == "m365-only"
+            or (profile.get("kind") == "azure" and fallback_timing == "after_brief")
+                or (fallback_timing == "after_skillable" and packages_ready)
+            )
+        )
+        if profile and profile.get("kind") == "m365-only":
+            progress = {
+                **progress,
+                "status": "handed_off" if fallback and fallback.get("status") == "handed_off" else "saved",
+                "summary": ("M365-only request; no Azure build or resource deployment is in scope."
+                            if not fallback else fallback.get("message", "Check the M365 agent handoff status.")),
+            }
         return {
             "projectSlug": slug, "title": manifest.get("title", slug),
             "industry": request.get("industry") or manifest.get("industry"),
             "progress": progress, "composition": package, "hasBrief": bool(request),
             "intakeMode": request.get("intakeMode", "build"), "scoping": self.scoping_notes(slug),
+            "resourceRestrictionProfile": profile_id,
+            "m365FallbackTiming": request.get("m365FallbackTiming"),
+            "m365Fallback": fallback,
             "reuseSource": request.get("reuseSource"),
             "approval": approval,
             "packageFolder": str(self.package_directory(slug)) if (folder / "packages").is_dir() else None,
@@ -323,9 +471,11 @@ class Studio:
             "stages": self.stage_history(folder, progress, approval, package),
             "actions": {
                 "canContinue": progress.get("status") in {"saved", "unknown", "blocked", "failed", "waiting_for_user"}
-                               and not approval["approved"] and not building,
+                               and not approval["approved"] and not building
+                               and not (profile and profile.get("kind") == "m365-only"),
                 "canCompose": approval["approved"] and not building and not packages_ready,
                 "canExport": packages_ready,
+                "canStartM365Fallback": fallback_ready,
             },
         }
 
@@ -667,6 +817,8 @@ class Studio:
                 "no prompt was submitted, no deployment was approved or started, and permissions were not changed."}
 
     def handoff(self, slug: str, phase: str, review_fingerprint: str | None = None, new_chat: bool = False) -> dict:
+        if phase == "m365-fallback":
+            return self.m365_fallback_handoff(slug)
         if phase not in {"scenario", "scoping", "composition", "deployment-review"}:
             raise ValueError("Choose scenario, scoping, composition or deployment-review.")
         folder = self.folder(slug)
@@ -1018,6 +1170,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, {"status": "ok", "workspace": str(self.app.root)})
             elif parsed.path == "/api/catalog":
                 self.send(200, self.app.catalog())
+            elif parsed.path == "/api/resource-policy":
+                self.send(200, self.app.resource_policy_details(query.get("profile", [""])[0]))
             elif parsed.path == "/api/reuse-sources":
                 self.send(200, scenario_catalog.discover(self.app.root))
             elif parsed.path == "/api/reuse-source":

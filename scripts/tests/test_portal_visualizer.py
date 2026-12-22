@@ -34,6 +34,8 @@ class VisualizerTests(unittest.TestCase):
         self.data = {
             "projectSlug": "test-scenario", "prompt": "A manufacturing assistant", "industry": "Manufacturing & Mobility",
             "businessUnits": ["operations"], "services": ["foundry"], "pillars": ["security"], "domains": [],
+            "resourceRestrictionProfile": "fbc", "resourcePolicyConfirmed": True,
+            "m365FallbackTiming": "after_skillable",
         }
 
     def save(self) -> Path:
@@ -74,15 +76,104 @@ class VisualizerTests(unittest.TestCase):
 
     def test_resource_restriction_profile_is_defaulted_recorded_and_cannot_be_overridden(self) -> None:
         catalog = self.studio.catalog()
-        self.assertEqual([{"id": "fbc", "name": "FBC Resource Restrictions"}],
-                         catalog["resourceRestrictionProfiles"])
+        self.assertEqual("fbc", catalog["recommendedResourceRestrictionProfile"])
+        self.assertEqual(
+            ["fbc", "not-applicable"],
+            [profile["id"] for profile in catalog["resourceRestrictionProfiles"]],
+        )
         self.assertEqual("fbc", self.studio.intake(self.data)["resourceRestrictionProfile"])
         self.studio.save_brief({**self.data, "resourceRestrictionProfile": "fbc"})
         state = portal_status.scenario_state(self.root, "test-scenario")
         self.assertEqual("fbc", json.loads((state / "request.json").read_text())["resourceRestrictionProfile"])
         for value in ("none", "", None, True, []):
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "resource restriction profile"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "resource policy profile"):
                 self.studio.intake({**self.data, "resourceRestrictionProfile": value})
+
+    def test_not_applicable_routes_m365_only_without_azure_selections(self) -> None:
+        request = {
+            **self.data, "resourceRestrictionProfile": "not-applicable", "services": [],
+            "pillars": [], "domains": [], "m365Tools": "Agent Builder, SharePoint, and Teams",
+        }
+        result = self.studio.intake(request)
+        self.assertEqual([], result["services"])
+        self.assertNotIn("agenticPattern", result)
+        self.assertEqual(request["m365Tools"], result["m365Tools"])
+        self.assertNotIn("m365FallbackTiming", result)
+        for key, value in (("services", ["foundry"]), ("pillars", ["security"]), ("domains", ["identity"])):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "M365-only"):
+                self.studio.intake({**request, key: value})
+        with self.assertRaisesRegex(ValueError, "List the Microsoft 365 tools"):
+            self.studio.intake({**request, "m365Tools": ""})
+
+    def test_resource_policy_confirmation_is_required_and_recorded(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Review and confirm"):
+            self.studio.intake({**self.data, "resourcePolicyConfirmed": False})
+        with self.assertRaisesRegex(ValueError, "Review and confirm"):
+            self.studio.intake({key: value for key, value in self.data.items() if key != "resourcePolicyConfirmed"})
+        result = self.studio.intake(self.data)
+        self.assertTrue(result["resourcePolicyConfirmed"])
+        self.assertTrue(result["resourcePolicyConfirmedAtUtc"])
+
+    def test_resource_policy_lookup_returns_only_the_selected_registered_list(self) -> None:
+        fbc = self.studio.resource_policy_details("fbc")
+        self.assertIn("Allowed Azure resources", fbc["resourceList"])
+        self.assertIn("resourceTypes", fbc["constraints"])
+        na = self.studio.resource_policy_details("not-applicable")
+        self.assertIsNone(na["resourceList"])
+        self.assertEqual("m365-only", na["profile"]["kind"])
+
+    def test_m365_only_handoff_uses_fallback_agent_and_never_starts_azure_conductor(self) -> None:
+        self.studio.save_brief({
+            **self.data, "resourceRestrictionProfile": "not-applicable", "services": [],
+            "pillars": [], "domains": [], "m365Tools": "Agent Builder and SharePoint",
+        })
+        with (
+            patch.object(portal.shutil, "which", return_value="code"),
+            patch.object(portal.subprocess, "run", return_value=Mock(returncode=0)) as launch,
+        ):
+            result = self.studio.handoff("test-scenario", "m365-fallback")
+        self.assertEqual("handed_off", result["status"])
+        self.assertEqual(2, launch.call_count)
+        command = launch.call_args.args[0]
+        self.assertEqual(["code", "chat", "--mode", "m365-challenge-builder"], command[:4])
+        self.assertIn("m365-fallback", " ".join(command))
+        saved = portal_status.scenario_state(self.root, "test-scenario")
+        handoff = (saved / "m365-fallback-handoff.txt").read_text(encoding="utf-8")
+        self.assertIn("no Azure resources", handoff)
+        self.assertIn("Agent Builder and SharePoint", handoff)
+        self.assertFalse((saved / "scenario-handoff.txt").exists())
+
+    def test_fbc_fallback_timing_gates_the_required_m365_handoff(self) -> None:
+        self.studio.save_brief(self.data)
+        with patch.object(portal.subprocess, "run") as launch:
+            with self.assertRaisesRegex(ValueError, "not ready yet"):
+                self.studio.handoff("test-scenario", "m365-fallback")
+            launch.assert_not_called()
+        with (
+            patch.object(self.studio, "package_status", return_value={"status": "packages_validated"}),
+            patch.object(portal.shutil, "which", return_value="code"),
+            patch.object(portal.subprocess, "run", return_value=Mock(returncode=0)) as launch,
+        ):
+            self.studio.handoff("test-scenario", "m365-fallback")
+        self.assertEqual("m365-challenge-builder", launch.call_args.args[0][3])
+
+    def test_fbc_user_can_select_m365_fallback_after_confirmed_intake(self) -> None:
+        self.studio.save_brief({**self.data, "m365FallbackTiming": "after_brief"})
+        self.assertTrue(self.studio.scenario("test-scenario")["actions"]["canStartM365Fallback"])
+
+    def test_registered_azure_profiles_can_use_after_brief_fallback_timing(self) -> None:
+        profile = {
+            "id": "future-azure", "kind": "azure", "m365Fallback": "required",
+            "requiredServices": ["foundry"],
+        }
+        with (
+            patch.object(portal.resource_policy, "profile_definition", return_value=profile),
+            patch.object(portal.resource_policy, "load_policy", return_value={"serviceIds": ["foundry"]}),
+        ):
+            self.studio.save_brief({
+                **self.data, "resourceRestrictionProfile": "future-azure", "m365FallbackTiming": "after_brief",
+            })
+            self.assertTrue(self.studio.scenario("test-scenario")["actions"]["canStartM365Fallback"])
 
     def test_scoping_intake_is_explicit_and_legacy_briefs_default_to_build(self) -> None:
         self.assertEqual("build", self.studio.intake(self.data)["intakeMode"])

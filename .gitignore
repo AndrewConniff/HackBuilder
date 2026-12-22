@@ -86,3 +86,10 @@ TestResults/
 # Local third-party installers and prerequisite reports (never redistribute through Git)
 system-tools/cache/
 system-tools/reports/
+
+# M365 challenge builder: unlock secrets and generated packs
+**/spec/gate.json
+**/spec/.levelkeys.json
+generated-scenarios/**/m365-fallback/
+*DRAFT*.zip
+*- coach (private).zip

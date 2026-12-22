@@ -125,7 +125,33 @@
             Nothing is selected, copied or launched automatically.</p>
           <div id="reuse-suggestion-cards" class="reuse-match-list"></div>
         </section>
-        <fieldset aria-describedby="pattern-help">
+        <label>Azure resource policy / build route
+          <select id="resource-restriction-profile" required>
+            <option value="">Choose a policy or route</option>
+          </select>
+        </label>
+        <p id="resource-policy-description" class="muted" role="status">Choose the policy for this request.</p>
+        <p><a id="resource-policy-lookup" hidden target="_blank" rel="noopener noreferrer">View this Azure resource list</a></p>
+        <label id="resource-policy-confirmation-label" hidden>
+          <input id="resource-policy-confirmation" type="checkbox" required>
+          <span id="resource-policy-confirmation-text"></span>
+        </label>
+        <fieldset id="m365-fallback-timing" hidden>
+          <legend>M365 fallback (required for FBC)</legend>
+          <p>Every FBC request includes the M365 fallback. Choose when its separate agent chat should be opened.</p>
+          <label><input type="radio" name="m365FallbackTiming" value="after_skillable" checked>
+            After the Skillable package is validated (default)</label>
+          <label><input type="radio" name="m365FallbackTiming" value="after_brief">
+            After I submit this confirmed intake brief</label>
+        </fieldset>
+        <section id="m365-only-tools" hidden aria-labelledby="m365-only-tools-title">
+          <label id="m365-only-tools-title">Microsoft 365 tools to include
+            <textarea id="m365-tools" maxlength="2000" rows="3"
+              placeholder="List the M365 tools the agent should assess and include."></textarea>
+          </label>
+          <p class="muted">The M365 agent checks platform fit. This route creates no Azure resources or deployment.</p>
+        </section>
+        <fieldset id="pattern-options" aria-describedby="pattern-help">
           <legend>Agentic workflow pattern</legend>
           <div id="agentic-pattern" class="selection-grid"></div>
         </fieldset>
@@ -134,15 +160,11 @@
           customer and industry. Describe the customer, users and business goals above.
           These patterns describe your solution's behavior, not additional build agents.</p>
         <details>
-          <summary>Services, business units and architecture priorities</summary>
-          <label>Resource restrictions
-            <select id="resource-restriction-profile" required></select>
-          </label>
-          <p class="muted">The selected restrictions apply to the entire scenario and its packages.</p>
-          <fieldset><legend>Azure services</legend><div id="services" class="choices"></div></fieldset>
+          <summary>Business units and architecture priorities</summary>
           <fieldset><legend>Business units</legend><div id="businessUnits" class="choices"></div></fieldset>
-          <fieldset><legend>Well-Architected priorities</legend><div id="pillars" class="choices"></div></fieldset>
-          <fieldset><legend>Technical domains</legend><div id="domains" class="choices"></div></fieldset>
+          <fieldset id="azure-services-fieldset"><legend>Azure services</legend><div id="services" class="choices"></div></fieldset>
+          <fieldset id="azure-pillars-fieldset"><legend>Well-Architected priorities</legend><div id="pillars" class="choices"></div></fieldset>
+          <fieldset id="azure-domains-fieldset"><legend>Technical domains</legend><div id="domains" class="choices"></div></fieldset>
         </details>
         <div class="actions">
           <button id="create" type="submit" disabled>Start building</button>
@@ -208,7 +230,7 @@
             neither action grants new Azure or Entra permissions, deploys resources or starts hack composition.</p>
         </section>
       </section>
-      <section aria-labelledby="stage-history-title">
+      <section id="reference-milestones" aria-labelledby="stage-history-title">
         <div class="section-heading"><h3 id="stage-history-title">Scenario milestones</h3>
           <span id="stage-count" class="tag"></span></div>
         <p class="muted">Completed stages remain visible as work continues. Artifact availability is not a passed test.
@@ -229,9 +251,14 @@
           Continue in the existing chat instead when possible.</p>
       </section>
       <p id="scenario-handoff-status" role="status"></p>
-      <details><summary>Agent-reported steps</summary><ul id="steps"></ul></details>
-      <h3>Reference files</h3>
-      <div id="files" class="file-groups"></div>
+      <section id="m365-fallback-actions" hidden aria-labelledby="m365-fallback-title">
+        <h3 id="m365-fallback-title">Required M365 fallback</h3>
+        <p id="m365-fallback-status" class="muted" role="status"></p>
+        <button id="open-m365-fallback" type="button">Start M365 fallback</button>
+      </section>
+      <details id="reference-agent-steps"><summary>Agent-reported steps</summary><ul id="steps"></ul></details>
+      <h3 id="reference-files-title">Reference files</h3>
+      <div id="reference-files" class="file-groups"></div>
     </section>
     </section>
     <section id="view-hack" class="panel" hidden aria-labelledby="hack-title-heading">
@@ -255,6 +282,11 @@
       <p id="composition-help" class="muted" hidden>Opens a separate composition chat from the approved reference.
         Its recorded handoff trace lets follow-ups reuse that chat automatically. It does not deploy an event or publish.</p>
       <p id="hack-handoff-status" role="status"></p>
+      <section id="hack-m365-fallback-actions" hidden aria-labelledby="hack-m365-fallback-title">
+        <h3 id="hack-m365-fallback-title">Required M365 fallback</h3>
+        <p id="hack-m365-fallback-status" class="muted" role="status"></p>
+        <button id="open-m365-fallback-hack" type="button">Start M365 fallback</button>
+      </section>
       <div id="export-actions" class="actions" hidden>
         <a id="learner-zip" class="button" href="#" hidden>Export learner ZIP</a>
         <a id="coach-zip" class="button secondary" href="#" hidden>Export private coach ZIP</a>

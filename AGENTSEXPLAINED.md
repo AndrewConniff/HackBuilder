@@ -18,16 +18,18 @@ not implicitly approved. The helper in
 [`scripts/hack_workflow.py`](scripts/hack_workflow.py) fingerprints the reference
 and rejects missing or stale approval before authoring.
 
-## Exactly two canonical agents
+## Canonical agents
 
-All active definitions live in [`.github/agents/`](.github/agents/). Both are
-user-invocable, have `agents: []`, expose no delegation tool, and inherit the
-host's configured model preferences without pins.
+All active definitions live in [`.github/agents/`](.github/agents/). The two
+Azure workflow agents and the separate M365 builder are user-invocable, have
+`agents: []`, expose no delegation tool, and inherit the host's configured model
+preferences without pins.
 
 | Stable agent name | Visible role and responsibility | Phase |
 | --- | --- | --- |
 | `az-01-conductor` | Scenario orchestrator: story through live demonstration | A; explicitly requested C |
 | `HackCreator Agent` | Hack composition: approved reference to starter and materials | B only |
+| `m365-challenge-builder` | Platform-fit check and M365 version from the shared brief | Separate M365 path |
 
 The scenario orchestrator owns requirements, architecture, AVM-first Bicep, both
 diagrams, application development, authorized deployment, runtime acceptance and
@@ -36,6 +38,12 @@ challenges, learner content and coach materials only after approval.
 Each performs every procedure directly in its own context through skills.
 There is no specialist fanout, deployment agent, nested conductor or automatic
 cross-agent handoff. Scenario jobs stop at review; they never auto-start composition.
+
+The M365 builder is independent of the Azure reference and Skillable composition
+phases. It writes under `generated-scenarios/<slug>/m365-fallback/` and always
+produces a learner pack for a learner repository plus a coach pack for a private
+coach repository. Both repositories are separate from the Azure deployment
+repository; neither pack is pushed without a separate explicit request.
 
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
@@ -172,12 +180,22 @@ The [local portal](portal/README.md) is now visualization only. From the reposit
 python scripts\start_portal.py
 ```
 
-The portal saves intake, opens `code chat --mode az-01-conductor` (or `HackCreator Agent`),
+The portal saves intake, opens the selected canonical VS Code agent
+(`az-01-conductor`, `HackCreator Agent` or `m365-challenge-builder`),
 reads `portal_status.py` JSON reports and displays/exports files.
 All actual implementation, permissions, approvals and deployment happen in VS Code.
 It has no Copilot CLI runner, stage scheduler, Azure setup pipeline or portal decision queue.
 The retired runner code and dashboard have been removed; private state remains diagnostic history only.
 No new timing or successful-agent-execution claim is inferred from this implementation change.
+
+New intake requires explicit confirmation of a registered resource-policy/build route.
+The profile registry is `portal/resource-policy-profiles.json`; each Azure profile points to
+its canonical human-readable resource list and machine-readable constraints.
+FBC selects the Frontier Build Challenge policy and requires a separate M365 fallback handoff.
+M365-only intake selects Not Applicable, requires a list of M365 tools and opens
+`m365-challenge-builder` directly. It creates no Azure reference, resources, deployment or Skillable package.
+For FBC, the user chooses whether the M365 handoff is available after brief confirmation or
+after Skillable package validation. A required button starts the separate handoff; polling never dispatches it.
 
 ### Portal cleanup and retained evidence
 

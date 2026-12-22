@@ -42,6 +42,8 @@ class MatchingTests(unittest.TestCase):
             "Retrieve grounded documents and request human approval before escalation.",
             "industry": "Retail & Consumer Goods", "businessUnits": ["operations"], "agenticPattern": "ai-decides",
             "services": ["foundry"], "pillars": ["security"], "domains": [], "intakeMode": "scope",
+            "resourceRestrictionProfile": "fbc", "resourcePolicyConfirmed": True,
+            "m365FallbackTiming": "after_skillable",
         }
 
     def add_source(self, slug: str, industry: str, summary: str, code: str) -> Path:

@@ -1,4 +1,4 @@
-"""Check compiled ARM resource types and bounded configurations against FBC policy."""
+"""Check compiled ARM resource types and bounded configurations against a registered policy."""
 
 from __future__ import annotations
 
@@ -11,12 +11,9 @@ import math
 import re
 from pathlib import Path
 
-POLICY_PATH = (
-    Path(__file__).resolve().parents[1] / ".github" / "skills" / "hack-builder-workflow"
-    / "assets" / "allowed-azure-resources.json"
-)
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+PROFILE_REGISTRY_PATH = REPOSITORY_ROOT / "portal" / "resource-policy-profiles.json"
 DEFAULT_PROFILE = "fbc"
-PROFILES = ({"id": DEFAULT_PROFILE, "name": "FBC Resource Restrictions"},)
 REFERENCE = re.compile(r"\[(parameters|variables)\('([^']+)'\)\]", re.IGNORECASE)
 LITERAL_JSON = re.compile(r"\[json\('((?:[^']|'')*)'\)\]", re.IGNORECASE)
 GLOBAL_TYPES = {
@@ -29,8 +26,61 @@ GLOBAL_TYPES = {
 UNLOCATED_TYPES = {"microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions"}
 
 
-def load_policy() -> dict:
-    policy = json.loads(POLICY_PATH.read_text(encoding="utf-8-sig"))
+def profile_definition(profile_id: str) -> dict:
+    registry = json.loads(PROFILE_REGISTRY_PATH.read_text(encoding="utf-8-sig"))
+    if not isinstance(registry, dict) or registry.get("schemaVersion") != 1:
+        raise ValueError("Missing or unsupported resource policy profile registry.")
+    profiles = registry.get("profiles")
+    if not isinstance(profiles, list):
+        raise ValueError("Resource policy profile registry must contain a profile list.")
+    for profile in profiles:
+        if isinstance(profile, dict) and profile.get("id") == profile_id:
+            return profile
+    raise ValueError(f"Unknown resource policy profile: {profile_id}")
+
+
+def profile_catalog() -> list[dict]:
+    registry = json.loads(PROFILE_REGISTRY_PATH.read_text(encoding="utf-8-sig"))
+    if not isinstance(registry, dict) or registry.get("schemaVersion") != 1:
+        raise ValueError("Missing or unsupported resource policy profile registry.")
+    profiles = registry.get("profiles")
+    if not isinstance(profiles, list):
+        raise ValueError("Resource policy profile registry must contain a profile list.")
+    result = []
+    for item in profiles:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            raise ValueError("Every resource policy profile must have an ID.")
+        value = {key: item[key] for key in ("id", "name", "kind", "description", "resourceList",
+                                             "constraints", "requiredServices", "m365Fallback") if key in item}
+        value["serviceIds"] = load_policy(item["id"])["serviceIds"] if item.get("kind") == "azure" else []
+        result.append(value)
+    return result
+
+
+def profile_resource_files(profile_id: str) -> tuple[Path | None, Path | None]:
+    profile = profile_definition(profile_id)
+    if profile.get("kind") != "azure":
+        return None, None
+    paths = []
+    for key in ("resourceList", "constraints"):
+        relative = profile.get(key)
+        if not isinstance(relative, str):
+            raise ValueError(f"Azure resource profile {profile_id} is missing {key}.")
+        path = (REPOSITORY_ROOT / relative).resolve()
+        if not path.is_relative_to(REPOSITORY_ROOT) or not path.is_file():
+            raise ValueError(f"Resource policy reference is missing or outside the repository: {relative}")
+        paths.append(path)
+    return paths[0], paths[1]
+
+
+def load_policy(profile_id: str = DEFAULT_PROFILE) -> dict:
+    profile = profile_definition(profile_id)
+    if profile.get("kind") != "azure":
+        raise ValueError(f"No Azure resource policy applies to profile {profile_id}.")
+    _, policy_path = profile_resource_files(profile_id)
+    if policy_path is None:
+        raise ValueError(f"Azure resource profile {profile_id} has no policy constraints file.")
+    policy = json.loads(policy_path.read_text(encoding="utf-8-sig"))
     if not isinstance(policy, dict) or policy.get("schemaVersion") != 1:
         raise ValueError("Missing or unsupported repository resource policy.")
     if not isinstance(policy.get("resourceTypes"), dict) or not policy["resourceTypes"]:
@@ -38,9 +88,12 @@ def load_policy() -> dict:
     return policy
 
 
-def policy_fingerprint() -> str:
+def policy_fingerprint(profile_id: str = DEFAULT_PROFILE) -> str:
+    resource_list, policy_path = profile_resource_files(profile_id)
+    if resource_list is None or policy_path is None:
+        raise ValueError(f"No Azure resource policy applies to profile {profile_id}.")
     digest = hashlib.sha256()
-    for path in (POLICY_PATH, POLICY_PATH.parent.parent / "references" / "allowed-azure-resources.md"):
+    for path in (policy_path, resource_list):
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
@@ -115,8 +168,8 @@ def check_fields(resource: dict, template: dict, rules: dict) -> None:
                         raise ValueError(f"{path}={value} exceeds its allowed policy bounds.")
 
 
-def validate_template(template: dict) -> None:
-    _validate_template(template, load_policy(), author_validation=False)
+def validate_template(template: dict, profile_id: str = DEFAULT_PROFILE) -> None:
+    _validate_template(template, load_policy(profile_id), author_validation=False)
 
 
 def _validate_template(template: dict, policy: dict, *, author_validation: bool) -> None:
@@ -337,12 +390,15 @@ def validate_author_validation_template(template: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("template", type=Path, help="Compiled ARM JSON, including inline modules.")
+    azure_profiles = [item["id"] for item in profile_catalog() if item.get("kind") == "azure"]
+    parser.add_argument("--profile", choices=azure_profiles, default=DEFAULT_PROFILE,
+                        help="Azure resource policy profile to apply.")
     args = parser.parse_args()
     try:
         template = json.loads(args.template.read_text(encoding="utf-8-sig"))
         if not isinstance(template, dict):
             raise ValueError("The compiled ARM template must be an object.")
-        validate_template(template)
+        validate_template(template, args.profile)
     except (OSError, ValueError, TypeError) as error:
         parser.exit(1, f"Resource policy blocked: {error}\n")
     print("Resource policy: passed for the checked ARM types, SKUs and configuration bounds.")

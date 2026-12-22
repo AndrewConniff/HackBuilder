@@ -21,9 +21,9 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
   scenario deployment. Local technical scenario generation requires current public service
   evidence; subscription quota/capacity evidence is required before authorized deployment,
   not before provisional local design.
-- Both canonical agents perform all work in their own context through skills.
-  Do not invoke research or implementation subagents, fan out specialists or
-  turn historical skill references into delegation instructions.
+- The two Azure workflow agents perform their work directly through skills.
+  The separate M365 builder follows its own skill directly. None delegates,
+  fans out specialists or treats historical skill references as handoff rules.
 - When required context is missing, report the exact gap and obtain the
   necessary decision; do not invent requirements to avoid a checkpoint.
 

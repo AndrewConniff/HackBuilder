@@ -2,35 +2,47 @@
 name: hack-builder-workflow
 description: >
   Use when asked to build a hack, create a Foundry scenario, resume FBC Builder,
-  approve a scenario, author hack packages, or deploy a hack event. Defines the
-  scenario-first workflow, explicit approval boundary, minimal learner starter,
-  and separate optional team rollout.
+  approve a scenario, author hack packages, or deploy a hack event. Defines
+  explicit Azure resource-policy routing, the scenario-first workflow, an
+  independent M365-only route, approval boundaries, and optional team rollout.
 ---
 
 # FBC Builder workflow contract
 
-The user first needs proof that the story and technology work. A hack is derived
-from an approved deployed reference solution, not built in parallel with it.
-Exactly two Copilot agents own the workflow: `az-01-conductor` is the scenario
-orchestrator and `HackCreator Agent` is the hack composition agent. Each performs
-all implementation in its own context through skills. Neither delegates to
-specialists, invokes the other agent, or starts a subagent fanout.
+The user first needs proof that an Azure/Foundry story and its technology work.
+An Azure hack is derived from an approved deployed reference solution, not built
+in parallel with it. The Azure workflow has two Copilot agents:
+`az-01-conductor` is the scenario orchestrator and `HackCreator Agent` is the
+hack composition agent. The separate `m365-challenge-builder` builds an
+M365-only version or an FBC companion pack from the same intake brief. Each
+agent performs its own work through skills. None delegates to specialists or
+starts a subagent fanout.
 
 ## Mandatory allowed-resource policy
 
-Read [the canonical allowed-resource policy](references/allowed-azure-resources.md)
-before scoping or choosing resources. It applies to every phase, all resources/dependencies,
-both agent contexts, reused scenarios and all learner/coach/event modes.
-The portal identifies this currently sole profile as **FBC Resource Restrictions** (`fbc`),
-selected by default. Its selection applies globally to the scenario and all deliverables.
+The portal requires an explicit resource-policy profile before intake submission.
+Profiles are registered in `portal/resource-policy-profiles.json`; each points to
+its canonical resource list and machine-readable constraints. Read the selected
+policy before scoping or choosing Azure resources. It applies to all resources/
+dependencies, reused scenarios and learner/coach/event modes.
+
+The **Frontier Build Challenge (FBC) Azure Resource Policy** (`fbc`) is required
+for Azure/Foundry requests. The user must confirm that selection. It applies
+globally to the scenario and all deliverables.
 Its deny-by-default types, SKUs and caps override older examples and service preferences.
 Brief confirmation, architecture/deployment consent and suitability approval do not override it.
 Only an explicit policy-maintenance request may edit the policy; never amend it to satisfy a hack prompt.
 Keep stronger security requirements. Report incompatible requirements instead of silently adding
 infrastructure, weakening security or offering a per-hack exception.
 
-Compile the actual IaC and run `python scripts\resource_policy.py <compiled-template.json>`
-before deployment, suitability review and composition. Inspect initialization scripts and identity/ownership
+**Not Applicable** (`not-applicable`) is only for M365-agent requests with no
+Azure resources or deployment. It does not authorize or start Azure work. Pass
+the requested tools to `m365-challenge-builder`, which performs its platform-fit
+check before authoring.
+
+Compile the actual IaC and run `python scripts\resource_policy.py <compiled-template.json> --profile <id>`
+before deployment, suitability review and composition, using the confirmed Azure profile ID.
+The CLI defaults to `fbc` for existing callers. Inspect initialization scripts and identity/ownership
 requirements separately; a static ARM check cannot prove those behaviors.
 Skillable delivery build/validation applies the same checker automatically, including conditional resources.
 Unresolved policy fields are blockers, not inferred permissions. Preserve historical evidence unchanged.
@@ -48,7 +60,15 @@ Use `generated-scenarios\{projectSlug}` without silently changing the slug.
 
 The normal user flow is:
 
-1. Enter the scenario brief in the portal and hand it to `az-01-conductor` in VS Code.
+1. Select the resource-policy profile and confirm it in the portal.
+   For an Azure/Foundry request, select **Frontier Build Challenge (FBC) Azure Resource Policy**.
+   For an M365-only request with no Azure resources, select **Not Applicable** and provide the requested tools.
+1. Enter the shared scenario brief. An M365-only request opens `m365-challenge-builder` directly.
+   It performs a platform-fit check first; no Azure reference, deployment or Skillable package is created.
+1. An FBC request opens `az-01-conductor` and follows the Azure flow below.
+   Every FBC request also requires an M365 fallback built from the same confirmed brief.
+   The intake chooses whether the separate M365 agent becomes available after brief confirmation or
+   after Skillable package validation. The user starts it with the required button; polling never dispatches it.
    Optionally choose **Refine with AI** first: the same agent uses
    [adaptive prompt scoping](../az-scenario-requirements/SKILL.md#adaptive-prompt-scoping)
    to interpret the actual brief, spot architectural gaps/edge cases and ask only material follow-ups.
@@ -71,6 +91,10 @@ The normal user flow is:
 1. Receive the final GitHub-ready Skillable repository with independent challenger and coach deployments
    and separate instruction folders. Coach material in that repository is public.
    The portal's separate learner/coach exports remain available.
+1. Complete the required FBC M365 fallback in the separate M365 builder context. It writes to
+   `generated-scenarios\<projectSlug>\m365-fallback\` and creates a learner pack for a learner repository
+   and a coach pack for a private coach repository. These are separate from the Azure deployment repository.
+   Publishing either pack requires a separate explicit request.
 
 Permissions and approvals belong to the actual VS Code session. The portal neither grants them nor
 creates another permission/decision queue. No repeated preflight, target, build or deployment approval
@@ -809,7 +833,8 @@ packages that actually include a deployed application.
 - Research each open technical question once and persist evidence in its owning
   artifact. Refresh subscription capacity before deployment and after capacity
   failures; do not repeat unchanged templates/docs at every stage.
-- Each of the two agents performs its phase directly using skills. No nested
+- The Azure agents perform their phases directly using skills. The separate M365
+  builder also performs its work directly. No nested
   conductor, specialist subagents, agent fanout or automatic cross-agent handoff.
   Independent local commands may run in parallel only when safe.
 - Report completed artifacts/checks at each phase change. Record step start/end,
