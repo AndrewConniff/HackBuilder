@@ -1,13 +1,13 @@
 :root { color-scheme: light; --bg: #fff8f3; --panel: #fff; --text: #091f2e; --muted: #495663;
-  --accent: #64429d; --line: #c5b4e3; --surface: #f4f0fa; }
+  --accent: #64429d; --line: #c5b4e3; --surface: #f4f0fa; --error: #b4233b; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { color-scheme: dark;
     --bg: #091f2e; --panel: #142d3c; --text: #f8f5ff; --muted: #c5ccd4; --accent: #c5b4e3;
-    --line: #73628f; --surface: #22394b; }
+    --line: #73628f; --surface: #22394b; --error: #ff9bad; }
 }
 :root[data-theme="dark"] { color-scheme: dark;
   --bg: #091f2e; --panel: #142d3c; --text: #f8f5ff; --muted: #c5ccd4; --accent: #c5b4e3;
-  --line: #73628f; --surface: #22394b; }
+  --line: #73628f; --surface: #22394b; --error: #ff9bad; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); }
@@ -85,12 +85,16 @@ h1, h2, h3, p { margin: 0 0 12px; }
 h1 { font-size: 25px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 .panel { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 main > section { margin-bottom: 24px; }
+.editor-notice { padding: 18px; border: 2px solid #9c4600; border-left-width: 6px;
+  border-radius: 8px; background: var(--surface); }
 #view-build > section, #view-hack > section { margin-top: 20px; }
 label { display: block; }
 .appearance { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .appearance select { width: auto; margin: 0; }
 input, select, textarea { width: 100%; margin: 5px 0 12px; padding: 9px; border: 1px solid var(--line);
   border-radius: 5px; background: var(--panel); color: var(--text); font: inherit; }
+input[aria-invalid="true"] { border: 2px solid var(--error); outline-color: var(--error); }
+.field-error { color: var(--error); font-weight: 600; }
 input[type="checkbox"], input[type="radio"] { width: auto; margin: 0 6px 0 0; accent-color: var(--accent); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px 18px; }

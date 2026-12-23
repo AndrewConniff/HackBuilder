@@ -656,12 +656,15 @@ The agent can recommend reuse, partial reuse or building fresh, but must not cho
 
 1. In **Create scenario**, select an available **Existing scenario to adapt**.
 1. Choose **Review selected source** and inspect the source brief.
-1. Leave the ZIP and folder inputs empty. Under **Your adapted scenario**, enter a **New scenario name**.
+1. Leave the ZIP and folder inputs empty. Under **Your adapted scenario**, enter a
+   **Project name (lowercase, hyphen-separated)**, such as `new-pine-example`.
 1. Edit **Brief to refine with the agent** to describe the new target.
 1. Select **Adapt and open scenario chat**, answer scoping questions and confirm the revised brief.
 
 No upload is required for this route. Submitting creates a separate project folder in the adjacent
 `azd-projects` collection, linked from `generated-scenarios\<new-name>`. Existing names cannot be overwritten.
+If the name is missing, invalid or matches the source, the field is highlighted in red with an explanation
+directly underneath. Focus moves to the name field; correcting it clears the error.
 Source code is copied only after brief confirmation.
 The target starts with the reviewed source's industry, business units,
 services and workflow pattern. Discuss any scope changes and synthetic data needs with the agent before
@@ -710,6 +713,11 @@ In VS Code:
 1. Answer real business or architecture questions there.
 1. Review requested tool permissions according to your organization's policy.
 1. Keep this conversation as the place to request changes and authorize scenario work.
+
+The portal shows **Check VS Code permissions** above the selected scenario or hack.
+Use **Open chat to review permissions** if work appears idle: **Manual permissions** can pause tool or
+terminal actions until you approve them in VS Code. Manual mode does not mean that every action needs approval.
+The reminder is guidance, not detection: the portal cannot see the selected permission level or native prompts.
 
 **Open scenario chat** in the browser locates and reopens the existing scenario conversation.
 It does not send a new prompt, restart the agent or grant additional permissions.
@@ -789,6 +797,11 @@ The highlighted permission area belongs to the editor, not the browser.
 It is optional, not a requirement for FBC Builder.
 Use narrowly scoped approvals where appropriate and follow your organization's policy.
 The portal cannot choose this setting for you or copy a session-only grant to another chat.
+For fewer interruptions, consider **Assisted permissions** where available, or save narrowly scoped approvals
+for the current session. Review proposed actions and targets; neither option guarantees that every action is safe.
+The installed `code chat` launcher has no permission-level flag. New Copilot session defaults can be configured
+by the user or administrator through `chat.defaultConfiguration`'s `approvals` property; the portal does not change it.
+See [VS Code approvals and permissions](https://code.visualstudio.com/docs/agents/run/approvals).
 The model shown in the screenshot is not a required or pinned model.
 
 > [!WARNING]

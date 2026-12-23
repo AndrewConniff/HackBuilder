@@ -40,6 +40,20 @@
       <button id="open-agent" type="button" hidden>Open scenario chat</button>
       <p id="scenario-chat-link-status" class="muted"></p>
     </div>
+    <section id="editor-permissions" class="editor-notice" hidden aria-labelledby="editor-permissions-title">
+      <h2 id="editor-permissions-title">Check VS Code permissions</h2>
+      <p>The agent works in VS Code. With <strong>Manual permissions</strong>, it may pause until you
+        review and allow a tool or terminal action in that chat. Check there after starting a scenario
+        or hack, and whenever progress appears to stop.</p>
+      <p>Use the chat's permissions picker to choose your review level, subject to your organization's policy.
+        <strong>Allow all</strong> also allows potentially destructive actions without ordinary confirmation;
+        it is not required. Tool permissions do not authorize Azure deployment or scenario approval.</p>
+      <p class="muted">The portal cannot see your permission level or pending native approval prompts.
+        A handoff or a running milestone does not prove that the agent is actively working.</p>
+      <button id="permissions-open-chat" type="button" class="secondary">Open chat to review permissions</button>
+      <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
+        VS Code permission guidance</a>
+    </section>
     <section id="view-system" class="panel" hidden aria-labelledby="system-title">
       <div class="section-heading"><h2 id="system-title" tabindex="-1">System prerequisites</h2>
         <span id="system-status" class="tag" role="status">Not checked</span></div>
@@ -90,15 +104,18 @@
             Review industry, business units and data needs with the agent during scoping.
             The source stays unchanged; credentials, deployments and approvals do not carry over.</p>
           <p>Submitting creates a separate project folder. Source code is copied only after brief confirmation.</p>
-          <label>New scenario name
-            <input id="import-target-slug" autocomplete="off" maxlength="40" placeholder="my-adapted-scenario">
+          <label>Project name (lowercase, hyphen-separated)
+            <input id="import-target-slug" autocomplete="off" maxlength="40" placeholder="my-adapted-scenario"
+              aria-describedby="import-target-slug-help import-target-slug-error">
           </label>
+          <p id="import-target-slug-error" class="field-error" role="alert" hidden></p>
+          <p id="import-target-slug-help" class="muted">For example, use new-pine-example, not New Pine example.
+            Use up to 40 lowercase letters or digits, separated by single hyphens.
+            Choose a new name, different from the source and any existing scenario.</p>
           <label>Brief to refine with the agent
             <textarea id="import-target-prompt" rows="10" maxlength="6000"></textarea>
           </label>
-          <p class="muted">Use up to 40 lowercase letters or digits, separated by single hyphens, for the name.
-            It must differ from the source and any existing scenario.
-            With an upload, its name and requirements are used instead of these fields.</p>
+          <p class="muted">With an upload, its name and requirements are used instead of these fields.</p>
         </section>
         <div class="actions"><button id="import-submit" type="submit">Import and open scenario chat</button></div>
         <p id="import-status" role="status"></p>

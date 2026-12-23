@@ -40,6 +40,13 @@ Older stage summaries remain visible without rewriting historical evidence. Unre
 The existing VS Code session is still the execution backend. **Send message** relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
 **Open existing agent chat** remains available for the full conversation and native permission prompts.
+Above the selected scenario or hack, **Check VS Code permissions** explains that Manual permissions may pause
+tool/terminal work. **Open chat to review permissions** reopens only that phase's existing conversation,
+without sending a message, creating a session or changing permissions.
+The reminder does not claim to detect the current permission level or pending native prompts.
+The `code chat` launcher has no permission-level flag; user/admin session defaults remain managed in VS Code,
+not silently rewritten by the portal.
+See [VS Code permission guidance](https://code.visualstudio.com/docs/agents/run/approvals).
 Scenario and composition histories and unsent drafts are separate. Browser drafts are not persisted across reloads;
 saved messages and reported feedback survive portal restarts in local state, outside learner exports.
 Reports refresh with the existing four-second status poll. Polling, navigation and history reads never send messages.

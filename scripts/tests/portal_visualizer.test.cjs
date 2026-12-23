@@ -304,10 +304,14 @@ test("Source-only adaptation requires review, a distinct valid name and a nonemp
   await reviewImportSource(ui);
   for (const slug of ["", "../outside", "Uppercase", "target--name", "target-", "a".repeat(41)]) {
     ui.get("import-target-slug").value = slug;
-    await assert.rejects(ui.importInputs(), /Enter a new scenario name/);
+    await ui.importInputs();
+    assert.equal(ui.get("import-target-slug")["aria-invalid"], "true");
+    assert.equal(ui.get("import-target-slug-error").hidden, false);
+    assert.match(ui.get("import-target-slug-error").textContent, /scenario name|lowercase letters/);
   }
   ui.get("import-target-slug").value = reusePreview.scenarioId;
-  await assert.rejects(ui.importInputs(), /different from the source/);
+  await ui.importInputs();
+  assert.match(ui.get("import-target-slug-error").textContent, /different from the source/);
   ui.get("import-target-slug").value = "new-target";
   for (const prompt of [" ", "a".repeat(6001)]) {
     ui.get("import-target-prompt").value = prompt;
@@ -318,6 +322,33 @@ test("Source-only adaptation requires review, a distinct valid name and a nonemp
   await assert.rejects(ui.importInputs(), /Review the selected source/);
   assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/scenarios", "/api/import", "/api/handoff"].includes(entry.url)
     && entry.options.method === "POST"), false);
+});
+
+test("A missing adaptation name shows an accessible inline error, not the page banner, and clears on correction", async () => {
+  const ui = await portal({ sourcePreview: reusePreview });
+  await reviewImportSource(ui);
+  ui.get("import-form").listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(ui.get("error").hidden, true);
+  assert.equal(ui.get("import-target-slug-error").hidden, false);
+  assert.equal(ui.get("import-target-slug-error").textContent, "Enter a new scenario name.");
+  assert.equal(ui.get("import-target-slug")["aria-invalid"], "true");
+  assert.equal(ui.get("import-target-slug").focused, true);
+  assert.equal(ui.get("import-target-slug").scrolled, true);
+  assert.match(html, /id="import-target-slug"[^>]*aria-describedby="import-target-slug-help import-target-slug-error"/);
+  assert.match(css, /input\[aria-invalid="true"\]\s*\{[^}]*border: 2px solid var\(--error\)/);
+  assert.match(css, /\.field-error\s*\{[^}]*color: var\(--error\)/);
+  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/handoff"].includes(entry.url)), false);
+  ui.get("import-target-slug").value = "Invalid Name";
+  ui.get("import-target-slug").listeners.input();
+  assert.equal(ui.get("import-target-slug-error").hidden, false);
+  ui.get("import-target-slug").value = "corrected-target";
+  ui.get("import-target-slug").listeners.input();
+  assert.equal(ui.get("import-target-slug")["aria-invalid"], "false");
+  assert.equal(ui.get("import-target-slug-error").hidden, true);
+  ui.get("import-form").listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/adapt").length, 1);
 });
 
 test("A changed source or existing target rejected on save never starts a chat and preserves the draft", async () => {
@@ -611,6 +642,39 @@ test("Conversation is a responsive right-hand aside outside the main scenario co
   assert.match(css, /grid-template-columns: 200px minmax\(0, 1fr\) minmax\(320px, 380px\)/);
   assert.match(css, /#conversation \{ grid-column: 3; position: sticky; top: 20px/);
   assert.match(css, /max-height: calc\(100dvh - 40px\)/);
+});
+
+test("The VS Code permission reminder follows the selected workflow without dispatching work", async () => {
+  const ui = await portal({ items: [scenario("handed_off")] });
+  assert.equal(ui.get("editor-permissions").hidden, true);
+  ui.navigate("build");
+  assert.equal(ui.get("editor-permissions").hidden, true);
+  await ui.choose();
+  assert.equal(ui.get("editor-permissions").hidden, false);
+  assert.match(ui.get("next-action").textContent, /pending tool approvals/);
+  await ui.refresh();
+  assert.equal(ui.get("editor-permissions").hidden, false);
+  for (const view of ["system", "create", "hack"]) {
+    ui.navigate(view);
+    assert.equal(ui.get("editor-permissions").hidden, true, view);
+  }
+  assert.equal(ui.requests.some((entry) => ["/api/handoff", "/api/chat-open", "/api/conversation/send"]
+    .includes(entry.url)), false);
+});
+
+test("Review permissions opens only the existing scenario or composition chat without sending a message", async () => {
+  for (const phase of ["scenario", "composition"]) {
+    const item = phase === "scenario" ? scenario("running") : scenario("approved", { canCompose: true });
+    const ui = await portal({ items: [item] });
+    ui.navigate(phase === "scenario" ? "build" : "hack");
+    await ui.choose();
+    assert.equal(ui.get("editor-permissions").hidden, false);
+    await ui.get("permissions-open-chat").listeners.click();
+    const opens = ui.requests.filter((entry) => entry.url === "/api/chat-open");
+    assert.equal(opens.length, 1);
+    assert.deepEqual(JSON.parse(opens[0].options.body), { projectSlug: "test-scenario", phase });
+    assert.equal(ui.requests.some((entry) => ["/api/handoff", "/api/conversation/send"].includes(entry.url)), false);
+  }
 });
 
 test("Large new/existing choices expose reuse without discarding the intake or dispatching work", async () => {
@@ -1046,7 +1110,8 @@ test("Portal uses editor-neutral actions and explicit light/dark styling", () =>
   assert.match(html, /id="create" type="submit" disabled>Start building</);
   assert.match(html, /id="open-agent" type="button" hidden>Open scenario chat</);
   assert.match(html, /Create hack materials/);
-  assert.doesNotMatch(html, /VS\s*Code/i);
+  const outsidePermissionGuidance = html.replace(/<section id="editor-permissions"[\s\S]*?<\/section>/, "");
+  assert.doesNotMatch(outsidePermissionGuidance, /VS\s*Code/i);
   for (const value of ["system", "light", "dark"]) assert.match(html, new RegExp(`value="${value}"`));
   assert.match(css, /:root\[data-theme="dark"\]/);
   assert.match(css, /:root:not\(\[data-theme="light"\]\)/);
@@ -2154,7 +2219,7 @@ test("Build and handoff states hide phase actions, exports and empty material gr
     assert.equal(ui.get("open-agent").textContent, "Open scenario chat");
     assert.equal(ui.get("scenario-status").textContent, status === "handed_off" ? "Starting" : "Building");
     assert.equal(ui.get("files").children.length, 1);
-    assert.match(ui.get("next-action").textContent, /No action is needed|Check the agent chat/);
+    assert.match(ui.get("next-action").textContent, /Check VS Code/);
   }
 });
 

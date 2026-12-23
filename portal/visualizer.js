@@ -295,6 +295,7 @@ function conversationScope() {
 function renderConversation() {
   const scope = conversationScope();
   $("conversation").hidden = !scope;
+  $("editor-permissions").hidden = !scope;
   if (!scope) {
     if ($("recovery-dialog").open) updateRecoveryConfirmation();
     return;
@@ -342,6 +343,7 @@ function renderConversation() {
   $("conversation-send").disabled = busy || Boolean(conversationSending) || (!current?.canSend && !deleting)
     || !$("conversation-input").value.trim();
   $("conversation-open").disabled = busy || Boolean(conversationSending);
+  $("permissions-open-chat").disabled = busy || Boolean(conversationSending);
   renderRecovery(scope, current);
   if ($("recovery-dialog").open) updateRecoveryConfirmation();
 }
@@ -774,9 +776,9 @@ async function detail() {
     ? "Scenario approved. Open Create hack to compose the learner and private coach materials."
     : actions.canExport ? "Hack materials are validated. Open Create hack to export them. No event deployment is implied."
     : {
-      running: "Building is in progress. No action is needed here; respond in the existing agent chat if requested.",
-      in_progress: "The latest step is complete, but the scenario is still being built. No action is needed here.",
-      handed_off: "Your brief was sent. Check the agent chat if its first progress report does not appear.",
+      running: "Building was reported in progress. Check VS Code for pending tool approvals if updates pause.",
+      in_progress: "The latest step is complete, but the scenario is still being built. Check VS Code if updates pause.",
+      handed_off: "Your brief was sent. Check VS Code for pending tool approvals while waiting for the first report.",
       waiting_for_user: "Your response is needed in the existing agent chat. Follow the request above.",
       saved: "Your brief is saved but building has not started. Select Start scenario chat to begin.",
       unknown: "No current progress is available. Check the existing agent chat before opening another one.",
@@ -1284,6 +1286,21 @@ function updateImportMode() {
     && !$("import-zip").files.length && !$("import-folder").files.length;
   $("import-target").hidden = !sourceOnly;
   $("import-submit").textContent = sourceOnly ? "Adapt and open scenario chat" : "Import and open scenario chat";
+  setImportNameError("");
+}
+function importNameError() {
+  const slug = $("import-target-slug").value.trim();
+  if (!slug) return "Enter a new scenario name.";
+  if (slug.length > 40 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return "Use at most 40 lowercase letters, numbers and single hyphens.";
+  }
+  if (slug === importSource?.scenarioId) return "Use a new scenario name, different from the source.";
+  return "";
+}
+function setImportNameError(message) {
+  $("import-target-slug").setAttribute("aria-invalid", message ? "true" : "false");
+  $("import-target-slug-error").textContent = message;
+  $("import-target-slug-error").hidden = !message;
 }
 async function importInputs() {
   if (!importSupported) throw new Error("Restart the portal runtime before importing inputs.");
@@ -1301,10 +1318,13 @@ async function importInputs() {
     if (!adaptationSupported) throw new Error("Restart the portal runtime and refresh to adapt without an upload.");
     const slug = $("import-target-slug").value.trim();
     const prompt = $("import-target-prompt").value.trim();
-    if (slug.length > 40 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-      throw new Error("Enter a new scenario name of at most 40 lowercase letters, numbers and single hyphens.");
+    const nameError = importNameError();
+    setImportNameError(nameError);
+    if (nameError) {
+      $("import-target-slug").focus();
+      $("import-target-slug").scrollIntoView({ block: "center" });
+      return;
     }
-    if (slug === importSource.scenarioId) throw new Error("Use a new scenario name, different from the source.");
     if (!prompt || prompt.length > 6000) throw new Error("Describe the adapted scenario in 1-6000 characters.");
     if (!importSourceIntake) throw new Error("Review the selected source again to load its intake.");
     $("import-status").textContent = "Creating the adapted scenario workspace...";
@@ -1614,6 +1634,9 @@ async function initialize() {
     event.preventDefault();
     void action(importInputs);
   });
+  $("import-target-slug").addEventListener("input", () => {
+    if (!$("import-target-slug-error").hidden) setImportNameError(importNameError());
+  });
   $("import-zip").addEventListener("change", () => {
     if ($("import-zip").files.length) $("import-folder").value = "";
     updateImportMode();
@@ -1710,12 +1733,14 @@ async function initialize() {
     event.preventDefault();
     void sendConversationMessage();
   });
-  $("conversation-open").addEventListener("click", () => action(async () => {
+  const openConversation = () => action(async () => {
     const scope = conversationScope();
     if (!scope) return;
     await reopenChat(scope.phase);
     await loadConversation();
-  }));
+  });
+  $("conversation-open").addEventListener("click", openConversation);
+  $("permissions-open-chat").addEventListener("click", openConversation);
   $("scoping-changes").addEventListener("input", () => {
     const item = scenarios.find((entry) => entry.projectSlug === selected);
     if (item) renderScopingResponse(item);
