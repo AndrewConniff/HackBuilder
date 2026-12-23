@@ -76,11 +76,23 @@ class ScenarioCatalogTests(unittest.TestCase):
         )
         value = catalog.refresh(self.source)
         self.assertEqual(["foundry", "container-apps"], value["services"])
-        self.assertEqual(["security", "operational-excellence"], value["pillars"])
+        self.assertNotIn("pillars", value)
         self.assertEqual(["identity"], value["domains"])
         self.assertEqual("needs-review", value["metadataStatus"])
         catalog.refresh(self.source, metadata={"metadataStatus": "curated", "services": ["foundry"]})
         self.assertEqual(["foundry"], catalog.refresh(self.source)["services"])
+
+    def test_existing_legacy_metadata_remains_discoverable_without_affecting_new_intake(self) -> None:
+        value = catalog.refresh(self.source, request=self.request)
+        self.assertNotIn("pillars", value)
+        value["pillars"] = ["security", "cost-optimization"]
+        path = self.source / catalog.MANIFEST
+        catalog.write_json(path, value)
+        before = path.read_bytes()
+        discovered = catalog.discover(self.root)
+        self.assertEqual(before, path.read_bytes())
+        self.assertEqual(value["pillars"], discovered["scenarios"][0]["pillars"])
+        self.assertEqual(catalog.digest(value), discovered["scenarios"][0]["manifestDigest"])
 
     def test_retired_services_remain_discoverable_without_rewriting_historical_manifests(self) -> None:
         (self.source / "01-requirements.md").write_text(

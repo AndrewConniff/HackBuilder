@@ -213,79 +213,42 @@
     {"id": "api-management", "name": "Azure API Management"},
     {"id": "monitor", "name": "Azure Monitor"}
   ],
-  "pillars": [
-    {
-      "id": "security",
-      "name": "Security",
-      "description": "Identity, access and data protection"
-    },
-    {
-      "id": "reliability",
-      "name": "Reliability",
-      "description": "Resilience, availability and recovery"
-    },
-    {
-      "id": "cost-optimization",
-      "name": "Cost Optimization",
-      "description": "Cost modeling and efficient consumption"
-    },
-    {
-      "id": "operational-excellence",
-      "name": "Operational Excellence",
-      "description": "Observability, automation and safe delivery"
-    },
-    {
-      "id": "performance-efficiency",
-      "name": "Performance Efficiency",
-      "description": "Scaling, responsiveness and load testing"
-    }
-  ],
   "domains": [
     {
       "id": "identity",
-      "name": "Identity and least privilege",
-      "pillar": "security"
+      "name": "Identity and least privilege"
     },
     {
       "id": "private-networking",
-      "name": "Private networking",
-      "pillar": "security"
+      "name": "Private networking"
     },
     {
       "id": "data-protection",
-      "name": "Data protection",
-      "pillar": "security"
+      "name": "Data protection"
     },
     {
       "id": "high-availability",
-      "name": "High availability",
-      "pillar": "reliability"
+      "name": "High availability"
     },
     {
       "id": "disaster-recovery",
-      "name": "Disaster recovery",
-      "pillar": "reliability"
+      "name": "Disaster recovery"
     },
     {
       "id": "cost-controls",
-      "name": "Budgets and cost controls",
-      "pillar": "cost-optimization"
+      "name": "Budgets and cost controls"
     },
     {
       "id": "observability",
-      "name": "Tracing and observability",
-      "pillar": "operational-excellence"
+      "name": "Tracing and observability"
     },
     {
       "id": "safe-delivery",
-      "name": "Deployment automation",
-      "pillar": "operational-excellence"
+      "name": "Deployment automation"
     },
     {
       "id": "scaling",
-      "name": "Scaling and load testing",
-      "pillar": "performance-efficiency"
+      "name": "Scaling and load testing"
     }
-  ],
-  "wafReference": "https://learn.microsoft.com/azure/well-architected/pillars"
+  ]
 }

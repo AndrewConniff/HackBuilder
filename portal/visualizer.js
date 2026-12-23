@@ -19,22 +19,11 @@ let systemReport = null;
 let systemIdentity = null;
 let projectSignature = "";
 let viewVersion = 0;
-let reuseSource = null;
-let entryMode = "new";
 let reuseDiscoveryEnabled = false;
-let matchTimer = null;
-let matchVersion = 0;
-let dismissedMatchInput = "";
-let acceptedMatchTitle = "";
 let briefMatchContext = "";
 let briefMatchMessage = "";
-let completedMatchInput = "";
-let inFlightMatchInput = "";
-let inFlightMatchVersion = 0;
 let importSource = null;
-let importSourceIntake = null;
 let importSupported = false;
-let adaptationSupported = false;
 let deleteSupported = false;
 let recoverySupported = false;
 let deletionTarget = "";
@@ -1025,7 +1014,6 @@ async function handoff(phase) {
     request.reviewFingerprint = reviewContext.fingerprint;
   }
   const value = await api("/api/handoff", request);
-  $("handoff-status").textContent = value.message;
   $("scenario-handoff-status").textContent = value.message;
   $("hack-handoff-status").textContent = value.message;
 }
@@ -1077,7 +1065,7 @@ async function action(work, scoping = false) {
   renderConversation();
   $("error").hidden = true;
   if (scoping) $("scoping-response-error").hidden = true;
-  const buttons = ["create", "refine", "reuse-source", "reuse-load", "reuse-clear", "open-agent", "open-composition",
+  const buttons = ["open-agent", "open-composition",
     "scoping-confirm", "scoping-modify", "scoping-request-changes", "scoping-cancel", "scoping-open-chat"];
   for (const id of buttons) $(id).disabled = true;
   try { await work(); } catch (value) {
@@ -1096,75 +1084,6 @@ async function action(work, scoping = false) {
     if (item) renderScopingResponse(item);
     renderConversation();
   }
-}
-function choices(catalog, key) {
-  $(key).replaceChildren(...catalog[key].map((entry) => {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "checkbox"; input.value = entry.id; input.name = key;
-    input.checked = entry.id === "foundry" || entry.id === "generic";
-    input.disabled = entry.id === "foundry";
-    if (key === "businessUnits") input.addEventListener("change", () => {
-      const inputs = [...document.querySelectorAll('input[name="businessUnits"]')];
-      if (input.checked) for (const other of inputs) {
-        if (other !== input && (input.value === "generic" || other.value === "generic")) other.checked = false;
-      }
-      if (!inputs.some((other) => other.checked)) inputs.find((other) => other.value === "generic").checked = true;
-    });
-    label.append(input, document.createTextNode(entry.name));
-    return label;
-  }));
-}
-function selectedChoice(name) {
-  return document.querySelector(`input[name="${name}"]:checked`)?.value || "";
-}
-function industryIcon(name) {
-  const paths = {
-    "Financial Services": "M3 10h18L12 3 3 10M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",
-    "Healthcare / Life Sciences": "M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3Z",
-    "Manufacturing & Mobility": "M3 21V10l6 4V8l6 4V3h4v18H3Zm3-4h1m4 0h1m4 0h1",
-    "Retail & Consumer Goods": "M3 3h2l3 12h10l3-9H6M9 19a1 1 0 1 0 0 .1m8-.1a1 1 0 1 0 0 .1",
-    "Media & Communications": "M12 9v12m-4 0h8M8 5a6 6 0 0 0 0 9m8-9a6 6 0 0 1 0 9M5 2a10 10 0 0 0 0 16m14-16a10 10 0 0 1 0 16M12 6v1",
-    "Energy & Resources": "m14 2-9 12h7l-2 8 9-12h-7l2-8Z",
-    "Government": "M3 21h18M5 21V9h14v12M3 9h18l-9-6-9 6Zm6 4v4m6-4v4M12 3V1",
-    "Education": "m2 9 10-6 10 6-10 6L2 9Zm4 3v6l6 3 6-3v-6m4-3v10",
-    "Professional & Business Services": "M9 7V3h6v4M3 7h18v14H3V7Zm0 6 9 3 9-3m-9 0v5",
-    "Hospitality & Travel": "m2 12 8 2-3 7 3-1 4-6 5 1 3-2-7-3 2-7-2-2-5 7-6-1-2 3Z",
-    "Nonprofit": "M12 21 3 12C-2 5 6 0 12 7c6-7 14-2 9 5l-9 9Z",
-  };
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "industry-icon");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", paths[name] || "M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z");
-  path.setAttribute("fill", "none");
-  path.setAttribute("stroke", "currentColor");
-  path.setAttribute("stroke-width", "1.7");
-  path.setAttribute("stroke-linejoin", "round");
-  path.setAttribute("stroke-linecap", "round");
-  svg.append(path);
-  return svg;
-}
-function singleChoiceCards(id, name, entries, initial, onChange) {
-  $(id).replaceChildren(...entries.map((entry) => {
-    const label = document.createElement("label");
-    label.className = "selection-card";
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = name;
-    input.value = entry.id;
-    input.required = true;
-    input.checked = entry.id === initial;
-    if (onChange) input.addEventListener("change", () => { if (input.checked) onChange(entry); });
-    const title = document.createElement("span");
-    title.textContent = entry.name;
-    label.append(input);
-    if (name === "industry") label.append(industryIcon(entry.name));
-    label.append(title);
-    return label;
-  }));
 }
 function systemButtons() {
   for (const id of ["system-check", "system-identity"]) {
@@ -1258,15 +1177,10 @@ async function runSystemCheck(identityOnly = false) {
 }
 async function loadReuseSources() {
   const sources = await api("/api/reuse-sources");
-  $("reuse-source").replaceChildren(new Option("Choose a source", ""), ...sources.scenarios.map((entry) => {
-    const option = new Option(`${entry.title} (${entry.id}) - ${entry.metadataStatus}`
-      + (entry.available ? "" : " - unavailable"), entry.id);
-    option.disabled = !entry.available;
-    return option;
-  }));
-  $("reuse-status").textContent = sources.errors.length
-    ? `Some sources could not be read: ${sources.errors.map((entry) => `${entry.id}: ${entry.error}`).join("; ")}`
-    : "Select a local source, then modify its brief below. Inferred metadata still needs review.";
+  if (sources.errors.length) {
+    $("import-source-status").textContent = `Some sources could not be read: ${
+      sources.errors.map((entry) => `${entry.id}: ${entry.error}`).join("; ")}`;
+  }
   $("import-source").replaceChildren(new Option("Build fresh", ""), ...sources.scenarios.map((entry) => {
     const option = new Option(`${entry.title} (${entry.id}) - ${entry.metadataStatus}`, entry.id);
     option.disabled = !entry.available;
@@ -1281,27 +1195,6 @@ function readInputFile(file) {
     reader.readAsDataURL(file);
   });
 }
-function updateImportMode() {
-  const sourceOnly = Boolean($("import-source").value)
-    && !$("import-zip").files.length && !$("import-folder").files.length;
-  $("import-target").hidden = !sourceOnly;
-  $("import-submit").textContent = sourceOnly ? "Adapt and open scenario chat" : "Import and open scenario chat";
-  setImportNameError("");
-}
-function importNameError() {
-  const slug = $("import-target-slug").value.trim();
-  if (!slug) return "Enter a new scenario name.";
-  if (slug.length > 40 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-    return "Use at most 40 lowercase letters, numbers and single hyphens.";
-  }
-  if (slug === importSource?.scenarioId) return "Use a new scenario name, different from the source.";
-  return "";
-}
-function setImportNameError(message) {
-  $("import-target-slug").setAttribute("aria-invalid", message ? "true" : "false");
-  $("import-target-slug-error").textContent = message;
-  $("import-target-slug-error").hidden = !message;
-}
 async function importInputs() {
   if (!importSupported) throw new Error("Restart the portal runtime before importing inputs.");
   const zip = [...$("import-zip").files];
@@ -1311,33 +1204,7 @@ async function importInputs() {
       && (!importSource || importSource.scenarioId !== $("import-source").value)) {
     throw new Error("Review the selected source before importing or adapting.");
   }
-  if (!zip.length && !folder.length) {
-    if (!importSource || !$("import-source").value) {
-      throw new Error("Choose a ZIP or folder, or select and review an existing scenario to adapt.");
-    }
-    if (!adaptationSupported) throw new Error("Restart the portal runtime and refresh to adapt without an upload.");
-    const slug = $("import-target-slug").value.trim();
-    const prompt = $("import-target-prompt").value.trim();
-    const nameError = importNameError();
-    setImportNameError(nameError);
-    if (nameError) {
-      $("import-target-slug").focus();
-      $("import-target-slug").scrollIntoView({ block: "center" });
-      return;
-    }
-    if (!prompt || prompt.length > 6000) throw new Error("Describe the adapted scenario in 1-6000 characters.");
-    if (!importSourceIntake) throw new Error("Review the selected source again to load its intake.");
-    $("import-status").textContent = "Creating the adapted scenario workspace...";
-    const result = await api("/api/adapt", {
-      ...importSourceIntake, projectSlug: slug, prompt, intakeMode: "scope", reuseSource: importSource,
-    });
-    $("import-status").textContent = "Workspace created and brief saved. Opening the scoping chat...";
-    navigate("build");
-    await refresh();
-    await select(result.projectSlug);
-    await handoff("scoping");
-    return;
-  }
+  if (!zip.length && !folder.length) throw new Error("Choose a ZIP archive or input folder.");
   const files = zip.length ? zip : folder;
   if (files.length > 1000 || files.reduce((total, file) => total + file.size, 0) > 25 * 1024 * 1024) {
     throw new Error("Input exceeds the 1000-file / 25 MiB limit.");
@@ -1359,65 +1226,7 @@ async function importInputs() {
   await select(result.projectSlug);
   await handoff(result.intakeMode === "scope" ? "scoping" : "scenario");
 }
-function matchInput() {
-  const value = { prompt: $("prompt").value.trim(), industry: selectedChoice("industry"),
-    agenticPattern: selectedChoice("agenticPattern") || "ai-decides" };
-  for (const key of ["services", "businessUnits", "pillars", "domains"]) {
-    value[key] = [...document.querySelectorAll(`input[name="${key}"]:checked`)].map((input) => input.value).sort();
-  }
-  return value;
-}
-function matchValid(version, fingerprint) {
-  return version === matchVersion && entryMode === "new" && !reuseSource
-    && fingerprint === JSON.stringify(matchInput());
-}
-function queueMatches(immediate = false) {
-  const fingerprint = JSON.stringify(matchInput());
-  // Textarea change/blur events fire while clicking a card; keep results for unchanged inputs.
-  if (entryMode === "new" && !reuseSource && (completedMatchInput === fingerprint
-      || (inFlightMatchInput === fingerprint && inFlightMatchVersion === matchVersion))) return;
-  completedMatchInput = "";
-  matchVersion++;
-  clearTimeout(matchTimer);
-  if (!reuseDiscoveryEnabled || entryMode !== "new") {
-    $("reuse-suggestions").hidden = true;
-    return;
-  }
-  if (reuseSource) return;
-  $("reuse-suggestions").hidden = true;
-  $("reuse-suggestion-cards").replaceChildren();
-  const value = matchInput();
-  if (value.prompt.length < 35 || value.prompt.split(/\s+/).length < 6
-      || JSON.stringify(value) === dismissedMatchInput) return;
-  matchTimer = setTimeout(() => { void suggestMatches(); }, immediate ? 0 : 900);
-}
-async function suggestMatches() {
-  if (!reuseDiscoveryEnabled || entryMode !== "new" || reuseSource) return;
-  const value = matchInput();
-  const fingerprint = JSON.stringify(value);
-  const version = ++matchVersion;
-  if (value.prompt.length < 35 || value.prompt.split(/\s+/).length < 6 || fingerprint === dismissedMatchInput) return;
-  inFlightMatchInput = fingerprint;
-  inFlightMatchVersion = version;
-  try {
-    const result = await api("/api/reuse-recommendations", value);
-    if (!matchValid(version, fingerprint)) return;
-    completedMatchInput = fingerprint;
-    $("reuse-suggestions").hidden = !result.matches.length && !result.errors.length;
-    $("reuse-suggestions-status").textContent = result.errors.length
-      ? `Some catalog metadata could not be read: ${result.errors.map((item) => `${item.id}: ${item.error}`).join("; ")}`
-      : "Potential matches based on workflow and architecture signals. Your idea remains unchanged.";
-    renderMatches($("reuse-suggestion-cards"), result.matches, () => matchValid(version, fingerprint));
-  } catch (value) {
-    if (!matchValid(version, fingerprint)) return;
-    $("reuse-suggestions").hidden = false;
-    $("reuse-suggestions-status").textContent = `Catalog comparison unavailable: ${value.message} `
-      + "You can still refine or build your original idea.";
-  } finally {
-    if (inFlightMatchVersion === version) inFlightMatchInput = "";
-  }
-}
-function renderMatches(host, matches, isCurrent, target = null) {
+function renderMatches(host, matches, isCurrent, target) {
   host.replaceChildren();
   for (const match of matches) {
     const card = document.createElement("article");
@@ -1466,19 +1275,9 @@ function renderMatches(host, matches, isCurrent, target = null) {
         if (!isCurrent()) throw new Error("The target brief changed. Compare the current catalog matches again.");
         const snapshot = { scenarioId: source.scenarioId, manifestDigest: source.manifestDigest,
           artifactsDigest: source.artifactsDigest };
-        if (target) {
-          await api("/api/reuse-selection", { ...target, reuseSource: snapshot });
-          briefMatchMessage = "";
-          await refresh();
-        } else {
-          reuseSource = snapshot;
-          acceptedMatchTitle = source.title;
-          matchVersion++;
-          host.replaceChildren();
-          $("reuse-suggestions-status").textContent = `Starting from ${acceptedMatchTitle}. `
-            + "Your project name, idea and selections are preserved. Both buttons refine before any copying or build.";
-          $("create").textContent = "Refine adapted brief";
-        }
+        await api("/api/reuse-selection", { ...target, reuseSource: snapshot });
+        briefMatchMessage = "";
+        await refresh();
       }));
       preview.replaceChildren(brief, use);
       preview.hidden = false;
@@ -1519,24 +1318,6 @@ async function compareBriefMatches() {
   $("brief-reuse-status").textContent = briefMatchMessage;
   renderMatches($("brief-reuse-cards"), matches, isCurrent, target);
 }
-function chooseScenarioEntry(mode) {
-  completedMatchInput = "";
-  entryMode = mode;
-  $("entry-new").setAttribute("aria-pressed", String(mode === "new"));
-  $("entry-existing").setAttribute("aria-pressed", String(mode === "existing"));
-  $("entry-existing").setAttribute("aria-expanded", String(mode === "existing"));
-  $("reuse-panel").hidden = mode !== "existing";
-  if (mode === "new") {
-    reuseSource = null;
-    acceptedMatchTitle = "";
-    $("reuse-source").value = "";
-    $("reuse-preview").hidden = true;
-    $("reuse-clear").hidden = true;
-    $("create").textContent = "Start building";
-    $("reuse-status").textContent = "Source reuse cleared. The current intake is now a new idea; no files will be copied.";
-  }
-  queueMatches();
-}
 async function initialize() {
   const catalog = await api("/api/catalog");
   if (catalog.portalMode !== "visualizer") throw new Error("Restart the old portal to load visualization-only mode.");
@@ -1544,53 +1325,12 @@ async function initialize() {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
   importSupported = catalog.backendEngineVersion >= 26;
-  adaptationSupported = catalog.backendEngineVersion >= 30;
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
   reuseDiscoveryEnabled = catalog.backendEngineVersion >= 22;
-  if (!reuseDiscoveryEnabled) {
-    $("prompt-help").textContent += " Restart the portal runtime to enable automatic catalog suggestions.";
-  }
-  singleChoiceCards("industry", "industry", catalog.industries.map((name) => ({ id: name, name })), "");
-  const patterns = catalog.agenticPatterns;
-  if (!Array.isArray(patterns) || patterns.length !== 19 || !patterns.some((entry) => entry.id === "ai-decides")) {
-    throw new Error("The pattern catalog is unavailable or incomplete. Restart the portal and refresh before building.");
-  }
-  const describePattern = (entry) => {
-    $("pattern-help").textContent = entry.description;
-  };
-  singleChoiceCards("agentic-pattern", "agenticPattern", patterns.map((entry, index) => ({
-    ...entry, name: index === 0 ? entry.name : `${String(index).padStart(2, "0")}. ${entry.name}`,
-  })), "ai-decides", describePattern);
-  describePattern(patterns.find((entry) => entry.id === "ai-decides"));
-  if (!Array.isArray(catalog.resourceRestrictionProfiles)
-      || !catalog.resourceRestrictionProfiles.some((entry) => entry.id === catalog.defaultResourceRestrictionProfile)) {
-    throw new Error("Resource restrictions are unavailable. Restart the portal and refresh.");
-  }
-  $("resource-restriction-profile").replaceChildren(...catalog.resourceRestrictionProfiles.map((entry) => {
-    const option = document.createElement("option");
-    option.value = entry.id;
-    option.textContent = entry.name;
-    return option;
-  }));
-  $("resource-restriction-profile").value = catalog.defaultResourceRestrictionProfile;
-  for (const key of ["services", "businessUnits", "pillars", "domains"]) choices(catalog, key);
-  $("prompt").addEventListener("input", () => queueMatches());
-  $("prompt").addEventListener("blur", () => queueMatches(true));
-  $("intake").addEventListener("change", () => queueMatches());
-  $("reuse-dismiss").addEventListener("click", () => {
-    if (busy) return;
-    reuseSource = null;
-    acceptedMatchTitle = "";
-    $("create").textContent = "Start building";
-    dismissedMatchInput = JSON.stringify(matchInput());
-    matchVersion++;
-    clearTimeout(matchTimer);
-    $("reuse-suggestions").hidden = true;
-  });
   $("brief-reuse-compare").addEventListener("click", () => action(compareBriefMatches));
   $("brief-reuse-clear").addEventListener("click", () => action(async () => {
     const item = scenarios.find((entry) => entry.projectSlug === selected);
@@ -1598,20 +1338,15 @@ async function initialize() {
     briefMatchMessage = "";
     await refresh();
   }));
-  $("entry-new").addEventListener("click", () => { if (!busy) chooseScenarioEntry("new"); });
-  $("entry-existing").addEventListener("click", () => { if (!busy) chooseScenarioEntry("existing"); });
   await loadReuseSources().catch((value) => {
-    $("reuse-status").textContent = `Cannot load sources: ${value.message}. Reload the page to retry.`;
+    $("import-source-status").textContent = `Cannot load sources: ${value.message}. Reload the page to retry.`;
     error(value);
   });
   $("import-source").addEventListener("change", () => {
     importSource = null;
-    importSourceIntake = null;
-    $("import-target-prompt").value = "";
     $("import-source-brief").replaceChildren();
     $("import-source-status").textContent = $("import-source").value
       ? "Review the selected source before importing or adapting." : "";
-    updateImportMode();
   });
   $("import-preview").addEventListener("click", () => action(async () => {
     const id = $("import-source").value;
@@ -1620,93 +1355,22 @@ async function initialize() {
     if ($("import-source").value !== id) throw new Error("Source selection changed. Review the current source.");
     importSource = { scenarioId: source.scenarioId, manifestDigest: source.manifestDigest,
       artifactsDigest: source.artifactsDigest };
-    importSourceIntake = Object.fromEntries(
-      ["industry", "agenticPattern", "services", "businessUnits", "pillars", "domains"]
-        .map((key) => [key, source.intake[key]]),
-    );
-    const brief = source.brief.trim();
-    $("import-target-prompt").value = brief && brief.length <= 6000 ? brief : source.intake.prompt;
     renderMarkdown($("import-source-brief"), source.brief);
     $("import-source-status").textContent = `Reviewed ${source.title}. Source files remain unchanged.`;
-    updateImportMode();
   }));
   $("import-form").addEventListener("submit", (event) => {
     event.preventDefault();
     void action(importInputs);
   });
-  $("import-target-slug").addEventListener("input", () => {
-    if (!$("import-target-slug-error").hidden) setImportNameError(importNameError());
-  });
   $("import-zip").addEventListener("change", () => {
     if ($("import-zip").files.length) $("import-folder").value = "";
-    updateImportMode();
   });
   $("import-folder").addEventListener("change", () => {
     if ($("import-folder").files.length) $("import-zip").value = "";
-    updateImportMode();
-  });
-  $("reuse-source").addEventListener("change", () => {
-    reuseSource = null;
-    $("reuse-preview").hidden = true;
-    $("reuse-clear").hidden = true;
-    $("create").textContent = "Start building";
-    $("reuse-status").textContent = "Load this source before editing its brief.";
-  });
-  $("reuse-load").addEventListener("click", () => action(async () => {
-    const id = $("reuse-source").value;
-    if (!id) throw new Error("Choose an available source scenario.");
-    const source = await api(`/api/reuse-source?project=${encodeURIComponent(id)}`);
-    reuseSource = { scenarioId: source.scenarioId, manifestDigest: source.manifestDigest,
-      artifactsDigest: source.artifactsDigest };
-    $("slug").value = "";
-    const editableBrief = source.brief.trim();
-    const useRefinedBrief = editableBrief.length > 0 && editableBrief.length <= 6000;
-    $("prompt").value = useRefinedBrief ? editableBrief : source.intake.prompt;
-    for (const key of ["industry", "agenticPattern", "services", "businessUnits", "pillars", "domains"]) {
-      const values = Array.isArray(source.intake[key]) ? source.intake[key] : [source.intake[key]];
-      for (const input of document.querySelectorAll(`input[name="${key}"]`)) {
-        input.checked = values.includes(input.value) || (key === "services" && input.value === "foundry");
-      }
-    }
-    describePattern(patterns.find((entry) => entry.id === source.intake.agenticPattern));
-    renderMarkdown($("reuse-brief"), source.brief);
-    $("reuse-preview").hidden = false;
-    $("reuse-preview").open = true;
-    $("reuse-clear").hidden = false;
-    $("create").textContent = "Refine adapted brief";
-    $("reuse-status").textContent = `Modifying ${source.title}. Choose a NEW project name and edit the industry, `
-      + "scope and prompt below. Both submit buttons review the adapted brief before any copying or build."
-      + (useRefinedBrief ? "" : " The full source brief is reference-only; the editable prompt uses its saved intake.");
-    $("slug").focus();
-  }));
-  $("reuse-clear").addEventListener("click", () => {
-    if (!busy) chooseScenarioEntry("new");
   });
   $("system-consent").addEventListener("change", systemButtons);
   $("system-check").addEventListener("click", () => runSystemCheck());
   $("system-identity").addEventListener("click", () => runSystemCheck(true));
-  $("intake").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const scoping = event.submitter?.id === "refine" || reuseSource !== null;
-    action(async () => {
-      if (entryMode === "existing" && !reuseSource) {
-        throw new Error("Choose a source scenario and select Modify brief from source before continuing.");
-      }
-      const value = { projectSlug: $("slug").value, industry: selectedChoice("industry"), prompt: $("prompt").value,
-        agenticPattern: selectedChoice("agenticPattern"), intakeMode: scoping ? "scope" : "build",
-        resourceRestrictionProfile: $("resource-restriction-profile").value };
-      if (!value.industry || !value.agenticPattern) throw new Error("Choose one industry and one workflow pattern.");
-      for (const key of ["services", "businessUnits", "pillars", "domains"]) {
-        value[key] = [...document.querySelectorAll(`input[name="${key}"]:checked`)].map((input) => input.value);
-      }
-      if (reuseSource) value.reuseSource = reuseSource;
-      await api("/api/scenarios", value);
-      navigate("build");
-      await refresh();
-      await select(value.projectSlug);
-      await handoff(scoping ? "scoping" : "scenario");
-    });
-  });
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
   $("recover-scenario").addEventListener("click", () => openRecoveryDialog());
   $("recovery-confirmation").addEventListener("input", updateRecoveryConfirmation);
@@ -1785,8 +1449,6 @@ async function initialize() {
   $("refresh").addEventListener("click", () => refresh().catch(error));
   $("refresh-hack").addEventListener("click", () => refresh().catch(error));
   $("active-project").addEventListener("change", () => select($("active-project").value).catch(error));
-  $("create").disabled = false;
-  $("refine").disabled = false;
   await loadSystemPlan().catch(error);
   await refresh();
   setInterval(() => refresh().catch(error), 4000);

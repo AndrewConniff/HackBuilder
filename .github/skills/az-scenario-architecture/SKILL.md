@@ -8,14 +8,15 @@ description: >
 
 # Reference architecture
 
-1. Read the imported requirements and the mandatory allowed-resource policy.
-   Do not present region, SKU or cost as architecture preference choices.
+1. Read the imported requirements, any sibling `request.json`, and the mandatory allowed-resource policy.
+   Do not ask users to choose, prioritize or reconfirm a budget or region, or present SKU as an architecture
+   preference choice. Use supplied constraints without inventing a budget.
    Use the centrally approved `westus3` region and policy-permitted configurations.
    Still validate actual required SKUs, subscription eligibility and quota before deployment.
    Cost remains part of the separately required deployment approval, not an architecture option.
 1. Read current region evidence.
    If target evidence is unavailable, distinguish a provisional local design from
-   a validated deployable design; return the exact decision needed.
+   a validated deployable design; report the missing evidence or blocker without asking for region preferences.
    Public regional availability is not subscription eligibility. Local-only architecture remains provisional.
    As soon as exact-target read-only preparation is authorized, validate the whole design against that subscription:
    exact service/SKU, required zones/features, model quota, provider restrictions and usable quota headroom.

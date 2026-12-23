@@ -94,10 +94,14 @@ Historical portal decisions and leases are retained records, not executable work
 An actual remaining worker must be stopped before continuing, not bypassed.
 
 Use the workspace creation helper for new scenarios, not existing folders.
-For imported scenarios, read `input\demo-deploy-intake\01-requirements.md` and the supplied
-data before design. Preserve synthetic supplied identities and data; use the repository
+For imported scenarios, read `input\demo-deploy-intake\01-requirements.md`, any sibling
+`request.json`, and the supplied data before design. Use supplied cost and region constraints
+and the resource policy; do not ask users to choose or reconfirm a budget or region during scoping
+or architecture. Report conflicts or unavailable capacity as blockers, without proposing unapproved
+regions. The consolidated deployment review still includes targets and costs.
+Preserve synthetic supplied identities and data; use the repository
 catalogs only for additional identities. Follow the mandatory resource policy and preserve
-security requirements. Do not select or request WAF priorities.
+security requirements.
 If the imported request lacks an exact industry or business-unit scope, confirm it with
 the user before design and record reviewed values through `scenario_catalog.py refresh --metadata`.
 For an adaptation whose preparation reports `needs-confirmed-scope`, refresh that manifest

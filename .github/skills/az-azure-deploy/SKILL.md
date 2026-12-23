@@ -328,15 +328,15 @@ Deployment failed?
 ## 6. Common Deployment Errors
 
 > [!IMPORTANT]
-> For every error in this table, the scenario orchestrator must **present the error
-> to the user and ask how to proceed** if auto-remediation fails.
+> If auto-remediation fails, the scenario orchestrator must present the error and the actual blocker.
+> Request a decision only when genuinely needed; do not ask users to choose a budget or region.
 > Never silently skip deployment or generate a dry-run summary.
 
 | Error                             | Cause                                      | Auto-Fix Attempt                                      | If Auto-Fix Fails                    |
 | --------------------------------- | ------------------------------------------ | ----------------------------------------------------- | ------------------------------------ |
 | `AuthorizationFailed`             | Insufficient RBAC permissions              | Suggest `Contributor` role assignment                 | **Ask the user**                     |
 | `InvalidTemplateDeployment`       | Bicep template has errors                  | Run `bicep build` to surface details                  | **Ask the user**                     |
-| `QuotaExceeded`                   | SKU or region quota limit reached          | Suggest alternative SKU or region                     | **Ask the user**                     |
+| `QuotaExceeded`                   | SKU or region quota limit reached          | Diagnose within the approved design and target       | Report the blocker; do not offer an unapproved region |
 | `ResourceGroupNotFound`           | RG doesn't exist for RG-scoped deploy      | Create with `az group create`                         | **Ask the user**                     |
 | `DeploymentFailed` (nested)       | A module within the template failed        | Check `az deployment operation group list`            | **Ask the user**                     |
 | `NameNotAvailable`                | Globally unique name already taken         | Verify `uniqueSuffix` is applied correctly            | **Ask the user**                     |

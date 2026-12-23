@@ -77,8 +77,8 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | `azure-foundry-hack-builder` | Post-approval challenge/content rules |
 | `skillable-lod-authoring` | Page templates, industry catalog, coach Finale, repository validator |
 | `az-consolidated` | Technical defaults, AVM, synthetic identity catalogs, diagram patterns |
-| `az-scenario-requirements` | Story, industry, services/WAF intake and requirements evidence |
-| `az-scenario-architecture` | Reference design, identity/data flows, SKUs, cost and WAF trade-offs |
+| `az-scenario-requirements` | Story, industry, services and requirements evidence |
+| `az-scenario-architecture` | Reference design, identity/data flows, SKUs and deployment evidence |
 | `az-scenario-bicep` | Governance, AVM-first IaC, azd wiring and local validation |
 | `az-azure-diagrams` | Architecture/runtime and standalone diagrams |
 | `az-webapp-development` | .NET scaffolding and azd application wiring |
@@ -103,7 +103,7 @@ orchestrator, not a separately discoverable `app-creation` skill.
 
 ## Agentic pattern guidance
 
-The portal's **Refine with AI** action hands the actual brief to `az-01-conductor` in scoping-only mode.
+The portal hands imported requirements to `az-01-conductor` in the existing scenario conversation.
 The requirements skill's adaptive prompt review generates scenario-specific follow-ups, not a fixed question bank.
 It preserves original intake, records actual answers/refined scope in local `scoping.md` and stops for confirmation.
 **Confirm brief** sends a fixed continuation to that same scenario conversation, resuming the normal workflow.
@@ -164,7 +164,7 @@ requirements, personas, business story, app/data, tests and learner/coach conten
 
 The portal's read-only catalog discovers
 `generated-scenarios\*\scenario-manifest.json`, schema version 1. Workers curate
-title, summary, industry, businessUnits, services, pillars, domains, reference-only
+title, summary, industry, businessUnits, services, domains, reference-only
 artifact paths and nullable `{scenarioId, manifestDigest}` source provenance via
 `scripts\scenario_catalog.py refresh --metadata`. Inferred entries stay visibly
 `needs-review` until curated. Discovery and source selection grant no consent.

@@ -138,7 +138,7 @@ def request(root: Path, slug: str, files: dict[str, bytes]) -> dict:
     return {
         "schemaVersion": 1, "projectSlug": slug, "prompt": prompt.strip(),
         "industry": industry, "sourceIndustry": supplied.get("industry"),
-        "businessUnits": units, "services": [], "pillars": [], "domains": [],
+        "businessUnits": units, "services": [], "domains": [],
         "agenticPattern": "ai-decides", "intakeMode": "build",
         "resourceRestrictionProfile": "fbc", "inputPath": "input",
     }

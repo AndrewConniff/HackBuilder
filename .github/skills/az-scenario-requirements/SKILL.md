@@ -3,7 +3,7 @@ name: az-scenario-requirements
 description: >
   Use when defining a Foundry scenario story, industry, business-unit scope, business requirements,
   refining a rough prompt with adaptive scoping questions, identifying architectural gaps and edge cases,
-  agentic workflow/pattern selection, selected services, WAF priorities, acceptance criteria or target/region evidence.
+  agentic workflow/pattern selection, selected services, acceptance criteria or target/region evidence.
   The scenario orchestrator performs this procedure directly without delegation.
 ---
 
@@ -18,9 +18,9 @@ keyword checklist, portal-side model call or additional agent. Reuse earlier dec
 Consider the consequences of the described workflow: the real outcome and actors; data origin/quality and
 grounding; boundaries between advice and actions; ownership and human escalation; privacy, identity and access;
 integration failures, unsupported inputs, conflicting evidence and recovery; scale/latency/availability;
-cost, deployment constraints, operator/browser access and measurable acceptance.
+deployment constraints, operator/browser access and measurable acceptance.
 These are review lenses, not questions to ask verbatim or a mandatory interview.
-Surface scenario-specific omissions and contradictions rather than just naming generic WAF pillars.
+Surface scenario-specific omissions and contradictions.
 
 Give a short interpretation of the desired outcome and explain the few gaps that would materially change the
 design. Ask usually 2-4 questions, at most 5 at once, tailored to this prompt. Ask none if it is already clear.
@@ -29,6 +29,10 @@ clearly marked as a recommendation rather than the user's decision. Invite a fre
 of low-risk choices. Avoid implementation trivia, already answered questions and generic permission checklists.
 If AI pattern selection was requested, recommend the simplest fitting pattern rather than asking users to choose.
 Do not ask for account IDs available from configured CLIs; scoping is not an authentication/prerequisite audit.
+Read cost and region constraints from the imported requirements and any sibling `request.json`.
+Do not ask users to choose, prioritize or reconfirm a budget or region during scoping or architecture.
+Apply the resource policy, report incompatible input or unavailable capacity as a blocker, and do not invent
+a budget or offer an unapproved region. Include targets and costs in the existing deployment review.
 
 Use the answers to refine the business story and success/negative cases, then recheck only material remaining
 gaps. Prefer one concise round, with a follow-up only for a consequential ambiguity, contradiction or safety issue.
@@ -139,7 +143,7 @@ During scoping, the only extra writes are candidate metadata and the review bind
    Do not produce a hack plan or claim deployment readiness without live evidence.
 1. Maintain `scenario-manifest.json` through
    `python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata reviewed-metadata.json`.
-   Complete title, summary, industry, businessUnits, services, pillars, domains,
+   Complete title, summary, industry, businessUnits, services, domains,
    reference-only artifact paths and source provenance. Initial inferred entries
    remain visibly `needs-review` until curated. Discovery itself is read-only.
 

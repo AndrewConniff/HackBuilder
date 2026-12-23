@@ -54,6 +54,7 @@ class VisualizerTests(unittest.TestCase):
             "import-test/demo-deploy-intake/01-requirements.md": b"# Requirements",
             "import-test/demo-deploy-intake/request.json": json.dumps({
                 "industry": "Retail", "businessUnits": ["sales"], "prompt": "Imported requirements",
+                "pillars": ["cost-optimization"],
             }).encode(),
             "import-test/start/data.csv": b"id\n1\n",
             "import-test/protected/answers.csv": b"private\n",
@@ -67,6 +68,10 @@ class VisualizerTests(unittest.TestCase):
             result = self.studio.import_inputs(data)
         self.assertEqual("Retail & Consumer Goods", result["industry"])
         self.assertEqual(["sales"], result["businessUnits"])
+        self.assertNotIn("pillars", result)
+        original = json.loads((self.studio.folder("import-test") / "input" /
+                               "demo-deploy-intake" / "request.json").read_text(encoding="utf-8"))
+        self.assertEqual(["cost-optimization"], original["pillars"])
         self.assertEqual(b"private\n", (self.studio.folder("import-test") / "input" / "protected" /
                                         "answers.csv").read_bytes())
         self.assertFalse(any("protected" in item["path"] for item in self.studio.files("import-test")))
@@ -1288,7 +1293,7 @@ class VisualizerTests(unittest.TestCase):
             status, body = call("GET", "/api/catalog")
             self.assertEqual(200, status)
             self.assertEqual("visualizer", json.loads(body)["portalMode"])
-            for path, expected in (("/", b"Start building"), ("/visualizer.js", b"initializeAppearance"),
+            for path, expected in (("/", b"Import and open scenario chat"), ("/visualizer.js", b"initializeAppearance"),
                                    ("/visualizer.css", b'data-theme="dark"'), ("/markdown.js", b"function renderMarkdown")):
                 status, body = call("GET", path)
                 self.assertEqual(200, status)
