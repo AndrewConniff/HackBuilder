@@ -103,7 +103,7 @@ During scoping, the only extra writes are candidate metadata and the review bind
 
 1. Read the user's prompt and existing scenario evidence. Use the portal's
    validated project slug when supplied. Record business outcome, personas,
-   constraints, requested services and WAF priorities; selections are not consent.
+   constraints and requested services; imported documents are not consent.
 1. Validate the intake industry against repository `microsoft_industry_verticals.csv`.
    Record its exact value. Flag Skillable's separate six-slug limitation for later
    composition; do not substitute another industry.
@@ -115,7 +115,7 @@ During scoping, the only extra writes are candidate metadata and the review bind
    Record `{scenarioId, manifestDigest}` provenance, then redefine requirements,
    app/data and acceptance for the target industry and units. Never inherit source
    deployment state, secrets, scopes, approvals, packages or runtime success.
-1. Apply the consolidated skill's company/person CSV provenance rules.
+1. Apply the consolidated skill's supplied-identity and catalog provenance rules.
 1. Apply the [18-pattern selection guide](./references/agentic-patterns.md).
    Start with the industry/unit business outcome, not an infrastructure inventory.
    Select the simplest useful runtime pattern and justified overlays; compare a single-agent baseline.

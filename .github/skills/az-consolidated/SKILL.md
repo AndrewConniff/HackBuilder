@@ -29,6 +29,10 @@ If a stronger security requirement cannot be met within policy, report the confl
 
 ### Fictitious Company Identity - CSV Only
 
+For imported intake, preserve its supplied fictional company identities and data provenance.
+The catalog-only rules below apply when creating additional identities not present in the intake;
+they do not require replacing identities already supplied in synthetic intake data.
+
 The repository-root [fictitious company catalog](../../../fictitious_company_names.csv)
 is the **only** permitted source of fictitious company names. Apply this rule
 before generating business content, application branding, seed data, or
@@ -71,6 +75,9 @@ an invented name or a hard-coded sample. Catalog domains are reference data,
 not proof of ownership, deployable endpoints, or authorization to contact them.
 
 ### Fictitious People Identity - CSV Only
+
+For imported intake, preserve supplied synthetic people and their provenance. The catalog-only
+rules below apply to additional person identities created beyond those supplied in the intake.
 
 The repository-root [fictitious people catalog](../../../fictitious_people_names.csv)
 is the **only** permitted source of person names in sample application datasets.
@@ -129,27 +136,24 @@ Industry model examples are schema inspiration, not a required entity roster.
 Adapt entities, fields, relationships, documents and acceptance prompts to the
 selected units. Carry the same scope into the approved hack's learner and coach
 content. Catalog adaptations treat source architecture as read-only guidance,
-regenerate target business app/data, refresh technical evidence and obtain new
+adapt the app to the imported target data, refresh technical evidence and obtain new
 design confirmation, validation and approval; never inherit deployment state,
 secrets, scopes, approvals, packages or runtime success.
 
 ### Region Selection
 
-There is no static default Azure region. For local-only architecture and code,
-record a supported provisional region/model using current official documentation in
-`generated-scenarios/{project}/00-region-availability.json`. Honor supplied preferences
-and delegated choices. Mark evidence `provisional_local_design`; leave unknown subscription
-fields and `selectedRegion` null. Do not block local construction on account, quota or budget.
+The mandatory resource policy permits `westus3` only. Do not present region selection
+as an architecture choice. For local-only work, record provisional region/model evidence
+in `generated-scenarios/{project}/00-region-availability.json`; leave unknown subscription
+fields and `selectedRegion` null until validated.
 
 Before authorized deployment preparation, confirm the user's target account,
 subscription and tenant (honoring a local default-account instruction if present).
 Query Azure only within explicit permission and replace provisional assumptions with live evidence.
 
-Evaluate every requested region and current supported alternatives against the
-complete resource set. For models, validate the exact model, version,
-deployment type, SKU, subscription quota, and live capacity. Select one common
-region when possible; otherwise record an explicit multi-region design and the
-reason each single-region candidate failed.
+Validate the approved region against the complete resource set, including exact model,
+version, deployment type, SKU, subscription quota and live capacity. Report policy or
+availability conflicts instead of silently choosing another region.
 
 All downstream procedures must consume this evidence unchanged. Documentation
 examples and historical regional availability are not deployment proof.

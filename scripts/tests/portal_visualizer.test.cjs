@@ -37,7 +37,7 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 23, review = { available: false }, fileText = "",
+  patterns = catalogPatterns, backendVersion = 26, review = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
   messageStatus = "dispatched", messageWait = null, recommendations = { matches: [], errors: [] },
@@ -47,6 +47,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     if (!elements.has(id)) {
       const element = new Element();
       if (id === "create" || id === "refine") element.disabled = true;
+      if (id === "import-zip" || id === "import-folder") element.files = [];
       elements.set(id, element);
     }
     return elements.get(id);
@@ -88,6 +89,9 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     },
     console: { warn: (...args) => warnings.push(args) },
     Option: function (name, value) { this.textContent = name; this.value = value; },
+    FileReader: class {
+      readAsDataURL(file) { this.result = `data:application/octet-stream;base64,${file.content}`; this.onload(); }
+    },
     URL,
     crypto: require("node:crypto").webcrypto,
     location,
@@ -97,6 +101,9 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url === "/api/import") {
+        return { ok: true, json: async () => ({ projectSlug: "import-test", intakeMode: "build" }) };
+      }
       if (url === "/api/reuse-recommendations") {
         if (recommendationWait) await recommendationWait;
         if (recommendationFailure) return { ok: false, json: async () => ({ error: "Profile unreadable." }) };
@@ -146,7 +153,9 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         ? { portalMode: "visualizer", industries, services: [
           { id: "foundry", name: "Foundry" }, { id: "container-apps", name: "Container Apps" },
         ], businessUnits: [], pillars: [], domains: [],
-          agenticPatterns: patterns, backendEngineVersion: backendVersion }
+          agenticPatterns: patterns, backendEngineVersion: backendVersion,
+          resourceRestrictionProfiles: [{ id: "fbc", name: "FBC Resource Restrictions" }],
+          defaultResourceRestrictionProfile: "fbc" }
         : url === "/api/reuse-sources" ? { scenarios: [], errors: [] }
         : url === "/api/prerequisites/plan" ? { plan: profile,
           checks: [{ id: "dotnet", name: ".NET SDK", state: "not-checked", stages: ["application"] }],
@@ -186,10 +195,45 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   };
   return { get, storage, listeners, system, requests, warnings, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
+    importInputs: () => vm.runInContext("importInputs()", context),
     suggest: () => vm.runInContext("suggestMatches()", context),
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
 }
+
+test("ZIP import sends the selected file and explicitly hands off the imported project", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  await ui.importInputs();
+  const imported = ui.requests.find((entry) => entry.url === "/api/import");
+  assert.deepEqual(JSON.parse(imported.options.body), { kind: "zip", name: "import-test.zip", content: "YWJj" });
+  const handoff = ui.requests.find((entry) => entry.url === "/api/handoff");
+  assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "import-test", phase: "scenario" });
+});
+
+test("Folder import retains relative paths and requires a reviewed reuse source", async () => {
+  const ui = await portal();
+  ui.get("import-folder").files = [{
+    name: "01-requirements.md", webkitRelativePath: "import-test/demo-deploy-intake/01-requirements.md",
+    size: 3, content: "YWJj",
+  }];
+  ui.get("import-source").value = "source";
+  await assert.rejects(ui.importInputs(), /Review the selected source/);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/import").length, 0);
+  ui.get("import-source").value = "";
+  await ui.importInputs();
+  assert.deepEqual(JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body), {
+    kind: "folder", name: "import-test", files: [{
+      path: "import-test/demo-deploy-intake/01-requirements.md", content: "YWJj",
+    }],
+  });
+});
+
+test("Older portal backends cannot accept a new import", async () => {
+  const ui = await portal({ backendVersion: 25 });
+  assert.equal(ui.get("import-submit").disabled, true);
+  await assert.rejects(ui.importInputs(), /Restart the portal runtime/);
+});
 
 const reuseMatch = { scenarioId: "finance-triage", title: "Finance triage", summary: "Grounded ticket routing.",
   industry: "Financial Services", available: true, manifestDigest: "a".repeat(64), metadataStatus: "needs-review",
@@ -634,6 +678,22 @@ test("Milestone checklist visibly preserves completion, pending work, timestamps
   const section = html.slice(html.indexOf('aria-labelledby="stage-history-title"'), html.indexOf('id="next-action"'));
   assert.match(section, /id="stage-history"/);
   assert.doesNotMatch(section, /<details| hidden/);
+});
+
+test("Agent-reported steps follow the reference workflow order", async () => {
+  const item = scenario("running");
+  item.progress.steps = {
+    application: { status: "running", summary: "Scaffolding the application" },
+    bicep: { status: "running", summary: "Generating infrastructure" },
+    diagrams: { status: "completed", summary: "Diagrams generated" },
+    architecture: { status: "completed", summary: "Architecture recorded" },
+  };
+  const ui = await portal({ items: [item] });
+  await ui.choose();
+  assert.deepEqual(
+    [...ui.get("steps").children].map((row) => row.textContent.split(":")[0]),
+    ["architecture", "diagrams", "bicep", "application"],
+  );
 });
 
 test("All hack milestones and counts belong to Create hack, not the reference list", async () => {

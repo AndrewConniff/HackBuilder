@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import base64
 import io
 import json
 import re
@@ -39,6 +40,53 @@ class VisualizerTests(unittest.TestCase):
     def save(self) -> Path:
         self.studio.save_brief(self.data)
         return portal_status.scenario_state(self.root, "test-scenario")
+
+    def input_zip(self, entries: dict[str, bytes]) -> dict:
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w") as archive:
+            for name, content in entries.items():
+                archive.writestr(name, content)
+        return {"name": "import-test.zip", "kind": "zip",
+                "content": base64.b64encode(output.getvalue()).decode()}
+
+    def test_import_copies_inputs_and_normalizes_unique_subindustry(self) -> None:
+        data = self.input_zip({
+            "import-test/demo-deploy-intake/01-requirements.md": b"# Requirements",
+            "import-test/demo-deploy-intake/request.json": json.dumps({
+                "industry": "Retail", "businessUnits": ["sales"], "prompt": "Imported requirements",
+            }).encode(),
+            "import-test/start/data.csv": b"id\n1\n",
+            "import-test/protected/answers.csv": b"private\n",
+        })
+
+        def create_workspace(*args, **kwargs):
+            self.studio.folder("import-test").mkdir(parents=True)
+            return Mock(returncode=0)
+
+        with patch.object(portal.subprocess, "run", side_effect=create_workspace):
+            result = self.studio.import_inputs(data)
+        self.assertEqual("Retail & Consumer Goods", result["industry"])
+        self.assertEqual(["sales"], result["businessUnits"])
+        self.assertEqual(b"private\n", (self.studio.folder("import-test") / "input" / "protected" /
+                                        "answers.csv").read_bytes())
+        self.assertFalse(any("protected" in item["path"] for item in self.studio.files("import-test")))
+        item = self.studio.scenario("import-test")
+        self.assertEqual("saved", item["progress"]["status"])
+        self.assertTrue(item["actions"]["canContinue"])
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            self.studio.import_inputs(data)
+
+    def test_import_rejects_unsafe_or_missing_inputs_before_workspace_creation(self) -> None:
+        for entries in (
+            {"../outside.txt": b"unsafe"},
+            {"demo-deploy-intake/01-requirements.md": b"ok", "A.txt": b"a", "a.txt": b"b"},
+            {"demo-deploy-intake/01-requirements.md": b"ok", "start": b"a", "start/data.csv": b"b"},
+            {"start/data.csv": b"data"},
+        ):
+            with self.subTest(entries=entries), patch.object(portal.subprocess, "run") as execute:
+                with self.assertRaises(ValueError):
+                    self.studio.import_inputs(self.input_zip(entries))
+                execute.assert_not_called()
 
     def test_intake_saves_only_brief_and_cannot_overwrite_existing_scenario(self) -> None:
         with patch.object(portal.subprocess, "run") as execute:

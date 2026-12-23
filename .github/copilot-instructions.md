@@ -51,8 +51,9 @@ Do not assume missing skill files, policy files or npm scripts exist.
 
 ## Local visualization portal and VS Code execution
 
-The lightweight LOCAL web portal collects prompt, validated project slug,
-industry, `businessUnits`, services and WAF priorities. It saves the brief and opens the real interactive
+The lightweight LOCAL web portal imports an input folder or ZIP into a new scenario workspace.
+The folder or archive name is the project slug; the agent reads the imported requirements and
+synthetic data. It opens the real interactive
 VS Code custom agent using `code chat --mode`. The portal displays status and serves files/ZIP exports.
 It never launches Copilot CLI workers, schedules stages or executes deployments.
 Optional System diagnostics check local tools and already-authenticated CLI identity metadata on explicit request;
@@ -84,7 +85,7 @@ Carry scope through requirements, personas, application/data and learner/coach c
 Catalog discovery is read-only; agents curate `scenario-manifest.json` through
 `python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata <JSON>`.
 Inferred metadata stays visibly `needs-review` until curated. Reuse source architecture
-as read-only guidance; regenerate business app/data for the target industry and units,
+as read-only guidance; adapt the app to the imported target data and scope,
 refresh technical evidence, and obtain new design confirmation, validation and approval.
 Never inherit source deployment state, secrets, scopes, approvals, packages or runtime success.
 Source selection is not consent. Use plain headings/prose/navigation without decorative emoji;

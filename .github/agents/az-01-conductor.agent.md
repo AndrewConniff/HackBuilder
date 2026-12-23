@@ -57,9 +57,16 @@ Historical portal decisions and leases are retained records, not executable work
 An actual remaining worker must be stopped before continuing, not bypassed.
 
 Use the workspace creation helper for new scenarios, not existing folders.
-Use repository industry/company/person catalogs and preserve requested services, security and WAF priorities.
+For imported scenarios, read `input\demo-deploy-intake\01-requirements.md` and the supplied
+data before design. Preserve synthetic supplied identities and data; use the repository
+catalogs only for additional identities. Follow the mandatory resource policy and preserve
+security requirements. Do not select or request WAF priorities.
+If the imported request lacks an exact industry or business-unit scope, confirm it with
+the user before design and record reviewed values through `scenario_catalog.py refresh --metadata`.
+For an adaptation whose preparation reports `needs-confirmed-scope`, refresh that manifest
+with confirmed metadata without rewriting the original imported request.
 Apply the workflow's `businessUnits` contract; Generic is exclusive.
-For adaptations, regenerate the target business app/data and preserve read-only source provenance,
+For adaptations, adapt the target business app to the imported data and preserve read-only source provenance,
 not source credentials, deployment state, approvals, runtime evidence or packages.
 Maintain `scenario-manifest.json` through `scripts\scenario_catalog.py refresh` with reviewed metadata.
 
@@ -68,7 +75,7 @@ Maintain `scenario-manifest.json` through `scripts\scenario_catalog.py refresh` 
 | Work | Skill |
 | --- | --- |
 | Requirements, business story and agentic pattern | `az-scenario-requirements` |
-| Architecture, WAF, identity, region/SKU and cost | `az-scenario-architecture` |
+| Architecture and identity | `az-scenario-architecture` |
 | AVM-first infrastructure and azd wiring | `az-scenario-bicep` |
 | Architecture/runtime diagrams | `az-azure-diagrams` |
 | Real app, fixtures and tests | `az-webapp-development` |

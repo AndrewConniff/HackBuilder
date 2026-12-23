@@ -38,7 +38,7 @@ Unresolved policy fields are blockers, not inferred permissions. Preserve histor
 ## Intake and local portal
 
 The portal is a visualization and handoff layer, not an execution engine.
-It saves the brief and opens the real interactive VS Code custom agent using
+It imports the input pack and opens the real interactive VS Code custom agent using
 `code chat --mode <agent> --add-file <handoff>`. It never launches Copilot CLI workers,
 schedules stages, runs scenario tests/deployments or answers decisions.
 Its optional System panel runs the existing read-only local prerequisite checker and verifies already-authenticated
@@ -48,12 +48,25 @@ Use `generated-scenarios\{projectSlug}` without silently changing the slug.
 
 The normal user flow is:
 
-1. Enter the scenario brief in the portal and hand it to `az-01-conductor` in VS Code.
-   Optionally choose **Refine with AI** first: the same agent uses
+1. Import an input folder or ZIP. The folder or ZIP name becomes the project slug.
+   The portal copies its files under `generated-scenarios\{projectSlug}\input` and opens
+   `az-01-conductor` in VS Code. Read `input\demo-deploy-intake\01-requirements.md` as
+   the scenario requirements and preserve supplied synthetic data and identities.
+   Copy participant-appropriate data to the scenario storage account and embed it in the app
+   where appropriate. Preserve held-back and protected data boundaries; do not expose answer
+   keys or restricted files to participants. Importing does not authorize cloud operations.
+   The agent must resolve missing information and pending approvals without assuming consent.
+   An imported industry matching one unique catalog sub-industry maps to its parent industry;
+   ambiguous or unknown industries require user confirmation.
+   Optional existing-scenario reuse retains its separate source review and confirmation.
+   Legacy portal briefs continue to use their existing scoping controls.
+   Previously, users could enter a scenario brief directly in the portal.
+   For legacy briefs, **Refine with AI** uses
    [adaptive prompt scoping](../az-scenario-requirements/SKILL.md#adaptive-prompt-scoping)
    to interpret the actual brief, spot architectural gaps/edge cases and ask only material follow-ups.
    It saves the original intake unchanged and records clarified scope in `scoping.md` beside `request.json`.
-   Dedicated scoping stops before workspace creation, architecture, audits or Azure operations.
+   Dedicated scoping stops before architecture, audits or Azure operations; an imported
+   input-only workspace may already exist.
    **Confirm brief** records acceptance of that fingerprint and sends a fixed continuation to the same scenario
    conversation, resuming the normal workflow below. No user-authored follow-up prompt or new agent is required.
    **Save changes** sends a scoping-only revision request and waits for fresh confirmation.
@@ -62,6 +75,8 @@ The normal user flow is:
    Missing bridge acknowledgement is an explicit continuation failure, not successful execution.
    It is not a fixed questionnaire, stage scheduler or another agent.
 1. The agent builds requirements, architecture, diagrams, Bicep, real app and tests.
+   Do not request WAF priority choices. The allowed-resource policy is the sole resource
+   allowlist; retain applicable security requirements, deployment cost review and technical guidance.
    Before architecture, apply the same adaptive gap review to normal build requests; reuse answers,
    ask no questions when the brief is sufficient, and carry the clarified scope into requirements/design.
 1. In that VS Code chat, approve the architecture and reviewed deployment scope once.
@@ -609,10 +624,10 @@ After refinement, an explicit source decision stays separate from immutable inta
 a freshly confirmed revised brief. No source state, approval, runtime result or deployment authority carries over.
 
 For **start from existing scenario**, load [az-scenario-adapt](../az-scenario-adapt/SKILL.md)
-directly in the existing scenario agent. The portal preloads the source brief into editable intake and uses
-normal scoping/brief confirmation. After confirmation, prepare a separate target using the fingerprint-bound
+directly in the existing scenario agent. The portal shows the source brief for review and uses
+normal scoping/brief confirmation. After confirmation, prepare the input-only target using the fingerprint-bound
 allowlisted source artifacts, then reconcile the copied files against the revised brief.
-Preserve fitting architecture and code; adapt the business application, synthetic data, personas, grounding
+Preserve fitting architecture and code; adapt the business application to the imported synthetic data, personas, grounding
 and tests for the target industry and units. A rename of source branding is not an adaptation.
 The source remains read-only. Validate explicit keep/change/remove decisions against baseline hashes;
 do not rebuild every artifact or start a separate orchestration flow.

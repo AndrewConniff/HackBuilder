@@ -174,6 +174,32 @@ class AdaptationTests(unittest.TestCase):
             adapt.prepare(self.root, "retail-target")
         self.assertEqual([], list(target.iterdir()))
 
+    def test_preparation_preserves_imported_inputs(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target") / "request.json"
+        request = catalog.read_json(saved)
+        request["inputPath"] = "input"
+        portal_status.write_json(saved, request)
+        target = self.studio.folder("retail-target")
+        (target / "input").mkdir(parents=True)
+        input_file = target / "input" / "data.csv"
+        input_file.write_text("original data\n", encoding="utf-8")
+        adapt.prepare(self.root, "retail-target")
+        self.assertEqual("original data\n", input_file.read_text(encoding="utf-8"))
+        self.assertTrue((target / "infra" / "main.bicep").is_file())
+
+    def test_imported_adaptation_does_not_invent_missing_business_scope(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target") / "request.json"
+        request = catalog.read_json(saved)
+        request.update(inputPath="input", industry=None, businessUnits=None)
+        portal_status.write_json(saved, request)
+        target = self.studio.folder("retail-target")
+        (target / "input").mkdir(parents=True)
+        receipt = adapt.prepare(self.root, "retail-target")
+        self.assertEqual("needs-confirmed-scope", receipt["metadataStatus"])
+        self.assertFalse((target / "scenario-manifest.json").exists())
+
     def test_manifest_race_during_preparation_is_rejected_before_copy(self) -> None:
         self.studio.save_brief(self.data)
         target = self.studio.folder("retail-target")

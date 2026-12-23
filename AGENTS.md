@@ -38,13 +38,14 @@ generated scenarios as authorization to bypass approval.
   phase-specific completion evidence.
 - Use relevant file-scoped instructions, existing artifact templates, current
   official service guidance, AVM-first Bicep, and managed identity.
-- Use the repository CSV catalogs for synthetic company and person identities.
+- Preserve supplied synthetic company and person identities; use repository CSV catalogs
+  for additional identities absent from the intake.
 - Do not install packages or run nonexistent npm tasks to validate prose.
 
 ## Local portal contract
 
-The lightweight LOCAL web portal collects prompt, validated project slug,
-industry, `businessUnits`, selected services and WAF priorities. It saves the brief, opens the actual VS Code
+The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from its name.
+It preserves requirements and sample data in the scenario workspace and opens the actual VS Code
 custom agent with `code chat --mode`, displays agent-written status and serves files/ZIP exports.
 It is visualization/handoff plus explicit read-only System diagnostics: no Copilot CLI workers, stage scheduler,
 Azure sign-in manager or approval engine. System checks reuse the existing prerequisite/identity helpers,
@@ -96,7 +97,8 @@ Catalog discovery reads `generated-scenarios\*\scenario-manifest.json` only.
 Workers maintain curated metadata through `scripts\scenario_catalog.py refresh`
 with `--metadata`; inferred manifests remain visibly `needs-review`.
 Use `az-scenario-adapt` for start-from-existing requests in the same scenario context.
-After brief confirmation, copy allowlisted code/design into an empty separate workspace and reconcile
+After brief confirmation, copy allowlisted code/design into a separate workspace containing at most
+the imported input folder, and reconcile
 keep/change/remove decisions; preserve fitting code instead of regenerating everything.
 The source stays read-only. Never inherit deployment state, secrets,
 scopes, approvals, packages or runtime success. Adaptations require fresh design,

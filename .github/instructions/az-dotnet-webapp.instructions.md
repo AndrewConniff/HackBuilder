@@ -60,16 +60,16 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 
 ### Seed Data
 
-- Derive entities, records, documents and actions from the requirements' industry,
+- Use supplied synthetic records and documents; derive actions from the requirements' industry,
   `businessUnits`, personas and handoffs. Use the workflow's stable IDs; Generic
   is exclusive and means a typical industry workflow without unit targeting.
-- For catalog adaptations, regenerate target business app/data rather than
+- For catalog adaptations, adapt the target business app to the supplied data rather than
   relabeling source examples. Use source architecture as read-only guidance;
   never copy deployment state, secrets, scopes, approvals, packages or runtime success.
 - Cover selected-unit workflows, cross-unit handoffs and negative cases in tests.
-- Preserve company/person CSV provenance and exact recorded identities across
+- Preserve supplied identity provenance and exact recorded identities across
   seeds, app displays, grounding, evaluations and learner/coach fixtures.
-- JSON files with 10-20 realistic but fictional records
+- Use supplied fixture formats and records; do not generate replacement datasets.
 - Use PascalCase property names in JSON (match C# models)
 - Include varied data (different statuses, dates, amounts)
 - No real personal information — use fictional names and addresses

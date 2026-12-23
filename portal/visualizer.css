@@ -126,9 +126,10 @@ summary { cursor: pointer; font-weight: 600; }
 .card strong, .card small { display: block; }
 .card small { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .card[aria-pressed="true"] { border: 2px solid var(--accent); }
-.stage-history { list-style: none; padding: 0; margin: 16px 0 24px; }
+.stage-history { list-style: none; padding: 0; margin: 16px 0 24px; display: grid; gap: 12px; }
 .stage-history li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 12px;
-  align-items: center; border-bottom: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }
+  align-content: start; align-items: center; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); padding: 14px; overflow-wrap: anywhere; }
 .stage-history strong { min-width: 0; }
 .stage-history p { grid-column: 2 / -1; margin: 0; font-size: 13px; }
 .stage-history small { grid-column: 2 / -1; }

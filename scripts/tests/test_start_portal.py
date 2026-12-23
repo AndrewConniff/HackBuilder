@@ -11,12 +11,15 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+import portal_visualizer
+
 SPEC = importlib.util.spec_from_file_location("start_portal", ROOT / "scripts" / "start_portal.py")
 assert SPEC is not None and SPEC.loader is not None
 launcher = importlib.util.module_from_spec(SPEC)
@@ -181,11 +184,24 @@ class PortalStartupTests(unittest.TestCase):
         client.getresponse.side_effect = [response, version_response]
         with patch.object(launcher.http.client, "HTTPConnection", return_value=client) as connection:
             self.assertEqual(self.config, launcher.running_portal())
-        connection.assert_called_once_with("127.0.0.1", 8765, timeout=1)
+        connection.assert_called_once_with("127.0.0.1", 8765, timeout=5)
         client.request.assert_any_call(
             "GET", "/api/health"
         )
         client.close.assert_called_once()
+
+    def test_real_healthy_server_is_reused(self) -> None:
+        server = portal_visualizer.make_server(ROOT, port=0)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            config = {"pid": os.getpid(), "port": server.server_port}
+            self.write_connection(config)
+            self.assertEqual(config, launcher.running_portal())
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
 
     def test_incompatible_backend_is_not_reused_replaced_or_opened(self) -> None:
         self.write_connection()
@@ -238,15 +254,26 @@ class PortalStartupTests(unittest.TestCase):
 
     def test_stale_connection_allows_restart(self) -> None:
         self.write_connection()
-        for error in (ConnectionRefusedError(), TimeoutError()):
+        client = Mock()
+        client.request.side_effect = ConnectionRefusedError()
+        with patch.object(launcher.http.client, "HTTPConnection", return_value=client):
+            self.assertIsNone(launcher.running_portal())
+        client.close.assert_called_once()
+
+    def test_unresponsive_port_is_not_replaced(self) -> None:
+        self.write_connection()
+        for error in (TimeoutError(), ConnectionResetError(), http.client.RemoteDisconnected()):
             client = Mock()
             client.request.side_effect = error
             with (
                 self.subTest(error=type(error).__name__),
                 patch.object(launcher.http.client, "HTTPConnection", return_value=client),
+                patch.object(launcher.subprocess, "Popen") as spawn,
+                self.assertRaisesRegex(RuntimeError, r"127\.0\.0\.1:8765.*health check"),
             ):
-                self.assertIsNone(launcher.running_portal())
-                client.close.assert_called_once()
+                launcher.ensure_portal()
+            spawn.assert_not_called()
+            client.close.assert_called_once()
 
     def test_invalid_local_connection_is_explicit_error(self) -> None:
         for values in ({"port": "8765"}, {"port": True}, {"port": 70000}):

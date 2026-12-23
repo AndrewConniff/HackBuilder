@@ -33,7 +33,7 @@ def running_portal(expected_pid: int | None = None, expected_startup_id: str | N
         return None
     if expected_startup_id is not None and config.get("startupId") != expected_startup_id:
         return None
-    client = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    client = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     identified = False
     try:
         client.request("GET", "/api/health")
@@ -68,13 +68,19 @@ def running_portal(expected_pid: int | None = None, expected_startup_id: str | N
                 "Finish or stop active workers, stop that server, then run Start-FBCBuilder.cmd again."
             )
         return config
-    except (ConnectionRefusedError, TimeoutError) as error:
+    except ConnectionRefusedError as error:
         if identified:
             raise RuntimeError(
                 "The existing portal answered health but its version check timed out or disconnected. "
                 "No replacement was started; inspect that server before restarting."
             ) from error
         return None
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as error:
+        raise RuntimeError(
+            f"The service on 127.0.0.1:{port} did not complete the portal "
+            f"{'version' if identified else 'health'} check ({error}). "
+            "No replacement was started. Check which process owns the port and stop it only if appropriate."
+        ) from error
     finally:
         client.close()
 

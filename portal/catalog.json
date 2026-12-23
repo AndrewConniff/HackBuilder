@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "scope": "Intake choices are restricted by the mandatory FBC resource policy; selection proves neither regional availability nor deployment authority.",
+  "scope": "FBC Builder uses the mandatory resource policy; catalog entries do not prove availability or deployment authority.",
   "agenticPatterns": [
     {
       "id": "ai-decides",

@@ -40,12 +40,16 @@ class SystemLifecycleTests(unittest.TestCase):
             for name in (
                 "portal_visualizer.py", "portal_status.py", "scenario_catalog.py", "hack_workflow.py",
                 "azure_context.py", "check_prerequisites.py", "prerequisite_profiles.py", "scenario_chat.py",
-                "scenario_adapt.py", "scenario_match.py",
+                "scenario_adapt.py", "scenario_match.py", "intake_import.py", "resource_policy.py",
+                "skillable_delivery.py",
             ):
                 shutil.copyfile(ROOT / "scripts" / name, root / "scripts" / name)
             for name in ("catalog.json", "visualizer.html", "visualizer.js", "visualizer.css", "markdown.js"):
                 shutil.copyfile(ROOT / "portal" / name, root / "portal" / name)
             shutil.copyfile(ROOT / "microsoft_industry_verticals.csv", root / "microsoft_industry_verticals.csv")
+            policy = Path(".github") / "skills" / "hack-builder-workflow" / "assets" / "allowed-azure-resources.json"
+            (root / policy).parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / policy, root / policy)
             with socket.socket() as reservation:
                 reservation.bind(("127.0.0.1", 0))
                 port = reservation.getsockname()[1]

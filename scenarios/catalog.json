@@ -4,412 +4,288 @@
     {
       "schemaVersion": 1,
       "id": "coffee-shop",
-      "title": "Fourth Coffee store readiness and daily close",
-      "summary": "Sales-led, store-scoped inventory, human-approved replenishment and multi-agent daily managerial P&L.",
-      "industry": "Hospitality & Travel",
+      "title": "Coffee shop",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
-        "sales"
+        "generic"
       ],
-      "services": [
-        "foundry"
-      ],
-      "pillars": [
-        "performance-efficiency"
-      ],
-      "domains": [
-        "scaling"
-      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "3aefae14b6dbfd6cfcc0bea6d5ee4372d6fd87905b1fe0fc5ceb4ccd2359837f"
+      "metadataStatus": "needs-review",
+      "manifestDigest": "f2f2f39f2e4a447e4f56e000d0c636dd901fb9a839fd7c6c35f8f40eae251095"
     },
     {
       "schemaVersion": 1,
       "id": "coffee-to-icecream",
-      "title": "Northwind Traders ice-cream stock and daily close",
-      "summary": "Deployed operations-led recipe stock, spoilage, approved orders and scoped Orchestrator-Workers P&L. Local/business/security and recovery checks pass; latency and narrative-grounding acceptance remain unresolved. Not suitability-approved.",
-      "industry": "Hospitality & Travel",
+      "title": "Coffee to icecream",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
-        "operations"
+        "generic"
       ],
-      "services": [
-        "foundry",
-        "app-service"
-      ],
-      "pillars": [
-        "performance-efficiency"
-      ],
-      "domains": [
-        "cost-controls"
-      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
         "src"
       ],
-      "source": {
-        "scenarioId": "coffee-shop",
-        "manifestDigest": "3aefae14b6dbfd6cfcc0bea6d5ee4372d6fd87905b1fe0fc5ceb4ccd2359837f"
-      },
-      "metadataStatus": "curated",
-      "manifestDigest": "32c20ba511df1d726152dab5288912a92eb624153007dbf8bff84b61459d8411"
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "da6a151daf29883a00647913708d10a85868a23be255e44c929112c95111af29"
     },
     {
       "schemaVersion": 1,
       "id": "equip-ai",
-      "title": "Washington equipment operations assistant",
-      "summary": "Site-isolated local-account support for Washington machinery using fresh, certified event telemetry.",
-      "industry": "Manufacturing & Mobility",
+      "title": "Equip ai",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
-        "operations"
+        "generic"
       ],
-      "services": [
-        "foundry",
-        "storage",
-        "app-service",
-        "managed-identity",
-        "virtual-network",
-        "monitor"
-      ],
+      "services": [],
       "pillars": [],
       "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "2e8444c7d0eb8d6d172a91f2e5d55b46ed3acea1f8ae385cc2407a11022c2248"
+      "metadataStatus": "needs-review",
+      "manifestDigest": "423bdd8add3aa073455240c80ece2b51176d53dc25ff1e7203481049e60ab5b4"
     },
     {
       "schemaVersion": 1,
       "id": "feedback-campaign",
-      "title": "Feedback Campaign: human-owned media engagement",
-      "summary": "Adatum Corporation routes campaign feedback from Marketing to Sales using Foundry sentiment analysis, local role-scoped accounts, explicit human review and versioned Control rules.",
-      "industry": "Media & Communications",
+      "title": "Feedback campaign",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
-        "sales",
-        "marketing"
+        "generic"
       ],
-      "services": [
-        "foundry",
-        "service-bus",
-        "monitor"
-      ],
+      "services": [],
       "pillars": [],
       "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
         "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "7fcfeabac3ae5a37bec008885606f37343e6058c981b45f32a819ab1dee73df5"
+      "metadataStatus": "needs-review",
+      "manifestDigest": "b95bd2c284707e77fcefd5039fdaa96d3784307e25a4c52c0eb94caa9b766755"
     },
     {
       "schemaVersion": 1,
       "id": "finance-customer-hack",
-      "title": "Adatum Corporation banking service with human-owned escalation",
-      "summary": "Financial Services reference: two saved Foundry agents route grounded policy and synthetic account questions into durable representative-owned cases. Local implementation only; Azure deployment and live acceptance pending authorization.",
-      "industry": "Financial Services",
+      "title": "Finance customer hack",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
         "generic"
       ],
-      "services": [
-        "foundry",
-        "app-service",
-        "storage",
-        "monitor"
-      ],
+      "services": [],
       "pillars": [],
       "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
         "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "7f10c5d27d3823d9f565ec26c36b519d22354aa77d1e9dde710bf46cc69295ed"
+      "metadataStatus": "needs-review",
+      "manifestDigest": "571148c9a004dc60e61ecbb74684fdc8d103f1da8e786ba7c04e90868945c746"
     },
     {
       "schemaVersion": 1,
       "id": "finance-security-hack",
       "title": "Finance security hack",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": "Financial Services",
+      "industry": null,
       "businessUnits": [
         "generic"
       ],
-      "services": [
-        "foundry",
-        "container-apps",
-        "key-vault",
-        "managed-identity",
-        "api-management",
-        "storage",
-        "cosmos-db",
-        "ai-search",
-        "virtual-network",
-        "monitor"
-      ],
-      "pillars": [
-        "security",
-        "operational-excellence"
-      ],
-      "domains": [
-        "identity"
-      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "03cf0398f86ff00ac9b13ac80a08757c40fd30db31f84790cbec4dbf38b1377e"
+      "manifestDigest": "213de40b4e082ca701931e982d0ce622d41cc81b42610cb86147e079b61abedf"
     },
     {
       "schemaVersion": 1,
-      "id": "hospitality-feedback",
-      "title": "Margie's Travel multilingual hotel-service feedback",
-      "summary": "A single Foundry Basic prompt agent analyzes multilingual hotel-service feedback using Blob evidence and reliable queued ingestion. Local reference; current deployment and suitability remain unverified.",
-      "industry": "Hospitality & Travel",
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [
-        "foundry",
-        "storage",
-        "app-service",
-        "managed-identity"
-      ],
-      "pillars": [],
-      "domains": [],
-      "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "66a2fd4c01a09d1f370002feb74c776d13559dc8c3e556d97842b512b8112482"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "live-demo-project",
-      "title": "Adatum Corporation brokerage service desk",
-      "summary": "Company-only brokerage answers with exact approved citations and accountable human takeover.",
-      "industry": "Financial Services",
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [
-        "foundry"
-      ],
-      "pillars": [],
-      "domains": [],
-      "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "14b6f716e4b41c8763f92d53ab4ef1af22cb96e02a928318cb575fa5c143359e"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "manu-multi-agent",
-      "title": "Manufacturing Sales-to-Marketing multi-agent handoff",
-      "summary": "Adventure Works Cycles Sales and Marketing reference with private keyless infrastructure, bounded three-agent application, offline validation and guarded complete-reference installation wiring. Cloud deployment and live proof remain pending.",
-      "industry": "Manufacturing & Mobility",
+      "id": "harbor-pine-sample-data2",
+      "title": "Harbor & Pine Social Listening",
+      "summary": "A retail marketing workflow that safely triages synthetic social feedback with grounded replies and human escalation.",
+      "industry": "Retail & Consumer Goods",
       "businessUnits": [
         "sales",
         "marketing"
       ],
       "services": [
         "foundry",
-        "container-apps",
-        "key-vault",
-        "managed-identity",
-        "api-management",
         "storage",
-        "cosmos-db",
-        "ai-search",
-        "virtual-network",
-        "monitor"
-      ],
-      "pillars": [
-        "operational-excellence"
-      ],
-      "domains": [],
-      "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
-      ],
-      "source": {
-        "scenarioId": "finance-security-hack",
-        "manifestDigest": "3e6437c1690758e70518e99e49923861949090739dd3dec0683856ee1585a831"
-      },
-      "metadataStatus": "curated",
-      "manifestDigest": "fe3ffa099ffb553e3b90e419f5d03e8dde2e803e273daf3e1230156e473baa1c"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "resto-scale-agent",
-      "title": "Fourth Coffee: five-floor restaurant agents under load",
-      "summary": "Generic Hospitality & Travel five-floor, 250-seat restaurant reference with scoped guest and staff Foundry agents, deterministic transactions, durable kitchen handoffs and separate transaction/AI scaling.",
-      "industry": "Hospitality & Travel",
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [
-        "foundry",
-        "cosmos-db",
         "container-apps",
-        "key-vault",
+        "container-registry",
         "managed-identity",
-        "service-bus",
-        "virtual-network",
         "monitor"
       ],
       "pillars": [
         "reliability",
-        "performance-efficiency"
+        "security",
+        "operational-excellence"
       ],
       "domains": [
-        "scaling"
+        "identity",
+        "data-protection",
+        "observability"
       ],
       "artifacts": [
         "01-requirements.md",
         "02-architecture-assessment.md",
         "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
         "src"
       ],
       "source": null,
       "metadataStatus": "curated",
-      "manifestDigest": "1806053557a664d979083ab163629543097a1727a549ffe4ec7eda41f18d4171"
+      "manifestDigest": "ca01dbbc6723b10c2e0e26ed447378e091b07dcac91b603aebf7687871d8e5d7"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "hospitality-feedback",
+      "title": "Hospitality feedback",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": [
+        "generic"
+      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "f5334a6151744ce29133ae0af681f8213469097103c3724843c37676144cb55e"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "live-demo-project",
+      "title": "Live demo project",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": [
+        "generic"
+      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "ab987fd2b801643f8d8dd1f11cfd9c5f5f16880222946a7705689967e7d80b27"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "manu-multi-agent",
+      "title": "Manu multi agent",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": [
+        "generic"
+      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "2152f16a93e14d4f07fbfbf7abd79a4572b13b56f178dbb375edc97bd2220889"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "resto-scale-agent",
+      "title": "Resto scale agent",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": [
+        "generic"
+      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "bc7be9ca51f6caaea98c3f58c12021fda087117c020b68709ed66e0645d62b44"
     },
     {
       "schemaVersion": 1,
       "id": "retail-agentic",
-      "title": "Woodgrove Groceries: Agentic Order to Home Delivery",
-      "summary": "Three real Foundry prompt agents coordinate synthetic grocery ordering, fulfillment and delivery with exact customer approval for changed commitments.",
-      "industry": "Retail & Consumer Goods",
+      "title": "Retail agentic",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
         "generic"
       ],
-      "services": [
-        "foundry",
-        "app-service",
-        "storage",
-        "managed-identity",
-        "virtual-network"
-      ],
+      "services": [],
       "pillars": [],
       "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
         "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "8791cfb5f60beec34086cf58678494690756a90deb244b70a8089f0c59687d94"
+      "metadataStatus": "needs-review",
+      "manifestDigest": "67c3b1abdb787d2afe7f15b01a72bafe15b894c5e2afb95d8e2451880ab136f9"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "some-other-hack",
+      "title": "Some other hack",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": [
+        "generic"
+      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
+      "artifacts": [],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "72712e6488ce3dd9ab152bfa5e8b1fe34b3475f6451cf0f371b6e4a5dec1eb5f"
     },
     {
       "schemaVersion": 1,
       "id": "tue28seven",
-      "title": "Bellows College - Teaching Material Review",
-      "summary": "Education/Generic reference preparation: two Foundry review roles support peer-teacher feedback, author revisions and version-bound lead-teacher approval. Accepted design and locally tested application; regional readiness incomplete, not deployed or suitability-approved.",
-      "industry": "Education",
+      "title": "Tue28seven",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "businessUnits": [
         "generic"
       ],
-      "services": [
-        "foundry",
-        "storage",
-        "app-service",
-        "managed-identity",
-        "virtual-network",
-        "monitor"
-      ],
+      "services": [],
       "pillars": [],
       "domains": [],
       "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
-      "manifestDigest": "cef5c77763a6fc806a60e3db1f6e5ce148c3160dc87b7bfa8f7775aae33c8fc3"
+      "metadataStatus": "needs-review",
+      "manifestDigest": "bb0a5b0674ba71bcff26416a01913aa643f9e0cb6670a255f34aa77de73541d9"
     },
     {
       "schemaVersion": 1,

@@ -26,6 +26,8 @@ let briefMatchContext = "";
 let completedMatchInput = "";
 let inFlightMatchInput = "";
 let inFlightMatchVersion = 0;
+let importSource = null;
+let importSupported = false;
 const conversations = new Map();
 const conversationDrafts = new Map();
 let conversationKey = "";
@@ -462,7 +464,14 @@ async function detail() {
   $("scoping-response").hidden = !item.scoping?.canRespond;
   renderMilestones(stages.filter((stage) => stage.id.startsWith("hack-")), "hack-stage-history", "hack-stage-count");
   $("steps").replaceChildren(...Object.entries(item.progress.steps || {})
-    .filter(([stage]) => !stage.startsWith("hack-")).map(([stage, value]) => {
+    .filter(([stage]) => !stage.startsWith("hack-"))
+    .sort(([left], [right]) => {
+      const leftIndex = referenceStages.indexOf(left);
+      const rightIndex = referenceStages.indexOf(right);
+      return (leftIndex === -1 ? referenceStages.length : leftIndex)
+        - (rightIndex === -1 ? referenceStages.length : rightIndex);
+    })
+    .map(([stage, value]) => {
     const li = document.createElement("li");
     li.textContent = `${stage.replaceAll("-", " ")}: ${value.status} - ${value.summary}`;
     return li;
@@ -843,6 +852,48 @@ async function loadReuseSources() {
   $("reuse-status").textContent = sources.errors.length
     ? `Some sources could not be read: ${sources.errors.map((entry) => `${entry.id}: ${entry.error}`).join("; ")}`
     : "Select a local source, then modify its brief below. Inferred metadata still needs review.";
+  $("import-source").replaceChildren(new Option("Build fresh", ""), ...sources.scenarios.map((entry) => {
+    const option = new Option(`${entry.title} (${entry.id}) - ${entry.metadataStatus}`, entry.id);
+    option.disabled = !entry.available;
+    return option;
+  }));
+}
+function readInputFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",", 2)[1]);
+    reader.onerror = () => reject(new Error(`Cannot read ${file.name}.`));
+    reader.readAsDataURL(file);
+  });
+}
+async function importInputs() {
+  if (!importSupported) throw new Error("Restart the portal runtime before importing inputs.");
+  const zip = [...$("import-zip").files];
+  const folder = [...$("import-folder").files];
+  if ((zip.length > 0) === (folder.length > 0)) throw new Error("Choose either one ZIP or one folder.");
+  const files = zip.length ? zip : folder;
+  if (files.length > 1000 || files.reduce((total, file) => total + file.size, 0) > 25 * 1024 * 1024) {
+    throw new Error("Input exceeds the 1000-file / 25 MiB limit.");
+  }
+  const name = zip.length ? zip[0].name : folder[0].webkitRelativePath.split("/")[0];
+  const payload = zip.length
+    ? { kind: "zip", name, content: await readInputFile(zip[0]) }
+    : { kind: "folder", name, files: await Promise.all(folder.map(async (file) => ({
+      path: file.webkitRelativePath, content: await readInputFile(file),
+    }))) };
+  if ($("import-source").value) {
+    if (!importSource || importSource.scenarioId !== $("import-source").value) {
+      throw new Error("Review the selected source before importing.");
+    }
+    payload.reuseSource = importSource;
+  }
+  $("import-status").textContent = "Importing files...";
+  const result = await api("/api/import", payload);
+  $("import-status").textContent = "Imported. Opening the scenario chat...";
+  navigate("build");
+  await refresh();
+  await select(result.projectSlug);
+  await handoff(result.intakeMode === "scope" ? "scoping" : "scenario");
 }
 function matchInput() {
   const value = { prompt: $("prompt").value.trim(), industry: selectedChoice("industry"),
@@ -1008,6 +1059,9 @@ async function initialize() {
   if (!Number.isInteger(catalog.backendEngineVersion) || catalog.backendEngineVersion < 20) {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
+  importSupported = catalog.backendEngineVersion >= 26;
+  $("import-submit").disabled = !importSupported;
+  if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
   reuseDiscoveryEnabled = catalog.backendEngineVersion >= 22;
   if (!reuseDiscoveryEnabled) {
     $("prompt-help").textContent += " Restart the portal runtime to enable automatic catalog suggestions.";
@@ -1061,6 +1115,26 @@ async function initialize() {
     $("reuse-status").textContent = `Cannot load sources: ${value.message}. Reload the page to retry.`;
     error(value);
   });
+  $("import-source").addEventListener("change", () => {
+    importSource = null;
+    $("import-source-brief").replaceChildren();
+    $("import-source-status").textContent = "Review the selected source before importing.";
+  });
+  $("import-preview").addEventListener("click", () => action(async () => {
+    const id = $("import-source").value;
+    if (!id) throw new Error("Choose a source scenario to review.");
+    const source = await api(`/api/reuse-source?project=${encodeURIComponent(id)}`);
+    importSource = { scenarioId: source.scenarioId, manifestDigest: source.manifestDigest,
+      artifactsDigest: source.artifactsDigest };
+    renderMarkdown($("import-source-brief"), source.brief);
+    $("import-source-status").textContent = `Reviewed ${source.title}. Source files remain unchanged.`;
+  }));
+  $("import-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    void action(importInputs);
+  });
+  $("import-zip").addEventListener("change", () => { if ($("import-zip").files.length) $("import-folder").value = ""; });
+  $("import-folder").addEventListener("change", () => { if ($("import-folder").files.length) $("import-zip").value = ""; });
   $("reuse-source").addEventListener("change", () => {
     reuseSource = null;
     $("reuse-preview").hidden = true;

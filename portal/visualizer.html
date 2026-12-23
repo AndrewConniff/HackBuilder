@@ -66,8 +66,27 @@
     </section>
     <section id="view-create" class="panel" aria-labelledby="intake-title">
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
-      <p>Describe your idea, then refine it with AI or start building.
+      <p>Import a folder or ZIP containing the intake requirements and synthetic sample data.
         Scoping questions and approvals happen in the scenario's agent chat.</p>
+      <form id="import-form">
+        <label>Choose a ZIP archive
+          <input id="import-zip" type="file" accept=".zip,application/zip">
+        </label>
+        <label>Or choose an input folder
+          <input id="import-folder" type="file" webkitdirectory multiple>
+        </label>
+        <p class="muted">The folder or ZIP name becomes the project slug. It must contain
+          demo-deploy-intake/01-requirements.md. Maximum 1,000 files and 25 MiB uncompressed.</p>
+        <label>Optional existing scenario to adapt
+          <select id="import-source"><option value="">Build fresh</option></select>
+        </label>
+        <button id="import-preview" type="button" class="secondary">Review selected source</button>
+        <p id="import-source-status" role="status"></p>
+        <article id="import-source-brief" class="markdown"></article>
+        <div class="actions"><button id="import-submit" type="submit">Import and open scenario chat</button></div>
+        <p id="import-status" role="status"></p>
+      </form>
+      <div hidden>
       <div class="scenario-entry-choices" role="group" aria-label="How would you like to start?">
         <button id="entry-new" class="scenario-entry" type="button" aria-pressed="true" aria-controls="reuse-panel">
           <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -150,6 +169,7 @@
         </div>
         <span id="handoff-status" role="status"></span>
       </form>
+      </div>
     </section>
     <section id="view-build" hidden aria-labelledby="build-title">
       <h2 id="build-title" tabindex="-1">Build &amp; validate</h2>
@@ -211,6 +231,8 @@
       <section aria-labelledby="stage-history-title">
         <div class="section-heading"><h3 id="stage-history-title">Scenario milestones</h3>
           <span id="stage-count" class="tag"></span></div>
+        <p>Follow the scenario from imported requirements through architecture, infrastructure,
+          application and data, validation, deployment and suitability review.</p>
         <p class="muted">Completed stages remain visible as work continues. Artifact availability is not a passed test.
           Suitability approval is separate from architecture or deployment consent.</p>
         <ol id="stage-history" class="stage-history"></ol>

@@ -32,7 +32,7 @@ handoff. Do not infer Azure permissions from a business-unit selection.
 
 **Out of scope:** {excluded workflows and units}
 
-For an adaptation, regenerate app/data for this target scope and refresh technical
+For an adaptation, adapt the app to the target's supplied data and refresh technical
 evidence. Never inherit source deployment state, secrets, scopes, approvals,
 packages or runtime success; require new design, validation and approval.
 

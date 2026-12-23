@@ -29,8 +29,8 @@ block composition until the user explicitly extends support or revises and
 reapproves the scenario. Never silently map an industry to another slug.
 The broader intake catalog is `microsoft_industry_verticals.csv`.
 
-Apply the consolidated skill's CSV-only company and person identity rules.
-Reuse exact fictitious catalog names consistently across the scenario, datasets,
+Apply the consolidated skill's company and person identity provenance rules.
+Reuse supplied fictional identities consistently across the scenario, datasets,
 challenges and coach guidance. Do not copy private source paths into the output.
 Use current scenario evidence and verified public references; do not invent
 service behavior, model availability or deployment success.

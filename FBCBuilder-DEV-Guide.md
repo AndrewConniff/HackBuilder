@@ -352,6 +352,13 @@ There is no portal process-termination or old-worker execution endpoint.
 
 ## 6. Portal backend and HTTP contracts
 
+New scenario intake uses `POST /api/import` with a ZIP or browser-selected folder.
+The original name is the slug; validated files are copied to the scenario's `input`
+directory using the workspace helper. `demo-deploy-intake/01-requirements.md` is required.
+Imports are limited to 1,000 files and 25 MiB uncompressed and reject unsafe paths and links.
+Existing `/api/scenarios` brief handling remains for legacy records and compatibility.
+Imported synthetic data retains its distribution restrictions; ingestion or handoff grants no cloud authority.
+
 [portal_visualizer.py][backend] uses `ThreadingHTTPServer`, `BaseHTTPRequestHandler` and one `Studio` instance.
 `Studio` handles domain operations; `Handler` maps HTTP, validates transport and serializes responses.
 `RLock` serializes selected handoff/continuation/message operations.

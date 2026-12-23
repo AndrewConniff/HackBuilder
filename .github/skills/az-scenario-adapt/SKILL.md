@@ -52,7 +52,8 @@ After brief confirmation, continue normal scenario execution in this same conver
 python scripts\scenario_adapt.py prepare <new-target-slug>
 ```
 
-The helper only accepts an empty target, rechecks the fingerprint, copies allowlisted design/code files and
+The helper accepts an empty target or a target containing only the imported `input` folder,
+rechecks the fingerprint, copies allowlisted design/code files and
 records `adaptation-baseline.json`. It excludes packages, hidden state, build outputs, environment settings,
 parameter-value files, deployment/runtime evidence, consent and approvals.
 Known credential patterns block preparation; this is not a comprehensive secret scanner.
@@ -65,8 +66,9 @@ If source inputs changed, reload the source and review the revised brief before 
    requirements/implementation artifacts using their canonical templates, not a second package plan.
    Classify every baseline file as `keep`, `change` or `remove`, with a business/technical reason.
 1. Preserve fitting architecture and implementation; change only affected surfaces.
-   Tailor application behavior, UI, personas, synthetic data, grounding, prompts and tests to the target industry
-   and units. Use the repository synthetic identity catalogs. Renaming company labels alone is insufficient.
+   Tailor application behavior, UI, personas, grounding, prompts and tests to the target industry,
+   units and supplied synthetic data. Preserve supplied identities; use repository catalogs only for
+   additional identities. Renaming company labels alone is insufficient.
    Review infrastructure names, resource IDs, identity/RBAC, configuration, scripts and azd service wiring.
    Recreate omitted settings as managed-identity or placeholder configuration without source environment values.
 1. Copied documents are unvalidated drafts. Remove source-specific cloud targets, consent assertions,

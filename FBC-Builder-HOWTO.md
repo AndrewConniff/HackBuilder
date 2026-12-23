@@ -441,7 +441,7 @@ The scenario agent checks those separately within the scope you authorize.
 
 | Navigation area | Use it for | Important behavior |
 | --- | --- | --- |
-| **1. Create scenario** | Enter the customer story and solution goals. | Saves a brief and opens VS Code. |
+| **1. Create scenario** | Import a folder or ZIP with requirements and synthetic data. | Imports files and opens VS Code. |
 | **2. Build & validate** | Follow milestones, read reviews and preview files. | Incomplete references stay here. |
 | **3. Create hack** | Compose, validate and export packages. | Only eligible references appear here. |
 | **4. System** | Check shared tools and existing Azure sign-in. | No scenario selection is required. |
@@ -457,7 +457,24 @@ System follows your operating-system appearance.
 Explicit preferences persist in that browser when local storage is available.
 On narrower screens, the left navigation becomes a compact menu.
 
-## Step 1: describe your scenario
+## Step 1: import your scenario
+
+On **Create scenario**, browse to either an input folder or a ZIP archive. Its name must be a
+valid lowercase project slug of at most 40 characters. The input must contain
+`demo-deploy-intake/01-requirements.md`; a sibling `request.json` may provide metadata.
+The limit is 1,000 files and 25 MiB uncompressed. The portal copies the pack into
+`generated-scenarios\<slug>\input`, then opens the scenario agent in VS Code.
+
+To adapt an existing reference, select it and review its brief before importing.
+The source remains unchanged and is not copied until the adapted brief is confirmed.
+The agent uses supplied synthetic data and keeps held-back and protected files restricted.
+Importing is not architecture, deployment or suitability approval.
+The allowed-resource policy fixes the allowed region and configurations; there are no WAF preference controls.
+
+### Legacy intake controls
+
+The following description applies only to briefs created with older portal versions.
+New scenarios use the file import above; the old form is no longer available.
 
 ### Name the project and choose an industry
 

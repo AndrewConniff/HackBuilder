@@ -4,6 +4,11 @@ The portal is a small local management/view layer. **The real VS Code Copilot ag
 There is no background Copilot CLI runner, stage scheduler, Azure sign-in manager,
 portal approval engine, scenario prerequisite pipeline or worker retry loop in the normal entry point.
 
+New scenarios start by importing a folder or ZIP containing
+`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP
+name is the project slug. Existing-reference adaptation remains optional.
+Descriptions below of the old prompt form apply only to legacy briefs.
+
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).
 For implementation, API/state contracts, native bridge integration and maintenance,

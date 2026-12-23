@@ -1,0 +1,24 @@
+digraph "Harbor Pine Architecture" {
+	bgcolor=white rankdir=LR
+	user [label="Marketing user / Approver" shape=box]
+	app [label="Harbor & Pine .NET Container App" shape=box]
+	subgraph cluster_azure {
+		label="Azure westus3"
+		identity [label="User-assigned managed identity" shape=box]
+		foundry [label="Foundry AIServices S0" shape=box]
+		project [label="Direct child project" shape=box]
+		model [label="gpt-5-mini / 2025-08-07" shape=box]
+		storage [label="StorageV2 synthetic fixtures" shape=cylinder]
+		monitor [label="Log Analytics / App Insights" shape=box]
+		acr [label="ACR Basic" shape=box]
+	}
+	user -> app [label="HTTPS and local accounts"]
+	app -> identity [label="runs as"]
+	identity -> foundry [label="Cognitive Services OpenAI User"]
+	identity -> storage [label="Blob Data Contributor"]
+	foundry -> project
+	project -> model
+	app -> storage [label="synthetic fixtures"]
+	app -> monitor [label=telemetry]
+	app -> acr [label="image pull"]
+}

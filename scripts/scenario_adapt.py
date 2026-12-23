@@ -210,7 +210,11 @@ def prepare(root: Path, slug: str) -> dict:
     target = root / "generated-scenarios" / slug
     if not target.is_dir():
         raise ValueError("Create the new empty workspace with New-AzdScenarioWorkspace.ps1 before preparation.")
-    if any(target.iterdir()):
+    imported = target / "input"
+    allowed = {"input"} if request.get("inputPath") == "input" and imported.is_dir() else set()
+    if allowed and imported.resolve() != target.resolve() / "input":
+        raise ValueError("Imported inputs must not link outside the target workspace.")
+    if any(path.name not in allowed for path in target.iterdir()):
         raise ValueError("Adaptation preparation requires an empty target; never overwrite existing work.")
     receipt = {
         "schemaVersion": 1, "source": source, "files": snapshot["files"],
@@ -224,7 +228,12 @@ def prepare(root: Path, slug: str) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as stream:
             stream.write(content)
-    scenario_catalog.refresh(target, request=request)
+    if request.get("inputPath") == "input" and (
+        request.get("industry") is None or request.get("businessUnits") is None
+    ):
+        receipt["metadataStatus"] = "needs-confirmed-scope"
+    else:
+        scenario_catalog.refresh(target, request=request)
     scenario_catalog.write_json(target / "adaptation-baseline.json", receipt)
     return receipt
 
