@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
@@ -307,14 +308,52 @@ def record_packages(root: Path) -> dict:
     for name in ("coach", "participant", "hack", "coach-guide"):
         if not (root / "packages" / name).is_dir():
             raise ValueError(f"Missing package: {name}")
-    delivery_repository = skillable_delivery.validate_delivery(root / "packages")
+    delivery_repository = root / "packages" / skillable_delivery.DELIVERY_FOLDER
+    repository_fingerprint = skillable_delivery.repository_fingerprint(delivery_repository)
+    policy_fingerprint = resource_policy.policy_fingerprint()
+    skillable_delivery.validate_delivery(root / "packages")
+    if (repository_fingerprint != skillable_delivery.repository_fingerprint(delivery_repository)
+            or policy_fingerprint != resource_policy.policy_fingerprint()):
+        raise ValueError("Skillable repository or resource policy changed during validation; retry validation.")
+    record_path = delivery_repository / skillable_delivery.VALIDATION_RECORD
+    if record_path.exists():
+        previous = read_object(record_path)
+        if previous.get("schemaVersion") != 1 or previous.get("kind") != "fbc-skillable-local-validation":
+            raise ValueError(f"Cannot replace an unrecognized validation record: {record_path}")
+    checked_at = utc_now()
+    validation_record = {
+        "schemaVersion": 1,
+        "kind": "fbc-skillable-local-validation",
+        "recordedAtUtc": checked_at,
+        "repositoryFingerprint": repository_fingerprint,
+        "resourcePolicyFingerprint": policy_fingerprint,
+        "verifiedAtRecording": ["skillable-delivery"],
+        "reportedPassedChecks": sorted(PACKAGE_CHECKS),
+        "limitations": [
+            "Check results are recorded from local package evidence; this file is not authenticated.",
+            "Other reported checks are not independently verified or bound to the repository fingerprint.",
+            "Automated checks do not prove complete security or public-content review.",
+            "This record does not establish Azure deployment, runtime behavior, or Skillable import.",
+        ],
+    }
+    temporary_record = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=delivery_repository, prefix="fbc-validation-", suffix=".tmp", delete=False
+        ) as stream:
+            temporary_record = Path(stream.name)
+            stream.write(json.dumps(validation_record, indent=2) + "\n")
+        temporary_record.replace(record_path)
+    finally:
+        if temporary_record is not None:
+            temporary_record.unlink(missing_ok=True)
     result = {
         "schemaVersion": 2,
         "status": "packages_validated",
-        "checkedAtUtc": utc_now(),
+        "checkedAtUtc": checked_at,
         "referenceFingerprint": approval["referenceFingerprint"],
         "packageFingerprint": package_fingerprint(root),
-        "resourcePolicyFingerprint": resource_policy.policy_fingerprint(),
+        "resourcePolicyFingerprint": policy_fingerprint,
         "eventDeployed": False,
         "skillableRepository": delivery_repository.relative_to(root).as_posix(),
     }

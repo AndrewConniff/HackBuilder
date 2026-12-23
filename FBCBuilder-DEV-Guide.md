@@ -593,7 +593,7 @@ Maintain one active writer per scenario.
 Initial handoff uses the installed `code chat` custom-agent launcher.
 Existing-session navigation, brief continuation and messages use the local
 [Scenario Chat extension][bridge].
-Its version is **0.4.0**, installed identity `fbcbuilder.scenario-chat`,
+Its version is **0.4.1**, installed identity `fbcbuilder.scenario-chat`,
 minimum editor `^1.143.0`, and activation event `onUri`.
 Untrusted workspaces are unsupported.
 
@@ -654,7 +654,7 @@ Never replay from a timer, reconnect, poll or missing acknowledgement.
 A receipt proves only editor-command dispatch, not AI execution.
 
 The backend's feature-version guards require at least 0.3.0 for messaging and 0.2.3 for brief continuation.
-This checkout additionally uses the new extension identity/routes from 0.4.0, so install the current 0.4.0 build;
+This checkout uses the extension identity/routes from 0.4.0; install the current 0.4.1 build for publication chat;
 an older publisher's extension cannot handle those routes even if its feature version passes a numeric threshold.
 Restart the extension host after installation: installed version and activated version can differ.
 Packaging and manual setup are documented in the [bridge README][bridge].
@@ -744,6 +744,10 @@ skillable-arm-learner   skillable-arm-reference  skillable-delivery
 all required names, all four package directories, a valid final Skillable repository and current reference approval.
 It writes `composition-status.json` with reference/package fingerprints and `eventDeployed: false`.
 New receipts identify `skillableRepository` and use schema version 2.
+It also writes `validation-record.json` inside the Skillable repository with recorded check names
+and repository/policy fingerprints, but no private commands. The delivery check is repeated while
+recording; other reported checks are not independently tied to the fingerprint. The record is not
+authenticated, does not replace publication review and does not prove deployment.
 The package fingerprint covers contract, inventory, planned event manifest and package files,
 excluding the receipt itself and standard build directories.
 Changing package evidence/content can invalidate the receipt as well as changing the reference.
@@ -766,12 +770,23 @@ replacement/deletion scope when reusing a repository. Declining leaves the valid
 The normal Skillable validator and new package receipts require this delivery; historical receipts are not rewritten.
 No existing scenario is rebuilt or deployed by changing this workflow.
 
-For an explicitly requested test of publication from an existing Skillable repository, the scenario
-orchestrator may use the [test-only publication procedure](
-.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md#test-only-publication-of-an-existing-repository).
-It reports absent evidence and validator failures instead of fabricating approval or a package receipt.
-Resource-policy and content-safety checks, destination review and explicit publication confirmation remain required.
-It does not authorize composition or deployment. This documentation change does not add a portal test page.
+The **Skillable Deploy** portal page previews existing repositories through
+`scripts\skillable_test_preview.py`. It supports scenario folders, local folders, public GitHub
+repository URLs and public HTTPS ZIPs; remote sources are bounded and saved in ignored portal state.
+`TestAssets\Skillable Repository` is an ignored, machine-local fixture and is not included in Git.
+The fixture button opens the preview immediately; file paths render as expandable folders and names.
+Preview checks ARM structure and resource policy but does not perform full ARM JSON Schema validation,
+deploy resources, prove initializer behavior or replace human content review.
+
+The page opens the scenario orchestrator for the
+[existing-repository delivery procedure](
+.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md#delivery-of-an-existing-repository);
+the local fixture additionally uses the test-only procedure. The agent reports absent evidence
+and limitations rather than fabricating approval or a package receipt. Resource-policy and
+content-safety checks, destination review and explicit publication confirmation remain required.
+The entered GitHub username is not a credential. The handoff checks the GitHub CLI account and uses
+GitHub-specific authentication if needed; VS Code and CLI sessions are separate. No Azure login is needed.
+The portal itself neither publishes nor approves, and agent-reported status is not independent proof.
 
 ## 11. Catalog matching and isolated adaptation
 

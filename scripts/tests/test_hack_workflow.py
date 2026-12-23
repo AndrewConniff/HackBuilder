@@ -270,6 +270,65 @@ class ApprovalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stale"):
             workflow.current_packages(self.root)
 
+    def test_package_receipt_writes_public_validation_record_bound_to_repository(self) -> None:
+        self.package_evidence()
+        self.approve()
+        repository = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER
+        record_path = repository / workflow.skillable_delivery.VALIDATION_RECORD
+        self.assertFalse(record_path.exists())
+        workflow.record_packages(self.root)
+        record = workflow.read_object(record_path)
+        self.assertEqual("fbc-skillable-local-validation", record["kind"])
+        self.assertEqual(["skillable-delivery"], record["verifiedAtRecording"])
+        self.assertEqual(sorted(workflow.PACKAGE_CHECKS), record["reportedPassedChecks"])
+        self.assertEqual(workflow.skillable_delivery.repository_fingerprint(repository), record["repositoryFingerprint"])
+        self.assertEqual(workflow.resource_policy.policy_fingerprint(), record["resourcePolicyFingerprint"])
+        self.assertNotIn("command", record_path.read_text(encoding="utf-8"))
+        workflow.skillable_delivery.validate_delivery(self.root / "packages")
+        workflow.current_packages(self.root)
+        (repository / "README.md").write_text("changed", encoding="utf-8")
+        self.assertNotEqual(
+            workflow.skillable_delivery.repository_fingerprint(repository), record["repositoryFingerprint"]
+        )
+        with self.assertRaisesRegex(ValueError, "stale"):
+            workflow.current_packages(self.root)
+
+    def test_package_receipt_detects_changes_to_public_validation_record(self) -> None:
+        self.package_evidence()
+        self.approve()
+        workflow.record_packages(self.root)
+        repository = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER
+        record_path = repository / workflow.skillable_delivery.VALIDATION_RECORD
+        record_path.write_text(record_path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            workflow.current_packages(self.root)
+
+    def test_package_receipt_rejects_repository_changes_during_validation(self) -> None:
+        self.package_evidence()
+        self.approve()
+        repository = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER
+        validate = workflow.skillable_delivery.validate_delivery
+
+        def change_during_validation(packages: Path) -> Path:
+            result = validate(packages)
+            (repository / "README.md").write_text("changed", encoding="utf-8")
+            return result
+
+        with patch.object(workflow.skillable_delivery, "validate_delivery", side_effect=change_during_validation):
+            with self.assertRaisesRegex(ValueError, "changed during validation"):
+                workflow.record_packages(self.root)
+        self.assertFalse((repository / workflow.skillable_delivery.VALIDATION_RECORD).exists())
+
+    def test_package_receipt_does_not_replace_unrecognized_validation_file(self) -> None:
+        self.package_evidence()
+        self.approve()
+        repository = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER
+        record_path = repository / workflow.skillable_delivery.VALIDATION_RECORD
+        record_path.write_text('{"owner": "user"}\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unrecognized validation record"):
+            workflow.record_packages(self.root)
+        self.assertEqual('{"owner": "user"}\n', record_path.read_text(encoding="utf-8"))
+
     def test_policy_edits_invalidate_package_receipts_without_rewriting_reference_approval(self) -> None:
         self.package_evidence()
         self.approve()
@@ -305,6 +364,8 @@ class ApprovalTests(unittest.TestCase):
         path.write_text(json.dumps(evidence), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "required commands"):
             workflow.record_packages(self.root)
+        repository = self.root / "packages" / workflow.skillable_delivery.DELIVERY_FOLDER
+        self.assertFalse((repository / workflow.skillable_delivery.VALIDATION_RECORD).exists())
 
     def test_empty_approval_is_rejected(self) -> None:
         workflow.snapshot(self.root)
@@ -866,19 +927,25 @@ class CustomizationTests(unittest.TestCase):
         delivery = (skills / "skillable-lod-authoring" / "references" / "skillable-deployment-package.md").read_text(
             encoding="utf-8",
         )
+        existing = " ".join(
+            delivery.split("## Delivery of an existing repository", 1)[1]
+            .split("## Test-only publication of an existing repository", 1)[0].split()
+        )
         exception = " ".join(delivery.split("## Test-only publication of an existing repository", 1)[1].split())
         for requirement in (
             "already existing repository",
             "without a reference deployment, suitability approval, package receipt",
             "Do not create or complete hack content",
-            "failed or unresolved resource-policy or security requirement blocks publication",
+            "Follow the existing-repository delivery procedure above",
             "explicitly confirm the exact destination and reviewed scope",
         ):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, exception)
+        self.assertIn("failed or unresolved resource-policy or security requirement blocks publication", existing)
 
         conductor = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
-        self.assertIn("#test-only-publication-of-an-existing-repository", conductor)
+        self.assertIn("#delivery-of-an-existing-repository", conductor)
+        self.assertIn("additional test-only procedure", " ".join(conductor.split()))
         contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("Only after `check-approval` passes:", contract)
 

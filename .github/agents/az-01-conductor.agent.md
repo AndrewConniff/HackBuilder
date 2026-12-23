@@ -48,16 +48,17 @@ scenario slug in a new chat response. Do not supply or infer that confirmation o
 Only after that exact response, run `python scripts\scenario_delete.py <slug> --confirm <user-typed-slug>`.
 Report errors and never delete another path or cloud resource. This is not a scenario build or approval.
 
-## Test publication of existing material
+## Deliver existing material
 
-For an explicit request to test publication of an already existing Skillable repository,
-follow the workflow's [test-only publication procedure](
-../skills/skillable-lod-authoring/references/skillable-deployment-package.md#test-only-publication-of-an-existing-repository)
-directly in this chat. No scenario slug, reference deployment or suitability approval is
-required for this standalone inspection and publication test. Do not compose or modify
-hack content, invent a scenario or receipt, start an agent, or deploy anything.
-The normal source safety, resource-policy, destination review and publication confirmation
-requirements still apply. Report actual checks and limitations; do not claim deployment success.
+For an explicit request to deliver an already existing Skillable repository, follow
+the [existing-repository delivery procedure](
+../skills/skillable-lod-authoring/references/skillable-deployment-package.md#delivery-of-an-existing-repository)
+directly in this chat; use its additional test-only procedure for test fixtures.
+No scenario slug, reference deployment or suitability approval is required for
+standalone inspection and delivery. Do not compose or modify hack content, invent a
+scenario or receipt, start an agent, or deploy anything. Source safety, resource-policy,
+destination review and publication confirmation still apply. Report actual checks and
+limitations; do not claim deployment success.
 
 ## Start or resume
 

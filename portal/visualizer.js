@@ -47,7 +47,7 @@ const recoveryConfirmedText = (slug) => `${recoveryText} `
 let conversationKey = "";
 let conversationSignature = "";
 let conversationSending = "";
-const views = ["create", "build", "hack", "system"];
+const views = ["create", "build", "hack", "test", "system"];
 const referenceStages = ["requirements", "architecture", "diagrams", "bicep", "application",
   "local-validation", "deployment", "live-validation", "review"];
 
@@ -63,12 +63,14 @@ function showView(view, focus = false) {
   drawBoard();
   updateSelectionVisibility();
   if (focus) {
-    const title = { create: "intake-title", build: "build-title", hack: "hack-title-heading", system: "system-title" }[view];
+    const title = { create: "intake-title", build: "build-title", hack: "hack-title-heading",
+      test: "test-title", system: "system-title" }[view];
     $(title).focus();
   }
 }
 function navigate(view) {
   location.hash = `#${view}`;
+  writeActiveStorage(activeViewKey, view);
   showView(view, true);
 }
 function initializeNavigation() {
@@ -79,7 +81,11 @@ function initializeNavigation() {
       navigate(view);
     });
   }
-  addEventListener("hashchange", () => showView(location.hash.slice(1), true));
+  addEventListener("hashchange", () => {
+    const view = location.hash.slice(1);
+    writeActiveStorage(activeViewKey, view);
+    showView(view, true);
+  });
 }
 
 function initializeAppearance() {
@@ -591,6 +597,15 @@ function drawBoard() {
     projectSignature = signature;
   }
   $("active-project").value = items.some((item) => item.projectSlug === selected) ? selected : "";
+  const testSelect = $("test-scenario");
+  const testOptions = JSON.stringify(scenarios.map((item) => [item.projectSlug, item.title]));
+  if (testSelect.dataset.signature !== testOptions) {
+    const previous = testSelect.value;
+    testSelect.replaceChildren(new Option("Choose a scenario", ""),
+      ...scenarios.map((item) => new Option(item.title, item.projectSlug)));
+    testSelect.value = previous;
+    testSelect.dataset.signature = testOptions;
+  }
   drawScenarioBoard(referenceItems, "board");
   drawScenarioBoard(hackItems, "hack-board", true);
 }
@@ -646,6 +661,7 @@ async function refresh() {
 async function select(slug) {
   selectionVersion++;
   selected = slug;
+  writeActiveStorage(activeScenarioKey, slug);
   fileSignature = "";
   reviewContext = null;
   reviewSignature = "";
@@ -1175,6 +1191,249 @@ async function runSystemCheck(identityOnly = false) {
     error(value);
   } finally { systemBusy = false; systemButtons(); }
 }
+let testPreview = null;
+let testBusy = false;
+let testSupported = false;
+let testPublicationChatSupported = false;
+let testVersion = 0;
+let testPublicationId = "";
+let testPolling = false;
+
+const activeViewKey = "fbcbuilder-active-view";
+const activeScenarioKey = "fbcbuilder-active-scenario";
+const testPublicationKey = "fbcbuilder-test-publication";
+const testPublicationPendingKey = "fbcbuilder-test-publication-pending";
+
+function readActiveStorage(key) {
+  try { return localStorage.getItem(key); }
+  catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    return null;
+  }
+}
+function writeActiveStorage(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+  }
+}
+
+function testControls() {
+  const scenario = $("test-kind").value === "scenario";
+  $("test-source-label").hidden = scenario;
+  $("test-scenario-label").hidden = !scenario;
+  const https = $("test-kind").value === "https";
+  $("test-source-caption").textContent = https ? "Public GitHub repository or HTTPS ZIP URL" : "Local folder path";
+  $("test-source").placeholder = https ? "https://github.com/owner/repository" : "C:\\path\\to\\Skillable Repository";
+  $("test-preview").disabled = testBusy || !testSupported;
+  $("test-fixture").disabled = testBusy || !testSupported;
+  $("test-publish").disabled = testBusy || !testSupported || !testPreview?.eligible || !$("test-reviewed").checked
+    || ["test-account", "test-owner", "test-repository", "test-branch"].some((id) => !$(id).value.trim());
+}
+function invalidateTestPreview() {
+  testVersion++;
+  testPreview = null;
+  $("test-results").hidden = true;
+  $("test-status").textContent = "Source changed. Preview the package again.";
+  testControls();
+}
+function testList(id, entries, render = (entry) => entry) {
+  $(id).replaceChildren(...entries.map((entry) => {
+    const item = document.createElement("li");
+    item.textContent = render(entry);
+    return item;
+  }));
+}
+function testFileTree(files) {
+  const root = new Map();
+  for (const file of files) {
+    const parts = file.split("/");
+    let folder = root;
+    for (const name of parts.slice(0, -1)) {
+      if (!folder.has(name)) folder.set(name, new Map());
+      folder = folder.get(name);
+    }
+    folder.set(parts[parts.length - 1], null);
+  }
+  function render(folder) {
+    return [...folder].map(([name, children]) => {
+      const item = document.createElement("li");
+      if (children === null) {
+        item.textContent = name;
+      } else {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        const list = document.createElement("ul");
+        summary.textContent = name;
+        list.append(...render(children));
+        details.append(summary, list);
+        item.append(details);
+      }
+      return item;
+    });
+  }
+  $("test-files").replaceChildren(...render(root));
+  $("test-file-details").open = true;
+}
+async function previewTestPackage(fixture = false) {
+  if (testBusy || !testSupported) return;
+  const version = ++testVersion;
+  testPreview = null;
+  testBusy = true;
+  $("test-results").hidden = true;
+  $("test-status").textContent = "Inspecting the selected package...";
+  $("test-status").dataset.status = "running";
+  testControls();
+  try {
+    const kind = fixture ? "fixture" : $("test-kind").value;
+    const result = await api("/api/test-preview", { kind, source: $("test-source").value.trim(),
+      projectSlug: $("test-scenario").value });
+    if (version !== testVersion) return;
+    testPreview = result;
+    $("test-results").hidden = false;
+    $("test-summary").textContent = `${result.files.length} files, ${result.resources.length} listed ARM resources. `
+      + (result.eligible ? "No blocking static checks found." : "Blocking checks require attention.");
+    testList("test-errors", result.errors, (message) => `Blocked: ${message}`);
+    testList("test-warnings", result.warnings, (message) => `Warning: ${
+      message === "Static checks do not prove Azure deployment, initialization, application behavior or Skillable import."
+        ? "Static checks do not prove deployment, initialization, application behavior or Skillable import."
+        : message}`);
+    testList("test-resources", result.resources, (entry) => `${entry.audience}: ${entry.type} - ${entry.name}`);
+    testFileTree(result.files);
+    $("test-status").textContent = fixture || result.mode === "test"
+      ? "Test data previewed. Any URL above is not being used." : "Package previewed.";
+  } catch (value) {
+    if (version === testVersion) $("test-status").textContent = `Preview failed: ${value.message}`;
+  } finally {
+    if (version === testVersion) $("test-status").dataset.status = "";
+    testBusy = false;
+    testControls();
+  }
+}
+async function openTestPublication() {
+  if (testBusy || $("test-publish").disabled) return;
+  testBusy = true;
+  testPublicationId = "";
+  $("test-publication-chat").hidden = true;
+  $("test-publication-chat-status").textContent = "";
+  clearTestDeviceCode();
+  writeActiveStorage(testPublicationPendingKey, "true");
+  writeActiveStorage(activeViewKey, "test");
+  $("test-publication-active").hidden = false;
+  $("test-publication-active").textContent =
+    "Publication review active. Finish the review and confirmation in VS Code.";
+  $("test-publication-status").textContent = "Opening the VS Code publication review...";
+  $("test-publication-status").dataset.status = "running";
+  $("test-publication-url").hidden = true;
+  testControls();
+  try {
+    const result = await api("/api/test-publication", {
+      previewId: testPreview.previewId, account: $("test-account").value.trim(), owner: $("test-owner").value.trim(),
+      repository: $("test-repository").value.trim(), branch: $("test-branch").value.trim(),
+      destination: $("test-destination").value, reviewed: $("test-reviewed").checked,
+    });
+    testPublicationId = result.publicationId;
+    $("test-publication-chat").hidden = false;
+    writeActiveStorage(testPublicationKey, testPublicationId);
+    writeActiveStorage(testPublicationPendingKey, null);
+    writeActiveStorage(activeViewKey, "test");
+    navigate("test");
+    $("test-publication-status").textContent = "Review opened in VS Code. Publication is not yet confirmed.";
+    await refreshTestPublication();
+  } catch (value) {
+    testPublicationId = "";
+    writeActiveStorage(testPublicationKey, null);
+    writeActiveStorage(testPublicationPendingKey, null);
+    $("test-publication-active").hidden = true;
+    $("test-publication-status").textContent = `Review could not be confirmed: ${value.message} `
+      + "Check the agent chat before retrying.";
+    $("test-publication-status").dataset.status = "";
+  } finally {
+    testBusy = false;
+    testControls();
+  }
+}
+async function refreshTestPublication() {
+  if (!testPublicationId || testPolling) return;
+  const id = testPublicationId;
+  testPolling = true;
+  try {
+    const result = await api(`/api/test-publication-status?id=${encodeURIComponent(id)}`);
+    if (id !== testPublicationId) return;
+    $("test-publication-status").textContent = `Agent report: ${result.summary}`;
+    $("test-publication-status").dataset.status = result.status === "running" ? "running" : "";
+    if (result.deviceCode) {
+      if ($("test-device-code").textContent !== result.deviceCode) $("test-device-copy-status").textContent = "";
+      $("test-device-code").textContent = result.deviceCode;
+      $("test-device-login").hidden = false;
+    } else {
+      clearTestDeviceCode();
+    }
+    if (result.status === "waiting_for_user") {
+      $("test-publication-active").hidden = false;
+      $("test-publication-active").textContent = result.deviceCode
+        ? "Complete GitHub sign-in using the code below. Publication still requires review and approval in chat."
+        : "Your response is needed in the existing chat. Review the agent report and approve publication there.";
+    } else if (result.status === "completed") {
+      $("test-publication-active").hidden = false;
+      $("test-publication-active").textContent = "Publication completed and independently verified in GitHub.";
+    } else if (result.status === "failed") {
+      $("test-publication-active").hidden = false;
+      $("test-publication-active").textContent =
+        "Publication review failed or stopped. Check the VS Code report before retrying.";
+    } else {
+      $("test-publication-active").hidden = false;
+      if (!$("test-publication-active").textContent.startsWith("Restored publication review.")) {
+        $("test-publication-active").textContent =
+          "Publication review active. Continue in VS Code; the portal stays on this review.";
+      }
+    }
+    $("test-publication-url").hidden = !result.url;
+    if (result.url) $("test-publication-url").href = result.url;
+  } catch (value) {
+    if (id === testPublicationId) {
+      clearTestDeviceCode();
+      $("test-publication-status").textContent = `Status unavailable: ${value.message}`;
+      $("test-publication-status").dataset.status = "";
+    }
+  } finally { testPolling = false; }
+}
+function clearTestDeviceCode() {
+  $("test-device-login").hidden = true;
+  $("test-device-code").textContent = "";
+  $("test-device-copy-status").textContent = "";
+}
+async function copyTestDeviceCode() {
+  const code = $("test-device-code").textContent;
+  if (!code || $("test-device-login").hidden) return;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable.");
+    await navigator.clipboard.writeText(code);
+    if (code === $("test-device-code").textContent) $("test-device-copy-status").textContent = "Code copied.";
+  } catch (value) {
+    if (code === $("test-device-code").textContent) {
+      $("test-device-copy-status").textContent = "Could not copy the code. Select and copy it manually.";
+    }
+  }
+}
+async function openTestPublicationChat() {
+  if (!testPublicationId) return;
+  if (!testPublicationChatSupported) {
+    $("test-publication-chat-status").textContent =
+      "Restart the portal and activate FBC Builder Scenario Chat 0.4.1 to open the existing publication chat.";
+    return;
+  }
+  $("test-publication-chat").disabled = true;
+  $("test-publication-chat-status").textContent = "Opening the existing publication chat...";
+  try {
+    const result = await api("/api/test-publication-open", { publicationId: testPublicationId });
+    $("test-publication-chat-status").textContent = result.message;
+  } catch (value) {
+    $("test-publication-chat-status").textContent = `Could not open the publication chat: ${value.message}`;
+  } finally { $("test-publication-chat").disabled = false; }
+}
 async function loadReuseSources() {
   const sources = await api("/api/reuse-sources");
   if (sources.errors.length) {
@@ -1328,6 +1587,9 @@ async function initialize() {
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;
+  testSupported = catalog.backendEngineVersion >= 31;
+  testPublicationChatSupported = catalog.backendEngineVersion >= 32;
+  if (!testSupported) $("test-status").textContent = "Restart the portal runtime to enable Skillable Deploy.";
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
   reuseDiscoveryEnabled = catalog.backendEngineVersion >= 22;
@@ -1371,6 +1633,43 @@ async function initialize() {
   $("system-consent").addEventListener("change", systemButtons);
   $("system-check").addEventListener("click", () => runSystemCheck());
   $("system-identity").addEventListener("click", () => runSystemCheck(true));
+  for (const id of ["test-kind", "test-source", "test-scenario"]) {
+    $(id).addEventListener(id === "test-source" ? "input" : "change", invalidateTestPreview);
+  }
+  for (const id of ["test-account", "test-owner", "test-repository", "test-branch", "test-destination", "test-reviewed"]) {
+    $(id).addEventListener(id === "test-destination" || id === "test-reviewed" ? "change" : "input", testControls);
+  }
+  $("test-preview").addEventListener("click", () => { void previewTestPackage(); });
+  $("test-fixture").addEventListener("click", () => { void previewTestPackage(true); });
+  $("test-publish").addEventListener("click", () => { void openTestPublication(); });
+  $("test-publication-chat").addEventListener("click", () => { void openTestPublicationChat(); });
+  $("test-device-copy").addEventListener("click", () => { void copyTestDeviceCode(); });
+  testControls();
+  const savedPublication = readActiveStorage(testPublicationKey);
+  if (/^[a-f0-9]{32}$/.test(savedPublication || "")) {
+    testPublicationId = savedPublication;
+    $("test-publication-chat").hidden = false;
+    $("test-publication-active").hidden = false;
+    $("test-publication-active").textContent =
+      "Restored publication review. Continue the confirmation in VS Code; the portal stays on this review.";
+    navigate("test");
+  } else {
+    if (readActiveStorage(testPublicationPendingKey) === "true") {
+      $("test-publication-active").hidden = false;
+      $("test-publication-active").textContent =
+        "Restored an in-progress publication handoff. Continue in VS Code and wait for the review report.";
+      navigate("test");
+    }
+    const savedView = readActiveStorage(activeViewKey);
+    if (views.includes(savedView)) navigate(savedView);
+    const savedScenario = readActiveStorage(activeScenarioKey);
+    if (savedScenario) {
+      void refresh().then(async () => {
+        if (scenarios.some((item) => item.projectSlug === savedScenario)) await select(savedScenario);
+      }).catch(error);
+    }
+  }
+  void refreshTestPublication();
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
   $("recover-scenario").addEventListener("click", () => openRecoveryDialog());
   $("recovery-confirmation").addEventListener("input", updateRecoveryConfirmation);
@@ -1451,7 +1750,7 @@ async function initialize() {
   $("active-project").addEventListener("change", () => select($("active-project").value).catch(error));
   await loadSystemPlan().catch(error);
   await refresh();
-  setInterval(() => refresh().catch(error), 4000);
+  setInterval(() => { void refresh().catch(error); void refreshTestPublication(); }, 4000);
 }
 initializeNavigation();
 initializeAppearance();

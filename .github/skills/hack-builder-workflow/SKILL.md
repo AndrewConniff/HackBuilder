@@ -778,16 +778,17 @@ the story, architecture, templates, application, runtime fixtures, validation,
 or walkthrough invalidates the snapshot. Revalidate, present a new review, and
 obtain new approval. Do not edit the approved reference while deriving packages.
 
-### Test-only publication of existing material
+### Delivery and test publication of existing material
 
-An explicit request to test publication of an already existing Skillable repository
-does not require a scenario review or start Phase B. The scenario orchestrator follows
-the [test-only publication procedure](
-../skillable-lod-authoring/references/skillable-deployment-package.md#test-only-publication-of-an-existing-repository)
-in the real VS Code session. Report incomplete or unverified material honestly and
-retain resource-policy, security, destination-review and explicit publication-consent
-requirements. This exception does not authorize hack authoring, deployment or any
-change to approval, validation or receipt guards.
+An explicit request to deliver an already existing Skillable repository, including
+one built by another party, does not require a fabricated FBC scenario review or
+start Phase B. The scenario orchestrator follows the
+[existing-repository delivery procedure](
+../skillable-lod-authoring/references/skillable-deployment-package.md#delivery-of-an-existing-repository)
+in the real VS Code session. Test fixtures also follow its separate test-only procedure.
+Report incomplete or unverified material honestly and retain resource-policy, security,
+destination-review and explicit publication-consent requirements. This does not
+authorize hack authoring, Azure deployment or any change to approval or receipt guards.
 
 ## Phase B: derive the hack
 

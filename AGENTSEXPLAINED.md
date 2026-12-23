@@ -45,10 +45,11 @@ selection; creation and publication require explicit confirmation.
 The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
 and `scripts/skillable_delivery.py` define repository validation and the no-deployment boundary.
 
-For an explicitly requested publication test of an existing Skillable repository, the scenario
-orchestrator can follow the delivery contract's separate test-only procedure without creating a
-scenario or inventing approval and deployment evidence. Resource-policy and public-content review
-still apply; this does not unlock composition or deployment. This rule does not itself add a portal page.
+For explicitly requested delivery of an existing Skillable repository, the scenario orchestrator
+follows the delivery contract without inventing a scenario, approval or deployment evidence.
+The **Skillable Deploy** portal page previews external packages and hands publication review to
+that context. The separate test-data button uses local ignored fixture files. Resource-policy and
+public-content review still apply; delivery does not unlock composition or Azure deployment.
 
 On **2026-10-22**, the former requirements, architecture, diagram, Bicep,
 development, deployment, demonstration and contribution agent bodies were moved

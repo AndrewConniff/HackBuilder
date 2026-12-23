@@ -78,6 +78,7 @@ venv/
 TestResults/
 *.trx
 .workflow-test-*/
+TestAssets/
 
 # Playwright screenshot artifacts
 .playwright-mcp/

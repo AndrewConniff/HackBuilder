@@ -91,6 +91,35 @@ class ScenarioChatTests(unittest.TestCase):
         self.assertEqual(before, database.read_bytes())
         self.assertNotIn("content", json.dumps(result))
 
+    def test_publication_requires_both_exact_handoff_attachments_and_unique_session(self) -> None:
+        identifier = "a" * 32
+        directory = portal_status.state_directory(self.root) / "test-publications" / identifier
+        directory.mkdir(parents=True)
+        paths = [directory / "handoff.txt", directory / "publication-request.json"]
+        for path in paths:
+            path.write_text("test", encoding="utf-8")
+        prompt = "Follow the attached existing-repository delivery handoff. Confirm any publication in this chat."
+        editor_id, sdk_id = self.add_session(first_request=prompt)
+        events_path = self.history / sdk_id / "events.jsonl"
+        events = [json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines()]
+        events[1]["data"]["attachments"] = [{"path": str(path)} for path in paths]
+        events_path.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+        result = scenario_chat.resolve_publication(self.root, identifier, storage=self.storage, history=self.history)
+        self.assertEqual(editor_id, result["editorSessionId"])
+        events[1]["data"]["attachments"].pop()
+        events_path.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "uniquely verified"):
+            scenario_chat.resolve_publication(self.root, identifier, storage=self.storage, history=self.history)
+        events[1]["data"]["attachments"] = [{"path": str(path)} for path in paths]
+        events_path.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+        _, second_sdk = self.add_session(first_request=prompt)
+        second_path = self.history / second_sdk / "events.jsonl"
+        second_events = [json.loads(line) for line in second_path.read_text(encoding="utf-8").splitlines()]
+        second_events[1]["data"]["attachments"] = events[1]["data"]["attachments"]
+        second_path.write_text("".join(json.dumps(event) + "\n" for event in second_events), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "uniquely verified"):
+            scenario_chat.resolve_publication(self.root, identifier, storage=self.storage, history=self.history)
+
     def test_rebranding_preserves_exact_old_and_new_launch_trace_associations(self) -> None:
         for index, initial in enumerate(("A", "F")):
             brand = f"{initial}BC"
