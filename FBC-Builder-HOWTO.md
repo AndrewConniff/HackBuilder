@@ -401,10 +401,18 @@ On Windows, a separate **FBC Builder - Browser App Runtime** console hosts the s
 Keep it open while using the browser; minimize it if desired.
 Closing that console stops the portal, not deployed Azure resources.
 Closing a browser tab does not stop the runtime console or Copilot.
-After an update, a compatible server is reused rather than automatically restarted.
-If the launcher reports an outdated backend, finish active work, identify the exact portal process,
-stop only that server and relaunch; then reload the browser.
-Never terminate all Python or VS Code processes to resolve a portal version mismatch.
+To stop or restart the local portal from the repository root, use:
+
+```powershell
+.\Stop-FBCBuilder.cmd
+.\Restart-FBCBuilder.cmd
+```
+
+Restart stops the verified portal, starts it again and opens the browser.
+Finish any in-flight portal action first; scenario chats and Azure resources are not stopped or changed.
+The launchers verify the recorded listener, process, workspace and user before stopping it.
+If ownership cannot be established, they report the problem and leave the process running.
+After a backend update, restart the portal and reload the page.
 
 You can also select **az-01-conductor** directly in VS Code and ask it to build a scenario.
 Its interactive startup hook opens the portal; hosts without that hook use the helper once.
@@ -915,6 +923,11 @@ It does not automatically start composition, deploy an event or publish a reposi
 1. Select **Create hack materials** when available.
 1. Continue in the separate **HackCreator Agent** VS Code conversation.
 1. Let composition derive and locally validate the learner and private coach packages.
+
+The scenario board groups eligible references into **Ready for hack creation**, **Building hack** and
+**Completed hack creation**. Attention and unavailable columns appear when needed.
+Select a card to open its milestones and actions. **Refresh** updates the board without starting work.
+Completion requires the current package validation and export gate; a reported build is not proof of agent liveness.
 
 Composition uses the approved reference, not a newly invented solution.
 Its saved handoff trace supports reuse of that composition context on follow-ups.

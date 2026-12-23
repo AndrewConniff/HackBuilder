@@ -68,7 +68,10 @@ reports are missing; explicit pending, running or failed reference stages still 
 This receipt does not rewrite missing milestone reports as completed.
 Eligible scenarios remain listed while hack materials are being authored or are ready to export.
 They move from the Build & validate board and selector to the Create hack board and selector, rather than appearing
-in both phases. Create hack shows authoring, validation and export readiness, including completed hack validation.
+in both phases. The Create hack board always shows **Ready for hack creation**, **Building hack** and
+**Completed hack creation** columns, plus attention or unavailable columns when needed.
+Completion requires the existing current package validation and export gate; a running report is not agent liveness.
+Select a card to see authoring, validation and export readiness, including completed hack validation.
 System continues to list every scenario.
 Switching sections preserves the form and selected scenario; it never starts an agent or grants approval.
 A selection belonging to the other phase is hidden, including its details and chat action, and restored when
@@ -94,6 +97,9 @@ New agent reports persist a timestamp for each stage, not just the latest overal
 When deployment still has a running report but later live validation confirms deployment in a current
 validated review snapshot, the display marks deployment complete using that evidence without rewriting
 the original report. If the evidence is unavailable or stale, it shows completion as unconfirmed instead.
+An older running hack-stage report no longer blocks a later current package-validation receipt when no newer
+activity is reported. The individual stage remains completion-unconfirmed, and the original report is preserved.
+Newer activity, an active reference stage or missing chronology continues to block export.
 
 For a current confirmed scoping brief, **Scenario description** shows **Brief confirmed**
 instead of the superseded input wait. Saved change requests show **Changes saved - revision pending**.
@@ -229,6 +235,9 @@ On Windows, a newly started portal opens a console titled **FBC Builder - Browse
 Keep that window open while using the browser app; closing it stops the portal. You can minimize it.
 The console shows a static runtime notice; diagnostic output continues to go to the portal's `server.log`.
 Opening the launcher again reuses the existing healthy runtime rather than opening another runtime console.
+Use `Stop-FBCBuilder.cmd` or `Restart-FBCBuilder.cmd` to stop or restart the verified portal for this workspace.
+They do not stop scenario chats or change Azure resources. Finish in-flight portal requests first.
+If the recorded process, listener or user cannot be verified, the command reports the issue without stopping it.
 
 The first handoff opens the scenario chat. The shared working-scenario selector has one **Open scenario chat** action,
 available across Build & validate, Create hack and System, including while work is running or approved.

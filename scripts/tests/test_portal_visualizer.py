@@ -1042,6 +1042,96 @@ class VisualizerTests(unittest.TestCase):
         with patch.object(portal.hack_workflow, "current_packages", side_effect=ValueError("receipt stale")):
             self.assertEqual("blocked", self.studio.scenario("test-scenario")["progress"]["status"])
 
+    def test_later_current_package_receipt_supersedes_old_hack_running_report(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "hack-content", "running", "Writing challenges")
+        portal_status.report(self.root, "test-scenario", "hack-starter", "completed", "Starter packaged")
+        path = state / "status.json"
+        progress = json.loads(path.read_text(encoding="utf-8"))
+        progress["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        progress["steps"]["hack-starter"]["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        progress["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        before = path.read_bytes()
+        package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
+        with patch.object(self.studio, "package_status", return_value=package):
+            item = self.studio.scenario("test-scenario")
+        self.assertEqual("completed", item["progress"]["status"])
+        self.assertTrue(item["actions"]["canExport"])
+        stage = next(stage for stage in item["stages"] if stage["id"] == "hack-content")
+        self.assertEqual("unconfirmed", stage["status"])
+        self.assertIn("no completion report", stage["summary"])
+        self.assertEqual("completed", next(stage for stage in item["stages"]
+                                           if stage["id"] == "hack-validation")["status"])
+        self.assertEqual(before, path.read_bytes())
+        progress.update(stage="hack-content", status="running", updatedAtUtc="2026-12-23T14:46:00Z")
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        with patch.object(self.studio, "package_status", return_value=package):
+            item = self.studio.scenario("test-scenario")
+        self.assertEqual("completed", item["progress"]["status"])
+        self.assertTrue(item["actions"]["canExport"])
+
+    def test_newer_hack_activity_does_not_get_overridden_by_package_receipt(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "hack-content", "running", "Writing challenges")
+        portal_status.report(self.root, "test-scenario", "hack-validation", "completed", "Initial validation")
+        path = state / "status.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        original["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
+        for status in ("running", "handed_off", "waiting_for_user", "blocked", "failed", "completed"):
+            with self.subTest(status=status):
+                progress = json.loads(json.dumps(original))
+                progress.update(stage="hack-validation", status=status, updatedAtUtc="2026-12-23T15:00:00Z")
+                progress["steps"]["hack-validation"].update(status=status, updatedAtUtc=progress["updatedAtUtc"])
+                path.write_text(json.dumps(progress), encoding="utf-8")
+                with patch.object(self.studio, "package_status", return_value=package):
+                    item = self.studio.scenario("test-scenario")
+                self.assertFalse(item["actions"]["canExport"])
+                if status in {"running", "handed_off", "waiting_for_user", "blocked", "failed"}:
+                    self.assertEqual(status, item["progress"]["status"])
+                    stage = next(stage for stage in item["stages"] if stage["id"] == "hack-validation")
+                    self.assertEqual(status, stage["status"])
+
+    def test_hack_running_report_needs_current_receipt_with_ordered_timestamps(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "hack-content", "running", "Writing challenges")
+        portal_status.report(self.root, "test-scenario", "hack-starter", "completed", "Starter packaged")
+        path = state / "status.json"
+        progress = json.loads(path.read_text(encoding="utf-8"))
+        progress["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        progress["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        for package in (
+            {"status": "not_recorded"},
+            {"status": "stale", "reason": "Receipt is stale"},
+            {"status": "packages_validated"},
+            {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:03Z"},
+            {"status": "packages_validated", "checkedAtUtc": "invalid"},
+            {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:56:00"},
+        ):
+            with self.subTest(package=package), patch.object(self.studio, "package_status", return_value=package), \
+                    patch.object(portal.LOG, "warning"):
+                item = self.studio.scenario("test-scenario")
+                self.assertFalse(item["actions"]["canExport"])
+                stage = next(stage for stage in item["stages"] if stage["id"] == "hack-content")
+                self.assertEqual("running", stage["status"])
+
+    def test_package_receipt_does_not_supersede_running_reference_stage(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "application", "running", "Revising reference")
+        portal_status.report(self.root, "test-scenario", "hack-starter", "completed", "Starter packaged")
+        path = state / "status.json"
+        progress = json.loads(path.read_text(encoding="utf-8"))
+        progress["steps"]["application"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        progress["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
+        with patch.object(self.studio, "package_status", return_value=package):
+            item = self.studio.scenario("test-scenario")
+        self.assertFalse(item["actions"]["canExport"])
+        self.assertEqual("in_progress", item["progress"]["status"])
+
     def test_step_completion_keeps_scenario_building_and_all_actions_hidden(self) -> None:
         self.save()
         portal_status.report(self.root, "test-scenario", "application", "running", "Adding tests")

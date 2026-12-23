@@ -102,6 +102,8 @@ HackBuilder\
   AGENTSEXPLAINED.md                Customization inventory and dated findings
   PREREQUISITES.md                  Detailed setup and diagnostic reference
   Start-FBCBuilder.cmd              Product launcher
+  Stop-FBCBuilder.cmd               Stop the verified local portal
+  Restart-FBCBuilder.cmd            Restart the verified local portal
   requirements.txt                 Shared Python dependency minimums
   NuGet.Config                     Approved package source
   microsoft_industry_verticals.csv  Intake industries
@@ -192,6 +194,9 @@ For normal operation:
 .\Start-FBCBuilder.cmd
 ```
 
+Use `.\Stop-FBCBuilder.cmd` to stop the portal, or `.\Restart-FBCBuilder.cmd` to stop and start it again.
+Finish in-flight portal requests first. These actions do not stop scenario chats or change Azure resources.
+
 For foreground backend development, after confirming the normal server is not using the selected port:
 
 ```powershell
@@ -230,6 +235,10 @@ On Windows it creates a dedicated runtime console and process group.
 Failure is explicit; an incompatible live server is not silently replaced.
 `--hook` returns hook JSON after browser startup.
 Legacy portal-job environment flags suppress recursive startup for compatibility.
+The Windows stop/restart modes verify the saved connection record, loopback listener PID, process command,
+workspace script and current-user ownership before stopping only that PID.
+An unresponsive portal can be stopped if those checks pass; uncertain ownership fails without termination.
+The helper waits for process exit before restarting and does not erase scenario state or approval records.
 
 ## 4. Agents, skills and instruction discovery
 

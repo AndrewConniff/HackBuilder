@@ -85,7 +85,7 @@ h1, h2, h3, p { margin: 0 0 12px; }
 h1 { font-size: 25px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 .panel { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 main > section { margin-bottom: 24px; }
-#view-build > section { margin-top: 20px; }
+#view-build > section, #view-hack > section { margin-top: 20px; }
 label { display: block; }
 .appearance { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .appearance select { width: auto; margin: 0; }

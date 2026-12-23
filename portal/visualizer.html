@@ -275,16 +275,21 @@
       <div id="files" class="file-groups"></div>
     </section>
     </section>
-    <section id="view-hack" class="panel" hidden aria-labelledby="hack-title-heading">
+    <section id="view-hack" hidden aria-labelledby="hack-title-heading">
       <h2 id="hack-title-heading" tabindex="-1">Create hack</h2>
       <p>Turn an approved, working reference into learner challenges, a minimum starter and private coach materials.</p>
       <p class="muted">Approved, completed references move here from Build &amp; validate.
         Follow hack authoring, validation and export readiness below.</p>
-      <div id="hack-board" class="board"></div>
-      <p id="hack-empty">Only scenarios with all reference milestones completed and current suitability approval
-        appear here. Choose an eligible scenario above, or finish the remaining stages in
-        <a href="#build">Build &amp; validate</a>.</p>
-      <div id="hack-detail" hidden>
+      <section aria-labelledby="hack-scenarios-title">
+        <div class="section-heading"><h3 id="hack-scenarios-title">Scenarios</h3>
+          <button id="refresh-hack" type="button" class="secondary">Refresh</button></div>
+        <p class="muted">Status uses agent reports and current validation evidence; it does not indicate agent liveness.</p>
+        <div id="hack-board" class="board"></div>
+        <p id="hack-empty">No eligible scenarios yet. Complete the reference and obtain current suitability approval in
+          <a href="#build">Build &amp; validate</a>.</p>
+        <p id="hack-select" hidden>Select a scenario card or use Working scenario to see its hack creation details.</p>
+      </section>
+      <section id="hack-detail" class="panel" hidden>
       <div class="section-heading"><h3 id="hack-project-title"></h3><span id="hack-status" class="tag"></span></div>
       <p id="hack-guidance" role="status"></p>
       <section aria-labelledby="hack-stage-history-title">
@@ -299,7 +304,7 @@
       <div id="export-actions" class="actions" hidden>
         <a id="learner-zip" class="button" href="#" hidden>Export learner ZIP</a>
         <a id="coach-zip" class="button secondary" href="#" hidden>Export private coach ZIP</a>
-      </div>
+      </section>
       <p id="export-help" class="muted" hidden>Learner and coach exports are separate.
         Never distribute private coach materials to learners.</p>
       <div id="package-folder-actions" hidden>

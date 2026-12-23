@@ -137,6 +137,20 @@ function group(item) {
     completed: "Ready to export", approved: "Scenario approved", saved: "Ready to start" }[item.progress.status]
     || "Status unavailable";
 }
+function hackGroup(item) {
+  if (item.actions?.canExport) return "Completed hack creation";
+  if (["blocked", "failed", "waiting_for_user"].includes(item.progress.status)) return "Needs attention";
+  const hackStages = (item.stages || []).filter((stage) => stage.id.startsWith("hack-"));
+  const started = hackStages.some((stage) =>
+    ["running", "completed", "handed_off", "blocked", "failed", "waiting_for_user"].includes(stage.status));
+  if ((item.progress.stage || "").startsWith("hack-") || started) {
+    if (item.composition?.status === "stale"
+        && !["running", "in_progress", "handed_off"].includes(item.progress.status)) return "Needs attention";
+    return "Building hack";
+  }
+  if (item.composition?.status === "stale") return "Needs attention";
+  return item.actions?.canCompose ? "Ready for hack creation" : "Status unavailable";
+}
 function briefConfirmed(item) {
   return Boolean(item.scoping?.canRespond && item.scoping.responseCurrent
     && item.scoping.canConfirm !== false && item.scoping.response?.decision === "confirmed");
@@ -230,7 +244,9 @@ function updateSelectionVisibility() {
   const visible = Boolean(item && ($("view-hack").hidden || eligible)
     && ($("view-build").hidden || !eligible));
   $("scenario").hidden = !visible;
-  $("hack-empty").hidden = eligible;
+  const hasHackItems = scenarios.some(hackEligible);
+  $("hack-empty").hidden = hasHackItems;
+  $("hack-select").hidden = !hasHackItems || eligible;
   $("hack-detail").hidden = !eligible;
   $("open-agent").hidden = !visible;
   $("scenario-chat-link-status").hidden = !visible;
@@ -363,7 +379,8 @@ function drawBoard() {
   const referenceItems = scenarios.filter((item) => !hackEligible(item));
   const items = !$("view-hack").hidden ? hackItems
     : !$("view-build").hidden ? referenceItems : scenarios;
-  const options = items.map((item) => [item.projectSlug, `${item.title} - ${group(item)}`]);
+  const options = items.map((item) => [item.projectSlug,
+    `${item.title} - ${!$("view-hack").hidden ? hackGroup(item) : group(item)}`]);
   const signature = JSON.stringify(options);
   if (signature !== projectSignature) {
     $("active-project").replaceChildren(new Option("Choose a scenario", ""),
@@ -372,15 +389,19 @@ function drawBoard() {
   }
   $("active-project").value = items.some((item) => item.projectSlug === selected) ? selected : "";
   drawScenarioBoard(referenceItems, "board");
-  drawScenarioBoard(hackItems, "hack-board");
+  drawScenarioBoard(hackItems, "hack-board", true);
 }
-function drawScenarioBoard(items, id) {
-  $(id).replaceChildren(...["Needs attention", "Waiting for you", "Building", "Starting",
-    "Ready to start", "Scenario approved", "Ready to export", "Status unavailable"]
-    .filter((name) => items.some((item) => group(item) === name)).map((name) => {
+function drawScenarioBoard(items, id, hack = false) {
+  const classify = hack ? hackGroup : group;
+  const names = hack ? ["Ready for hack creation", "Building hack", "Completed hack creation",
+    "Needs attention", "Status unavailable"]
+    : ["Needs attention", "Waiting for you", "Building", "Starting",
+      "Ready to start", "Scenario approved", "Ready to export", "Status unavailable"];
+  $(id).replaceChildren(...names
+    .filter((name, index) => (hack && index < 3) || items.some((item) => classify(item) === name)).map((name) => {
     const section = document.createElement("section");
     section.className = "column";
-    const grouped = items.filter((item) => group(item) === name);
+    const grouped = items.filter((item) => classify(item) === name);
     const title = document.createElement("h3");
     title.textContent = `${name} (${grouped.length})`;
     section.append(title);
@@ -392,9 +413,12 @@ function drawScenarioBoard(items, id) {
       const heading = document.createElement("strong");
       heading.textContent = item.projectSlug;
       const stage = document.createElement("small");
-      stage.textContent = item.progress.stage
+      stage.textContent = hack && name === "Ready for hack creation" ? "Approved reference; ready to create materials."
+        : hack && name === "Completed hack creation" ? "Packages validated; event not deployed."
+        : item.progress.stage
         ? `${item.progress.stage.replaceAll("-", " ")} - ${item.progress.status === "in_progress"
-          ? "step completed; scenario still in progress" : group(item)}`
+          ? hack ? "step completed; work may continue" : "step completed; scenario still in progress"
+          : classify(item)}`
         : item.progress.summary;
       button.append(heading, stage);
       button.addEventListener("click", () => select(item.projectSlug).catch(error));
@@ -410,6 +434,7 @@ async function refresh() {
     scenarios = await api("/api/scenarios");
     drawBoard();
     if (selected) await detail();
+    else updateSelectionVisibility();
   } finally { polling = false; }
 }
 async function select(slug) {
@@ -520,7 +545,7 @@ async function detail() {
   $("open-hack").hidden = !actions.canCompose && !actions.canExport;
   $("scenario-actions").hidden = !actions.canCompose && !actions.canExport;
   $("hack-project-title").textContent = item.title;
-  $("hack-status").textContent = group(item);
+  $("hack-status").textContent = hackGroup(item);
   $("hack-guidance").textContent = actions.canCompose
     ? "The working scenario is approved. Create and validate the learner and private coach materials below."
     : actions.canExport ? "Hack materials are validated and ready to export. Event deployment remains a separate request."
@@ -1434,6 +1459,7 @@ async function initialize() {
   }));
   $("open-composition").addEventListener("click", () => action(() => handoff("composition")));
   $("refresh").addEventListener("click", () => refresh().catch(error));
+  $("refresh-hack").addEventListener("click", () => refresh().catch(error));
   $("active-project").addEventListener("change", () => select($("active-project").value).catch(error));
   $("create").disabled = false;
   $("refine").disabled = false;

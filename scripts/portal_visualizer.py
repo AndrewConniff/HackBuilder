@@ -258,9 +258,27 @@ class Studio:
             return {"status": "not_recorded"}
         try:
             receipt = hack_workflow.current_packages(folder)
-            return {"status": receipt["status"]}
+            return {"status": receipt["status"], "checkedAtUtc": receipt.get("checkedAtUtc")}
         except (OSError, ValueError, TypeError) as error:
             return {"status": "stale", "reason": str(error)}
+
+    def package_after_report(self, package: dict, report: dict) -> bool:
+        checked_at, reported_at = package.get("checkedAtUtc"), report.get("updatedAtUtc")
+        if package["status"] != "packages_validated" or checked_at is None or reported_at is None:
+            return False
+        if not isinstance(checked_at, str) or not isinstance(reported_at, str):
+            LOG.warning("Cannot compare package validation and progress timestamps: expected strings.")
+            return False
+        try:
+            checked = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
+            reported = datetime.fromisoformat(reported_at.replace("Z", "+00:00"))
+            if checked.utcoffset() is None or reported.utcoffset() is None:
+                LOG.warning("Cannot compare package validation and progress timestamps without time zones.")
+                return False
+            return reported < checked
+        except ValueError:
+            LOG.warning("Cannot compare invalid package validation or progress timestamps.")
+            return False
 
     def deployment_evidence(self, folder: Path, progress: dict) -> dict | None:
         steps = progress.get("steps", {})
@@ -298,7 +316,7 @@ class Studio:
         return result
 
     def stage_history(self, folder: Path, progress: dict, approval: dict, package: dict,
-                      deployment_evidence: dict | None = None) -> list[dict]:
+                      deployment_evidence: dict | None = None, superseded_hack_reports: bool = False) -> list[dict]:
         steps = progress.get("steps", {})
         artifacts = {
             "requirements": ("01-requirements.md",),
@@ -322,6 +340,12 @@ class Studio:
                              source="artifacts")
             if stage == "deployment" and deployment_evidence:
                 value.update(deployment_evidence)
+            if (stage.startswith("hack-") and step and step["status"] == "running"
+                    and superseded_hack_reports and self.package_after_report(package, step)):
+                value.update(status="unconfirmed", summary=(
+                    "A later package validation receipt is current, but this stage has no completion report. "
+                    f"Last agent report: {step['summary']}"
+                ), source="package-receipt")
             if stage == "review" and (step or (folder / hack_workflow.STATE_FILE).is_file()):
                 review_summary = ("Working scenario suitability approved for the current reference."
                                   if approval["approved"] else approval["reason"])
@@ -330,7 +354,9 @@ class Studio:
                 value.update(status="completed" if approval["approved"] else "waiting_for_user",
                              summary=review_summary,
                              updatedAtUtc=approval.get("recordedAtUtc"), source="approval-record")
-            if stage == "hack-validation" and package["status"] in {"packages_validated", "stale"}:
+            if (stage == "hack-validation" and package["status"] in {"packages_validated", "stale"}
+                    and (package["status"] == "stale" or not step or step["status"] == "completed"
+                         or self.package_after_report(package, step))):
                 value.update(status="completed" if package["status"] == "packages_validated" else "blocked",
                              summary=("Packages validated; event not deployed." if package["status"] == "packages_validated"
                                       else package["reason"]), source="package-receipt")
@@ -359,14 +385,26 @@ class Studio:
                                     else "Brief sent; waiting for the agent's first status report.")}
         package = self.package_status(folder)
         deployment_evidence = self.deployment_evidence(folder, progress)
-        active = progress.get("status") == "running" or (
-            progress.get("status") == "completed"
+        superseded_hack_reports = (
+            progress.get("status") in {"running", "completed"}
+            and progress.get("stage", "").startswith("hack-")
+            and self.package_after_report(package, progress)
+        )
+        active = (progress.get("status") == "running" and not superseded_hack_reports) or (
+            (progress.get("status") == "completed" or superseded_hack_reports)
             and any(step.get("status") == "running"
                     and not (stage == "deployment" and deployment_evidence
                              and deployment_evidence["status"] == "completed")
+                    and not (stage.startswith("hack-") and superseded_hack_reports
+                             and self.package_after_report(package, step))
                     for stage, step in progress.get("steps", {}).items())
         )
-        if not active and package["status"] == "packages_validated":
+        newer_activity = (
+            package["status"] == "packages_validated" and package.get("checkedAtUtc") is not None
+            and progress.get("status") in {"running", "in_progress", "handed_off", "waiting_for_user", "blocked", "failed"}
+            and not self.package_after_report(package, progress)
+        )
+        if not active and not newer_activity and package["status"] == "packages_validated":
             progress = {**progress, "status": "completed", "stage": "hack-validation",
                         "summary": "Packages validated; event not deployed."}
         elif not active and package["status"] == "stale":
@@ -390,7 +428,7 @@ class Studio:
         if approval["approved"] and progress.get("stage") == "review" and not active and package["status"] == "not_recorded":
             progress = {**progress, "status": "approved",
                         "summary": "Working scenario approved; ready to create hack materials."}
-        building = active or progress.get("status") in {"running", "in_progress", "handed_off"}
+        building = active or newer_activity or progress.get("status") in {"running", "in_progress", "handed_off"}
         packages_ready = package["status"] == "packages_validated" and not building
         return {
             "projectSlug": slug, "title": manifest.get("title", slug),
@@ -401,7 +439,8 @@ class Studio:
             "approval": approval,
             "packageFolder": str(self.package_directory(slug)) if (folder / "packages").is_dir() else None,
             "chatLinks": {phase: phase in self.chat_sessions(slug) for phase in ("scenario", "composition")},
-            "stages": self.stage_history(folder, progress, approval, package, deployment_evidence),
+            "stages": self.stage_history(folder, progress, approval, package, deployment_evidence,
+                                         superseded_hack_reports),
             "actions": {
                 "canContinue": progress.get("status") in {"saved", "unknown", "blocked", "failed", "waiting_for_user"}
                                and not approval["approved"] and not building,

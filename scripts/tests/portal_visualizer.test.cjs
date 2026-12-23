@@ -599,7 +599,8 @@ test("Working scenario selector updates both workflow views and can clear select
   ui.get("active-project").value = "";
   await ui.get("active-project").listeners.change();
   assert.equal(ui.get("hack-detail").hidden, true);
-  assert.equal(ui.get("hack-empty").hidden, false);
+  assert.equal(ui.get("hack-empty").hidden, true);
+  assert.equal(ui.get("hack-select").hidden, false);
   assert.equal(ui.get("scenario").hidden, true);
 });
 
@@ -1570,6 +1571,47 @@ function scenario(status, actions = {}) {
     actions: { canContinue: false, canCompose: false, canExport: false, ...actions } };
 }
 
+test("Create hack board groups eligible scenarios by current hack evidence", async () => {
+  const ready = scenario("approved", { canCompose: true });
+  const building = scenario("in_progress");
+  building.projectSlug = "building";
+  building.approval = { approved: true };
+  building.stages = [...ready.stages, { id: "hack-content", status: "running" }];
+  building.progress.stage = "hack-starter";
+  const completed = scenario("completed", { canExport: true });
+  completed.projectSlug = "completed";
+  const blocked = scenario("blocked", { canCompose: true });
+  blocked.projectSlug = "blocked";
+  blocked.progress.stage = "hack-validation";
+  const stale = scenario("approved", { canCompose: true });
+  stale.projectSlug = "stale";
+  stale.composition = { status: "stale" };
+  const unapproved = scenario("running");
+  unapproved.projectSlug = "unapproved";
+  const ui = await portal({ items: [ready, building, completed, blocked, stale, unapproved], hash: "#hack" });
+  const columns = () => ui.get("hack-board").children;
+  assert.deepEqual(columns().map((column) => column.children[0].textContent), [
+    "Ready for hack creation (1)", "Building hack (1)", "Completed hack creation (1)", "Needs attention (2)",
+  ]);
+  assert.equal(ui.get("hack-empty").hidden, true);
+  assert.equal(ui.get("hack-select").hidden, false);
+  assert.equal(columns()[1].children[1].children[0].textContent, "building");
+  assert.match(columns()[1].children[1].children[1].textContent, /step completed; work may continue/);
+  await columns()[2].children[1].listeners.click();
+  assert.equal(ui.get("active-project").value, "completed");
+  assert.equal(ui.get("hack-status").textContent, "Completed hack creation");
+  assert.equal(ui.get("hack-select").hidden, true);
+  assert.equal(ui.get("hack-detail").hidden, false);
+  assert.equal(ui.requests.some((request) => request.options.method === "POST"
+    && ["/api/handoff", "/api/conversation/send"].includes(request.url)), false);
+  completed.actions.canExport = false;
+  completed.composition = { status: "packages_validated" };
+  completed.progress.stage = "hack-validation";
+  await ui.get("refresh-hack").listeners.click();
+  assert.equal(columns()[1].children[0].textContent, "Building hack (2)");
+  assert.equal(columns()[2].children[0].textContent, "Completed hack creation (0)");
+});
+
 test("Create hack lists only approved references with every prerequisite completed", async () => {
   const eligible = scenario("approved", { canCompose: true });
   const items = [eligible];
@@ -1618,11 +1660,11 @@ test("Validated hacks move to Create hack even when legacy granular reference re
   const ui = await portal({ items: [item], hash: "#build" });
   assert.equal(ui.get("active-project").children.length, 1);
   assert.equal(ui.get("board").children.length, 0);
-  assert.equal(ui.get("hack-board").children.length, 1);
-  assert.equal(ui.get("hack-board").children[0].children[0].textContent, "Ready to export (1)");
+  assert.equal(ui.get("hack-board").children.length, 3);
+  assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (1)");
   ui.navigate("hack");
   assert.equal(ui.get("active-project").children[1].value, "test-scenario");
-  await ui.get("hack-board").children[0].children[1].listeners.click();
+  await ui.get("hack-board").children[2].children[1].listeners.click();
   assert.equal(ui.get("hack-detail").hidden, false);
   ui.navigate("build");
   assert.equal(ui.get("active-project").value, "");
@@ -1635,17 +1677,18 @@ test("Validated hacks move to Create hack even when legacy granular reference re
     item.stages[0].status = status;
     await ui.refresh();
     assert.equal(ui.get("active-project").children.length, 1);
-    assert.equal(ui.get("hack-board").children.length, 0);
+    assert.equal(ui.get("hack-board").children.length, 3);
+    assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (0)");
     assert.equal(ui.get("board").children.length, 1);
   }
   item.stages[0].status = "available";
   item.approval.approved = false;
   await ui.refresh();
-  assert.equal(ui.get("hack-board").children.length, 0);
+  assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (0)");
   item.approval.approved = true;
   item.composition.status = "stale";
   await ui.refresh();
-  assert.equal(ui.get("hack-board").children.length, 0);
+  assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (0)");
 });
 
 test("Create hack hides an ineligible selection and restores it in Build & validate", async () => {
@@ -1676,7 +1719,7 @@ test("Polling adds completed references and removes newly blocked or stale appro
   assert.equal(ui.get("hack-detail").hidden, false);
   assert.equal(ui.get("open-agent").hidden, false);
   assert.equal(ui.get("board").children.length, 0);
-  assert.equal(ui.get("hack-board").children.length, 1);
+  assert.equal(ui.get("hack-board").children[0].children[0].textContent, "Ready for hack creation (1)");
   item.stages.find((stage) => stage.id === "live-validation").status = "blocked";
   await ui.refresh();
   assert.equal(ui.get("active-project").children.length, 1);
@@ -1684,7 +1727,7 @@ test("Polling adds completed references and removes newly blocked or stale appro
   assert.equal(ui.get("hack-detail").hidden, true);
   assert.equal(ui.get("open-agent").hidden, true);
   assert.equal(ui.get("board").children.length, 1);
-  assert.equal(ui.get("hack-board").children.length, 0);
+  assert.equal(ui.get("hack-board").children[0].children[0].textContent, "Ready for hack creation (0)");
   item.stages.find((stage) => stage.id === "live-validation").status = "completed";
   item.approval.approved = false;
   await ui.refresh();
