@@ -39,13 +39,19 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 30, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 31, review = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
   messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, recommendations = { matches: [], errors: [] },
   recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
-  saveFailure = null } = {}) {
+  saveFailure = null, testPreviewWait = null, testSavedPublication = null,
+  testStatusWait = null, testPublicationFailure = false,
+  testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
+  clipboardFailure = false, testPreviewResult = {
+    previewId: "a".repeat(32), eligible: true, files: ["README.md"], resources: [],
+    errors: [], warnings: ["Static checks are limited."],
+  } } = {}) {
   const elements = new Map();
   const get = (id) => {
     if (!elements.has(id)) {
@@ -70,10 +76,12 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     return match ? inputs(match[1]).filter((input) => !match[2] || input.checked) : [];
   };
   const storage = new Map(saved === null ? [] : [["fbcbuilder-theme", saved]]);
+  if (testSavedPublication) storage.set("fbcbuilder-test-publication", testSavedPublication);
   const listeners = {};
   const system = { matches: dark, addEventListener(name, handler) { this[name] = handler; } };
   const requests = [];
   const warnings = [];
+  const copied = [];
   const location = { hash };
   let systemReport = null;
   let systemIdentity = null;
@@ -97,6 +105,10 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       readAsDataURL(file) { this.result = `data:application/octet-stream;base64,${file.content}`; this.onload(); }
     },
     URL,
+    navigator: { clipboard: { writeText: async (value) => {
+      if (clipboardFailure) throw new Error("Clipboard unavailable");
+      copied.push(value);
+    } } },
     crypto: require("node:crypto").webcrypto,
     location,
     setInterval: () => {},
@@ -105,6 +117,21 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url === "/api/test-preview") {
+        if (testPreviewWait) await testPreviewWait;
+        return { ok: true, json: async () => testPreviewResult };
+      }
+      if (url === "/api/test-publication") {
+        if (testPublicationFailure) return { ok: false, json: async () => ({ error: "Connection lost." }) };
+        return { ok: true, json: async () => ({ status: "handed_off", publicationId: "b".repeat(32) }) };
+      }
+      if (url === "/api/test-publication-open") {
+        return { ok: true, json: async () => ({ message: "Existing publication chat opened. No message was sent." }) };
+      }
+      if (url.startsWith("/api/test-publication-status?")) {
+        if (testStatusWait) await testStatusWait;
+        return { ok: true, json: async () => testPublicationStatus };
+      }
       if (url === "/api/scenarios/delete") {
         const index = items.findIndex((item) => item.projectSlug === data.projectSlug);
         if (index >= 0) items.splice(index, 1);
@@ -213,17 +240,197 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     const input = group.find((entry) => entry.checked);
     if (input.listeners.change) input.listeners.change();
   };
-  return { get, storage, listeners, system, requests, warnings, change, theme, choose, refresh, preview, render,
+  return { get, storage, listeners, system, requests, warnings, copied, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     recoverScenario: () => vm.runInContext("recoverScenario()", context),
     legacyRecoveryText: () => vm.runInContext("recoveryText", context),
     deleteScenario: () => vm.runInContext("deleteScenario()", context),
     importInputs: () => vm.runInContext("importInputs()", context),
+    previewTestPackage: (fixture) => vm.runInContext(`previewTestPackage(${Boolean(fixture)})`, context),
+    openTestPublication: () => vm.runInContext("openTestPublication()", context),
+    refreshTestPublication: () => vm.runInContext("refreshTestPublication()", context),
     suggest: () => vm.runInContext("suggestMatches()", context),
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
 }
+
+test("Skillable Deploy previews the test fixture and requires a separate publication review", async () => {
+  const ui = await portal();
+  ui.navigate("test");
+  await ui.previewTestPackage(true);
+  const previewRequest = ui.requests.find((item) => item.url === "/api/test-preview");
+  assert.equal(JSON.parse(previewRequest.options.body).kind, "fixture");
+  assert.equal(ui.get("test-results").hidden, false);
+  assert.equal(ui.get("test-publish").disabled, true);
+  for (const [id, value] of Object.entries({
+    "test-account": "tester", "test-owner": "tester", "test-repository": "lab",
+    "test-branch": "main", "test-destination": "new",
+  })) ui.get(id).value = value;
+  ui.get("test-reviewed").checked = true;
+  ui.get("test-reviewed").listeners.change();
+  assert.equal(ui.get("test-publish").disabled, false);
+  await ui.openTestPublication();
+  assert.ok(ui.requests.some((item) => item.url === "/api/test-publication"));
+  assert.match(ui.get("test-publication-status").textContent, /Waiting/);
+  assert.equal(ui.get("test-publication-url").hidden, true);
+  ui.get("test-source").listeners.input();
+  assert.equal(ui.get("test-results").hidden, true);
+  assert.equal(ui.get("test-publish").disabled, true);
+});
+
+test("Skillable Deploy focuses its guidance on GitHub publication", async () => {
+  const section = html.split('<section id="view-test"')[1].split('<section id="view-system"')[0];
+  assert.doesNotMatch(section, /\bAzure\b/i);
+  assert.match(section, /Publication does not deploy the application/);
+  const ui = await portal({ testPreviewResult: {
+    previewId: "a".repeat(32), eligible: true, files: [], resources: [], errors: [],
+    warnings: ["Static checks do not prove Azure deployment, initialization, application behavior or Skillable import."],
+  } });
+  await ui.previewTestPackage(true);
+  assert.match(ui.get("test-warnings").children[0].textContent, /do not prove deployment/);
+  assert.doesNotMatch(ui.get("test-warnings").children[0].textContent, /\bAzure\b/i);
+});
+
+test("An active publication review restores the test view after a portal reload", async () => {
+  const ui = await portal({
+    testSavedPublication: "d".repeat(32),
+    hash: "#build",
+  });
+  assert.equal(ui.location.hash, "#test");
+  assert.equal(ui.get("test-publication-active").hidden, false);
+  assert.match(ui.get("test-publication-active").textContent, /Restored publication review/);
+  assert.match(ui.get("test-publication-status").textContent, /Waiting for a report/);
+});
+
+test("Publication chat button only requests reopening the existing chat", async () => {
+  const ui = await portal({ backendVersion: 32, testSavedPublication: "d".repeat(32) });
+  assert.equal(ui.get("test-publication-chat").hidden, false);
+  ui.get("test-publication-chat").listeners.click();
+  await new Promise(setImmediate);
+  const request = ui.requests.find((item) => item.url === "/api/test-publication-open");
+  assert.equal(JSON.parse(request.options.body).publicationId, "d".repeat(32));
+  assert.match(ui.get("test-publication-chat-status").textContent, /No message was sent/);
+});
+
+test("GitHub device login shows and copies only the current reported code", async () => {
+  const status = { status: "waiting_for_user", summary: "Sign in to GitHub.", deviceCode: "ABCD-1234" };
+  const ui = await portal({ backendVersion: 33, testSavedPublication: "d".repeat(32),
+    testPublicationStatus: status });
+  assert.equal(ui.get("test-device-login").hidden, false);
+  assert.equal(ui.get("test-device-code").textContent, "ABCD-1234");
+  ui.get("test-device-copy").listeners.click();
+  await new Promise(setImmediate);
+  assert.deepEqual(ui.copied, ["ABCD-1234"]);
+  assert.match(ui.get("test-device-copy-status").textContent, /copied/i);
+  assert.equal([...ui.storage.values()].includes("ABCD-1234"), false);
+  delete status.deviceCode;
+  status.summary = "Review publication in chat.";
+  await ui.refreshTestPublication();
+  assert.equal(ui.get("test-device-login").hidden, true);
+  assert.equal(ui.get("test-device-code").textContent, "");
+  assert.equal(ui.get("test-device-copy-status").textContent, "");
+});
+
+test("GitHub device login gives a manual-copy fallback", async () => {
+  const ui = await portal({ backendVersion: 33, testSavedPublication: "d".repeat(32), clipboardFailure: true,
+    testPublicationStatus: { status: "waiting_for_user", summary: "Sign in.", deviceCode: "ABCD-1234" } });
+  ui.get("test-device-copy").listeners.click();
+  await new Promise(setImmediate);
+  assert.match(ui.get("test-device-copy-status").textContent, /copy it manually/);
+});
+
+test("Publication chat button explains when the portal needs updating", async () => {
+  const ui = await portal({ backendVersion: 31, testSavedPublication: "d".repeat(32) });
+  ui.get("test-publication-chat").listeners.click();
+  await new Promise(setImmediate);
+  assert.match(ui.get("test-publication-chat-status").textContent, /Restart the portal/);
+  assert.equal(ui.requests.some((item) => item.url === "/api/test-publication-open"), false);
+});
+
+test("Test data button opens a nested file-name-only preview", async () => {
+  const ui = await portal({ testPreviewResult: {
+    previewId: "a".repeat(32), eligible: true,
+    files: ["Challenger Assets/README.md", "Challenger Assets/payload/app.cs", "README.md"],
+    resources: [], errors: [], warnings: ["Static checks are limited."], mode: "test",
+  } });
+  ui.get("test-fixture").listeners.click();
+  await new Promise(setImmediate);
+  assert.equal(JSON.parse(ui.requests.find((item) => item.url === "/api/test-preview").options.body).kind, "fixture");
+  assert.equal(ui.get("test-results").hidden, false);
+  assert.equal(ui.get("test-file-details").open, true);
+  const [folder, rootFile] = ui.get("test-files").children;
+  assert.equal(folder.children[0].tag, "details");
+  assert.equal(folder.children[0].children[0].textContent, "Challenger Assets");
+  assert.equal(rootFile.textContent, "README.md");
+  const [readme, payload] = folder.children[0].children[1].children;
+  assert.equal(readme.textContent, "README.md");
+  assert.equal(payload.children[0].children[0].textContent, "payload");
+  assert.equal(payload.children[0].children[1].children[0].textContent, "app.cs");
+});
+
+test("Editing the GitHub destination does not discard an in-flight package preview", async () => {
+  let release;
+  const wait = new Promise((resolve) => { release = resolve; });
+  const ui = await portal({ testPreviewWait: wait });
+  const pending = ui.previewTestPackage(true);
+  ui.get("test-account").value = "tester";
+  ui.get("test-account").listeners.input();
+  release();
+  await pending;
+  assert.equal(ui.get("test-results").hidden, false);
+  assert.equal(ui.get("test-file-details").open, true);
+});
+
+test("Skillable Deploy discards a preview if the URL changes while it is loading", async () => {
+  let release;
+  const wait = new Promise((resolve) => { release = resolve; });
+  const ui = await portal({ testPreviewWait: wait });
+  ui.get("test-kind").value = "https";
+  ui.get("test-source").value = "https://github.com/example/repo";
+  const pending = ui.previewTestPackage(false);
+  ui.get("test-source").value = "https://github.com/example/other";
+  ui.get("test-source").listeners.input();
+  release();
+  await pending;
+  assert.equal(ui.get("test-results").hidden, true);
+  assert.equal(ui.get("test-publish").disabled, true);
+});
+
+test("Skillable Deploy sends the selected URL and requires the current backend", async () => {
+  const ui = await portal();
+  ui.get("test-kind").value = "https";
+  ui.get("test-source").value = "https://github.com/example/lab";
+  await ui.previewTestPackage(false);
+  const request = JSON.parse(ui.requests.find((item) => item.url === "/api/test-preview").options.body);
+  assert.equal(request.kind, "https");
+  assert.equal(request.source, "https://github.com/example/lab");
+  const old = await portal({ backendVersion: 30 });
+  assert.equal(old.get("test-preview").disabled, true);
+  assert.match(old.get("test-status").textContent, /Restart/);
+  await old.previewTestPackage(true);
+  assert.equal(old.requests.some((item) => item.url === "/api/test-preview"), false);
+});
+
+test("A failed Skillable handoff cannot be overwritten by an older status poll", async () => {
+  let release;
+  const wait = new Promise((resolve) => { release = resolve; });
+  const ui = await portal({
+    testSavedPublication: "c".repeat(32), testStatusWait: wait, testPublicationFailure: true,
+  });
+  await ui.previewTestPackage(true);
+  for (const [id, value] of Object.entries({
+    "test-account": "tester", "test-owner": "tester", "test-repository": "lab",
+    "test-branch": "main", "test-destination": "new",
+  })) ui.get(id).value = value;
+  ui.get("test-reviewed").checked = true;
+  ui.get("test-reviewed").listeners.change();
+  await ui.openTestPublication();
+  release();
+  await new Promise(setImmediate);
+  assert.match(ui.get("test-publication-status").textContent, /Check the agent chat before retrying/);
+  assert.equal(ui.storage.has("fbcbuilder-test-publication"), false);
+});
 
 test("ZIP import sends the selected file and explicitly hands off the imported project", async () => {
   const ui = await portal();

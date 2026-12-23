@@ -49,6 +49,119 @@ class VisualizerTests(unittest.TestCase):
         return {"name": "import-test.zip", "kind": "zip",
                 "content": base64.b64encode(output.getvalue()).decode()}
 
+    def test_existing_repository_preview_and_publication_handoff(self) -> None:
+        fixture = self.root / "TestAssets" / "Skillable Repository"
+        fixture.mkdir(parents=True)
+        (fixture / "README.md").write_text("Fixture", encoding="utf-8")
+        for audience in ("Challenger", "Coach"):
+            folder = fixture / f"{audience} Assets"
+            folder.mkdir()
+            instructions = fixture / f"{audience} Instructions"
+            instructions.mkdir()
+            (instructions / "README.md").write_text("Instructions", encoding="utf-8")
+            (folder / "Initialize.ps1").write_text("param()", encoding="utf-8")
+            (folder / "azuredeploy.json").write_text(json.dumps({
+                "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                "contentVersion": "1.0.0.0", "resources": [],
+            }), encoding="utf-8")
+        result = self.studio.test_preview({"kind": "fixture"})
+        self.assertTrue(result["eligible"])
+        archive = {f"packages/Skillable Repository/{path.relative_to(fixture).as_posix()}": path.read_bytes()
+                   for path in fixture.rglob("*") if path.is_file()}
+        with patch.object(portal.skillable_test_preview, "download_archive", return_value=archive):
+            external = self.studio.test_preview({"kind": "https", "source": "https://github.com/example/lab"})
+        self.assertTrue(external["eligible"])
+        self.assertTrue(Path(external["source"]).is_dir())
+        external_record = portal.scenario_catalog.read_json(
+            self.studio.state / "test-previews" / external["previewId"] / "preview.json",
+        )
+        self.assertEqual("delivery", external_record["mode"])
+        request = {"previewId": result["previewId"], "account": "tester", "owner": "tester",
+                   "repository": "skillable-test", "branch": "main", "destination": "new", "reviewed": True}
+        (fixture / "README.md").write_text("Changed", encoding="utf-8")
+        with patch.object(portal.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "changed"):
+                self.studio.test_publication_handoff(request)
+            run.assert_not_called()
+        result = self.studio.test_preview({"kind": "fixture"})
+        request["previewId"] = result["previewId"]
+        with patch.object(portal.shutil, "which", return_value="code"), \
+                patch.object(portal.subprocess, "run", return_value=Mock(returncode=0)) as run:
+            launched = self.studio.test_publication_handoff(request)
+        self.assertEqual(2, run.call_count)
+        self.assertTrue(all(call.args[0][0] == "code" for call in run.call_args_list))
+        identifier = launched["publicationId"]
+        self.assertEqual("handed_off", self.studio.test_publication_status(identifier)["status"])
+        location = self.studio.state / "test-publications" / identifier
+        saved = json.loads((location / "publication-request.json").read_text())
+        self.assertEqual("test", saved["mode"])
+        handoff = (location / "handoff.txt").read_text(encoding="utf-8")
+        self.assertIn("verify its account matches the supplied username", handoff)
+        self.assertIn("gh auth login --hostname github.com --git-protocol https --web", handoff)
+        self.assertIn("exact code as deviceCode", handoff)
+        self.assertIn("If another GitHub account is active, stop", handoff)
+        self.assertIn("No Azure subscription, tenant, sign-in or deployment", handoff)
+        self.assertIn("Require explicit confirmation in this chat", handoff)
+        portal.write_json(location / "status.json", {"status": "completed", "summary": "Verified",
+                                                     "url": "https://github.com/other/repo"})
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            self.studio.test_publication_status(identifier)
+        portal.write_json(location / "status.json", {"status": "completed", "summary": "Verified",
+                                                     "url": "https://github.com/tester/skillable-test"})
+        with self.assertRaisesRegex(ValueError, "branch and commit"):
+            self.studio.test_publication_status(identifier)
+        portal.write_json(location / "status.json", {"status": "completed", "summary": "Verified",
+                                                     "url": "https://github.com/tester/skillable-test",
+                                                     "verifiedBranch": "main", "verifiedCommit": "a" * 40})
+        self.assertEqual("https://github.com/tester/skillable-test",
+                         self.studio.test_publication_status(identifier)["url"])
+
+    def test_publication_device_code_requires_waiting_and_valid_code(self) -> None:
+        identifier = "a" * 32
+        directory = self.studio.state / "test-publications" / identifier
+        portal.write_json(directory / "publication-request.json", {
+            "owner": "tester", "repository": "lab", "branch": "main",
+        })
+        status = {"status": "waiting_for_user", "summary": "Sign in.", "deviceCode": "ABCD-1234"}
+        portal.write_json(directory / "status.json", status)
+        self.assertEqual("ABCD-1234", self.studio.test_publication_status(identifier)["deviceCode"])
+        for invalid in ("https://example.com", "TOKEN", "abc1-def2"):
+            portal.write_json(directory / "status.json", {**status, "deviceCode": invalid})
+            with self.assertRaisesRegex(ValueError, "device sign-in report is invalid"):
+                self.studio.test_publication_status(identifier)
+        portal.write_json(directory / "status.json", {**status, "status": "running"})
+        with self.assertRaisesRegex(ValueError, "device sign-in report is invalid"):
+            self.studio.test_publication_status(identifier)
+        portal.write_json(directory / "status.json", {"status": "running", "summary": "Sign-in finished."})
+        self.assertNotIn("deviceCode", self.studio.test_publication_status(identifier))
+
+    def test_open_publication_chat_only_opens_the_verified_session(self) -> None:
+        from urllib.parse import parse_qs, urlsplit
+
+        identifier = "a" * 32
+        directory = self.studio.state / "test-publications" / identifier
+        portal.write_json(directory / "publication-request.json", {
+            "owner": "tester", "repository": "lab", "branch": "main",
+        })
+        session = {"editorSessionId": "12345678-1234-1234-1234-123456789abc",
+                   "sdkSessionId": "12345678-1234-1234-1234-123456789def",
+                   "resource": "agent-host-session://ahp-session/12345678-1234-1234-1234-123456789abc"
+                               "?connectionAuthority=local"}
+
+        def acknowledge(uri: str) -> None:
+            query = parse_qs(urlsplit(uri).query)
+            self.assertEqual([identifier], query["publication"])
+            request = query["request"][0]
+            self.assertEqual(session["resource"],
+                             portal.scenario_catalog.read_json(directory / "chat-open" / f"{request}.json")["resource"])
+            portal.write_json(directory / "chat-open" / f"{request}.receipt.json", {"status": "opened"})
+
+        with patch.object(portal.scenario_chat, "resolve_publication", return_value=session), \
+                patch.object(self.studio, "open_chat_uri", side_effect=acknowledge):
+            result = self.studio.open_test_publication_chat(identifier)
+        self.assertIn("No message was sent", result["message"])
+        self.assertEqual([], list((directory / "chat-open").iterdir()))
+
     def test_import_copies_inputs_and_normalizes_unique_subindustry(self) -> None:
         data = self.input_zip({
             "import-test/demo-deploy-intake/01-requirements.md": b"# Requirements",
@@ -869,7 +982,9 @@ class VisualizerTests(unittest.TestCase):
         )
         self.assertIn("Check the recorded suitability approval", text)
         self.assertNotIn("a preferred private execution path", text)
-        self.assertIn("do not deploy an event or publish", text)
+        self.assertIn("proactively offer GitHub publication", text)
+        self.assertIn("without explicit user confirmation", text)
+        self.assertIn("Do not deploy an event", text)
 
     def test_active_legacy_writer_prevents_concurrent_handoff(self) -> None:
         self.save()
@@ -1018,6 +1133,25 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("available", stages["bicep"]["status"])
         for stage in ("deployment", "live-validation", "review"):
             self.assertEqual("not_reported", stages[stage]["status"])
+
+    def test_arm_reference_artifacts_do_not_claim_validation_or_deployment(self) -> None:
+        self.save()
+        folder = self.studio.folder("test-scenario")
+        (folder / "arm-draft").mkdir(parents=True)
+        template = folder / "arm-draft" / "azuredeploy.json"
+        template.write_text("{}", encoding="utf-8")
+        descriptor = folder / portal.hack_workflow.ARM_REFERENCE_FILE
+        descriptor.write_text(json.dumps({
+            "schemaVersion": 1, "kind": "arm-template", "template": "arm-draft/azuredeploy.json",
+        }), encoding="utf-8")
+        stages = {stage["id"]: stage for stage in self.studio.scenario("test-scenario")["stages"]}
+        self.assertEqual("available", stages["bicep"]["status"])
+        self.assertIn("validation", stages["bicep"]["summary"])
+        self.assertEqual("not_reported", stages["deployment"]["status"])
+        template.unlink()
+        stages = {stage["id"]: stage for stage in self.studio.scenario("test-scenario")["stages"]}
+        self.assertEqual("blocked", stages["bicep"]["status"])
+        self.assertIn("Missing or empty", stages["bicep"]["summary"])
 
     def test_current_approval_replaces_stale_review_display_without_rewriting_report(self) -> None:
         state = self.save()

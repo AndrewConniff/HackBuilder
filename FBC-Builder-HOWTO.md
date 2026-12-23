@@ -359,7 +359,7 @@ Confirm the intended account, subscription and tenant in the actual output and i
 If a different subscription is selected, deliberately resolve that outside the portal using your approved CLI process;
 do not assume the agent should change shared defaults.
 Never paste passwords, access tokens or authentication caches into chat.
-GitHub CLI authentication is needed only for a separately requested GitHub publication operation.
+GitHub CLI authentication is needed only if you choose GitHub publication.
 
 Azure sign-in does not prove deployment rights, role-assignment rights, service-provider availability,
 model quota, regional capacity or permission for Entra directory changes.
@@ -369,7 +369,7 @@ Requirements, scoping and local design can proceed before those cloud permission
 ### Install the local Scenario Chat bridge
 
 The complete browser experience needs the local VS Code extension, not a hosted service.
-Use bridge **0.4.0** from this repository with VS Code **1.143+**.
+Use bridge **0.4.1** from this repository with VS Code **1.143+**.
 Messaging was introduced in 0.3.0, but this checkout uses the new extension identity and routes from 0.4.0;
 an older installed publisher is not a compatible replacement.
 Neither portal startup nor the system-tools installer installs this extension.
@@ -386,14 +386,14 @@ Pop-Location
 Packaging fetches the packaging tool on request; it is not part of portal startup and may need network access.
 Follow organization policy for local extensions.
 Stop if packaging fails. In the repository's local VS Code window, run **Extensions: Install from VSIX**
-and select `tools\vscode-chat-bridge\scenario-chat-0.4.0.vsix`.
+and select `tools\vscode-chat-bridge\scenario-chat-0.4.1.vsix`.
 Use the same VS Code profile that owns the existing scenario chat.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the intended repository open and trusted.
 Review any extension-URI permission prompt yourself.
 Do not distribute the locally built VSIX as part of a source-only share unless that is explicitly intended.
 
-In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.0**
+In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.1**
 is installed and enabled. Then use **Open scenario chat** on an existing scenario and check that its
 original conversation opens with retained history. This tests navigation without submitting a message.
 
@@ -893,12 +893,34 @@ The coach guide lists what each team should complete before moving on.
 
 The GitHub repository is public, including coach solutions and guidance, even if Skillable shows
 only the matching instructions to each audience. Never put secrets or private evidence in it.
-After validation, choose whether to create a new public repository or use an existing one.
-A new repository is recommended. Reuse will overwrite content: review the exact additions,
-replacements and deletions and confirm the target repository and branch before publication.
+After validation, the agent proactively asks whether to publish now or later.
+If you choose to publish, it guides GitHub sign-in if needed and helps you choose a new public
+repository or an existing one. A new repository is recommended.
+For reuse, review the exact additions, replacements and deletions.
+Confirm the account, target repository, branch and publication before the agent creates or changes anything.
 Local validation does not deploy Azure resources or publish a Skillable lab.
 Existing scenarios are not repackaged automatically.
 See the [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md).
+
+Use **Skillable Deploy** to preview an existing Skillable repository, including one created by
+someone else. Choose a local folder, existing scenario, public GitHub repository or public HTTPS
+ZIP. **Test with Test Data** uses the local files under `TestAssets\Skillable Repository`.
+The preview opens automatically and groups file names into expandable folders. It also displays
+resources, blocking checks and limitations; it does not perform full
+ARM JSON Schema validation, deploy Azure resources or verify Skillable import.
+
+Enter the GitHub account, owner, repository and branch, then select **Publish...** to open an
+agent review. The agent reviews the entire publication scope and any existing-branch changes.
+The GitHub username identifies the intended account but does not sign you in. VS Code GitHub
+authentication is separate from GitHub CLI; the agent checks the CLI account and guides GitHub
+sign-in if needed. During device sign-in, the portal displays the code reported by the agent and a copy button.
+Enter it only at the linked GitHub device-login page. The portal does not perform sign-in or store tokens.
+No Azure subscription or tenant is required to publish a repository.
+Coach content is public in a public repository. Confirm creation and publication in chat after
+reviewing the destination and limitations. A handoff is not publication; the page displays the
+agent's subsequent report. **Open chat to review and approve** reopens the verified existing conversation without
+sending a message or approving publication. It requires bridge 0.4.1 and the updated portal runtime.
+Resource policy and content-safety checks still apply.
 
 ### Event rollout and publication are separate
 
@@ -912,7 +934,7 @@ A minimum starter without an application does not need a fabricated application 
 Review its targets, costs and authorization separately.
 
 Likewise, exporting a ZIP does not create a GitHub repository, push content or publish Skillable instructions.
-Publication/contribution is a separate user-requested operation.
+The agent offers GitHub publication after packaging, but proceeds only with your explicit confirmation.
 Azure resources can continue to incur charges after you close the browser or VS Code.
 Review cleanup with the agent against the exact scenario/event scope; do not delete shared resources indiscriminately.
 
@@ -992,7 +1014,7 @@ Do not run two chats or an old legacy worker against the same scenario concurren
 | **Open scenario chat** fails | Check the bridge, editor version and URI prompt; use the existing chat manually. |
 | Chat association is ambiguous | Use the bridge's repair command only for the known existing conversation. |
 | Brief/message is unacknowledged | Inspect the native chat first; do not blindly resend uncertain delivery. |
-| Send message is unavailable | Start/link that phase through normal controls; use the current 0.4.0 bridge. |
+| Send message is unavailable | Start/link that phase through normal controls; use the current 0.4.1 bridge. |
 | Recent portal features are missing | Restart an outdated backend safely, reload the page and update the bridge. |
 | Suggested source is unavailable | Metadata is not source code; restore the source separately or build fresh. |
 | Reuse says the source changed | Reload the source and review it again; do not bypass the fingerprint check. |

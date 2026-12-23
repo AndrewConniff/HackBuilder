@@ -124,12 +124,13 @@ each audience's instructions.
 1. Run focused script, policy, boundary and application tests and record their
    actual results. Local validation does not establish a working Azure
    deployment or Skillable Studio import.
-1. Ask the user whether to create a new public repository or use an existing
-   one, and request the exact owner, repository and branch. Recommend a new
-   repository. For reuse, warn of overwritten files and require explicit
-   confirmation of the reviewed replacement scope before changing the target.
-1. Publish through `gh` only after that explicit confirmation. Separately
-   authorized event deployment and live acceptance remain distinct.
+1. After recording the package receipt, proactively offer GitHub publication in
+   the same chat. Guide authentication and repository selection if the user
+   chooses to proceed. Follow the [publication procedure](
+   references/skillable-deployment-package.md#github-destination-and-publication)
+   and obtain explicit confirmation before repository creation or publication.
+   If declined or deferred, report the validated package as unpublished.
+   Separately authorized event deployment and live acceptance remain distinct.
 
 Run `python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py --check-skill`
 to check the bundled resources.

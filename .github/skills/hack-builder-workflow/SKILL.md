@@ -154,9 +154,9 @@ Before continuing an old scenario, ensure no legacy worker still owns it; never 
 
 ### Service-aware prerequisites
 
-Reuse the user's configured CLI/azd identity and existing prerequisite observations in VS Code.
+Reuse the user's configured CLI identity, azd identity when applicable, and existing prerequisite observations in VS Code.
 Do not ask each scenario to configure credentials or repeat the whole machine audit.
-Resolve tenant/subscription/account from `az account show` and verify `azd auth login --check-status`,
+Resolve tenant/subscription/account from `az account show` and, for azd, verify `azd auth login --check-status`,
 using `scripts/azure_context.py` helpers. Do not request manual IDs available from the authenticated CLIs.
 Ask only for missing authentication, conflicting intended targets or an actual sign-in mismatch.
 The System panel's sign-in metadata is an observation, not permission for cloud resource queries or writes.
@@ -204,7 +204,8 @@ material security exceptions or unresolved business requirements need explicit s
 Perform authorized readiness/what-if in the real VS Code session; the portal does not authorize commands.
 Architecture approval includes deployment consent after actual what-if, estimated cost and target review.
 Present one coherent end-to-end deployment scope, including necessary directory installation and cost.
-Use azd lifecycle hooks for technical dependency ordering; do not turn foundation, image publication,
+Use azd lifecycle hooks, or the reviewed ARM-only reference's installation process, for dependency ordering;
+do not turn foundation, image publication,
 agent initialization and app rollout into separate routine user approvals.
 Further consent is needed only for permissions or material scope/cost changes outside the approved design,
 not each command or an in-scope corrective retry. Technical bugs are agent-owned work, not user decisions.
@@ -458,7 +459,7 @@ Resolve them during architecture and carry one identity installation plan throug
   do not ask "existing or new?" merely because IDs do not exist yet. Preserve an already answered choice.
 - Generate idempotent scenario-local identity setup and validation automation with the reference assets.
   Persist tenant, stable scenario ownership markers, actual application/client and object IDs, scopes/roles,
-  redirects, assignment policy and outputs consumed by azd. Names alone are not proof of ownership.
+  redirects, assignment policy and outputs consumed by the deployment process. Names alone are not proof of ownership.
   Reuse only verified owned objects; do not adopt unrelated registrations or create duplicates on retries.
 - **Deployment outputs are not user inputs.** Client IDs, service-principal object IDs, generated scope/role IDs,
   endpoint URLs and installation receipts for solution-created components belong to the deployment.
@@ -481,7 +482,8 @@ Resolve them during architecture and carry one identity installation plan throug
   may be permitted by tenant policy; creation, API permission consent, role assignment and assignment policy
   have distinct requirements. Verify the current identity's applicable capabilities within authorized scope.
   Never elevate roles, weaken tenant policy or grant broad Graph/admin consent to avoid a blocker.
-- Execute approved setup through the current authorized identity and azd lifecycle wiring when supported.
+- Execute approved setup through the current authorized identity and azd lifecycle wiring when supported,
+  or the reviewed ARM-only installation process.
   Capture real outputs automatically; do not ask the user to copy client IDs that the tooling can retrieve.
   Keep local builds/tests running with explicit test configuration while live IDs are unresolved;
   never invent production IDs or present placeholder-dependent what-if/runtime checks as passed.
@@ -650,11 +652,31 @@ templates where available:
   source provenance; it is not runtime validation or approval evidence.
 - `02-architecture-assessment.md`: complete reference architecture, SKUs,
   Foundry setup choice, identity/data paths, cost and trade-offs.
-- `infra/`, `azure.yaml`, `src/`, runtime data and installation scripts.
+- For new references: `infra/`, `azure.yaml`, `src/`, runtime data and installation scripts.
 - `03-architect-diagram.png` and `04-runtime-diagram.png`.
 - `06-deployment-summary.md`: commands, targets, real results and limitations.
 - `demoguide/demoguide.md`: a usable walkthrough of the deployed story,
   with live app evidence and a documented screenshot fallback if needed.
+
+For an existing reference explicitly maintained as ARM-only, preserve its reviewed ARM deployment
+instead of fabricating `azure.yaml`. Put this descriptor at the reference root:
+
+```json
+{
+  "schemaVersion": 1,
+  "kind": "arm-template",
+  "template": "arm-draft/azuredeploy.json"
+}
+```
+
+Set `template` to the actual in-workspace resource-group ARM template used for the complete reference.
+Use a relative forward-slash path outside hidden, package, environment and build directories; links are rejected.
+The snapshot guard checks this template with the current Skillable ARM schema and resource policy and fingerprints
+both the descriptor and template. An invalid descriptor cannot fall back to azd. Static checks do not prove that the
+template, parameters, initialization scripts or deployed runtime match: inspect and validate those separately.
+Retain all other evidence, access, security, acceptance, review and suitability-approval requirements.
+Existing private author-test evidence does not establish that a different portable template was deployed.
+This option neither imports source approvals nor authorizes deployment or composition.
 
 For Foundry hacks, implement the real application and agent invocation path.
 Choose the simplest supported architecture that meets the story and security
@@ -756,6 +778,18 @@ the story, architecture, templates, application, runtime fixtures, validation,
 or walkthrough invalidates the snapshot. Revalidate, present a new review, and
 obtain new approval. Do not edit the approved reference while deriving packages.
 
+### Delivery and test publication of existing material
+
+An explicit request to deliver an already existing Skillable repository, including
+one built by another party, does not require a fabricated FBC scenario review or
+start Phase B. The scenario orchestrator follows the
+[existing-repository delivery procedure](
+../skillable-lod-authoring/references/skillable-deployment-package.md#delivery-of-an-existing-repository)
+in the real VS Code session. Test fixtures also follow its separate test-only procedure.
+Report incomplete or unverified material honestly and retain resource-policy, security,
+destination-review and explicit publication-consent requirements. This does not
+authorize hack authoring, Azure deployment or any change to approval or receipt guards.
+
 ## Phase B: derive the hack
 
 Only after `check-approval` passes:
@@ -772,9 +806,11 @@ Only after `check-approval` passes:
    [repository delivery contract](../skillable-lod-authoring/references/skillable-deployment-package.md).
    Include separate complete challenger and coach deployments, their applications, data and initialization,
    plus separate instruction folders. Validate both and record the complete package receipt.
-1. Ask whether to create a new public GitHub repository or reuse an existing one, including owner,
-   repository and branch. Recommend a new repository. For reuse, warn of overwritten content and
-   obtain explicit confirmation of the reviewed replacement scope before publication.
+1. Proactively ask whether the user wants to publish the Skillable repository to GitHub now or later;
+   the user does not need to initiate this step. If they choose now, guide them through GitHub authentication
+   if needed and selecting a new public repository or an existing public repository.
+   Follow the [publication procedure](../skillable-lod-authoring/references/skillable-deployment-package.md#github-destination-and-publication),
+   including explicit confirmation before creating a repository or publishing.
 1. Present actual publication and validation status and **event not deployed**.
 
 The coach is a sanitized deployable copy of the approved solution, not a second
@@ -821,8 +857,9 @@ packages that actually include a deployed application.
 
 - No state file on a legacy project means **unreviewed**, even if packages exist.
   Reuse its reference artifacts, prove live behavior, then seek approval.
-- Reject changes: stay in Phase A. Approval: enter Phase B. Package validation:
-  stop. Explicit rollout: enter Phase C. Never resume from filenames alone.
+- Reject changes: stay in Phase A. Approval: enter Phase B. After package validation,
+  proactively offer GitHub publication and wait for the user's decision.
+  Explicit rollout: enter Phase C. Never resume from filenames alone.
 - Research each open technical question once and persist evidence in its owning
   artifact. Refresh subscription capacity before deployment and after capacity
   failures; do not repeat unchanged templates/docs at every stage.

@@ -48,6 +48,18 @@ scenario slug in a new chat response. Do not supply or infer that confirmation o
 Only after that exact response, run `python scripts\scenario_delete.py <slug> --confirm <user-typed-slug>`.
 Report errors and never delete another path or cloud resource. This is not a scenario build or approval.
 
+## Deliver existing material
+
+For an explicit request to deliver an already existing Skillable repository, follow
+the [existing-repository delivery procedure](
+../skills/skillable-lod-authoring/references/skillable-deployment-package.md#delivery-of-an-existing-repository)
+directly in this chat; use its additional test-only procedure for test fixtures.
+No scenario slug, reference deployment or suitability approval is required for
+standalone inspection and delivery. Do not compose or modify hack content, invent a
+scenario or receipt, start an agent, or deploy anything. Source safety, resource-policy,
+destination review and publication confirmation still apply. Report actual checks and
+limitations; do not claim deployment success.
+
 ## Start or resume
 
 Read [the workflow contract](../skills/hack-builder-workflow/SKILL.md).
@@ -133,11 +145,13 @@ Design, provision and prove the deployment user's administrative control-plane a
 for every scenario component, including IoT device registry/twin access when applicable.
 Missing or unverified user access blocks reference completion and suitability review; app access alone is not proof.
 
-1. Build requirements, architecture, diagrams, Bicep, application and tests.
+1. Build requirements, architecture, diagrams, infrastructure, application and tests.
+   Keep azd for new references; preserve an explicitly ARM-only existing reference and follow the workflow's
+   deployment descriptor and equivalent policy, evidence and approval checks.
 1. Reuse configured Azure identity and prerequisite observations. Perform authorized readiness/what-if.
    Do not repeat the entire machine audit or ask for already answered implementation choices.
    Resolve account, tenant and subscription from the existing `az account show` context and verify
-   `azd auth login --check-status`; use the shared `scripts/azure_context.py` helpers.
+   `azd auth login --check-status` when using azd; use the shared `scripts/azure_context.py` helpers.
    Do not ask the user to type IDs the authenticated CLIs already provide. Ask only on missing sign-in,
    conflicting intended targets or an actual account mismatch; never change shared defaults automatically.
 1. Present one architecture/deployment review in this chat: exact targets, what-if, costs,
@@ -149,7 +163,8 @@ Missing or unverified user access blocks reference completion and suitability re
    Trace restrictions to actual user responses, not agent-written summaries or derived receipts.
    Prepare local repairs, access-path recommendations and costs without a preliminary permission questionnaire.
    Defer unauthorized cloud checks, not independent local preparation; review only missing authority or new scope.
-1. Use existing azd hooks to deploy the approved scope, then validate real runtime behavior.
+1. Use existing azd hooks, or the reviewed ARM-only reference's deployment process, to deploy the approved scope.
+   Validate real runtime behavior.
    Diagnose and repair in-scope implementation errors without routine approval handoffs.
 1. Prepare the demo and fingerprinted review. Present the working scenario and stop for suitability approval.
 
