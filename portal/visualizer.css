@@ -102,6 +102,10 @@ button:disabled { opacity: .6; cursor: wait; }
 button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #389a91; outline-offset: 3px; }
 details { margin: 12px 0; }
 summary { cursor: pointer; font-weight: 600; }
+.file-tree, .file-tree ul { list-style: none; padding-left: 20px; }
+.file-tree { padding-left: 0; }
+.file-tree details { margin: 2px 0; }
+.file-tree summary { font-weight: 400; }
 .muted { color: var(--muted); font-size: 13px; }
 .tag { background: var(--surface); padding: 5px 10px; border-radius: 20px; font-size: 12px; }
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
@@ -149,8 +153,13 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history [data-status="failed"] .milestone-icon,
 .stage-history [data-status="blocked"] .milestone-icon { color: var(--error); border-color: var(--error); }
 @keyframes milestone-spin { to { transform: rotate(360deg); } }
+#test-status[data-status="running"]::before, #test-publication-status[data-status="running"]::before {
+  content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px;
+  border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+  vertical-align: middle; animation: milestone-spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .stage-history [data-status="running"] .milestone-icon { animation: none; }
+  .stage-history [data-status="running"] .milestone-icon, #test-status[data-status="running"]::before,
+  #test-publication-status[data-status="running"]::before { animation: none; }
 }
 .file-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 18px; }
 .file { display: block; padding: 4px 0; background: none; border: 0; color: var(--accent); text-align: left;

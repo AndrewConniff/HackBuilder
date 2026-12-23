@@ -27,7 +27,9 @@
       <span><strong>Build &amp; validate</strong><small>Follow progress and review</small></span></a>
     <a id="nav-hack" href="#hack"><span class="nav-step">3</span>
       <span><strong>Create hack</strong><small>Compose and export materials</small></span></a>
-    <a id="nav-system" href="#system"><span class="nav-step">4</span>
+    <a id="nav-test" href="#test"><span class="nav-step">4</span>
+      <span><strong>Skillable Deploy</strong><small>Review and publish a repository</small></span></a>
+    <a id="nav-system" href="#system"><span class="nav-step">5</span>
       <span><strong>System</strong><small id="system-nav-status">Not checked</small></span></a>
   </nav>
   <main>
@@ -53,6 +55,72 @@
       <button id="permissions-open-chat" type="button" class="secondary">Open chat to review permissions</button>
       <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
         VS Code permission guidance</a>
+    </section>
+    <section id="view-test" class="panel" hidden aria-labelledby="test-title">
+      <h2 id="test-title" tabindex="-1">Skillable Deploy</h2>
+      <p>Preview and publish an existing Skillable repository, including one built by someone else.
+        Publication does not deploy the application or certify its behavior or Skillable import.</p>
+      <label>Package source
+        <select id="test-kind">
+          <option value="https">Public GitHub repository or HTTPS ZIP</option>
+          <option value="local">Local repository folder</option>
+          <option value="scenario">Existing scenario</option>
+        </select>
+      </label>
+      <label id="test-source-label"><span id="test-source-caption">Public GitHub repository or HTTPS ZIP URL</span>
+        <input id="test-source" autocomplete="off" placeholder="https://github.com/owner/repository">
+      </label>
+      <label id="test-scenario-label" hidden>Scenario
+        <select id="test-scenario"><option value="">Choose a scenario</option></select>
+      </label>
+      <div class="actions">
+        <button id="test-preview" type="button">Preview package</button>
+        <button id="test-fixture" type="button" class="secondary">Test with Test Data</button>
+      </div>
+      <p id="test-status" role="status"></p>
+      <section id="test-results" hidden aria-labelledby="test-results-title">
+        <h3 id="test-results-title">Preview results</h3>
+        <p id="test-summary"></p>
+        <ul id="test-errors"></ul>
+        <ul id="test-warnings"></ul>
+        <details id="test-resource-details"><summary>ARM resources</summary><ul id="test-resources"></ul></details>
+        <details id="test-file-details" open><summary>Repository files</summary><ul id="test-files" class="file-tree"></ul></details>
+        <h3>GitHub destination</h3>
+        <p>Coach solutions are visible to everyone if the repository is public.
+          The agent reviews the exact destination and any replacements in chat before publishing.</p>
+        <div class="fields">
+          <label>GitHub username <input id="test-account" autocomplete="off"></label>
+          <label>Owner or organization <input id="test-owner" autocomplete="off"></label>
+          <label>Repository <input id="test-repository" autocomplete="off"></label>
+          <label>Branch <input id="test-branch" value="main" autocomplete="off"></label>
+        </div>
+        <label>Destination
+          <select id="test-destination"><option value="new">New repository</option>
+            <option value="existing">Existing repository</option></select>
+        </label>
+        <label><input id="test-reviewed" type="checkbox">I understand that coach content may be public
+          and that existing files may be replaced or deleted.</label>
+        <div class="actions"><button id="test-publish" type="button" disabled>Publish...</button></div>
+        <p class="muted">Publish opens an agent review in the existing chat. Your username is not a login;
+          GitHub CLI may need a separate GitHub sign-in.
+          Final confirmation happens in chat; a handoff does not mean publication succeeded.</p>
+      </section>
+      <p id="test-publication-active" class="editor-notice" role="status" hidden></p>
+      <p id="test-publication-status" role="status"></p>
+      <section id="test-device-login" class="editor-notice" hidden aria-labelledby="test-device-login-title">
+        <h3 id="test-device-login-title">GitHub sign-in</h3>
+        <p>Enter this temporary code at
+          <a href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">GitHub device login</a>.
+          Only enter it at GitHub.</p>
+        <p><strong id="test-device-code"></strong>
+          <button id="test-device-copy" type="button" class="secondary">Copy code</button></p>
+        <p id="test-device-copy-status" role="status"></p>
+      </section>
+      <button id="test-publication-chat" type="button" class="secondary" hidden>Open chat to review and approve</button>
+      <p class="muted">After reviewing the destination and changes, approve publication in the existing chat.
+        Opening the chat does not approve or publish anything.</p>
+      <p id="test-publication-chat-status" role="status"></p>
+      <a id="test-publication-url" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub repository</a>
     </section>
     <section id="view-system" class="panel" hidden aria-labelledby="system-title">
       <div class="section-heading"><h2 id="system-title" tabindex="-1">System prerequisites</h2>

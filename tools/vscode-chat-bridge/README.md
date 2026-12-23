@@ -10,6 +10,10 @@ Portal state has moved to `.fbcbuilder-portal`; native session IDs and saved con
 Install the updated VSIX, then run **Developer: Restart Extension Host** to activate the new identity and state path.
 The former publisher's extension cannot handle the new routes.
 
+Version **0.4.1** additionally reopens a uniquely verified publication chat from Skillable Deploy.
+The button only opens the existing chat; it does not send a message or approve publication.
+Restart the portal after updating its backend, and install the new bridge in the same editor profile.
+
 ## Portal messaging
 
 Version **0.3.0** adds `/message` to relay explicit portal conversation input to the existing scenario or composition
@@ -53,7 +57,7 @@ Pop-Location
 
 Stop if packaging fails; resolve the reported dependency, network or policy error before installing.
 In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
-`tools\vscode-chat-bridge\scenario-chat-0.4.0.vsix`.
+`tools\vscode-chat-bridge\scenario-chat-0.4.1.vsix`.
 Install into the same local VS Code profile that owns the existing scenario conversation.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
@@ -62,7 +66,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
 ### Verify installation and delivery
 
 1. In that window's Extensions view, search `@id:fbcbuilder.scenario-chat`.
-   Confirm **FBC Builder Scenario Chat**, version **0.4.0**, is installed and enabled in the current profile.
+   Confirm **FBC Builder Scenario Chat**, version **0.4.1**, is installed and enabled in the current profile.
    The former publisher's extension is not a substitute.
 1. Optionally check installation from PowerShell:
 
@@ -70,7 +74,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
    code --list-extensions --show-versions | Select-String '^fbcbuilder\.scenario-chat@'
    ```
 
-   Expected output is `fbcbuilder.scenario-chat@0.4.0`.
+   Expected output is `fbcbuilder.scenario-chat@0.4.1`.
    For a named profile, add `--profile "Your profile name"` to the `code` command.
    This checks installation, not activation or successful delivery; the editor window is authoritative.
 1. For a scenario with an existing chat, select **Open scenario chat** in the portal.

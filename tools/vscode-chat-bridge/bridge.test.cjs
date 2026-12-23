@@ -123,7 +123,26 @@ test("Native activation probe acknowledges readiness without reading or opening 
   assert.equal(calls.length, 0);
   const receipt = JSON.parse(await fs.readFile(path.join(directory, "chat-open", `${"a".repeat(32)}.json`)));
   assert.equal(receipt.status, "ready");
-  assert.equal(receipt.version, "0.4.0");
+  assert.equal(receipt.version, "0.4.1");
+});
+
+test("Publication navigation reopens only the verified native chat without submitting", async (t) => {
+  const { root, bridge, calls } = await fixture(t);
+  const publication = "b".repeat(32), request = "c".repeat(32);
+  const editor = "12345678-1234-1234-1234-123456789abc";
+  const directory = path.join(root, ".fbcbuilder-portal", "test-publications", publication, "chat-open");
+  await fs.mkdir(directory, { recursive: true });
+  const record = path.join(directory, `${request}.json`);
+  const uri = { path: "/publication-open", query: new URLSearchParams({ root, publication, request }).toString() };
+  await fs.writeFile(record, JSON.stringify({ publicationId: publication, editorSessionId: editor,
+    resource: `agent-host-session://ahp-session/${editor}?connectionAuthority=local` }));
+  await bridge.handleUri(uri);
+  assert.deepEqual(calls.map((entry) => entry[0]), ["_workbench.open"]);
+  assert.equal(JSON.parse(await fs.readFile(path.join(directory, `${request}.receipt.json`))).status, "opened");
+  await fs.writeFile(record, JSON.stringify({ publicationId: publication, editorSessionId: editor,
+    resource: "agent-host-session://ahp-session/other?connectionAuthority=local" }));
+  await assert.rejects(bridge.handleUri(uri), /identity is invalid/);
+  assert.equal(calls.length, 1);
 });
 
 async function messageFixture(t, options = {}, phase = "scenario") {

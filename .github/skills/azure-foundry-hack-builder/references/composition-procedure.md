@@ -176,6 +176,10 @@ Run scenario-specific resource-selection and initialization tests for both audie
 Record these commands as `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`,
 alongside the existing required command evidence, before `hack_workflow.py record-packages`.
 
+After recording the package receipt, proactively offer GitHub publication and follow the
+[publication procedure](../../skillable-lod-authoring/references/skillable-deployment-package.md#github-destination-and-publication).
+Do not create a repository or publish without explicit confirmation.
+
 Return artifact paths, exact local validation results, omission matrix, known
-limitations and **packages validated; event not deployed**. Do not deploy resources.
+limitations, actual publication status and **packages validated; event not deployed**. Do not deploy resources.
 An event rollout later requires coach and all requested team acceptance checks.
