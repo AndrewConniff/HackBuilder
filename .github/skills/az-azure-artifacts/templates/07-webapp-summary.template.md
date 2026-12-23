@@ -31,7 +31,7 @@ Web Application Summary Contents
 
 Derive app actions, entities and seed relationships from this scope. Generic
 means a typical industry workflow without unit targeting. For catalog adaptations,
-regenerate business app/data for the target rather than relabeling source examples.
+adapt the business app to the target's supplied data rather than relabeling source examples.
 
 ## Data Model
 

@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import time
@@ -19,6 +20,78 @@ from portal_visualizer import WORKFLOW_VERSION, VERSION as BACKEND_ENGINE_VERSIO
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = state_directory(ROOT)
+
+STOP_PORTAL_COMMAND = r"""
+$ErrorActionPreference = 'Stop'
+$portalPid = [int]$env:FBCBUILDER_STOP_PID
+$port = [int]$env:FBCBUILDER_STOP_PORT
+$record = Get-Content -LiteralPath $env:FBCBUILDER_STOP_RECORD -Raw -ErrorAction Stop | ConvertFrom-Json
+if ($record.pid -ne $portalPid -or $record.port -ne $port -or
+    [string]$record.startupId -cne $env:FBCBUILDER_STOP_STARTUP_ID) {
+    throw 'The portal connection record changed. Nothing was stopped; retry after reviewing the current portal.'
+}
+$listeners = @(Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object {
+    $_.LocalAddress -eq '127.0.0.1' -and $_.LocalPort -eq $port
+})
+$process = Get-CimInstance Win32_Process -Filter "ProcessId=$portalPid" -ErrorAction Stop
+if ($listeners.Count -eq 0 -and $null -eq $process) {
+    Write-Output 'The recorded portal is not running. No process was stopped.'
+    exit 0
+}
+if ($listeners.Count -ne 1 -or $listeners[0].OwningProcess -ne $portalPid -or $null -eq $process) {
+    throw 'Cannot verify that the recorded process owns the portal listener. Nothing was stopped.'
+}
+$owner = Invoke-CimMethod -InputObject $process -MethodName GetOwner -ErrorAction Stop
+if ($owner.ReturnValue -ne 0 -or $owner.User -ine $env:USERNAME -or $owner.Domain -ine $env:USERDOMAIN) {
+    throw 'The recorded portal is not owned by the current user. Nothing was stopped.'
+}
+$expectedScript = [regex]::Escape($env:FBCBUILDER_STOP_SCRIPT)
+if ($process.Name -notmatch '^python(?:w|[0-9.]*)?\.exe$' -or
+    $process.CommandLine -notmatch ('(?i)(?:^|\s)"?' + $expectedScript + '"?(?=\s|$)')) {
+    throw 'The recorded process is not this workspace''s portal. Nothing was stopped.'
+}
+$target = Get-Process -Id $portalPid -ErrorAction Stop
+Stop-Process -Id $portalPid -ErrorAction Stop
+if (-not $target.WaitForExit(10000)) {
+    throw 'The portal did not exit within 10 seconds. Check its process before retrying.'
+}
+Write-Output "Stopped the FBC Builder portal (PID $portalPid)."
+"""
+
+
+def stop_portal() -> None:
+    if os.name != "nt":
+        raise RuntimeError("Stopping the portal with this launcher is supported only on Windows.")
+    connection = STATE / "server.json"
+    if not connection.exists():
+        print("No portal connection record found. No process was stopped.")
+        return
+    config = json.loads(connection.read_text(encoding="utf-8"))
+    if (not isinstance(config, dict) or type(config.get("pid")) is not int or config["pid"] <= 0
+            or type(config.get("port")) is not int or not 1 <= config["port"] <= 65535
+            or (config.get("startupId") is not None and not isinstance(config["startupId"], str))):
+        raise ValueError(f"Invalid portal connection file. Inspect {connection}; no process was stopped.")
+    executable = shutil.which("powershell") or shutil.which("pwsh")
+    if not executable:
+        raise RuntimeError("PowerShell is required to verify and stop the portal. No process was stopped.")
+    environment = os.environ.copy()
+    environment.update({
+        "FBCBUILDER_STOP_PID": str(config["pid"]),
+        "FBCBUILDER_STOP_PORT": str(config["port"]),
+        "FBCBUILDER_STOP_RECORD": str(connection),
+        "FBCBUILDER_STOP_STARTUP_ID": config.get("startupId") or "",
+        "FBCBUILDER_STOP_SCRIPT": str(ROOT / "scripts" / "portal_visualizer.py"),
+    })
+    try:
+        result = subprocess.run(
+            [executable, "-NoProfile", "-NonInteractive", "-Command", STOP_PORTAL_COMMAND],
+            cwd=ROOT, env=environment, capture_output=True, text=True, timeout=30, check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError("Portal stop timed out; its state is unknown. Check the portal before retrying.") from error
+    if result.returncode:
+        raise RuntimeError(f"Portal stop failed: {(result.stderr or result.stdout).strip()}")
+    print(result.stdout.strip())
 
 
 def running_portal(expected_pid: int | None = None, expected_startup_id: str | None = None) -> dict | None:
@@ -33,7 +106,7 @@ def running_portal(expected_pid: int | None = None, expected_startup_id: str | N
         return None
     if expected_startup_id is not None and config.get("startupId") != expected_startup_id:
         return None
-    client = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    client = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     identified = False
     try:
         client.request("GET", "/api/health")
@@ -68,13 +141,19 @@ def running_portal(expected_pid: int | None = None, expected_startup_id: str | N
                 "Finish or stop active workers, stop that server, then run Start-FBCBuilder.cmd again."
             )
         return config
-    except (ConnectionRefusedError, TimeoutError) as error:
+    except ConnectionRefusedError as error:
         if identified:
             raise RuntimeError(
                 "The existing portal answered health but its version check timed out or disconnected. "
                 "No replacement was started; inspect that server before restarting."
             ) from error
         return None
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as error:
+        raise RuntimeError(
+            f"The service on 127.0.0.1:{port} did not complete the portal "
+            f"{'version' if identified else 'health'} check ({error}). "
+            "No replacement was started. Check which process owns the port and stop it only if appropriate."
+        ) from error
     finally:
         client.close()
 
@@ -126,15 +205,25 @@ def ensure_portal() -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hook", action="store_true", help="Return hook JSON without exposing the private URL.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--hook", action="store_true", help="Return hook JSON without exposing the private URL.")
+    mode.add_argument("--stop", action="store_true", help="Stop this workspace's verified Windows portal.")
+    mode.add_argument("--restart", action="store_true", help="Stop and restart this workspace's Windows portal.")
     args = parser.parse_args()
     if os.environ.get("FBCBUILDER_PORTAL_JOB") == "1" or os.environ.get("HACKBUILDER_PORTAL_JOB") == "1":
+        if args.stop or args.restart:
+            print("Portal-launched jobs cannot stop or restart the portal.", file=sys.stderr)
+            return 1
         if args.hook:
             print("{}")
         else:
             print("Portal-launched CLI job: browser startup skipped.")
         return 0
     try:
+        if args.stop or args.restart:
+            stop_portal()
+            if args.stop:
+                return 0
         notice = environment_notice(ROOT)
         if notice:
             print(notice, file=sys.stderr)
@@ -150,7 +239,8 @@ def main() -> int:
             print(f"Portal ready at http://127.0.0.1:{config['port']}/ and opened in your browser.")
         return 0
     except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
-        print(f"Portal startup: {error}", file=sys.stderr)
+        operation = "restart" if args.restart else "stop" if args.stop else "startup"
+        print(f"Portal {operation}: {error}", file=sys.stderr)
         return 1
 
 

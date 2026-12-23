@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import base64
 import io
 import json
 import re
@@ -39,6 +40,53 @@ class VisualizerTests(unittest.TestCase):
     def save(self) -> Path:
         self.studio.save_brief(self.data)
         return portal_status.scenario_state(self.root, "test-scenario")
+
+    def input_zip(self, entries: dict[str, bytes]) -> dict:
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w") as archive:
+            for name, content in entries.items():
+                archive.writestr(name, content)
+        return {"name": "import-test.zip", "kind": "zip",
+                "content": base64.b64encode(output.getvalue()).decode()}
+
+    def test_import_copies_inputs_and_normalizes_unique_subindustry(self) -> None:
+        data = self.input_zip({
+            "import-test/demo-deploy-intake/01-requirements.md": b"# Requirements",
+            "import-test/demo-deploy-intake/request.json": json.dumps({
+                "industry": "Retail", "businessUnits": ["sales"], "prompt": "Imported requirements",
+            }).encode(),
+            "import-test/start/data.csv": b"id\n1\n",
+            "import-test/protected/answers.csv": b"private\n",
+        })
+
+        def create_workspace(*args, **kwargs):
+            self.studio.folder("import-test").mkdir(parents=True)
+            return Mock(returncode=0)
+
+        with patch.object(portal.subprocess, "run", side_effect=create_workspace):
+            result = self.studio.import_inputs(data)
+        self.assertEqual("Retail & Consumer Goods", result["industry"])
+        self.assertEqual(["sales"], result["businessUnits"])
+        self.assertEqual(b"private\n", (self.studio.folder("import-test") / "input" / "protected" /
+                                        "answers.csv").read_bytes())
+        self.assertFalse(any("protected" in item["path"] for item in self.studio.files("import-test")))
+        item = self.studio.scenario("import-test")
+        self.assertEqual("saved", item["progress"]["status"])
+        self.assertTrue(item["actions"]["canContinue"])
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            self.studio.import_inputs(data)
+
+    def test_import_rejects_unsafe_or_missing_inputs_before_workspace_creation(self) -> None:
+        for entries in (
+            {"../outside.txt": b"unsafe"},
+            {"demo-deploy-intake/01-requirements.md": b"ok", "A.txt": b"a", "a.txt": b"b"},
+            {"demo-deploy-intake/01-requirements.md": b"ok", "start": b"a", "start/data.csv": b"b"},
+            {"start/data.csv": b"data"},
+        ):
+            with self.subTest(entries=entries), patch.object(portal.subprocess, "run") as execute:
+                with self.assertRaises(ValueError):
+                    self.studio.import_inputs(self.input_zip(entries))
+                execute.assert_not_called()
 
     def test_intake_saves_only_brief_and_cannot_overwrite_existing_scenario(self) -> None:
         with patch.object(portal.subprocess, "run") as execute:
@@ -858,6 +906,103 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("not_reported", by_id["hack-content"]["status"])
         self.assertEqual(before, (state / "status.json").read_bytes())
 
+    def make_suitability_review(self) -> tuple[Path, Path]:
+        state = self.save()
+        folder = self.studio.folder("test-scenario")
+        for name in portal.hack_workflow.REQUIRED_FILES:
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("reference artifact\n", encoding="utf-8")
+        (folder / "src").mkdir()
+        (folder / "src" / "app.csproj").write_text("<Project />", encoding="utf-8")
+        evidence = {"status": "passed", "checkedAtUtc": "2026-10-22T12:01:00Z",
+                    "applicationUrl": "https://example.invalid",
+                    "checks": dict.fromkeys(portal.hack_workflow.REQUIRED_CHECKS, True)}
+        (folder / "scenario-validation.json").write_text(json.dumps(evidence), encoding="utf-8")
+        portal.hack_workflow.snapshot(folder)
+        portal_status.write_json(state / "status.json", {
+            "stage": "review", "status": "waiting_for_user", "summary": "Review the working scenario",
+            "steps": {
+                "deployment": {"status": "running", "summary": "Publishing", "updatedAtUtc": "2026-10-22T12:00:00Z"},
+                "live-validation": {"status": "completed", "summary": "Passed",
+                                    "updatedAtUtc": "2026-10-22T12:02:00Z"},
+                "review": {"status": "waiting_for_user", "summary": "Review", "updatedAtUtc": "2026-10-22T12:03:00Z"},
+            },
+        })
+        return state, folder
+
+    def test_deployment_completion_uses_current_later_runtime_evidence_without_rewriting_status(self) -> None:
+        state, folder = self.make_suitability_review()
+        before = (state / "status.json").read_bytes()
+        result = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in result["stages"] if stage["id"] == "deployment")
+        self.assertEqual("completed", deployment["status"])
+        self.assertEqual("runtime-evidence", deployment["source"])
+        self.assertEqual(before, (state / "status.json").read_bytes())
+        (folder / "infra" / "main.bicep").write_text("changed", encoding="utf-8")
+        deployment = next(stage for stage in self.studio.scenario("test-scenario")["stages"]
+                          if stage["id"] == "deployment")
+        self.assertEqual("unconfirmed", deployment["status"])
+        self.assertIn("Reference changed", deployment["summary"])
+        self.assertEqual(before, (state / "status.json").read_bytes())
+
+    def test_suitability_review_requires_current_snapshot_and_pending_user_decision(self) -> None:
+        state, folder = self.make_suitability_review()
+        review = self.studio.suitability_review("test-scenario")
+        self.assertTrue(review["available"])
+        self.assertTrue(review["checks"]["deployment"])
+        self.assertEqual(portal.hack_workflow.current_review(folder)["referenceFingerprint"], review["fingerprint"])
+        (folder / "infra" / "main.bicep").write_text("changed", encoding="utf-8")
+        self.assertFalse(self.studio.suitability_review("test-scenario")["available"])
+        portal_status.report(self.root, "test-scenario", "deployment", "running", "Another deployment")
+        self.assertFalse(self.studio.suitability_review("test-scenario")["available"])
+        self.assertFalse((state / "messages").exists())
+
+    def test_suitability_review_http_is_read_only(self) -> None:
+        _, folder = self.make_suitability_review()
+        before = (folder / "workflow-state.json").read_bytes()
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/api/suitability-review?project=test-scenario")
+        response = connection.getresponse()
+        self.assertEqual(200, response.status)
+        self.assertTrue(json.loads(response.read())["available"])
+        self.assertEqual(before, (folder / "workflow-state.json").read_bytes())
+
+    def test_old_deployment_report_does_not_block_a_later_recorded_suitability_approval(self) -> None:
+        _, folder = self.make_suitability_review()
+        portal.hack_workflow.record_decision(folder, "I approve the reviewed scenario.", "approved")
+        portal_status.report(self.root, "test-scenario", "review", "completed", "Approval recorded")
+        item = self.studio.scenario("test-scenario")
+        self.assertTrue(item["approval"]["approved"])
+        self.assertTrue(item["actions"]["canCompose"])
+        self.assertEqual("completed", next(stage for stage in item["stages"] if stage["id"] == "deployment")["status"])
+
+    def test_validation_from_before_deployment_does_not_mark_it_complete(self) -> None:
+        _, folder = self.make_suitability_review()
+        path = folder / "scenario-validation.json"
+        evidence = json.loads(path.read_text(encoding="utf-8"))
+        evidence["checkedAtUtc"] = "2026-10-22T11:59:00Z"
+        path.write_text(json.dumps(evidence), encoding="utf-8")
+        portal.hack_workflow.snapshot(folder)
+        item = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in item["stages"] if stage["id"] == "deployment")
+        self.assertEqual("unconfirmed", deployment["status"])
+
+    def test_historical_attestation_does_not_mark_live_deployment_complete(self) -> None:
+        _, folder = self.make_suitability_review()
+        (folder / "scenario-validation.json").unlink()
+        portal.hack_workflow.attest_history(folder, "The historical scenario worked.", "The environment was deleted.")
+        portal.hack_workflow.snapshot(folder)
+        item = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in item["stages"] if stage["id"] == "deployment")
+        self.assertEqual("unconfirmed", deployment["status"])
+
     def test_artifacts_do_not_claim_build_deployment_or_approval_success(self) -> None:
         self.save()
         folder = self.studio.folder("test-scenario")
@@ -896,6 +1041,96 @@ class VisualizerTests(unittest.TestCase):
             self.assertEqual("completed", self.studio.scenario("test-scenario")["progress"]["status"])
         with patch.object(portal.hack_workflow, "current_packages", side_effect=ValueError("receipt stale")):
             self.assertEqual("blocked", self.studio.scenario("test-scenario")["progress"]["status"])
+
+    def test_later_current_package_receipt_supersedes_old_hack_running_report(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "hack-content", "running", "Writing challenges")
+        portal_status.report(self.root, "test-scenario", "hack-starter", "completed", "Starter packaged")
+        path = state / "status.json"
+        progress = json.loads(path.read_text(encoding="utf-8"))
+        progress["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        progress["steps"]["hack-starter"]["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        progress["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        before = path.read_bytes()
+        package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
+        with patch.object(self.studio, "package_status", return_value=package):
+            item = self.studio.scenario("test-scenario")
+        self.assertEqual("completed", item["progress"]["status"])
+        self.assertTrue(item["actions"]["canExport"])
+        stage = next(stage for stage in item["stages"] if stage["id"] == "hack-content")
+        self.assertEqual("unconfirmed", stage["status"])
+        self.assertIn("no completion report", stage["summary"])
+        self.assertEqual("completed", next(stage for stage in item["stages"]
+                                           if stage["id"] == "hack-validation")["status"])
+        self.assertEqual(before, path.read_bytes())
+        progress.update(stage="hack-content", status="running", updatedAtUtc="2026-12-23T14:46:00Z")
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        with patch.object(self.studio, "package_status", return_value=package):
+            item = self.studio.scenario("test-scenario")
+        self.assertEqual("completed", item["progress"]["status"])
+        self.assertTrue(item["actions"]["canExport"])
+
+    def test_newer_hack_activity_does_not_get_overridden_by_package_receipt(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "hack-content", "running", "Writing challenges")
+        portal_status.report(self.root, "test-scenario", "hack-validation", "completed", "Initial validation")
+        path = state / "status.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        original["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
+        for status in ("running", "handed_off", "waiting_for_user", "blocked", "failed", "completed"):
+            with self.subTest(status=status):
+                progress = json.loads(json.dumps(original))
+                progress.update(stage="hack-validation", status=status, updatedAtUtc="2026-12-23T15:00:00Z")
+                progress["steps"]["hack-validation"].update(status=status, updatedAtUtc=progress["updatedAtUtc"])
+                path.write_text(json.dumps(progress), encoding="utf-8")
+                with patch.object(self.studio, "package_status", return_value=package):
+                    item = self.studio.scenario("test-scenario")
+                self.assertFalse(item["actions"]["canExport"])
+                if status in {"running", "handed_off", "waiting_for_user", "blocked", "failed"}:
+                    self.assertEqual(status, item["progress"]["status"])
+                    stage = next(stage for stage in item["stages"] if stage["id"] == "hack-validation")
+                    self.assertEqual(status, stage["status"])
+
+    def test_hack_running_report_needs_current_receipt_with_ordered_timestamps(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "hack-content", "running", "Writing challenges")
+        portal_status.report(self.root, "test-scenario", "hack-starter", "completed", "Starter packaged")
+        path = state / "status.json"
+        progress = json.loads(path.read_text(encoding="utf-8"))
+        progress["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        progress["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        for package in (
+            {"status": "not_recorded"},
+            {"status": "stale", "reason": "Receipt is stale"},
+            {"status": "packages_validated"},
+            {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:03Z"},
+            {"status": "packages_validated", "checkedAtUtc": "invalid"},
+            {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:56:00"},
+        ):
+            with self.subTest(package=package), patch.object(self.studio, "package_status", return_value=package), \
+                    patch.object(portal.LOG, "warning"):
+                item = self.studio.scenario("test-scenario")
+                self.assertFalse(item["actions"]["canExport"])
+                stage = next(stage for stage in item["stages"] if stage["id"] == "hack-content")
+                self.assertEqual("running", stage["status"])
+
+    def test_package_receipt_does_not_supersede_running_reference_stage(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "application", "running", "Revising reference")
+        portal_status.report(self.root, "test-scenario", "hack-starter", "completed", "Starter packaged")
+        path = state / "status.json"
+        progress = json.loads(path.read_text(encoding="utf-8"))
+        progress["steps"]["application"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
+        progress["updatedAtUtc"] = "2026-12-23T14:55:03Z"
+        path.write_text(json.dumps(progress), encoding="utf-8")
+        package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
+        with patch.object(self.studio, "package_status", return_value=package):
+            item = self.studio.scenario("test-scenario")
+        self.assertFalse(item["actions"]["canExport"])
+        self.assertEqual("in_progress", item["progress"]["status"])
 
     def test_step_completion_keeps_scenario_building_and_all_actions_hidden(self) -> None:
         self.save()
@@ -1050,6 +1285,13 @@ class VisualizerTests(unittest.TestCase):
                 self.assertEqual("opened", json.loads(body)["status"])
                 browse.assert_called_once_with("test-scenario")
             self.assertEqual(200, call("GET", "/api/scenarios")[0])
+            with patch.object(portal.scenario_delete, "delete", return_value={"status": "deleted"}) as delete:
+                payload = {"projectSlug": "test-scenario", "confirmation": "test-scenario"}
+                self.assertEqual(400, call("POST", "/api/scenarios/delete", payload=payload)[0])
+                delete.assert_not_called()
+                self.assertEqual(200, call("POST", "/api/scenarios/delete",
+                                           payload={**payload, "workStopped": True})[0])
+                delete.assert_called_once_with(self.root, "test-scenario", "test-scenario")
             status, body = call("GET", "/api/review?project=test-scenario")
             self.assertEqual(200, status)
             self.assertFalse(json.loads(body)["available"])
@@ -1067,6 +1309,35 @@ class VisualizerTests(unittest.TestCase):
                 self.assertEqual(404, call("POST", path)[0])
             self.assertEqual(403, call("GET", "/api/scenarios", {"Origin": "https://example.test"})[0])
             execute.assert_not_called()
+
+    def test_http_deletes_only_after_exact_confirmation(self) -> None:
+        saved = self.save()
+        folder = self.studio.folder("test-scenario")
+        folder.mkdir(parents=True)
+        (folder / "example.txt").write_text("data", encoding="utf-8")
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(client.close)
+
+        def delete(confirmation: str) -> int:
+            client.request("POST", "/api/scenarios/delete", json.dumps({
+                "projectSlug": "test-scenario", "confirmation": confirmation, "workStopped": True,
+            }), {"Content-Type": "application/json"})
+            response = client.getresponse()
+            response.read()
+            return response.status
+
+        self.assertEqual(400, delete("wrong-name"))
+        self.assertTrue(folder.exists())
+        self.assertEqual(200, delete("test-scenario"))
+        self.assertFalse(folder.exists())
+        self.assertFalse(saved.exists())
+        self.assertEqual([], server.app.scenarios())
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -100,6 +101,89 @@ class AdaptationTests(unittest.TestCase):
         self.assertFalse(self.studio.folder("retail-target").exists())
         self.assertFalse(self.studio.scenario("retail-target")["approval"]["approved"])
 
+    def test_no_upload_adaptation_creates_empty_workspace_and_saves_only_target_brief(self) -> None:
+        before = {path: path.read_bytes() for path in self.source.rglob("*") if path.is_file()}
+        target = self.studio.folder("retail-target")
+
+        def create_workspace(*args, **kwargs):
+            target.mkdir()
+            return Mock(returncode=0)
+
+        with (
+            patch.object(portal.shutil, "which", return_value="powershell"),
+            patch.object(portal.subprocess, "run", side_effect=create_workspace) as execute,
+        ):
+            result = self.studio.create_adaptation(self.data)
+        command = execute.call_args.args[0]
+        self.assertIn(str(self.root / "scripts" / "New-AzdScenarioWorkspace.ps1"), command)
+        self.assertEqual(["-ProjectName", "retail-target"], command[-2:])
+        self.assertTrue(target.is_dir())
+        self.assertEqual([], list(target.iterdir()))
+        self.assertEqual("scope", result["intakeMode"])
+        self.assertEqual(self.data["reuseSource"], result["reuseSource"])
+        state = portal_status.scenario_state(self.root, "retail-target")
+        self.assertEqual(result, json.loads((state / "request.json").read_text()))
+        self.assertEqual(before, {path: path.read_bytes() for path in before})
+        self.assertFalse(self.studio.scenario("retail-target")["approval"]["approved"])
+        self.assertTrue(adapt.target_ready_for_preparation(self.root, "retail-target", result))
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("powershell"), "Windows workspace helper")
+    def test_workspace_helper_creates_a_real_external_folder_and_project_junction(self) -> None:
+        repository = self.root / "isolated-repo"
+        scripts = repository / "scripts"
+        scripts.mkdir(parents=True)
+        shutil.copy(portal.ROOT / "scripts" / "New-AzdScenarioWorkspace.ps1", scripts)
+        studio = portal.Studio(repository)
+        studio.create_workspace("new-target")
+        physical = self.root / "azd-projects" / "new-target"
+        self.assertTrue(physical.is_dir())
+        self.assertTrue(studio.folder("new-target").is_dir())
+        self.assertEqual(physical.resolve(), studio.folder("new-target").resolve())
+        self.assertEqual([], list(physical.iterdir()))
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            studio.create_workspace("new-target")
+
+    def test_no_upload_adaptation_rejects_missing_stale_or_same_source_before_creating_workspace(self) -> None:
+        for source in (None, {**self.selection(), "artifactsDigest": "0" * 64},
+                       {**self.selection(), "scenarioId": "retail-target"}):
+            with self.subTest(source=source), patch.object(portal.subprocess, "run") as execute:
+                with self.assertRaises(ValueError):
+                    self.studio.create_adaptation({**self.data, "reuseSource": source})
+                execute.assert_not_called()
+        self.assertFalse(self.studio.folder("retail-target").exists())
+
+    def test_no_upload_adaptation_preserves_existing_workspace_and_saved_brief(self) -> None:
+        target = self.studio.folder("retail-target")
+        target.mkdir()
+        marker = target / "keep.txt"
+        marker.write_text("Existing work", encoding="utf-8")
+        with patch.object(portal.subprocess, "run") as execute:
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                self.studio.create_adaptation(self.data)
+            execute.assert_not_called()
+        self.assertEqual("Existing work", marker.read_text())
+        state = portal_status.scenario_state(self.root, "retail-target")
+        self.assertFalse((state / "request.json").exists())
+        marker.unlink()
+        target.rmdir()
+        original = self.studio.save_brief(self.data)
+        with patch.object(portal.subprocess, "run") as execute:
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                self.studio.create_adaptation(self.data)
+            execute.assert_not_called()
+        self.assertEqual(original, json.loads((state / "request.json").read_text()))
+
+    def test_no_upload_adaptation_workspace_failure_does_not_save_a_successful_brief(self) -> None:
+        for code in (0, 1):
+            with (
+                self.subTest(returncode=code),
+                patch.object(portal.shutil, "which", return_value="powershell"),
+                patch.object(portal.subprocess, "run", return_value=Mock(returncode=code, stderr="failed", stdout="")),
+            ):
+                with self.assertRaisesRegex((ValueError, RuntimeError), "[Ww]orkspace helper|Workspace creation failed"):
+                    self.studio.create_adaptation(self.data)
+        self.assertFalse((portal_status.scenario_state(self.root, "retail-target") / "request.json").exists())
+
     def test_changed_code_and_brief_each_require_review_again(self) -> None:
         for path in (
             self.source / "src" / "app.cs",
@@ -174,6 +258,107 @@ class AdaptationTests(unittest.TestCase):
             adapt.prepare(self.root, "retail-target")
         self.assertEqual([], list(target.iterdir()))
 
+    def test_preparation_preserves_imported_inputs(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target") / "request.json"
+        request = catalog.read_json(saved)
+        request["inputPath"] = "input"
+        portal_status.write_json(saved, request)
+        target = self.studio.folder("retail-target")
+        (target / "input").mkdir(parents=True)
+        input_file = target / "input" / "data.csv"
+        input_file.write_text("original data\n", encoding="utf-8")
+        adapt.prepare(self.root, "retail-target")
+        self.assertEqual("original data\n", input_file.read_text(encoding="utf-8"))
+        self.assertTrue((target / "infra" / "main.bicep").is_file())
+
+    def test_blocked_changed_source_can_be_reselected_without_overwriting_an_empty_target(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target")
+        notes = saved / "scoping.md"
+        notes.write_text("## Reviewed target scope\n", encoding="utf-8")
+        portal_status.report(self.root, "retail-target", "requirements", "waiting_for_user", "Review scope.")
+        with patch.object(self.studio, "continue_brief", return_value={"status": "dispatched"}):
+            self.studio.respond_to_scoping("retail-target", self.studio.scoping_notes("retail-target")["fingerprint"],
+                                          "confirmed")
+            target = self.studio.folder("retail-target")
+            target.mkdir()
+            (self.source / "src" / "app.cs").write_text("class ChangedApp {}\n", encoding="utf-8")
+            portal_status.report(self.root, "retail-target", "requirements", "blocked", "Source changed.")
+            before = (saved / "request.json").read_bytes()
+            current = self.studio.scoping_notes("retail-target")
+            self.assertFalse(current["canRespond"])
+            self.assertTrue(current["blockedReuseRecovery"])
+            with self.assertRaisesRegex(ValueError, "changed"):
+                self.studio.respond_to_scoping("retail-target", current["fingerprint"], "confirmed")
+            with self.assertRaisesRegex(ValueError, "changed"):
+                self.studio.select_reuse({
+                    "projectSlug": "retail-target", "fingerprint": current["fingerprint"],
+                    "reuseSource": self.data["reuseSource"],
+                })
+            result = self.studio.select_reuse({
+                "projectSlug": "retail-target", "fingerprint": current["fingerprint"], "reuseSource": self.selection(),
+            })
+            self.assertEqual("changes_requested", result["response"]["decision"])
+            self.assertEqual("dispatched", result["response"]["continuation"]["status"])
+            self.assertEqual([], list(target.iterdir()))
+            self.assertEqual(before, (saved / "request.json").read_bytes())
+            self.assertFalse(self.studio.scoping_notes("retail-target")["canSelectReuse"])
+            selection = adapt.reuse_selection(self.root, "retail-target")
+            notes.write_text(f"## Revised scope\n\nReuse selection: {selection['id']}\n", encoding="utf-8")
+            adapt.review_selection(self.root, "retail-target")
+            with self.assertRaisesRegex(ValueError, "fresh dispatched"):
+                adapt.effective_request(self.root, "retail-target")
+            portal_status.report(self.root, "retail-target", "requirements", "waiting_for_user", "Review again.")
+            self.studio.respond_to_scoping("retail-target", self.studio.scoping_notes("retail-target")["fingerprint"],
+                                          "confirmed")
+            self.assertEqual(self.selection(), adapt.effective_request(self.root, "retail-target")["reuseSource"])
+
+    def test_blocked_reselection_never_changes_a_nonempty_target(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target")
+        (saved / "scoping.md").write_text("## Target\n", encoding="utf-8")
+        portal_status.report(self.root, "retail-target", "requirements", "blocked", "Source changed.")
+        target = self.studio.folder("retail-target")
+        target.mkdir()
+        (target / "existing.txt").write_text("keep", encoding="utf-8")
+        notes = self.studio.scoping_notes("retail-target")
+        self.assertFalse(notes["canSelectReuse"])
+        with self.assertRaisesRegex(ValueError, "empty or input-only"):
+            self.studio.select_reuse({"projectSlug": "retail-target", "fingerprint": notes["fingerprint"],
+                                      "reuseSource": None})
+        self.assertEqual("keep", (target / "existing.txt").read_text())
+
+    def test_blocked_reselection_allows_only_declared_imported_inputs(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target")
+        request = catalog.read_json(saved / "request.json")
+        request["inputPath"] = "input"
+        portal_status.write_json(saved / "request.json", request)
+        (saved / "scoping.md").write_text("## Target\n", encoding="utf-8")
+        portal_status.report(self.root, "retail-target", "requirements", "blocked", "Source changed.")
+        target = self.studio.folder("retail-target")
+        (target / "input").mkdir(parents=True)
+        (target / "input" / "data.csv").write_text("sample", encoding="utf-8")
+        notes = self.studio.scoping_notes("retail-target")
+        self.assertTrue(notes["canSelectReuse"])
+        with patch.object(self.studio, "continue_brief", return_value={"status": "dispatched"}):
+            self.studio.select_reuse({"projectSlug": "retail-target", "fingerprint": notes["fingerprint"],
+                                      "reuseSource": None})
+        self.assertEqual("sample", (target / "input" / "data.csv").read_text())
+
+    def test_imported_adaptation_does_not_invent_missing_business_scope(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target") / "request.json"
+        request = catalog.read_json(saved)
+        request.update(inputPath="input", industry=None, businessUnits=None)
+        portal_status.write_json(saved, request)
+        target = self.studio.folder("retail-target")
+        (target / "input").mkdir(parents=True)
+        receipt = adapt.prepare(self.root, "retail-target")
+        self.assertEqual("needs-confirmed-scope", receipt["metadataStatus"])
+        self.assertFalse((target / "scenario-manifest.json").exists())
+
     def test_manifest_race_during_preparation_is_rejected_before_copy(self) -> None:
         self.studio.save_brief(self.data)
         target = self.studio.folder("retail-target")
@@ -207,6 +392,22 @@ class AdaptationTests(unittest.TestCase):
         path.write_text("x" * (2 * 1024 * 1024 + 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "2 MiB"):
             adapt.preview(self.root, self.source.name)
+
+    def test_csharp_variable_references_are_not_mistaken_for_embedded_credentials(self) -> None:
+        path = self.source / "src" / "app.cs"
+        for expression in ('var user = new { username = "user", role = "User", password = participantPassword };',
+                           "password = participantPassword;"):
+            with self.subTest(expression=expression):
+                path.write_text(expression, encoding="utf-8")
+                self.assertIn("src/app.cs", adapt.preview(self.root, self.source.name)[1])
+        for expression in ('password = "ExampleCredentialOnly123456789";',
+                           'password = @"ExampleCredentialOnly123456789";',
+                           'var text = "password = ExampleCredentialOnly123456789, leaked";',
+                           'password = participantPassword + "suffix";'):
+            with self.subTest(expression=expression):
+                path.write_text(expression, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Potential credential"):
+                    adapt.preview(self.root, self.source.name)
 
     def test_nested_links_are_rejected_even_when_they_stay_in_source(self) -> None:
         path = self.source / "src" / "app.cs"
@@ -282,6 +483,29 @@ class AdaptationTests(unittest.TestCase):
             response.read()
             execute.assert_not_called()
         self.assertFalse(self.studio.folder("retail-target").exists())
+
+    def test_no_upload_adaptation_http_creates_only_on_explicit_same_origin_submission(self) -> None:
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+        self.addCleanup(client.close)
+        payload = json.dumps(self.data)
+        headers = {"Content-Type": "application/json"}
+        with patch.object(server.app, "create_adaptation", return_value={"projectSlug": "retail-target"}) as create:
+            client.request("POST", "/api/adapt", payload, {**headers, "Origin": "https://example.test"})
+            response = client.getresponse()
+            self.assertEqual(403, response.status)
+            response.read()
+            create.assert_not_called()
+            client.request("POST", "/api/adapt", payload, headers)
+            response = client.getresponse()
+            self.assertEqual(201, response.status)
+            self.assertEqual("retail-target", json.loads(response.read())["projectSlug"])
+            create.assert_called_once_with(self.data)
 
 
 if __name__ == "__main__":

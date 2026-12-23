@@ -102,6 +102,8 @@ HackBuilder\
   AGENTSEXPLAINED.md                Customization inventory and dated findings
   PREREQUISITES.md                  Detailed setup and diagnostic reference
   Start-FBCBuilder.cmd              Product launcher
+  Stop-FBCBuilder.cmd               Stop the verified local portal
+  Restart-FBCBuilder.cmd            Restart the verified local portal
   requirements.txt                 Shared Python dependency minimums
   NuGet.Config                     Approved package source
   microsoft_industry_verticals.csv  Intake industries
@@ -192,6 +194,13 @@ For normal operation:
 .\Start-FBCBuilder.cmd
 ```
 
+Use `.\Stop-FBCBuilder.cmd` to stop the portal, or `.\Restart-FBCBuilder.cmd` to stop and start it again.
+Finish in-flight portal requests first. These actions do not stop scenario chats or change Azure resources.
+
+The Build & validate deletion button and `delete the selected scenario` portal-chat command share a
+name-confirmed local deletion endpoint. It removes the selected workspace and portal state, rejects unknown
+junction targets and leaves Azure resources and editor chats unchanged. Stop active scenario work first.
+
 For foreground backend development, after confirming the normal server is not using the selected port:
 
 ```powershell
@@ -230,6 +239,10 @@ On Windows it creates a dedicated runtime console and process group.
 Failure is explicit; an incompatible live server is not silently replaced.
 `--hook` returns hook JSON after browser startup.
 Legacy portal-job environment flags suppress recursive startup for compatibility.
+The Windows stop/restart modes verify the saved connection record, loopback listener PID, process command,
+workspace script and current-user ownership before stopping only that PID.
+An unresponsive portal can be stopped if those checks pass; uncertain ownership fails without termination.
+The helper waits for process exit before restarting and does not erase scenario state or approval records.
 
 ## 4. Agents, skills and instruction discovery
 
@@ -351,6 +364,13 @@ A recorded legacy writer blocks conflicting handoff/continuation/message operati
 There is no portal process-termination or old-worker execution endpoint.
 
 ## 6. Portal backend and HTTP contracts
+
+New scenario intake uses `POST /api/import` with a ZIP or browser-selected folder.
+The original name is the slug; validated files are copied to the scenario's `input`
+directory using the workspace helper. `demo-deploy-intake/01-requirements.md` is required.
+Imports are limited to 1,000 files and 25 MiB uncompressed and reject unsafe paths and links.
+Existing `/api/scenarios` brief handling remains for legacy records and compatibility.
+Imported synthetic data retains its distribution restrictions; ingestion or handoff grants no cloud authority.
 
 [portal_visualizer.py][backend] uses `ThreadingHTTPServer`, `BaseHTTPRequestHandler` and one `Studio` instance.
 `Studio` handles domain operations; `Handler` maps HTTP, validates transport and serializes responses.

@@ -86,3 +86,6 @@ TestResults/
 # Local third-party installers and prerequisite reports (never redistribute through Git)
 system-tools/cache/
 system-tools/reports/
+
+# Generated Scenarios
+generated-scenarios/

@@ -21,20 +21,9 @@ business-solution components when required by the story, not Copilot implementat
 subagents. Do not create a fixed specialist roster or invoke another coding agent.
 The scenario orchestrator implements and validates the chosen design directly.
 
-Company branding must follow the
-[CSV-only company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
-Verify the requirements' selected company against the repository-root
-`fictitious_company_names.csv`. Reuse that exact identity for the chatbot UI,
-agent instructions, knowledge documents, and company-derived resource names.
-Do not invent a company from the scenario theme or substitute an example brand.
-
-Person-bearing seed data, knowledge documents, tool fixtures, and sample chats
-must follow the
-[CSV-only people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
-Read `fictitious_people_names.csv` from the repository root and reuse the
-recorded entity-to-person mapping. Every referenced person must come from a
-valid catalog record, with exact names preserved through ingestion and display.
-Do not invent people in fallback responses, evaluation examples, or demo prompts.
+Preserve imported fictional companies, people and their provenance across the app,
+grounding and fixtures. Follow the [identity rules](../az-consolidated/SKILL.md)
+for additional identities not supplied in the intake. Never invent real people.
 
 ## Purpose
 
@@ -42,8 +31,8 @@ The requirements' industry and `businessUnits` govern the business experience.
 Use the workflow's stable IDs and exclusive Generic meaning. Tailor personas,
 pages, agent instructions, knowledge documents, tools, seed records and evaluation
 cases to that scope, including explicit cross-unit handoffs when applicable.
-Catalog adaptations reuse architecture only as read-only guidance: regenerate the
-target business app/data, refresh evidence and validate independently. Never
+Catalog adaptations reuse architecture only as read-only guidance: adapt the
+target app to the supplied data, refresh evidence and validate independently. Never
 inherit source deployment state, secrets, scopes, approvals, packages or runtime success.
 
 Implement the confirmed Foundry agentic business workflow directly.

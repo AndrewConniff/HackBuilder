@@ -2,13 +2,18 @@
 name: az-scenario-architecture
 description: >
   Use when designing the reference architecture, Azure SKUs, identity/data paths,
-  agentic runtime patterns, WAF trade-offs, cost or service choices for a Foundry business scenario.
+  agentic runtime patterns and allowed resource choices for a Foundry business scenario.
   Runs directly in the scenario orchestrator context, without specialist agents.
 ---
 
 # Reference architecture
 
-1. Read requirements, selected service constraints and current region evidence.
+1. Read the imported requirements and the mandatory allowed-resource policy.
+   Do not present region, SKU or cost as architecture preference choices.
+   Use the centrally approved `westus3` region and policy-permitted configurations.
+   Still validate actual required SKUs, subscription eligibility and quota before deployment.
+   Cost remains part of the separately required deployment approval, not an architecture option.
+1. Read current region evidence.
    If target evidence is unavailable, distinguish a provisional local design from
    a validated deployable design; return the exact decision needed.
    Public regional availability is not subscription eligibility. Local-only architecture remains provisional.
@@ -27,7 +32,7 @@ description: >
    checks; do not assume learners will build a missing data-test app without an explicit task and usable instructions.
    This inventory does not create challenge plans or packages before suitability approval.
 1. Use current Microsoft Foundry guidance and AVM metadata. Prefer the simplest
-   design meeting business, identity, networking, residency and WAF requirements.
+   design meeting business, identity, networking, residency and security requirements.
    Explain requested services that are unnecessary or unavailable; do not silently
    substitute them. Distinguish Basic/Standard requirements explicitly.
 1. Review the selected [agentic pattern](../az-scenario-requirements/references/agentic-patterns.md)
@@ -78,7 +83,7 @@ description: >
    Do not preprovide the full management setup to learners by default or create a hack plan before approval.
    Post-approval composition may turn private access into a bounded challenge without removing coach access.
 1. Write `02-architecture-assessment.md` using the artifact template.
-   Capture service alternatives, WAF trade-offs and unresolved decisions.
+   Capture service alternatives, resource-policy compliance and unresolved decisions.
 1. Use `az-azure-diagrams` directly for diagrams and persist all decisions.
    This is the complete private reference architecture, not a learner starter.
 

@@ -79,12 +79,38 @@ The active browser workflow does **not** launch background Copilot CLI workers, 
 call a model itself or supervise an agent process.
 Its **Agent conversation** pane can relay an explicit message to the already linked native conversation.
 Brief confirmation and change requests use dedicated fingerprint-bound controls in that same conversation.
-The System page is an exception to display-only behavior: on request, it runs shared diagnostics,
-not scenario implementation or Azure deployment.
+The System page runs shared diagnostics on request. The portal also supports explicitly confirmed local
+scenario deletion; neither action implements scenarios or deploys Azure resources.
 
 > [!IMPORTANT]
 > A browser status is the latest **reported state**, not a live process monitor.
 > Switching tabs, refreshing the board or reopening a chat does not grant permission or restart the build.
+
+### Delete a local scenario
+
+Stop any active scenario or composition work first. In **Build & validate**, select the scenario and choose
+**Delete scenario**. Alternatively, type `delete the selected scenario` in the portal's Agent conversation.
+In the confirmation dialog, type the exact scenario name and confirm that work has stopped.
+In the native `az-01-conductor` chat, request deletion and type the exact scenario name when asked.
+
+Deletion permanently removes the local scenario folder, packages, approval evidence and portal history,
+including its catalog entry. It does not delete Azure resources or editor chat history; Azure resources may
+continue to incur charges. The standard adjacent `azd-projects` junction is supported. A link to another
+location is refused rather than deleted. Export or back up anything you need first.
+
+### Recover a scenario
+
+For a scenario in **Needs attention**, select it in **Build & validate** and choose **Recover scenario**
+next to **Delete scenario**. For other situations, request recovery in its existing scenario chat.
+Type the exact scenario name in the confirmation dialog, or in a new chat response when requested.
+The agent inspects the blocker and existing evidence, then resumes verified work within existing permissions.
+This does not reset milestones or grant deployment approval.
+If delivery is uncertain, check the existing chat rather than sending another request.
+
+If a reuse source changed, review and reselect its current version or choose **Build fresh instead**;
+the agent must reassess the brief and you must confirm it again. If the original source is unavailable,
+restore it or choose another starting point. Existing work is not overwritten.
+Source review rejects suspected embedded credentials; generated password variables are not credentials.
 
 ## Clone the repository and choose your starting route
 
@@ -401,10 +427,18 @@ On Windows, a separate **FBC Builder - Browser App Runtime** console hosts the s
 Keep it open while using the browser; minimize it if desired.
 Closing that console stops the portal, not deployed Azure resources.
 Closing a browser tab does not stop the runtime console or Copilot.
-After an update, a compatible server is reused rather than automatically restarted.
-If the launcher reports an outdated backend, finish active work, identify the exact portal process,
-stop only that server and relaunch; then reload the browser.
-Never terminate all Python or VS Code processes to resolve a portal version mismatch.
+To stop or restart the local portal from the repository root, use:
+
+```powershell
+.\Stop-FBCBuilder.cmd
+.\Restart-FBCBuilder.cmd
+```
+
+Restart stops the verified portal, starts it again and opens the browser.
+Finish any in-flight portal action first; scenario chats and Azure resources are not stopped or changed.
+The launchers verify the recorded listener, process, workspace and user before stopping it.
+If ownership cannot be established, they report the problem and leave the process running.
+After a backend update, restart the portal and reload the page.
 
 You can also select **az-01-conductor** directly in VS Code and ask it to build a scenario.
 Its interactive startup hook opens the portal; hosts without that hook use the helper once.
@@ -441,7 +475,7 @@ The scenario agent checks those separately within the scope you authorize.
 
 | Navigation area | Use it for | Important behavior |
 | --- | --- | --- |
-| **1. Create scenario** | Enter the customer story and solution goals. | Saves a brief and opens VS Code. |
+| **1. Create scenario** | Import requirements/data or adapt a local reference. | Opens the scenario chat in VS Code. |
 | **2. Build & validate** | Follow milestones, read reviews and preview files. | Incomplete references stay here. |
 | **3. Create hack** | Compose, validate and export packages. | Only eligible references appear here. |
 | **4. System** | Check shared tools and existing Azure sign-in. | No scenario selection is required. |
@@ -457,7 +491,24 @@ System follows your operating-system appearance.
 Explicit preferences persist in that browser when local storage is available.
 On narrower screens, the left navigation becomes a compact menu.
 
-## Step 1: describe your scenario
+## Step 1: import your scenario
+
+On **Create scenario**, browse to either an input folder or a ZIP archive. Its name must be a
+valid lowercase project slug of at most 40 characters. The input must contain
+`demo-deploy-intake/01-requirements.md`; a sibling `request.json` may provide metadata.
+The limit is 1,000 files and 25 MiB uncompressed. The portal copies the pack into
+`generated-scenarios\<slug>\input`, then opens the scenario agent in VS Code.
+
+To adapt an existing reference, select it and review its brief before importing.
+The source remains unchanged and is not copied until the adapted brief is confirmed.
+The agent uses supplied synthetic data and keeps held-back and protected files restricted.
+Importing is not architecture, deployment or suitability approval.
+The allowed-resource policy fixes the allowed region and configurations; there are no WAF preference controls.
+
+### Legacy intake controls
+
+The following description applies only to briefs created with older portal versions.
+New scenarios use the file import above; the old form is no longer available.
 
 ### Name the project and choose an industry
 
@@ -603,17 +654,27 @@ The agent can recommend reuse, partial reuse or building fresh, but must not cho
 
 ### Manually start from an existing reference
 
-1. Select **Start from existing** in Create scenario.
-1. Pick an available local reference and choose **Modify brief from source**.
-1. Review the source brief shown as reference, then set a **new** project name and edit the intake.
-1. Change industry, business units, prompt, services and priorities to describe the target, not the source.
-1. Submit for scoping, answer questions in the existing scenario chat, and confirm the revised brief.
+1. In **Create scenario**, select an available **Existing scenario to adapt**.
+1. Choose **Review selected source** and inspect the source brief.
+1. Leave the ZIP and folder inputs empty. Under **Your adapted scenario**, enter a
+   **Project name (lowercase, hyphen-separated)**, such as `new-pine-example`.
+1. Edit **Brief to refine with the agent** to describe the new target.
+1. Select **Adapt and open scenario chat**, answer scoping questions and confirm the revised brief.
 
-This manual picker prefills source intake; automatic suggestions deliberately preserve your current intake.
-If the full source brief exceeds 6,000 characters, the editable prompt uses its original saved intake
-and labels the complete brief as reference-only.
-**Use as new idea instead**, or selecting **New scenario**, clears reuse without throwing away your edited text.
-The existing-source route requires loading a source first; it does not silently submit an unrelated new idea.
+No upload is required for this route. Submitting creates a separate project folder in the adjacent
+`azd-projects` collection, linked from `generated-scenarios\<new-name>`. Existing names cannot be overwritten.
+If the name is missing, invalid or matches the source, the field is highlighted in red with an explanation
+directly underneath. Focus moves to the name field; correcting it clears the error.
+Source code is copied only after brief confirmation.
+The target starts with the reviewed source's industry, business units,
+services and workflow pattern. Discuss any scope changes and synthetic data needs with the agent before
+confirming; no code is copied or deployment authorized merely by saving.
+If the full source brief exceeds 6,000 characters, the editable field uses its original saved prompt,
+while the complete source brief remains visible for reference.
+The source is revalidated on save; if it changed, review it again.
+
+You can still attach a source to a new ZIP or folder import. In that case the uploaded name and requirements
+define the target, and the selected scenario supplies only the reusable reference.
 
 ### Choose or change a source during brief review
 
@@ -652,6 +713,11 @@ In VS Code:
 1. Answer real business or architecture questions there.
 1. Review requested tool permissions according to your organization's policy.
 1. Keep this conversation as the place to request changes and authorize scenario work.
+
+The portal shows **Check VS Code permissions** above the selected scenario or hack.
+Use **Open chat to review permissions** if work appears idle: **Manual permissions** can pause tool or
+terminal actions until you approve them in VS Code. Manual mode does not mean that every action needs approval.
+The reminder is guidance, not detection: the portal cannot see the selected permission level or native prompts.
 
 **Open scenario chat** in the browser locates and reopens the existing scenario conversation.
 It does not send a new prompt, restart the agent or grant additional permissions.
@@ -731,6 +797,11 @@ The highlighted permission area belongs to the editor, not the browser.
 It is optional, not a requirement for FBC Builder.
 Use narrowly scoped approvals where appropriate and follow your organization's policy.
 The portal cannot choose this setting for you or copy a session-only grant to another chat.
+For fewer interruptions, consider **Assisted permissions** where available, or save narrowly scoped approvals
+for the current session. Review proposed actions and targets; neither option guarantees that every action is safe.
+The installed `code chat` launcher has no permission-level flag. New Copilot session defaults can be configured
+by the user or administrator through `chat.defaultConfiguration`'s `approvals` property; the portal does not change it.
+See [VS Code approvals and permissions](https://code.visualstudio.com/docs/agents/run/approvals).
 The model shown in the screenshot is not a required or pinned model.
 
 > [!WARNING]
@@ -819,8 +890,12 @@ When requested, use **Open scenario chat** to review:
 - What was already authorized and what additional scope, if any, needs your decision.
 
 The browser can show a formatted **Deployment review and next decision** when a suitable review file is available.
-You still answer in VS Code; reading that panel is not approval.
-If the review is only listed under **Reference files**, preview it there or open it in the editor.
+After reviewing it, **Prepare Azure deployment approval** fills an approval message in the existing scenario
+conversation. Inspect and send that message to express your decision in chat; preparing it is not approval.
+If the review or reported status changes, clear the draft and review the current plan before preparing it again.
+Separate directory permissions and scenario suitability are not included.
+If the review panel is unavailable, ask the scenario agent to save a `deployment-review.md` with the proposed
+scope and refresh the portal. You can also review and respond directly in the existing chat.
 
 ![Local checks completed with Azure deployment and live runtime validation blocked pending authorization][screen-09]
 
@@ -863,6 +938,11 @@ Before approving suitability, review the story, diagrams, live application, runt
 demonstration, costs and known limitations.
 If something is wrong, ask for changes in the existing conductor chat.
 
+For a current validated review, the portal shows **Working scenario suitability**.
+After reviewing the scenario and results, check the confirmation box and select **Approve scenario for hack**.
+The portal sends your decision to the existing scenario agent, which verifies the reviewed snapshot and records it.
+Sending does not automatically start hack creation or event deployment.
+
 When satisfied, give an explicit response such as:
 
 > I approve this working reference scenario as suitable for the hack.
@@ -889,6 +969,11 @@ It does not automatically start composition, deploy an event or publish a reposi
 1. Select **Create hack materials** when available.
 1. Continue in the separate **HackCreator Agent** VS Code conversation.
 1. Let composition derive and locally validate the learner and private coach packages.
+
+The scenario board groups eligible references into **Ready for hack creation**, **Building hack** and
+**Completed hack creation**. Attention and unavailable columns appear when needed.
+Select a card to open its milestones and actions. **Refresh** updates the board without starting work.
+Completion requires the current package validation and export gate; a reported build is not proof of agent liveness.
 
 Composition uses the approved reference, not a newly invented solution.
 Its saved handoff trace supports reuse of that composition context on follow-ups.

@@ -4,6 +4,21 @@ The portal is a small local management/view layer. **The real VS Code Copilot ag
 There is no background Copilot CLI runner, stage scheduler, Azure sign-in manager,
 portal approval engine, scenario prerequisite pipeline or worker retry loop in the normal entry point.
 
+New scenarios can start by importing a folder or ZIP containing
+`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP
+name is the project slug. Alternatively, select an existing scenario and choose **Review selected source**,
+then enter a new scenario name and edit the prefilled brief; no upload is required.
+**Adapt and open scenario chat** creates an empty, isolated project workspace, saves the target brief
+through `/api/adapt` and opens scoping only. It uses `New-AzdScenarioWorkspace.ps1`, just like uploads:
+the physical folder is under the adjacent `azd-projects` collection, with a junction in `generated-scenarios`.
+Existing project names are rejected without overwriting files. Source code is copied only after brief confirmation.
+Its initial industry, business units, services and workflow pattern come from the reviewed source intake;
+review changes with the agent before confirming the brief. Source fingerprints are revalidated when saving.
+With an upload, its name and requirements take precedence; the selected source is only the adaptation reference.
+Source files stay read-only, and deployment state, credentials and approvals are never inherited.
+Restart the portal runtime and refresh the browser after updating to enable no-upload adaptation.
+Descriptions below of the old prompt form apply only to legacy briefs.
+
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).
 For implementation, API/state contracts, native bridge integration and maintenance,
@@ -25,6 +40,13 @@ Older stage summaries remain visible without rewriting historical evidence. Unre
 The existing VS Code session is still the execution backend. **Send message** relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
 **Open existing agent chat** remains available for the full conversation and native permission prompts.
+Above the selected scenario or hack, **Check VS Code permissions** explains that Manual permissions may pause
+tool/terminal work. **Open chat to review permissions** reopens only that phase's existing conversation,
+without sending a message, creating a session or changing permissions.
+The reminder does not claim to detect the current permission level or pending native prompts.
+The `code chat` launcher has no permission-level flag; user/admin session defaults remain managed in VS Code,
+not silently rewritten by the portal.
+See [VS Code permission guidance](https://code.visualstudio.com/docs/agents/run/approvals).
 Scenario and composition histories and unsent drafts are separate. Browser drafts are not persisted across reloads;
 saved messages and reported feedback survive portal restarts in local state, outside learner exports.
 Reports refresh with the existing four-second status poll. Polling, navigation and history reads never send messages.
@@ -45,6 +67,18 @@ A receipt means only that the editor accepted the dispatch, not that the agent r
 Unacknowledged or interrupted delivery remains visibly uncertain and is never automatically replayed.
 Check the native conversation before sending again. Only a proven pre-dispatch failure permits an explicit retry.
 
+For scenarios in **Needs attention**, **Recover scenario** appears beside **Delete scenario** and sends an
+explicit diagnostic and resume request to that same scenario conversation after the user types the exact
+scenario name in a confirmation dialog. A recovery request in native chat likewise requires a new response
+containing the exact scenario name before the agent proceeds.
+The agent verifies existing evidence and continues only within existing authority; a report is not proof of
+completion and recovery grants no deployment, suitability or composition approval. The button does not reset
+milestones, launch a new chat or replay uncertain dispatches. Native chat requests follow the same boundaries.
+For a blocked reuse source and an empty or imported-input-only target, the user may review the current source
+or choose a fresh build. The agent must reassess the source and request a new brief confirmation before copying.
+Unavailable sources remain unavailable; no fingerprints or source credentials are silently inherited.
+The credential guard recognizes C# variable-reference assignments but still blocks suspected embedded credentials.
+
 The numbered workflow navigation keeps four areas separate:
 
 - **Create scenario**: customer brief, industry, workflow pattern and optional service/business-unit selections.
@@ -63,7 +97,10 @@ reports are missing; explicit pending, running or failed reference stages still 
 This receipt does not rewrite missing milestone reports as completed.
 Eligible scenarios remain listed while hack materials are being authored or are ready to export.
 They move from the Build & validate board and selector to the Create hack board and selector, rather than appearing
-in both phases. Create hack shows authoring, validation and export readiness, including completed hack validation.
+in both phases. The Create hack board always shows **Ready for hack creation**, **Building hack** and
+**Completed hack creation** columns, plus attention or unavailable columns when needed.
+Completion requires the existing current package validation and export gate; a running report is not agent liveness.
+Select a card to see authoring, validation and export readiness, including completed hack validation.
 System continues to list every scenario.
 Switching sections preserves the form and selected scenario; it never starts an agent or grants approval.
 A selection belonging to the other phase is hidden, including its details and chat action, and restored when
@@ -86,6 +123,12 @@ challenges, participant starter, private coach materials and package validation.
 Completed stages stay visible beside pending or blocked stages.
 Each card shows the recorded summary and its timestamp when available; older reports retain their original summaries.
 New agent reports persist a timestamp for each stage, not just the latest overall update.
+When deployment still has a running report but later live validation confirms deployment in a current
+validated review snapshot, the display marks deployment complete using that evidence without rewriting
+the original report. If the evidence is unavailable or stale, it shows completion as unconfirmed instead.
+An older running hack-stage report no longer blocks a later current package-validation receipt when no newer
+activity is reported. The individual stage remains completion-unconfirmed, and the original report is preserved.
+Newer activity, an active reference stage or missing chronology continues to block export.
 
 For a current confirmed scoping brief, **Scenario description** shows **Brief confirmed**
 instead of the superseded input wait. Saved change requests show **Changes saved - revision pending**.
@@ -221,6 +264,15 @@ On Windows, a newly started portal opens a console titled **FBC Builder - Browse
 Keep that window open while using the browser app; closing it stops the portal. You can minimize it.
 The console shows a static runtime notice; diagnostic output continues to go to the portal's `server.log`.
 Opening the launcher again reuses the existing healthy runtime rather than opening another runtime console.
+Use `Stop-FBCBuilder.cmd` or `Restart-FBCBuilder.cmd` to stop or restart the verified portal for this workspace.
+They do not stop scenario chats or change Azure resources. Finish in-flight portal requests first.
+If the recorded process, listener or user cannot be verified, the command reports the issue without stopping it.
+
+In Build & validate, **Delete scenario** permanently removes one confirmed local workspace and its portal
+history. The portal conversation also recognizes `delete the selected scenario` and opens the same dialog.
+The user must stop active scenario work, acknowledge that and type the exact slug. Standard adjacent
+`azd-projects` junctions are supported; unrecognized redirects are rejected. Azure resources and editor
+chat history are not deleted, so any deployed resources may continue incurring charges.
 
 The first handoff opens the scenario chat. The shared working-scenario selector has one **Open scenario chat** action,
 available across Build & validate, Create hack and System, including while work is running or approved.
@@ -349,11 +401,13 @@ The most recently modified safe review is shown with its source path; arbitrary 
 Other listed Markdown files also have formatted previews. Raw HTML is displayed as text, never executed;
 relative/unsafe links remain inert. No remote scripts, styles or Markdown packages are loaded.
 
-**Continue review in Copilot** opens `az-01-conductor` with the displayed review and a continuation brief.
-It is navigation, not a deployment approval button. The scenario agent uses the existing deployment skill directly;
-there is no extra deployment agent. Prefer continuing the existing chat when available.
-Changed review content or progress invalidates the display fingerprint and requires a refresh before handoff.
-The fingerprint is a stale-display guard, not an authorization receipt.
+At an architecture, local-validation or deployment decision, **Prepare Azure deployment approval**
+fills a message in the existing scenario conversation without sending it. Review the exact targets, operations,
+costs and limitations first, then inspect and send the message to express your decision in chat.
+It does not approve separate directory operations, additional permissions, event deployment or scenario suitability.
+The portal checks the displayed review fingerprint again before sending a prepared message; if the review or
+reported status changes, clear the draft and review the current plan. The agent must also confirm it remains current.
+The fingerprint is a stale-display guard, not an authorization receipt. Open the scenario chat for other decisions.
 
 For the same scenario, handoffs include actual authorization and answered-decision history from **both**
 `.hackbuilder-portal/projects/<slug>.json` and `.fbcbuilder-portal/projects/<slug>.json`, with source provenance.
@@ -362,6 +416,12 @@ The agent reconciles chronology, exact targets, operation scope and actual restr
 authorized work without routine reapproval. Later explicit restrictions, genuinely changed scope and actual
 host/tenant denials still apply. History is not a new grant and is never copied to another scenario.
 The portal neither records approval nor resumes a background runner.
+
+For a current working-scenario review, **Approve scenario for hack** appears after validation.
+Review the reference and results and check the confirmation box first. The button sends your explicit,
+snapshot-bound decision to the existing scenario agent; the agent checks and records it.
+Dispatch alone is not recorded approval, and the button does not start composition or deploy an event.
+Changed or missing snapshots block the action; uncertain delivery is reported without an automatic retry.
 
 ## Status
 

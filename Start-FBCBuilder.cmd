@@ -11,7 +11,7 @@ set "result=%errorlevel%"
 if not "%result%"=="0" (
     echo.
     echo FBC Builder could not open. Review the error above.
-    echo Ensure Python is installed and available on PATH.
+    echo If Python could not be found, install it or add it to PATH.
     pause
 )
 exit /b %result%

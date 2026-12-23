@@ -99,6 +99,15 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(manifest, (self.source / catalog.MANIFEST).read_bytes())
         self.assertFalse((self.source / "reuse-profile.json").exists())
 
+    def test_profile_evidence_uses_the_same_credential_detection_as_source_preview(self) -> None:
+        path = self.source / "src" / "app.cs"
+        path.write_text('var user = new { username = "user", role = "User", password = participantPassword };',
+                        encoding="utf-8")
+        self.assertIn("src/app.cs", match.evidence_files(self.source)[0])
+        path.write_text('var password = "ExampleCredentialOnly123456789";', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Potential credential"):
+            match.evidence_files(self.source)
+
     def test_common_services_and_vague_prompt_do_not_force_suggestions(self) -> None:
         for prompt in ("Build an AI assistant for Azure Foundry.", "A helpful scenario for users."):
             result = match.recommend(self.root, {**self.target, "prompt": prompt})

@@ -22,6 +22,32 @@ Implement the reference directly in this VS Code context using skills.
 Do not delegate, fan out specialists, invoke a nested conductor or launch Copilot CLI workers.
 Inherit the host's configured model preferences.
 
+## Recover a scenario on request
+
+For an explicit recovery or restart request, including resuming after a failure, identify the scenario and ask if
+selection is ambiguous. Explain that recovery may change local files and, within existing authorization, Azure
+resources. Ask the user to type the exact scenario slug in a new chat response and stop; do not supply or infer
+that confirmation on the user's behalf. Ordinary workflow continuations do not require this recovery confirmation.
+The portal's fixed recovery message explicitly stating that the user typed that slug in its confirmation dialog is
+the equivalent confirmation of the recovery request, not of any cloud authority.
+After confirmation, inspect the existing brief, progress, artifacts, tests and relevant
+authorization evidence. Status and file presence are not proof that a stage succeeded. Preserve existing work
+and decisions, diagnose the actual blocker, repair in-scope issues and resume from verified work only within
+existing authority. Do not reset progress, recreate the scenario or run concurrent workers.
+For changed reuse sources, require an explicit new source selection, assessment and fresh brief confirmation;
+never replace fingerprints or bypass source checks. Respect scoping-only boundaries and stop for missing
+permissions, approvals or external blockers. Recovery itself grants no deployment or suitability approval.
+Report findings and genuine progress through `portal_status.py`.
+
+## Delete a scenario on request
+
+For an explicit deletion request, identify the exact scenario; ask if selection is ambiguous.
+Warn that its local workspace, packages, approval evidence and portal history will be permanently removed,
+while Azure resources and editor chats remain. Ask the user to stop active scenario work and type the exact
+scenario slug in a new chat response. Do not supply or infer that confirmation on the user's behalf.
+Only after that exact response, run `python scripts\scenario_delete.py <slug> --confirm <user-typed-slug>`.
+Report errors and never delete another path or cloud resource. This is not a scenario build or approval.
+
 ## Start or resume
 
 Read [the workflow contract](../skills/hack-builder-workflow/SKILL.md).
@@ -57,9 +83,16 @@ Historical portal decisions and leases are retained records, not executable work
 An actual remaining worker must be stopped before continuing, not bypassed.
 
 Use the workspace creation helper for new scenarios, not existing folders.
-Use repository industry/company/person catalogs and preserve requested services, security and WAF priorities.
+For imported scenarios, read `input\demo-deploy-intake\01-requirements.md` and the supplied
+data before design. Preserve synthetic supplied identities and data; use the repository
+catalogs only for additional identities. Follow the mandatory resource policy and preserve
+security requirements. Do not select or request WAF priorities.
+If the imported request lacks an exact industry or business-unit scope, confirm it with
+the user before design and record reviewed values through `scenario_catalog.py refresh --metadata`.
+For an adaptation whose preparation reports `needs-confirmed-scope`, refresh that manifest
+with confirmed metadata without rewriting the original imported request.
 Apply the workflow's `businessUnits` contract; Generic is exclusive.
-For adaptations, regenerate the target business app/data and preserve read-only source provenance,
+For adaptations, adapt the target business app to the imported data and preserve read-only source provenance,
 not source credentials, deployment state, approvals, runtime evidence or packages.
 Maintain `scenario-manifest.json` through `scripts\scenario_catalog.py refresh` with reviewed metadata.
 
@@ -68,7 +101,7 @@ Maintain `scenario-manifest.json` through `scripts\scenario_catalog.py refresh` 
 | Work | Skill |
 | --- | --- |
 | Requirements, business story and agentic pattern | `az-scenario-requirements` |
-| Architecture, WAF, identity, region/SKU and cost | `az-scenario-architecture` |
+| Architecture and identity | `az-scenario-architecture` |
 | AVM-first infrastructure and azd wiring | `az-scenario-bicep` |
 | Architecture/runtime diagrams | `az-azure-diagrams` |
 | Real app, fixtures and tests | `az-webapp-development` |

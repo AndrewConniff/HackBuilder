@@ -11,12 +11,15 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+import portal_visualizer
+
 SPEC = importlib.util.spec_from_file_location("start_portal", ROOT / "scripts" / "start_portal.py")
 assert SPEC is not None and SPEC.loader is not None
 launcher = importlib.util.module_from_spec(SPEC)
@@ -147,17 +150,18 @@ class PortalStartupTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Windows click launcher")
     def test_click_launcher_runs_from_another_directory_and_returns_helper_status(self) -> None:
-        for launcher_name in ("Start-FBCBuilder.cmd",):
+        for launcher_name, argument in (("Start-FBCBuilder.cmd", ""), ("Stop-FBCBuilder.cmd", "--stop"),
+                                        ("Restart-FBCBuilder.cmd", "--restart")):
             for code in (0, 7):
                 with self.subTest(launcher=launcher_name, code=code), tempfile.TemporaryDirectory(
                     prefix="portal launcher ",
                 ) as temp:
                     root = Path(temp)
                     (root / "scripts").mkdir()
-                    for name in ("Start-FBCBuilder.cmd",):
-                        (root / name).write_bytes((ROOT / name).read_bytes())
+                    (root / launcher_name).write_bytes((ROOT / launcher_name).read_bytes())
                     (root / "scripts" / "start_portal.py").write_text(
-                        f"print('launcher-helper-ok'); raise SystemExit({code})\n", encoding="utf-8",
+                        f"import sys; print('launcher-helper-ok', *sys.argv[1:]); raise SystemExit({code})\n",
+                        encoding="utf-8",
                     )
                     result = subprocess.run(
                         [os.environ["ComSpec"], "/d", "/c", str(root / launcher_name)],
@@ -165,6 +169,149 @@ class PortalStartupTests(unittest.TestCase):
                     )
                     self.assertEqual(code, result.returncode, result.stdout + result.stderr)
                     self.assertIn("launcher-helper-ok", result.stdout)
+                    if argument:
+                        self.assertIn(argument, result.stdout)
+
+    @unittest.skipUnless(os.name == "nt", "Windows portal lifecycle")
+    def test_stop_with_no_record_does_not_stop_or_start_anything(self) -> None:
+        with patch.object(launcher.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()) as output:
+            launcher.stop_portal()
+        run.assert_not_called()
+        self.assertIn("No process was stopped", output.getvalue())
+
+    @unittest.skipUnless(os.name == "nt", "Windows portal lifecycle")
+    def test_stop_rejects_invalid_record_before_invoking_powershell(self) -> None:
+        for config in ({"pid": True, "port": 8765}, {"pid": 0, "port": 8765},
+                       {"pid": 42, "port": "8765"}, {"pid": 42, "port": 8765, "startupId": []}):
+            with self.subTest(config=config), patch.object(launcher.subprocess, "run") as run:
+                self.write_connection(config)
+                with self.assertRaisesRegex(ValueError, "Invalid portal connection"):
+                    launcher.stop_portal()
+                run.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "Windows portal lifecycle")
+    def test_stop_without_powershell_reports_failure(self) -> None:
+        self.write_connection()
+        with patch.object(launcher.shutil, "which", return_value=None), self.assertRaisesRegex(
+            RuntimeError, "PowerShell is required",
+        ):
+            launcher.stop_portal()
+
+    @unittest.skipUnless(os.name == "nt", "Windows portal lifecycle")
+    def test_stop_checks_listener_owner_before_stopping_owned_portal(self) -> None:
+        root = self.state / "workspace with spaces"
+        script = root / "scripts" / "portal_visualizer.py"
+        script.parent.mkdir(parents=True)
+        script.write_text(
+            "import json, os, socket, sys, time\n"
+            "from pathlib import Path\n"
+            "server = socket.socket()\n"
+            "server.bind(('127.0.0.1', 0))\n"
+            "server.listen()\n"
+            "Path(sys.argv[1]).write_text(json.dumps({'pid': os.getpid(), "
+            "'port': server.getsockname()[1], 'startupId': 'owned-test'}), encoding='utf-8')\n"
+            "time.sleep(120)\n",
+            encoding="utf-8",
+        )
+        connection = self.state / "server.json"
+        process = subprocess.Popen([sys.executable, str(script), str(connection)], cwd=root,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            for _ in range(100):
+                if connection.exists() or process.poll() is not None:
+                    break
+                launcher.time.sleep(0.1)
+            self.assertTrue(connection.exists(), "Test portal did not publish its listener.")
+            config = json.loads(connection.read_text(encoding="utf-8"))
+            connection.write_text(json.dumps({**config, "pid": os.getpid()}), encoding="utf-8")
+            with patch.object(launcher, "ROOT", root), self.assertRaisesRegex(RuntimeError, "listener"):
+                launcher.stop_portal()
+            self.assertIsNone(process.poll())
+            connection.write_text(json.dumps(config), encoding="utf-8")
+            (root / "other").mkdir()
+            with patch.object(launcher, "ROOT", root / "other"), self.assertRaisesRegex(
+                RuntimeError, "not this workspace",
+            ):
+                launcher.stop_portal()
+            self.assertIsNone(process.poll())
+            with (
+                patch.object(launcher, "ROOT", root),
+                patch.dict(os.environ, {"USERNAME": "fbc-test-not-the-owner"}),
+                self.assertRaisesRegex(RuntimeError, "not owned by the current user"),
+            ):
+                launcher.stop_portal()
+            self.assertIsNone(process.poll())
+            run = subprocess.run
+
+            def change_record_before_verification(*args, **kwargs):
+                connection.write_text(json.dumps({**config, "startupId": "changed"}), encoding="utf-8")
+                return run(*args, **kwargs)
+
+            with (
+                patch.object(launcher, "ROOT", root),
+                patch.object(launcher.subprocess, "run", side_effect=change_record_before_verification),
+                self.assertRaisesRegex(RuntimeError, "connection record changed"),
+            ):
+                launcher.stop_portal()
+            self.assertIsNone(process.poll())
+            connection.write_text(json.dumps(config), encoding="utf-8")
+            with patch.object(launcher, "ROOT", root), contextlib.redirect_stdout(io.StringIO()) as output:
+                launcher.stop_portal()
+            process.wait(timeout=10)
+            self.assertIn("Stopped the FBC Builder portal", output.getvalue())
+        finally:
+            if process.poll() is None:
+                subprocess.run(
+                    ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                     f"Stop-Process -Id {process.pid} -ErrorAction Stop"],
+                    capture_output=True, text=True, timeout=15, check=True,
+                )
+                process.wait(timeout=10)
+
+    def test_restart_stops_first_and_never_starts_if_stop_fails(self) -> None:
+        with (
+            patch("sys.argv", ["start_portal.py", "--restart"]),
+            patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+            patch.object(launcher, "stop_portal", side_effect=RuntimeError("Cannot verify portal")) as stop,
+            patch.object(launcher, "ensure_portal") as start,
+            patch.object(launcher.webbrowser, "open") as browser,
+            contextlib.redirect_stderr(io.StringIO()) as error,
+        ):
+            self.assertEqual(1, launcher.main())
+        stop.assert_called_once()
+        start.assert_not_called()
+        browser.assert_not_called()
+        self.assertIn("Cannot verify portal", error.getvalue())
+
+    def test_restart_stops_before_starting_and_opens_browser(self) -> None:
+        operations = []
+        with (
+            patch("sys.argv", ["start_portal.py", "--restart"]),
+            patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+            patch.object(launcher, "stop_portal", side_effect=lambda: operations.append("stop")),
+            patch.object(launcher, "environment_notice", return_value=None),
+            patch.object(launcher, "ensure_portal",
+                         side_effect=lambda: (operations.append("start"), self.config)[1]),
+            patch.object(launcher.webbrowser, "open", return_value=True) as browser,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(0, launcher.main())
+        self.assertEqual(["stop", "start"], operations)
+        browser.assert_called_once_with("http://127.0.0.1:8765/")
+
+    def test_stop_does_not_open_a_browser_or_start_a_server(self) -> None:
+        with (
+            patch("sys.argv", ["start_portal.py", "--stop"]),
+            patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+            patch.object(launcher, "stop_portal") as stop,
+            patch.object(launcher, "ensure_portal") as start,
+            patch.object(launcher.webbrowser, "open") as browser,
+        ):
+            self.assertEqual(0, launcher.main())
+        stop.assert_called_once()
+        start.assert_not_called()
+        browser.assert_not_called()
 
     def test_authenticated_health_identifies_this_workspace(self) -> None:
         self.write_connection()
@@ -181,11 +328,24 @@ class PortalStartupTests(unittest.TestCase):
         client.getresponse.side_effect = [response, version_response]
         with patch.object(launcher.http.client, "HTTPConnection", return_value=client) as connection:
             self.assertEqual(self.config, launcher.running_portal())
-        connection.assert_called_once_with("127.0.0.1", 8765, timeout=1)
+        connection.assert_called_once_with("127.0.0.1", 8765, timeout=5)
         client.request.assert_any_call(
             "GET", "/api/health"
         )
         client.close.assert_called_once()
+
+    def test_real_healthy_server_is_reused(self) -> None:
+        server = portal_visualizer.make_server(ROOT, port=0)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            config = {"pid": os.getpid(), "port": server.server_port}
+            self.write_connection(config)
+            self.assertEqual(config, launcher.running_portal())
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
 
     def test_incompatible_backend_is_not_reused_replaced_or_opened(self) -> None:
         self.write_connection()
@@ -238,15 +398,26 @@ class PortalStartupTests(unittest.TestCase):
 
     def test_stale_connection_allows_restart(self) -> None:
         self.write_connection()
-        for error in (ConnectionRefusedError(), TimeoutError()):
+        client = Mock()
+        client.request.side_effect = ConnectionRefusedError()
+        with patch.object(launcher.http.client, "HTTPConnection", return_value=client):
+            self.assertIsNone(launcher.running_portal())
+        client.close.assert_called_once()
+
+    def test_unresponsive_port_is_not_replaced(self) -> None:
+        self.write_connection()
+        for error in (TimeoutError(), ConnectionResetError(), http.client.RemoteDisconnected()):
             client = Mock()
             client.request.side_effect = error
             with (
                 self.subTest(error=type(error).__name__),
                 patch.object(launcher.http.client, "HTTPConnection", return_value=client),
+                patch.object(launcher.subprocess, "Popen") as spawn,
+                self.assertRaisesRegex(RuntimeError, r"127\.0\.0\.1:8765.*health check"),
             ):
-                self.assertIsNone(launcher.running_portal())
-                client.close.assert_called_once()
+                launcher.ensure_portal()
+            spawn.assert_not_called()
+            client.close.assert_called_once()
 
     def test_invalid_local_connection_is_explicit_error(self) -> None:
         for values in ({"port": "8765"}, {"port": True}, {"port": 70000}):

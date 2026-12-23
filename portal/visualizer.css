@@ -1,13 +1,13 @@
 :root { color-scheme: light; --bg: #fff8f3; --panel: #fff; --text: #091f2e; --muted: #495663;
-  --accent: #64429d; --line: #c5b4e3; --surface: #f4f0fa; }
+  --accent: #64429d; --line: #c5b4e3; --surface: #f4f0fa; --error: #b4233b; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { color-scheme: dark;
     --bg: #091f2e; --panel: #142d3c; --text: #f8f5ff; --muted: #c5ccd4; --accent: #c5b4e3;
-    --line: #73628f; --surface: #22394b; }
+    --line: #73628f; --surface: #22394b; --error: #ff9bad; }
 }
 :root[data-theme="dark"] { color-scheme: dark;
   --bg: #091f2e; --panel: #142d3c; --text: #f8f5ff; --muted: #c5ccd4; --accent: #c5b4e3;
-  --line: #73628f; --surface: #22394b; }
+  --line: #73628f; --surface: #22394b; --error: #ff9bad; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); }
@@ -85,12 +85,16 @@ h1, h2, h3, p { margin: 0 0 12px; }
 h1 { font-size: 25px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 .panel { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 main > section { margin-bottom: 24px; }
-#view-build > section { margin-top: 20px; }
+.editor-notice { padding: 18px; border: 2px solid #9c4600; border-left-width: 6px;
+  border-radius: 8px; background: var(--surface); }
+#view-build > section, #view-hack > section { margin-top: 20px; }
 label { display: block; }
 .appearance { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .appearance select { width: auto; margin: 0; }
 input, select, textarea { width: 100%; margin: 5px 0 12px; padding: 9px; border: 1px solid var(--line);
   border-radius: 5px; background: var(--panel); color: var(--text); font: inherit; }
+input[aria-invalid="true"] { border: 2px solid var(--error); outline-color: var(--error); }
+.field-error { color: var(--error); font-weight: 600; }
 input[type="checkbox"], input[type="radio"] { width: auto; margin: 0 6px 0 0; accent-color: var(--accent); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px 18px; }
@@ -112,6 +116,11 @@ button, .button { display: inline-block; border: 1px solid var(--accent); border
   padding: 8px 13px; background: var(--accent); color: var(--panel); font: inherit; cursor: pointer;
   text-decoration: none; }
 .secondary { color: var(--text); background: var(--surface); }
+.danger { background: #a3213d; border-color: #a3213d; color: #fff; }
+.recovery { background: #9c4600; border-color: #9c4600; color: #fff; }
+dialog { max-width: min(520px, 95vw); padding: 24px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--text); }
+dialog::backdrop { background: #0009; }
 button:disabled { opacity: .6; cursor: wait; }
 button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #389a91; outline-offset: 3px; }
 details { margin: 12px 0; }
@@ -126,9 +135,10 @@ summary { cursor: pointer; font-weight: 600; }
 .card strong, .card small { display: block; }
 .card small { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .card[aria-pressed="true"] { border: 2px solid var(--accent); }
-.stage-history { list-style: none; padding: 0; margin: 16px 0 24px; }
+.stage-history { list-style: none; padding: 0; margin: 16px 0 24px; display: grid; gap: 12px; }
 .stage-history li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 12px;
-  align-items: center; border-bottom: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }
+  align-content: start; align-items: center; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); padding: 14px; overflow-wrap: anywhere; }
 .stage-history strong { min-width: 0; }
 .stage-history p { grid-column: 2 / -1; margin: 0; font-size: 13px; }
 .stage-history small { grid-column: 2 / -1; }
@@ -155,6 +165,7 @@ pre { max-height: 550px; overflow: auto; white-space: pre-wrap; overflow-wrap: a
 img { max-width: 100%; }
 #error, #scoping-response-error { padding: 12px; border: 2px solid #ae3250; border-radius: 6px; }
 .actions { margin: 14px 0; }
+.actions.scenario-controls { margin: 0; }
 .markdown { overflow-wrap: anywhere; }
 .markdown h1 { font-size: 23px; }
 .markdown h1, .markdown h2, .markdown h3, .markdown h4 { margin-top: 20px; }

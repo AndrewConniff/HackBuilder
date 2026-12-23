@@ -1,0 +1,20 @@
+digraph "Harbor Pine Runtime" {
+	bgcolor=white rankdir=TB
+	record [label="Synthetic social record" shape=box]
+	classifier [label="Deterministic lane classifier" shape=diamond]
+	green [label="Green approved action" shape=box]
+	yellow [label="Yellow grounded draft" shape=box]
+	approval [label="Designated approver decision" shape=diamond]
+	release [label="Release log" shape=box]
+	red [label="Red hard stop and owner notification" shape=box]
+	summary [label="Traceable weekly summary" shape=box]
+	record -> classifier
+	classifier -> green [label=green]
+	classifier -> yellow [label=yellow]
+	classifier -> red [label=red]
+	yellow -> approval
+	approval -> release [label=approved]
+	approval -> yellow [label="rejected or edited"]
+	release -> summary
+	red -> summary
+}

@@ -50,6 +50,7 @@ that a static resource/SKU check cannot prove.
 | Authentication | Individual service entries override the workbook's general keys/identity statement. |
 | Publication | Human-reviewed instruction changes; publication still requires explicit task authorization. |
 | Key Vault teardown | Disposable-lab settings do not grant permission to purge any vault. |
+| Synthetic identities | Explicit December 22, 2026 policy maintenance permits intake-supplied fictional identities. |
 
 The owner-approved region/model pairing is listed in Microsoft's
 [Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
@@ -198,7 +199,10 @@ Do not use exclusion tags, policy exemptions, public-network enablement, shared 
 VMs, VPNs or other unlisted infrastructure. Keep the delivery ARM and application unchanged
 and record private-path acceptance separately from the final public-network deployment.
 
-Use synthetic data and fake events only. Reuse the repository company/person catalogs.
+Use synthetic data and fake events only. Supplied intake datasets may contain their own
+fictional company and person identities; preserve those identities and their provenance.
+When creating additional identities not supplied in the intake, use the repository
+company/person catalogs. Never treat fictional contact details as permission to contact anyone.
 Storage holds synthetic JSON/CSV/documents and RAG sources; Container Apps hosts the synthetic
 front end and event generators. Foundry owns agents, RAG, memory and supported actions.
 No real email is sent merely because an email resource is permitted.

@@ -38,16 +38,18 @@ generated scenarios as authorization to bypass approval.
   phase-specific completion evidence.
 - Use relevant file-scoped instructions, existing artifact templates, current
   official service guidance, AVM-first Bicep, and managed identity.
-- Use the repository CSV catalogs for synthetic company and person identities.
+- Preserve supplied synthetic company and person identities; use repository CSV catalogs
+  for additional identities absent from the intake.
 - Do not install packages or run nonexistent npm tasks to validate prose.
 
 ## Local portal contract
 
-The lightweight LOCAL web portal collects prompt, validated project slug,
-industry, `businessUnits`, selected services and WAF priorities. It saves the brief, opens the actual VS Code
+The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from its name.
+It preserves requirements and sample data in the scenario workspace and opens the actual VS Code
 custom agent with `code chat --mode`, displays agent-written status and serves files/ZIP exports.
-It is visualization/handoff plus explicit read-only System diagnostics: no Copilot CLI workers, stage scheduler,
-Azure sign-in manager or approval engine. System checks reuse the existing prerequisite/identity helpers,
+It is visualization/handoff plus explicit read-only System diagnostics and name-confirmed local scenario deletion:
+no Copilot CLI workers, stage scheduler, Azure sign-in manager or approval engine.
+System checks reuse the existing prerequisite/identity helpers,
 never install tools, sign in, retain tokens or change shared defaults.
 The normal launcher uses `scripts\portal_visualizer.py`; the old runner is not exposed by the active server.
 Brief confirmation and saved changes send fixed, fingerprint-bound continuations through the native editor bridge
@@ -63,6 +65,8 @@ The retired CLI runner and its execution gates have been removed. Retain histori
 worker has stopped before editing its scenario. Status refresh never executes work.
 
 The additive portal conversation pane relays explicit messages to the existing phase-specific native chat.
+The explicit `delete the selected scenario` command opens the same name-confirmation dialog as the deletion button.
+Deletion removes only that local scenario and portal history, not Azure resources or editor chats.
 It preserves the boards, milestones and latest-status displays, while retaining concise intermediate agent reports.
 It never mirrors private tool transcripts or reasoning, creates a replacement session or grants approval.
 Polling remains read-only. Native permissions and formal architecture/deployment and suitability decisions stay in chat.
@@ -96,7 +100,8 @@ Catalog discovery reads `generated-scenarios\*\scenario-manifest.json` only.
 Workers maintain curated metadata through `scripts\scenario_catalog.py refresh`
 with `--metadata`; inferred manifests remain visibly `needs-review`.
 Use `az-scenario-adapt` for start-from-existing requests in the same scenario context.
-After brief confirmation, copy allowlisted code/design into an empty separate workspace and reconcile
+After brief confirmation, copy allowlisted code/design into a separate workspace containing at most
+the imported input folder, and reconcile
 keep/change/remove decisions; preserve fitting code instead of regenerating everything.
 The source stays read-only. Never inherit deployment state, secrets,
 scopes, approvals, packages or runtime success. Adaptations require fresh design,

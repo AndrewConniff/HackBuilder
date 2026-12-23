@@ -126,10 +126,9 @@ Do not add new patterns or invent unsupported low-code routes; a material scope 
    user of the agent, and any named data or systems.
    Before fixing the scenario, apply the
    [CSV-only company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
-   Select the fictitious company only from a valid entry in the repository-root
-   `fictitious_company_names.csv`, or verify the identity already recorded in
-   the requirements. A prompt brand or example is not an alternative source.
-   Record the exact name, domain, derived slug, and catalog provenance in the
+   Preserve the fictional company supplied in the intake or approved reference.
+   Use `fictitious_company_names.csv` only for additional identities.
+   Record the exact name, domain, derived slug, and input or catalog provenance in the
    requirements and package contract, then reuse them in all four deliverables.
 2. **Fix the scenario.** Write one 2–3 sentence scenario the whole hack hangs
    off. Every challenge must advance that same agent — never switch scenarios
@@ -152,9 +151,9 @@ Do not add new patterns or invent unsupported low-code routes; a material scope 
    `deployment-critical`.
    Apply the
    [CSV-only people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
-   Source every sample-data person from the repository-root
-   `fictitious_people_names.csv`, recording deterministic entity-to-record
-   mappings in the artifact plan. Reuse exact catalog names in datasets,
+   Preserve supplied synthetic people and their provenance; use the repository
+   `fictitious_people_names.csv` for additional identities, recording mappings.
+   Reuse exact approved names in datasets,
    knowledge documents, tool fixtures, evaluations, and challenge narratives;
    never invent people as part of synthetic-data generation.
 5. **Map to the time budget.** Complete the core in Challenges 0–2 and combine

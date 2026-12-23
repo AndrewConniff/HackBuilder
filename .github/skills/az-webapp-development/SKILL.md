@@ -36,15 +36,15 @@ requirements. Apply the workflow's exact IDs and Generic exclusivity. Generic
 uses a typical industry workflow without unit targeting; specific selections
 shape the app's pages, actions, role labels, ownership and cross-unit handoffs.
 
-Derive entities, fields, synthetic documents, tools, evaluation prompts and seed
-relationships from that scope, not from the industry examples below alone.
+Use the imported synthetic data, documents and seed relationships for that scope.
+Do not regenerate supplied data. Derive only missing application behavior and tests.
 For example, retail plus `["finance", "operations"]` can center on store variance
 review and operational remediation; retail plus `["generic"]` remains a typical
 retail workflow without department targeting. Unit selection does not grant access:
 preserve designed identity/RBAC and data boundaries.
 
 For a catalog adaptation, use source architecture as read-only guidance and
-regenerate the business application and data for the target industry and units.
+adapt the business application to the target industry, units and imported data.
 Do not merely rename source pages or copy source datasets/packages. Keep the source
 untouched; never import deployment state, secrets, scopes, approvals or runtime success.
 Refresh technical evidence and validate the new target independently.
@@ -66,10 +66,12 @@ Local fixtures may be synthetic; live agent responses and tool-action receipts m
 
 ## Company branding prerequisite
 
-Follow the [CSV-only company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
-Read the recorded company identity in `01-requirements.md` and verify it
-against the repository-root `fictitious_company_names.csv` before scaffolding.
-If absent, select and record a valid catalog entry before generating branding.
+Imported fictional company identities take precedence for imported data and branding.
+Use the catalog procedure below only for additional identities absent from the intake.
+
+Follow the [company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
+Read the recorded company identity in `01-requirements.md` and preserve its intake
+provenance. For a new identity absent from the intake, select and record a valid catalog entry.
 Use its exact company name in page titles, navigation, chatbot instructions,
 and company-bearing seed data; use the recorded slug for company-derived
 technical identifiers. Prompt-derived themes may control styling, not invent
@@ -78,8 +80,11 @@ and participant apps; never use a hard-coded sample company as a fallback.
 
 ## People dataset prerequisite
 
-Follow the [CSV-only people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
-Read the repository-root `fictitious_people_names.csv` before creating customer,
+Preserve supplied synthetic people and their relationships. Apply the catalog procedure
+below only to additional identities absent from the intake.
+
+Follow the [people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
+Read the repository-root `fictitious_people_names.csv` before creating additional customer,
 employee, patient, doctor, guest, contact, or other person-bearing records.
 Use exact `FullName` values, or the corresponding name fields from the same
 record, with a deterministic entity-to-record mapping shared by every dataset,
