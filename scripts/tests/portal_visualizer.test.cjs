@@ -274,117 +274,11 @@ async function reviewImportSource(ui) {
   await ui.get("import-preview").listeners.click();
 }
 
-test("A reviewed existing scenario can start an isolated scoping brief without a ZIP or folder", async () => {
-  const ui = await portal({ sourcePreview: reusePreview });
-  await reviewImportSource(ui);
-  assert.equal(ui.get("import-target").hidden, false);
-  assert.equal(ui.get("import-target-prompt").value, reusePreview.brief);
-  assert.equal(ui.get("import-submit").textContent, "Adapt and open scenario chat");
-  ui.get("import-target-slug").value = "new-retail-target";
-  ui.get("import-target-prompt").value = "Adapt ticket routing to our retail support team.";
-  await ui.importInputs();
-  const saved = JSON.parse(ui.requests.find((entry) => entry.url === "/api/adapt").options.body);
-  assert.deepEqual(saved, {
-    ...reusePreview.intake, projectSlug: "new-retail-target", prompt: ui.get("import-target-prompt").value,
-    intakeMode: "scope", reuseSource: {
-      scenarioId: reusePreview.scenarioId, manifestDigest: reusePreview.manifestDigest,
-      artifactsDigest: reusePreview.artifactsDigest,
-    },
-  });
-  assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
-  assert.deepEqual(JSON.parse(ui.requests.find((entry) => entry.url === "/api/handoff").options.body),
-    { projectSlug: "new-retail-target", phase: "scoping" });
-});
-
-test("Source-only adaptation requires review, a distinct valid name and a nonempty bounded brief", async () => {
-  const ui = await portal({ sourcePreview: reusePreview });
-  await assert.rejects(ui.importInputs(), /Choose a ZIP or folder, or select and review/);
-  ui.get("import-source").value = reusePreview.scenarioId;
-  await assert.rejects(ui.importInputs(), /Review the selected source/);
-  await reviewImportSource(ui);
-  for (const slug of ["", "../outside", "Uppercase", "target--name", "target-", "a".repeat(41)]) {
-    ui.get("import-target-slug").value = slug;
-    await ui.importInputs();
-    assert.equal(ui.get("import-target-slug")["aria-invalid"], "true");
-    assert.equal(ui.get("import-target-slug-error").hidden, false);
-    assert.match(ui.get("import-target-slug-error").textContent, /scenario name|lowercase letters/);
-  }
-  ui.get("import-target-slug").value = reusePreview.scenarioId;
-  await ui.importInputs();
-  assert.match(ui.get("import-target-slug-error").textContent, /different from the source/);
-  ui.get("import-target-slug").value = "new-target";
-  for (const prompt of [" ", "a".repeat(6001)]) {
-    ui.get("import-target-prompt").value = prompt;
-    await assert.rejects(ui.importInputs(), /1-6000 characters/);
-  }
-  ui.get("import-source").value = "different-source";
-  ui.get("import-source").listeners.change();
-  await assert.rejects(ui.importInputs(), /Review the selected source/);
-  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/scenarios", "/api/import", "/api/handoff"].includes(entry.url)
-    && entry.options.method === "POST"), false);
-});
-
-test("A missing adaptation name shows an accessible inline error, not the page banner, and clears on correction", async () => {
-  const ui = await portal({ sourcePreview: reusePreview });
-  await reviewImportSource(ui);
-  ui.get("import-form").listeners.submit({ preventDefault() {} });
-  await new Promise(setImmediate);
-  assert.equal(ui.get("error").hidden, true);
-  assert.equal(ui.get("import-target-slug-error").hidden, false);
-  assert.equal(ui.get("import-target-slug-error").textContent, "Enter a new scenario name.");
-  assert.equal(ui.get("import-target-slug")["aria-invalid"], "true");
-  assert.equal(ui.get("import-target-slug").focused, true);
-  assert.equal(ui.get("import-target-slug").scrolled, true);
-  assert.match(html, /id="import-target-slug"[^>]*aria-describedby="import-target-slug-help import-target-slug-error"/);
-  assert.match(css, /input\[aria-invalid="true"\]\s*\{[^}]*border: 2px solid var\(--error\)/);
-  assert.match(css, /\.field-error\s*\{[^}]*color: var\(--error\)/);
-  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/handoff"].includes(entry.url)), false);
-  ui.get("import-target-slug").value = "Invalid Name";
-  ui.get("import-target-slug").listeners.input();
-  assert.equal(ui.get("import-target-slug-error").hidden, false);
-  ui.get("import-target-slug").value = "corrected-target";
-  ui.get("import-target-slug").listeners.input();
-  assert.equal(ui.get("import-target-slug")["aria-invalid"], "false");
-  assert.equal(ui.get("import-target-slug-error").hidden, true);
-  ui.get("import-form").listeners.submit({ preventDefault() {} });
-  await new Promise(setImmediate);
-  assert.equal(ui.requests.filter((entry) => entry.url === "/api/adapt").length, 1);
-});
-
-test("A changed source or existing target rejected on save never starts a chat and preserves the draft", async () => {
-  for (const saveFailure of ["Source brief or artifacts changed. Reload the source.", "This scenario already exists."]) {
-    const ui = await portal({ sourcePreview: reusePreview, saveFailure });
-    await reviewImportSource(ui);
-    ui.get("import-target-slug").value = "new-target";
-    await assert.rejects(ui.importInputs(), { message: saveFailure });
-    assert.equal(ui.get("import-target-slug").value, "new-target");
-    assert.equal(ui.get("import-target-prompt").value, reusePreview.brief);
-    assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
-  }
-});
-
-test("Source review uses the original prompt when the refined brief is too long to edit", async () => {
-  const ui = await portal({ sourcePreview: { ...reusePreview, brief: "a".repeat(6001) } });
-  await reviewImportSource(ui);
-  assert.equal(ui.get("import-target-prompt").value, reusePreview.intake.prompt);
-});
-
-test("A server without no-upload adaptation support asks for restart without saving or starting a chat", async () => {
-  const ui = await portal({ sourcePreview: reusePreview, backendVersion: 29 });
-  await reviewImportSource(ui);
-  ui.get("import-target-slug").value = "new-target";
-  await assert.rejects(ui.importInputs(), /Restart the portal runtime and refresh/);
-  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/scenarios", "/api/import", "/api/handoff"]
-    .includes(entry.url) && entry.options.method === "POST"), false);
-});
-
 test("An upload with a reviewed source keeps using the imported target and scoping handoff", async () => {
   const ui = await portal({ sourcePreview: reusePreview });
   await reviewImportSource(ui);
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
   ui.get("import-zip").listeners.change();
-  assert.equal(ui.get("import-target").hidden, true);
-  assert.equal(ui.get("import-submit").textContent, "Import and open scenario chat");
   await ui.importInputs();
   const imported = JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body);
   assert.equal(imported.name, "import-test.zip");
@@ -395,119 +289,13 @@ test("An upload with a reviewed source keeps using the imported target and scopi
     { projectSlug: "import-test", phase: "scoping" });
 });
 
-function draft(ui) {
-  ui.get("slug").value = "my-retail-target";
-  ui.get("prompt").value = "Route retail support tickets with grounded document retrieval and human approval.";
-  ui.checkChoice("industry", "Retail & Consumer Goods");
-}
-
-test("Local suggestions are opt-in source choices, not automatic AI calls or handoffs", async () => {
-  const ui = await portal({ recommendations: { matches: [reuseMatch], errors: [] } });
-  assert.equal(ui.requests.filter((entry) => entry.url === "/api/reuse-recommendations").length, 0);
-  draft(ui);
-  await ui.suggest();
-  assert.equal(ui.get("reuse-suggestions").hidden, false);
-  assert.equal(ui.get("reuse-suggestion-cards").children.length, 1);
-  assert.equal(ui.selectedSource(), null);
-  assert.equal(ui.requests.filter((entry) => ["/api/scenarios", "/api/handoff", "/api/conversation/send"]
-    .includes(entry.url) && entry.options.method === "POST").length, 0);
-});
-
-test("Review and accept a recommendation preserves every target field and forces scoping before copying", async () => {
-  const ui = await portal({ recommendations: { matches: [reuseMatch], errors: [] }, sourcePreview: reusePreview });
-  draft(ui);
-  const prompt = ui.get("prompt").value;
-  const pattern = ui.inputs("agenticPattern").find((input) => input.checked).value;
-  await ui.suggest();
-  ui.get("prompt").listeners.blur();
-  ui.get("intake").listeners.change();
-  const card = ui.get("reuse-suggestion-cards").children[0];
-  await card.children[6].listeners.click();
-  assert.equal(ui.selectedSource(), null);
-  await card.children[7].children[1].listeners.click();
-  assert.equal(ui.get("slug").value, "my-retail-target");
-  assert.equal(ui.get("prompt").value, prompt);
-  assert.equal(ui.inputs("industry").find((input) => input.checked).value, "Retail & Consumer Goods");
-  assert.equal(ui.inputs("agenticPattern").find((input) => input.checked).value, pattern);
-  assert.equal(ui.selectedSource().artifactsDigest, reusePreview.artifactsDigest);
-  assert.equal(ui.get("create").textContent, "Refine adapted brief");
-  ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "create" } });
-  await new Promise(setImmediate);
-  const saved = JSON.parse(ui.requests.find((entry) =>
-    entry.url === "/api/scenarios" && entry.options.method === "POST").options.body);
-  assert.equal(saved.prompt, prompt);
-  assert.equal(saved.intakeMode, "scope");
-  assert.equal(saved.reuseSource.scenarioId, reusePreview.scenarioId);
-});
-
-test("Suggestions disappear on editing and ignore out-of-date asynchronous results", async () => {
-  let release;
-  const wait = new Promise((resolve) => { release = resolve; });
-  const ui = await portal({ recommendations: { matches: [reuseMatch], errors: [] }, recommendationWait: wait });
-  draft(ui);
-  const pending = ui.suggest();
-  ui.get("prompt").value = "A completely different inventory replenishment and recipe management workflow.";
-  ui.get("prompt").listeners.input();
-  release();
-  await pending;
-  assert.equal(ui.get("reuse-suggestions").hidden, true);
-  assert.equal(ui.get("reuse-suggestion-cards").children.length, 0);
-  assert.equal(ui.selectedSource(), null);
-});
-
-test("Keep my original idea dismisses that input only, without clearing the draft", async () => {
-  const ui = await portal({ recommendations: { matches: [reuseMatch], errors: [] } });
-  draft(ui);
-  const prompt = ui.get("prompt").value;
-  await ui.suggest();
-  ui.get("reuse-dismiss").listeners.click();
-  await ui.suggest();
-  assert.equal(ui.get("reuse-suggestions").hidden, true);
-  assert.equal(ui.get("prompt").value, prompt);
-  ui.get("prompt").value += " Include case escalation.";
-  await ui.suggest();
-  assert.equal(ui.get("reuse-suggestions").hidden, false);
-  assert.equal(ui.selectedSource(), null);
-});
-
-test("Unavailable references remain inspiration-only and comparison failures never disable normal intake", async () => {
-  const ui = await portal({ recommendations: { matches: [{ ...reuseMatch, available: false }], errors: [] } });
-  draft(ui);
-  await ui.suggest();
-  const card = ui.get("reuse-suggestion-cards").children[0];
-  assert.equal(card.children[6].disabled, true);
-  assert.match(card.children[1].textContent, /Inspiration only/);
-  const failed = await portal({ recommendationFailure: true });
-  draft(failed);
-  await failed.suggest();
-  assert.match(failed.get("reuse-suggestions-status").textContent, /comparison unavailable.*still refine/i);
-  assert.equal(failed.get("create").disabled, false);
-  assert.equal(failed.get("refine").disabled, false);
-});
-
-test("No-match, vague inputs and manual existing mode do not produce distracting recommendation cards", async () => {
-  const ui = await portal();
-  draft(ui);
-  await ui.suggest();
-  assert.equal(ui.get("reuse-suggestions").hidden, true);
-  ui.get("prompt").value = "An assistant";
-  const before = ui.requests.length;
-  await ui.suggest();
-  assert.equal(ui.requests.length, before);
-  ui.get("entry-existing").listeners.click();
-  draft(ui);
-  await ui.suggest();
-  assert.equal(ui.requests.length, before);
-});
-
-test("Source metadata changes during review cannot attach a stale source", async () => {
-  const ui = await portal({ recommendations: { matches: [reuseMatch], errors: [] },
-    sourcePreview: { ...reusePreview, manifestDigest: "c".repeat(64) } });
-  draft(ui);
-  await ui.suggest();
-  await ui.get("reuse-suggestion-cards").children[0].children[6].listeners.click();
-  assert.equal(ui.selectedSource(), null);
-  assert.match(ui.get("error").textContent, /metadata changed/);
+test("A reviewed source cannot be used without uploading target requirements", async () => {
+  const ui = await portal({ sourcePreview: reusePreview });
+  await reviewImportSource(ui);
+  await assert.rejects(ui.importInputs(), /Choose a ZIP archive or input folder/);
+  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/import", "/api/handoff"]
+    .includes(entry.url)), false);
+  assert.doesNotMatch(html, /id="intake"|id="import-target"/);
 });
 
 test("Late source choice uses the reviewed brief fingerprint, not a rewritten original intake", async () => {
@@ -605,15 +393,6 @@ test("Recovery explains when the original source is unavailable and retains the 
   assert.equal(ui.get("brief-reuse-clear").disabled, false);
 });
 
-test("Older live backends keep existing intake working and explain the optional discovery restart", async () => {
-  const ui = await portal({ backendVersion: 21 });
-  draft(ui);
-  await ui.suggest();
-  assert.equal(ui.get("create").disabled, false);
-  assert.match(ui.get("prompt-help").textContent, /Restart the portal runtime/);
-  assert.equal(ui.requests.filter((entry) => entry.url === "/api/reuse-recommendations").length, 0);
-});
-
 test("Conversation feedback adds a history without replacing milestones, summaries or native chat actions", async () => {
   const item = scenario("running");
   const ui = await portal({ items: [item], conversation: { canSend: true, messages: [
@@ -675,44 +454,6 @@ test("Review permissions opens only the existing scenario or composition chat wi
     assert.deepEqual(JSON.parse(opens[0].options.body), { projectSlug: "test-scenario", phase });
     assert.equal(ui.requests.some((entry) => ["/api/handoff", "/api/conversation/send"].includes(entry.url)), false);
   }
-});
-
-test("Large new/existing choices expose reuse without discarding the intake or dispatching work", async () => {
-  const ui = await portal();
-  assert.match(html, /id="entry-new"[^>]*aria-pressed="true"/);
-  assert.match(html, /id="entry-existing"/);
-  assert.match(html, /<section id="reuse-panel"[^>]*hidden/);
-  assert.doesNotMatch(html, /<details id="reuse-panel"/);
-  ui.get("prompt").value = "Keep this customer idea.";
-  ui.get("slug").value = "my-new-scenario";
-  const before = ui.requests.length;
-  ui.get("entry-existing").listeners.click();
-  assert.equal(ui.get("reuse-panel").hidden, false);
-  assert.equal(ui.get("entry-existing")["aria-pressed"], "true");
-  assert.equal(ui.get("entry-existing")["aria-expanded"], "true");
-  assert.equal(ui.get("entry-new")["aria-pressed"], "false");
-  ui.get("entry-new").listeners.click();
-  assert.equal(ui.get("reuse-panel").hidden, true);
-  assert.equal(ui.get("entry-new")["aria-pressed"], "true");
-  assert.equal(ui.get("prompt").value, "Keep this customer idea.");
-  assert.equal(ui.get("slug").value, "my-new-scenario");
-  assert.equal(ui.requests.length, before);
-});
-
-test("Existing entry cannot silently submit as a new scenario without loading its source", async () => {
-  const ui = await portal();
-  ui.get("entry-existing").listeners.click();
-  ui.get("slug").value = "adapted-scenario";
-  ui.checkChoice("industry", "Manufacturing & Mobility");
-  ui.get("prompt").value = "A revised scope.";
-  ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "create" } });
-  await new Promise(setImmediate);
-  assert.match(ui.get("error").textContent, /Choose a source scenario.*Modify brief from source/);
-  assert.equal(ui.requests.some((request) => request.url === "/api/scenarios"
-    && request.options.method === "POST"), false);
-  ui.get("reuse-clear").listeners.click();
-  assert.equal(ui.get("reuse-panel").hidden, true);
-  assert.equal(ui.get("entry-new")["aria-pressed"], "true");
 });
 
 test("Portal replies dispatch explicitly to the current phase and clear only acknowledged input", async () => {
@@ -1017,12 +758,12 @@ test("A chat deletion request opens the same confirmation without messaging the 
   assert.equal(ui.get("delete-dialog").open, false);
 });
 
-test("Four workflow views preserve the brief and selection without triggering execution", async () => {
+test("Four workflow views preserve the upload and selection without triggering execution", async () => {
   const ui = await portal({ items: [scenario("running")] });
   assert.equal(ui.get("view-create").hidden, false);
   assert.equal(ui.get("view-build").hidden, true);
   assert.equal(ui.get("project-switch").hidden, true);
-  ui.get("prompt").value = "Customer story in progress";
+  ui.get("import-zip").files = [{ name: "target.zip", size: 3, content: "YWJj" }];
   ui.navigate("build");
   await ui.choose();
   const requestCount = ui.requests.length;
@@ -1034,7 +775,7 @@ test("Four workflow views preserve the brief and selection without triggering ex
     }
     assert.equal(ui.get("active-project").value, view === "hack" ? "" : "test-scenario");
     assert.equal(ui.get("project-switch").hidden, !["build", "hack"].includes(view));
-    assert.equal(ui.get("prompt").value, "Customer story in progress");
+    assert.equal(ui.get("import-zip").files[0].name, "target.zip");
     assert.equal(ui.location.hash, `#${view}`);
   }
   assert.equal(ui.requests.length, requestCount);
@@ -1107,7 +848,7 @@ test("Create hack offers ZIP exports and native package browsing instead of deta
 });
 
 test("Portal uses editor-neutral actions and explicit light/dark styling", () => {
-  assert.match(html, /id="create" type="submit" disabled>Start building</);
+  assert.match(html, /id="import-submit" type="submit">Import and open scenario chat</);
   assert.match(html, /id="open-agent" type="button" hidden>Open scenario chat</);
   assert.match(html, /Create hack materials/);
   const outsidePermissionGuidance = html.replace(/<section id="editor-permissions"[\s\S]*?<\/section>/, "");
@@ -1260,73 +1001,6 @@ test("Blocked or full browser storage leaves appearance usable and displays a no
     assert.match(ui.get("theme-notice").textContent, /this tab only/);
     assert.equal(ui.get("error").hidden, true);
   }
-});
-
-test("Start building still saves the brief and explicitly hands off the scenario", async () => {
-  const ui = await portal();
-  ui.get("slug").value = "test-scenario";
-  ui.checkChoice("industry", "Manufacturing & Mobility");
-  ui.get("prompt").value = "Build a scenario.";
-  ui.get("intake").listeners.submit({ preventDefault() {} });
-  await new Promise(setImmediate);
-  const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
-  assert.equal(JSON.parse(saved.options.body).projectSlug, "test-scenario");
-  assert.equal(JSON.parse(saved.options.body).agenticPattern, "ai-decides");
-  assert.equal(JSON.parse(saved.options.body).intakeMode, "build");
-  const handoff = ui.requests.find((item) => item.url === "/api/handoff");
-  assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "test-scenario", phase: "scenario" });
-  assert.equal(ui.get("handoff-status").textContent, "Brief sent.");
-  assert.equal(ui.get("create").disabled, false);
-  assert.equal(ui.get("error").hidden, true);
-});
-
-test("Refine with AI saves the same selections but requests scoping only, never a build", async () => {
-  const ui = await portal();
-  ui.get("slug").value = "test-scenario";
-  ui.checkChoice("industry", "Manufacturing & Mobility");
-  ui.checkChoice("agenticPattern", "human-in-the-loop");
-  ui.get("prompt").value = "Help a fictional factory handle ambiguous quality incidents.";
-  ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "refine" } });
-  assert.equal(ui.get("refine").disabled, true);
-  assert.equal(ui.get("create").disabled, true);
-  await new Promise(setImmediate);
-  const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
-  const brief = JSON.parse(saved.options.body);
-  assert.equal(brief.intakeMode, "scope");
-  assert.equal(brief.prompt, ui.get("prompt").value);
-  assert.equal(brief.agenticPattern, "human-in-the-loop");
-  const launches = ui.requests.filter((item) => item.url === "/api/handoff");
-  assert.equal(launches.length, 1);
-  assert.deepEqual(JSON.parse(launches[0].options.body), { projectSlug: "test-scenario", phase: "scoping" });
-  assert.equal(ui.get("refine").disabled, false);
-  assert.equal(ui.get("view-build").hidden, false);
-  assert.match(html, /id="refine" type="submit" class="secondary" disabled>Refine with AI/);
-  assert.match(html, /does not start a build or deploy anything/);
-});
-
-test("Missing intake selections block refinement without saving or starting an agent", async () => {
-  const ui = await portal();
-  ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "refine" } });
-  await new Promise(setImmediate);
-  assert.match(ui.get("error").textContent, /Choose one industry/);
-  assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
-  assert.equal(ui.requests.some((entry) => entry.url === "/api/scenarios" && entry.options.method === "POST"), false);
-  assert.equal(ui.get("refine").disabled, false);
-});
-
-test("A failed AI scoping launch surfaces its error rather than claiming that analysis completed", async () => {
-  const ui = await portal({ handoffFailure: true });
-  ui.get("slug").value = "test-scenario";
-  ui.checkChoice("industry", "Manufacturing & Mobility");
-  ui.get("prompt").value = "An initial idea.";
-  ui.get("intake").listeners.submit({ preventDefault() {}, submitter: { id: "refine" } });
-  await new Promise(setImmediate);
-  assert.equal(ui.get("error").hidden, false);
-  assert.match(ui.get("error").textContent, /launcher unavailable/);
-  assert.equal(ui.get("handoff-status").textContent, "");
-  const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
-  assert.equal(JSON.parse(saved.options.body).intakeMode, "scope");
-  assert.equal(ui.get("refine").disabled, false);
 });
 
 test("Saved scoping notes are rendered as safe markdown and cleared for a different scenario", async () => {
@@ -1599,7 +1273,6 @@ test("A slow save shows pending feedback and updates the current scenario after 
 test("A pre-confirmation backend asks for restart rather than silently hiding brief controls", async () => {
   const ui = await portal({ backendVersion: 16 });
   assert.match(ui.get("error").textContent, /Restart the portal/);
-  assert.equal(ui.get("refine").disabled, true);
 });
 
 test("Polling preserves unsent changes and a stale or failed confirmation never appears accepted", async () => {
@@ -1637,102 +1310,6 @@ test("Brief confirmation never hides a running, failed, blocked or completed req
     await ui.choose();
     assert.equal(ui.get("stage-history").children[0].dataset.status, status);
   }
-});
-
-test("Create form shows 18 numbered patterns plus Let AI decide outside advanced selections", async () => {
-  const ui = await portal();
-  const selector = ui.get("agentic-pattern");
-  assert.equal(selector.children.length, 19);
-  assert.equal(ui.inputs("agenticPattern").filter((input) => input.checked).length, 1);
-  assert.equal(ui.inputs("agenticPattern")[0].checked, true);
-  assert.equal(selector.children[0].children[1].textContent, "Let AI decide");
-  assert.match(selector.children[1].children[1].textContent, /^01\. Single-Agent Tool Loop$/);
-  assert.match(selector.children[18].children[1].textContent, /^18\. Adaptive Hybrid/);
-  assert.ok(ui.inputs("agenticPattern").every((input) => input.type === "radio" && input.required));
-  assert.match(ui.get("pattern-help").textContent, /customer scenario/);
-  assert.ok(html.indexOf('id="agentic-pattern"') < html.indexOf("<details>"));
-});
-
-test("Every explicit pattern updates its explanation and is included unchanged in the submitted brief", async () => {
-  for (const pattern of catalogPatterns.slice(1)) {
-    const ui = await portal();
-    ui.checkChoice("agenticPattern", pattern.id);
-    assert.equal(ui.get("pattern-help").textContent, pattern.description);
-    ui.get("slug").value = "test-scenario";
-    ui.checkChoice("industry", "Manufacturing & Mobility");
-    ui.get("prompt").value = "A fictional manufacturer's supply quality workflow.";
-    ui.get("intake").listeners.submit({ preventDefault() {} });
-    await new Promise(setImmediate);
-    const saved = ui.requests.find((item) => item.url === "/api/scenarios" && item.options.method === "POST");
-    assert.equal(JSON.parse(saved.options.body).agenticPattern, pattern.id);
-    assert.equal(ui.get("view-build").hidden, false);
-    assert.equal(ui.location.hash, "#build");
-    assert.equal(ui.get("error").hidden, true);
-    ui.checkChoice("agenticPattern", "ai-decides");
-    assert.equal(ui.get("pattern-help").textContent, catalogPatterns[0].description);
-  }
-});
-
-test("Every catalog industry has an icon and a required single-choice control, not a dropdown", async () => {
-  const ui = await portal();
-  assert.equal(ui.get("industry").children.length, industries.length);
-  assert.ok(ui.inputs("industry").every((input) => input.type === "radio" && input.required && !input.checked));
-  const iconPaths = new Set();
-  for (const card of ui.get("industry").children) {
-    const [input, icon, label] = card.children;
-    assert.equal(label.textContent, input.value);
-    assert.equal(icon.tag, "svg");
-    assert.equal(icon["aria-hidden"], "true");
-    assert.ok(icon.children[0].d);
-    iconPaths.add(icon.children[0].d);
-  }
-  assert.equal(iconPaths.size, industries.length);
-  for (const industry of industries) {
-    ui.checkChoice("industry", industry);
-    assert.equal(ui.inputs("industry").filter((input) => input.checked).length, 1);
-    ui.get("slug").value = "test-scenario";
-    ui.get("prompt").value = "A scenario.";
-    ui.get("intake").listeners.submit({ preventDefault() {} });
-    await new Promise(setImmediate);
-    const saved = ui.requests.filter((item) => item.url === "/api/scenarios" && item.options.method === "POST").at(-1);
-    assert.equal(JSON.parse(saved.options.body).industry, industry);
-  }
-  assert.doesNotMatch(html, /<select[^>]*id="(?:industry|agentic-pattern)"/);
-  assert.match(css, /\.selection-card:has\(input:focus-visible\)/);
-});
-
-test("Missing industry selection reports an error without creating or handing off a scenario", async () => {
-  const ui = await portal();
-  ui.get("intake").listeners.submit({ preventDefault() {} });
-  await new Promise(setImmediate);
-  assert.match(ui.get("error").textContent, /Choose one industry/);
-  assert.equal(ui.requests.some((item) => item.url === "/api/handoff"), false);
-  assert.equal(ui.requests.some((item) => item.url === "/api/scenarios" && item.options.method === "POST"), false);
-});
-
-test("Missing or incomplete pattern catalog displays an explicit error rather than silently dropping choices", async () => {
-  for (const patterns of [null, [], catalogPatterns.slice(0, 18)]) {
-    const ui = await portal({ patterns });
-    assert.equal(ui.get("error").hidden, false);
-    assert.match(ui.get("error").textContent, /pattern catalog is unavailable or incomplete/);
-    assert.equal(ui.get("create").disabled, true);
-    assert.equal(ui.requests.some((item) => item.options.method === "POST"), false);
-  }
-});
-
-test("An old server cannot silently discard the selected pattern", async () => {
-  const ui = await portal({ backendVersion: 9 });
-  assert.equal(ui.get("create").disabled, true);
-  assert.equal(ui.get("error").hidden, false);
-  assert.match(ui.get("error").textContent, /Restart the portal/);
-});
-
-test("A pre-scoping server cannot silently turn refinement into a build", async () => {
-  const ui = await portal({ backendVersion: 15 });
-  assert.equal(ui.get("create").disabled, true);
-  assert.equal(ui.get("refine").disabled, true);
-  assert.match(ui.get("error").textContent, /Restart the portal/);
-  assert.equal(ui.requests.some((entry) => entry.options.method === "POST"), false);
 });
 
 test("System checklist starts unchecked and executes diagnostics only after explicit permission", async () => {

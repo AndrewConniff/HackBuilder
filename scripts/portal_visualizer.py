@@ -196,7 +196,7 @@ class Studio:
             "agenticPattern": agentic_pattern(data.get("agenticPattern", "ai-decides"),
                                               catalog["agenticPatterns"])["id"],
         }
-        for key in ("services", "pillars", "domains"):
+        for key in ("services", "domains"):
             entries = data.get(key, [])
             allowed = {item["id"] for item in catalog[key]}
             if (not isinstance(entries, list) or any(not isinstance(item, str) or item not in allowed for item in entries)

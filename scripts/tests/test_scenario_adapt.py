@@ -75,8 +75,8 @@ class AdaptationTests(unittest.TestCase):
     def test_brief_editor_does_not_render_internal_source_file_inventory(self) -> None:
         html = (portal.ROOT / "portal" / "visualizer.html").read_text(encoding="utf-8")
         script = (portal.ROOT / "portal" / "visualizer.js").read_text(encoding="utf-8")
-        self.assertIn("<summary>Source brief</summary>", html)
-        self.assertIn('renderMarkdown($("reuse-brief"), source.brief)', script)
+        self.assertIn('id="import-source-brief"', html)
+        self.assertIn('renderMarkdown($("import-source-brief"), source.brief)', script)
         self.assertNotIn("reuse-files", html)
         self.assertNotIn("reuse-files", script)
         self.assertNotIn("source.files", script)

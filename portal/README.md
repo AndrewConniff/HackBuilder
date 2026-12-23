@@ -4,20 +4,10 @@ The portal is a small local management/view layer. **The real VS Code Copilot ag
 There is no background Copilot CLI runner, stage scheduler, Azure sign-in manager,
 portal approval engine, scenario prerequisite pipeline or worker retry loop in the normal entry point.
 
-New scenarios can start by importing a folder or ZIP containing
-`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP
-name is the project slug. Alternatively, select an existing scenario and choose **Review selected source**,
-then enter a new scenario name and edit the prefilled brief; no upload is required.
-**Adapt and open scenario chat** creates an empty, isolated project workspace, saves the target brief
-through `/api/adapt` and opens scoping only. It uses `New-AzdScenarioWorkspace.ps1`, just like uploads:
-the physical folder is under the adjacent `azd-projects` collection, with a junction in `generated-scenarios`.
-Existing project names are rejected without overwriting files. Source code is copied only after brief confirmation.
-Its initial industry, business units, services and workflow pattern come from the reviewed source intake;
-review changes with the agent before confirming the brief. Source fingerprints are revalidated when saving.
-With an upload, its name and requirements take precedence; the selected source is only the adaptation reference.
-Source files stay read-only, and deployment state, credentials and approvals are never inherited.
-Restart the portal runtime and refresh the browser after updating to enable no-upload adaptation.
-Descriptions below of the old prompt form apply only to legacy briefs.
+New scenarios start by importing a folder or ZIP containing
+`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP name is the project slug.
+An optional reviewed source can guide adaptation, but the uploaded requirements define the target.
+The source remains read-only; deployment state, credentials and approvals are never inherited.
 
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).
@@ -81,9 +71,7 @@ The credential guard recognizes C# variable-reference assignments but still bloc
 
 The numbered workflow navigation keeps four areas separate:
 
-- **Create scenario**: customer brief, industry, workflow pattern and optional service/business-unit selections.
-  **Refine with AI** opens scoping-only dialogue in the same real scenario agent.
-  **Start building** requests implementation.
+- **Create scenario**: import the requirements and data, optionally reviewing a source reference.
 - **Build & validate**: scenario board, reported progress, deployment-review briefs, continuation and reference files.
 - **Create hack**: approval-dependent composition, learner/private coach ZIP exports and local package-folder browsing.
 - **System**: shared prerequisite diagnostics and existing Azure CLI/azd sign-in checks.
@@ -139,26 +127,9 @@ Confirmation resumes the normal scenario workflow, starting with requirements an
 
 ### Start from an existing scenario
 
-While drafting a **New scenario**, a meaningful prompt pause or blur triggers an automatic local catalog comparison.
-Up to three useful suggestions appear below the prompt; no match means no distracting panel.
-Matches can cross industries and explain workflow/architecture overlap, differences, local availability,
-profile freshness and metadata review status. This first pass is deterministic, not an AI verdict.
-An unavailable reference is inspiration-only. Failed comparison never blocks the normal intake buttons.
-Typing or changing selections invalidates pending results; old asynchronous responses cannot replace a newer draft.
-
-Choose **Review match**, then **Use as starting point** to attach its inspected manifest/artifact snapshot.
-Your project name, prompt, industry, business units, services and pattern remain unchanged.
-Both submit buttons then refine the adapted brief before any copying/build. **Keep my original idea** removes
-the attachment and dismisses suggestions for that exact draft; editing the idea permits new suggestions.
-The separate manual **Start from existing** picker retains its original source-prefill behavior.
-
-**Refine with AI** assesses reuse/partial reuse/build fresh in the existing scenario agent and records a
-Recommended starting point in the brief, without selecting it for you or starting another model/session.
-The brief's optional **Compare catalog starting points** control supports a later source choice.
-That choice creates a separate fingerprint-bound selection and requests scoping-only revision in the same chat.
-Confirmation pauses until the agent assesses the selected source and binds a revised brief; fresh confirmation
-is then required. The original request never changes. If delivery fails, the existing Modify brief / Save changes
-controls retry the saved change request; polling never resends it. Building fresh instead is also an explicit revision.
+Choose an optional source during import and review its brief. The uploaded input defines the new target.
+The saved brief's **Compare catalog starting points** control also supports a later source choice.
+That choice requests a scoping-only revision and fresh confirmation before copying.
 
 Technical profiles are portable sidecars in [scenarios/reuse-profiles](../scenarios/reuse-profiles),
 outside approved reference folders. Explicit `scenario_match.py enrich` updates them, never portal browsing.
@@ -166,26 +137,6 @@ Extracted metadata stays `needs-review` until explicitly reviewed; code/design m
 The rebuildable index is [reuse-profiles.json](../scenarios/reuse-profiles.json); manifest v1 remains compatible.
 Automatic discovery requires portal backend **22**; restart the runtime and reload the page to activate it.
 No bridge upgrade is needed beyond the existing brief-continuation/messaging requirements.
-
-In **Create scenario**, two large icon buttons make the starting choice explicit:
-**New scenario** (selected initially) or **Start from existing**.
-Choose **Start from existing** to reveal the source picker, select a local reference and choose
-**Modify brief from source**. Its brief and catalog selections populate the same editable intake;
-the refined source brief (or requirements when no scoping brief exists) remains visible.
-The source file inventory stays internal for artifact validation; it is not shown in the brief editor.
-If the full brief exceeds the intake's 6000-character limit, the editable prompt uses the original saved intake
-and explicitly labels the full brief as reference-only.
-Give the target a new project name and change its industry, business units, prompt and other selections.
-**Use as new idea instead** clears source reuse while retaining the edited intake.
-Selecting **New scenario** does the same without discarding the form's current text and selections.
-Choosing either entry option never starts an agent, copies files or grants approval.
-The existing option requires loading a source before submitting, so it cannot silently create an unrelated new idea.
-
-Both submit buttons send adaptations to the existing scoping flow. Use **Modify brief** and **Confirm brief**
-as usual. No workspace or files are copied during scoping.
-After confirmation, `az-01-conductor` uses the `az-scenario-adapt` skill to prepare an isolated copy and compare
-the copied artifacts with the revised brief. It preserves fitting app/infrastructure/design files and changes
-only affected surfaces, including target-domain sample data and tests. This is not a separate agent or pipeline.
 
 Source selection is bound to the manifest, brief and reusable file hashes. If any change before save or preparation,
 reload the source and review again. Inferred metadata stays visibly `needs-review`;
@@ -229,29 +180,11 @@ See [the prerequisite guide](../PREREQUISITES.md).
 ## User flow
 
 1. Start with `Start-FBCBuilder.cmd` or `python scripts\start_portal.py`.
-1. Enter the scenario prompt, project slug, industry, workflow pattern and optional services/priorities.
-1. Optionally select **Refine with AI**. The agent interprets the prompt, spots architectural gaps/edge cases,
-   and asks a few tailored questions in VS Code chat, not a predefined questionnaire in the browser.
-   It preserves the original intake and saves a concise `scoping.md` beside `request.json`.
-   Build & validate shows these agent-written notes as they are saved.
-   At the bottom of the brief, **Modify brief** reveals a comments box with **Save changes** and **Cancel**.
-   The box stays hidden until requested. **Confirm brief** records acceptance of that exact version and sends
-   a fixed continuation to the existing scenario agent, resuming the normal workflow without a typed prompt.
-   **Save changes** sends a scoping-only revision request instead; the revised brief needs fresh confirmation.
-   Neither action grants new Azure/Entra authority, deployment or suitability approval.
-   An edited brief requires a fresh confirmation. The original intake and agent-reported status are preserved.
-   Saving feedback and validation/connection errors appear beside these controls.
-   A successful confirmation updates the displayed summary and disables the **Brief confirmed** button;
-   requested changes display as saved, not as an agent-completed revision. Unsent comments are retained on failure.
-   **Confirm brief** is also the retry action for older confirmation-only receipts or failed continuations;
-   there is no separate Continue button. It stays enabled until dispatch is acknowledged.
-   Missing acknowledgement displays an error; uncertain sends are not blindly repeated.
-   For an unsent change request, **Modify brief** restores the saved comments for editing and **Save changes**.
-   **Open scenario chat** remains navigation for reviewing progress and responding to genuine decisions.
-   The portal never launches a CLI worker, replaces the conversation or weakens its permissions.
-   Architecture/deployment review and working-scenario approval remain unchanged; do not submit a duplicate project.
-   Scoping alone performs no workspace generation, prerequisite/identity audit or Azure operation.
-1. Select **Start building**. The brief is saved, and the real `az-01-conductor` agent chat opens.
+1. Import a folder or ZIP containing the target requirements and sample data.
+   Optionally review a source before selecting **Import and open scenario chat**.
+1. Answer any material scoping questions in the existing chat. Review agent-written notes in Build & validate.
+   **Modify brief** requests a revision; **Confirm brief** sends the reviewed brief to the existing agent.
+   Neither grants Azure/Entra authority, deployment or suitability approval.
 1. The agent implements requirements, architecture, diagrams, Bicep, app and tests through its existing skills.
    Normal build requests also get a bounded gap review before architecture, without repeating answered questions
    or forcing an interview when the brief is sufficient. Scoping confirmation is not deployment/suitability approval.
@@ -309,26 +242,10 @@ Resolve the reported issue in the existing chat, then report that stage as runni
 
 ## Workflow pattern choice
 
-**Agentic workflow pattern** is visible in the Create a scenario form, outside the advanced selections.
-Industry and workflow pattern use checkable selection cards rather than dropdowns.
-Each industry has a distinct inline icon and its exact catalog label.
-Both groups are single-choice: the checkbox-style cards use native radio controls for keyboard navigation,
-screen-reader semantics and required-selection validation. Industry has no preselected value.
-The workflow group offers the 18 patterns in the requirements skill's
-[selection guide](../.github/skills/az-scenario-requirements/references/agentic-patterns.md),
-with a short description for each. Select one requested pattern or keep **Let AI decide**, the default.
-Describe the imaginary customer, intended users, business problem and constraints in the scenario prompt.
-
-The saved brief's `agenticPattern` contains a validated catalog ID. `ai-decides` asks Copilot to propose a fitting
-scenario and the simplest useful runtime pattern based on the customer details, industry and business units.
-An explicit pattern is honored; fit or feasibility conflicts require a user decision rather than silent substitution.
-The handoff asks the agent to record its rationale, simpler alternative and runtime acceptance contract.
-Human-in-the-Loop can act as an overlay on a simple primary flow. These are solution-runtime patterns,
-not instructions to create extra Copilot build agents.
-
-Older briefs without this field use AI selection for new decisions, while existing recorded scenario decisions
-are preserved. Composition still derives the approved reference, not a newly selected design.
-Pattern selection does not approve architecture, deployment or hack authoring.
+The agent chooses the simplest useful runtime pattern from the uploaded requirements and the
+[selection guide](../.github/skills/az-scenario-requirements/references/agentic-patterns.md).
+An explicitly requested pattern is considered against the business outcome and documented with acceptance evidence.
+Pattern selection does not authorize deployment or hack authoring.
 
 ## Appearance
 
@@ -440,7 +357,7 @@ The UI polls every four seconds and shows the last report time. It is not a live
 
 The board uses these user-facing states:
 
-- **Ready to start**: the brief is saved but has not been handed off. Select **Start building**.
+- **Ready to start**: the brief is saved but has not been handed off. Select **Start scenario chat**.
 - **Starting**: the brief was sent; the agent has not reported progress yet.
 - **Building**: work has been reported, including when an individual step finishes. No new chat is needed.
 - **Waiting for you**: respond to the agent's request in the existing chat.
