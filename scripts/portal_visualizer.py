@@ -36,7 +36,7 @@ import scenario_delete
 import scenario_match
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 29
+VERSION = 30
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -217,6 +217,44 @@ class Studio:
             write_json(path, brief)
         return brief
 
+    def create_workspace(self, slug: str) -> None:
+        folder = self.folder(slug)
+        saved = scenario_state(self.root, slug)
+        external = self.root.parent / "azd-projects" / slug
+        if folder.exists() or saved.exists() or external.exists():
+            raise ValueError("This scenario or its workspace already exists; no files were overwritten.")
+        if os.name != "nt":
+            raise ValueError("The scenario workspace helper requires Windows and PowerShell.")
+        executable = shutil.which("powershell") or shutil.which("pwsh")
+        if not executable:
+            raise ValueError("PowerShell is required to create the scenario workspace.")
+        result = subprocess.run(
+            [executable, "-NoProfile", "-File", str(self.root / "scripts" / "New-AzdScenarioWorkspace.ps1"),
+             "-ProjectName", slug],
+            cwd=self.root, capture_output=True, text=True, timeout=30, check=False,
+        )
+        if result.returncode:
+            raise ValueError(f"Workspace creation failed: {(result.stderr or result.stdout).strip()[:1500]}")
+        if not folder.is_dir():
+            raise RuntimeError(
+                "The workspace helper did not create the project folder. Inspect its output before retrying."
+            )
+
+    def create_adaptation(self, data: dict) -> dict:
+        with self.lock:
+            brief = self.intake(data)
+            if not brief.get("reuseSource"):
+                raise ValueError("Select and review an existing scenario before creating an adaptation.")
+            slug = brief["projectSlug"]
+            self.create_workspace(slug)
+            try:
+                write_json(scenario_state(self.root, slug) / "request.json", brief)
+            except OSError as error:
+                raise RuntimeError(
+                    f"Adaptation setup did not complete. Inspect the new {slug} workspace before retrying."
+                ) from error
+        return brief
+
     def import_inputs(self, data: dict) -> dict:
         slug, files = intake_import.unpack(data)
         brief = intake_import.request(self.root, slug, files)
@@ -226,21 +264,7 @@ class Studio:
         with self.lock:
             folder = self.folder(slug)
             saved = scenario_state(self.root, slug)
-            external = self.root.parent / "azd-projects" / slug
-            if folder.exists() or saved.exists() or external.exists():
-                raise ValueError("This scenario or its workspace already exists; no files were overwritten.")
-            if os.name != "nt":
-                raise ValueError("The scenario workspace helper requires Windows and PowerShell.")
-            executable = shutil.which("powershell") or shutil.which("pwsh")
-            if not executable:
-                raise ValueError("PowerShell is required to create the scenario workspace.")
-            result = subprocess.run(
-                [executable, "-NoProfile", "-File", str(self.root / "scripts" / "New-AzdScenarioWorkspace.ps1"),
-                 "-ProjectName", slug],
-                cwd=self.root, capture_output=True, text=True, timeout=30, check=False,
-            )
-            if result.returncode:
-                raise ValueError(f"Workspace creation failed: {(result.stderr or result.stdout).strip()[:1500]}")
+            self.create_workspace(slug)
             try:
                 for name, content in files.items():
                     path = folder / "input" / Path(name)
@@ -1255,6 +1279,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Send a JSON object.")
             if self.path == "/api/scenarios":
                 self.send(201, self.app.save_brief(data))
+            elif self.path == "/api/adapt":
+                self.send(201, self.app.create_adaptation(data))
             elif self.path == "/api/import":
                 self.send(201, self.app.import_inputs(data))
             elif self.path == "/api/scenarios/delete":

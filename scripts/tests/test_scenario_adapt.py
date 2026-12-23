@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -99,6 +100,89 @@ class AdaptationTests(unittest.TestCase):
         self.assertEqual("Retail & Consumer Goods", brief["industry"])
         self.assertFalse(self.studio.folder("retail-target").exists())
         self.assertFalse(self.studio.scenario("retail-target")["approval"]["approved"])
+
+    def test_no_upload_adaptation_creates_empty_workspace_and_saves_only_target_brief(self) -> None:
+        before = {path: path.read_bytes() for path in self.source.rglob("*") if path.is_file()}
+        target = self.studio.folder("retail-target")
+
+        def create_workspace(*args, **kwargs):
+            target.mkdir()
+            return Mock(returncode=0)
+
+        with (
+            patch.object(portal.shutil, "which", return_value="powershell"),
+            patch.object(portal.subprocess, "run", side_effect=create_workspace) as execute,
+        ):
+            result = self.studio.create_adaptation(self.data)
+        command = execute.call_args.args[0]
+        self.assertIn(str(self.root / "scripts" / "New-AzdScenarioWorkspace.ps1"), command)
+        self.assertEqual(["-ProjectName", "retail-target"], command[-2:])
+        self.assertTrue(target.is_dir())
+        self.assertEqual([], list(target.iterdir()))
+        self.assertEqual("scope", result["intakeMode"])
+        self.assertEqual(self.data["reuseSource"], result["reuseSource"])
+        state = portal_status.scenario_state(self.root, "retail-target")
+        self.assertEqual(result, json.loads((state / "request.json").read_text()))
+        self.assertEqual(before, {path: path.read_bytes() for path in before})
+        self.assertFalse(self.studio.scenario("retail-target")["approval"]["approved"])
+        self.assertTrue(adapt.target_ready_for_preparation(self.root, "retail-target", result))
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("powershell"), "Windows workspace helper")
+    def test_workspace_helper_creates_a_real_external_folder_and_project_junction(self) -> None:
+        repository = self.root / "isolated-repo"
+        scripts = repository / "scripts"
+        scripts.mkdir(parents=True)
+        shutil.copy(portal.ROOT / "scripts" / "New-AzdScenarioWorkspace.ps1", scripts)
+        studio = portal.Studio(repository)
+        studio.create_workspace("new-target")
+        physical = self.root / "azd-projects" / "new-target"
+        self.assertTrue(physical.is_dir())
+        self.assertTrue(studio.folder("new-target").is_dir())
+        self.assertEqual(physical.resolve(), studio.folder("new-target").resolve())
+        self.assertEqual([], list(physical.iterdir()))
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            studio.create_workspace("new-target")
+
+    def test_no_upload_adaptation_rejects_missing_stale_or_same_source_before_creating_workspace(self) -> None:
+        for source in (None, {**self.selection(), "artifactsDigest": "0" * 64},
+                       {**self.selection(), "scenarioId": "retail-target"}):
+            with self.subTest(source=source), patch.object(portal.subprocess, "run") as execute:
+                with self.assertRaises(ValueError):
+                    self.studio.create_adaptation({**self.data, "reuseSource": source})
+                execute.assert_not_called()
+        self.assertFalse(self.studio.folder("retail-target").exists())
+
+    def test_no_upload_adaptation_preserves_existing_workspace_and_saved_brief(self) -> None:
+        target = self.studio.folder("retail-target")
+        target.mkdir()
+        marker = target / "keep.txt"
+        marker.write_text("Existing work", encoding="utf-8")
+        with patch.object(portal.subprocess, "run") as execute:
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                self.studio.create_adaptation(self.data)
+            execute.assert_not_called()
+        self.assertEqual("Existing work", marker.read_text())
+        state = portal_status.scenario_state(self.root, "retail-target")
+        self.assertFalse((state / "request.json").exists())
+        marker.unlink()
+        target.rmdir()
+        original = self.studio.save_brief(self.data)
+        with patch.object(portal.subprocess, "run") as execute:
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                self.studio.create_adaptation(self.data)
+            execute.assert_not_called()
+        self.assertEqual(original, json.loads((state / "request.json").read_text()))
+
+    def test_no_upload_adaptation_workspace_failure_does_not_save_a_successful_brief(self) -> None:
+        for code in (0, 1):
+            with (
+                self.subTest(returncode=code),
+                patch.object(portal.shutil, "which", return_value="powershell"),
+                patch.object(portal.subprocess, "run", return_value=Mock(returncode=code, stderr="failed", stdout="")),
+            ):
+                with self.assertRaisesRegex((ValueError, RuntimeError), "[Ww]orkspace helper|Workspace creation failed"):
+                    self.studio.create_adaptation(self.data)
+        self.assertFalse((portal_status.scenario_state(self.root, "retail-target") / "request.json").exists())
 
     def test_changed_code_and_brief_each_require_review_again(self) -> None:
         for path in (
@@ -399,6 +483,29 @@ class AdaptationTests(unittest.TestCase):
             response.read()
             execute.assert_not_called()
         self.assertFalse(self.studio.folder("retail-target").exists())
+
+    def test_no_upload_adaptation_http_creates_only_on_explicit_same_origin_submission(self) -> None:
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+        self.addCleanup(client.close)
+        payload = json.dumps(self.data)
+        headers = {"Content-Type": "application/json"}
+        with patch.object(server.app, "create_adaptation", return_value={"projectSlug": "retail-target"}) as create:
+            client.request("POST", "/api/adapt", payload, {**headers, "Origin": "https://example.test"})
+            response = client.getresponse()
+            self.assertEqual(403, response.status)
+            response.read()
+            create.assert_not_called()
+            client.request("POST", "/api/adapt", payload, headers)
+            response = client.getresponse()
+            self.assertEqual(201, response.status)
+            self.assertEqual("retail-target", json.loads(response.read())["projectSlug"])
+            create.assert_called_once_with(self.data)
 
 
 if __name__ == "__main__":

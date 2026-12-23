@@ -66,7 +66,8 @@
     </section>
     <section id="view-create" class="panel" aria-labelledby="intake-title">
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
-      <p>Import a folder or ZIP containing the intake requirements and synthetic sample data.
+      <p>Import a folder or ZIP containing the intake requirements and synthetic sample data,
+        or start from an existing scenario without an upload.
         Scoping questions and approvals happen in the scenario's agent chat.</p>
       <form id="import-form">
         <label>Choose a ZIP archive
@@ -77,12 +78,28 @@
         </label>
         <p class="muted">The folder or ZIP name becomes the project slug. It must contain
           demo-deploy-intake/01-requirements.md. Maximum 1,000 files and 25 MiB uncompressed.</p>
-        <label>Optional existing scenario to adapt
+        <label>Existing scenario to adapt (with or without an upload)
           <select id="import-source"><option value="">Build fresh</option></select>
         </label>
         <button id="import-preview" type="button" class="secondary">Review selected source</button>
         <p id="import-source-status" role="status"></p>
         <article id="import-source-brief" class="markdown"></article>
+        <section id="import-target" hidden aria-labelledby="import-target-title">
+          <h3 id="import-target-title">Your adapted scenario</h3>
+          <p>No upload is needed. Enter a new project name and edit the source brief to describe your target.
+            Review industry, business units and data needs with the agent during scoping.
+            The source stays unchanged; credentials, deployments and approvals do not carry over.</p>
+          <p>Submitting creates a separate project folder. Source code is copied only after brief confirmation.</p>
+          <label>New scenario name
+            <input id="import-target-slug" autocomplete="off" maxlength="40" placeholder="my-adapted-scenario">
+          </label>
+          <label>Brief to refine with the agent
+            <textarea id="import-target-prompt" rows="10" maxlength="6000"></textarea>
+          </label>
+          <p class="muted">Use up to 40 lowercase letters or digits, separated by single hyphens, for the name.
+            It must differ from the source and any existing scenario.
+            With an upload, its name and requirements are used instead of these fields.</p>
+        </section>
         <div class="actions"><button id="import-submit" type="submit">Import and open scenario chat</button></div>
         <p id="import-status" role="status"></p>
       </form>

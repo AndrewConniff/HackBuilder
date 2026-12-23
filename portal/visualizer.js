@@ -32,7 +32,9 @@ let completedMatchInput = "";
 let inFlightMatchInput = "";
 let inFlightMatchVersion = 0;
 let importSource = null;
+let importSourceIntake = null;
 let importSupported = false;
+let adaptationSupported = false;
 let deleteSupported = false;
 let recoverySupported = false;
 let deletionTarget = "";
@@ -1277,11 +1279,45 @@ function readInputFile(file) {
     reader.readAsDataURL(file);
   });
 }
+function updateImportMode() {
+  const sourceOnly = Boolean($("import-source").value)
+    && !$("import-zip").files.length && !$("import-folder").files.length;
+  $("import-target").hidden = !sourceOnly;
+  $("import-submit").textContent = sourceOnly ? "Adapt and open scenario chat" : "Import and open scenario chat";
+}
 async function importInputs() {
   if (!importSupported) throw new Error("Restart the portal runtime before importing inputs.");
   const zip = [...$("import-zip").files];
   const folder = [...$("import-folder").files];
-  if ((zip.length > 0) === (folder.length > 0)) throw new Error("Choose either one ZIP or one folder.");
+  if (zip.length && folder.length) throw new Error("Choose either one ZIP or one folder, not both.");
+  if ($("import-source").value
+      && (!importSource || importSource.scenarioId !== $("import-source").value)) {
+    throw new Error("Review the selected source before importing or adapting.");
+  }
+  if (!zip.length && !folder.length) {
+    if (!importSource || !$("import-source").value) {
+      throw new Error("Choose a ZIP or folder, or select and review an existing scenario to adapt.");
+    }
+    if (!adaptationSupported) throw new Error("Restart the portal runtime and refresh to adapt without an upload.");
+    const slug = $("import-target-slug").value.trim();
+    const prompt = $("import-target-prompt").value.trim();
+    if (slug.length > 40 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      throw new Error("Enter a new scenario name of at most 40 lowercase letters, numbers and single hyphens.");
+    }
+    if (slug === importSource.scenarioId) throw new Error("Use a new scenario name, different from the source.");
+    if (!prompt || prompt.length > 6000) throw new Error("Describe the adapted scenario in 1-6000 characters.");
+    if (!importSourceIntake) throw new Error("Review the selected source again to load its intake.");
+    $("import-status").textContent = "Creating the adapted scenario workspace...";
+    const result = await api("/api/adapt", {
+      ...importSourceIntake, projectSlug: slug, prompt, intakeMode: "scope", reuseSource: importSource,
+    });
+    $("import-status").textContent = "Workspace created and brief saved. Opening the scoping chat...";
+    navigate("build");
+    await refresh();
+    await select(result.projectSlug);
+    await handoff("scoping");
+    return;
+  }
   const files = zip.length ? zip : folder;
   if (files.length > 1000 || files.reduce((total, file) => total + file.size, 0) > 25 * 1024 * 1024) {
     throw new Error("Input exceeds the 1000-file / 25 MiB limit.");
@@ -1293,9 +1329,6 @@ async function importInputs() {
       path: file.webkitRelativePath, content: await readInputFile(file),
     }))) };
   if ($("import-source").value) {
-    if (!importSource || importSource.scenarioId !== $("import-source").value) {
-      throw new Error("Review the selected source before importing.");
-    }
     payload.reuseSource = importSource;
   }
   $("import-status").textContent = "Importing files...";
@@ -1491,6 +1524,7 @@ async function initialize() {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
   importSupported = catalog.backendEngineVersion >= 26;
+  adaptationSupported = catalog.backendEngineVersion >= 30;
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;
@@ -1552,24 +1586,42 @@ async function initialize() {
   });
   $("import-source").addEventListener("change", () => {
     importSource = null;
+    importSourceIntake = null;
+    $("import-target-prompt").value = "";
     $("import-source-brief").replaceChildren();
-    $("import-source-status").textContent = "Review the selected source before importing.";
+    $("import-source-status").textContent = $("import-source").value
+      ? "Review the selected source before importing or adapting." : "";
+    updateImportMode();
   });
   $("import-preview").addEventListener("click", () => action(async () => {
     const id = $("import-source").value;
     if (!id) throw new Error("Choose a source scenario to review.");
     const source = await api(`/api/reuse-source?project=${encodeURIComponent(id)}`);
+    if ($("import-source").value !== id) throw new Error("Source selection changed. Review the current source.");
     importSource = { scenarioId: source.scenarioId, manifestDigest: source.manifestDigest,
       artifactsDigest: source.artifactsDigest };
+    importSourceIntake = Object.fromEntries(
+      ["industry", "agenticPattern", "services", "businessUnits", "pillars", "domains"]
+        .map((key) => [key, source.intake[key]]),
+    );
+    const brief = source.brief.trim();
+    $("import-target-prompt").value = brief && brief.length <= 6000 ? brief : source.intake.prompt;
     renderMarkdown($("import-source-brief"), source.brief);
     $("import-source-status").textContent = `Reviewed ${source.title}. Source files remain unchanged.`;
+    updateImportMode();
   }));
   $("import-form").addEventListener("submit", (event) => {
     event.preventDefault();
     void action(importInputs);
   });
-  $("import-zip").addEventListener("change", () => { if ($("import-zip").files.length) $("import-folder").value = ""; });
-  $("import-folder").addEventListener("change", () => { if ($("import-folder").files.length) $("import-zip").value = ""; });
+  $("import-zip").addEventListener("change", () => {
+    if ($("import-zip").files.length) $("import-folder").value = "";
+    updateImportMode();
+  });
+  $("import-folder").addEventListener("change", () => {
+    if ($("import-folder").files.length) $("import-zip").value = "";
+    updateImportMode();
+  });
   $("reuse-source").addEventListener("change", () => {
     reuseSource = null;
     $("reuse-preview").hidden = true;

@@ -39,12 +39,13 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 29, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 30, review = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
   messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, recommendations = { matches: [], errors: [] },
-  recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false } = {}) {
+  recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
+  saveFailure = null } = {}) {
   const elements = new Map();
   const get = (id) => {
     if (!elements.has(id)) {
@@ -110,7 +111,13 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         return { ok: true, json: async () => ({ status: "deleted" }) };
       }
       if (url === "/api/import") {
-        return { ok: true, json: async () => ({ projectSlug: "import-test", intakeMode: "build" }) };
+        return { ok: true, json: async () => ({
+          projectSlug: "import-test", intakeMode: data.reuseSource ? "scope" : "build",
+        }) };
+      }
+      if (url === "/api/adapt" || (url === "/api/scenarios" && options.method === "POST")) {
+        if (saveFailure) return { ok: false, status: 400, json: async () => ({ error: saveFailure }) };
+        return { ok: true, json: async () => data };
       }
       if (url === "/api/reuse-recommendations") {
         if (recommendationWait) await recommendationWait;
@@ -257,7 +264,105 @@ const reuseMatch = { scenarioId: "finance-triage", title: "Finance triage", summ
   profileState: "current", fit: "Possible partial reuse", reasons: ["Routing / triage"],
   concerns: ["Different industry: adapt business rules."], evidence: {} };
 const reusePreview = { scenarioId: reuseMatch.scenarioId, title: reuseMatch.title, manifestDigest: reuseMatch.manifestDigest,
-  artifactsDigest: "b".repeat(64), brief: "## Finance source\n\nReview the routing design." };
+  artifactsDigest: "b".repeat(64), brief: "## Finance source\n\nReview the routing design.",
+  intake: { prompt: "Route finance support tickets.", industry: "Financial Services", businessUnits: ["finance"],
+    agenticPattern: "ai-decides", services: ["foundry"], pillars: ["security"], domains: [] } };
+
+async function reviewImportSource(ui) {
+  ui.get("import-source").value = reusePreview.scenarioId;
+  ui.get("import-source").listeners.change();
+  await ui.get("import-preview").listeners.click();
+}
+
+test("A reviewed existing scenario can start an isolated scoping brief without a ZIP or folder", async () => {
+  const ui = await portal({ sourcePreview: reusePreview });
+  await reviewImportSource(ui);
+  assert.equal(ui.get("import-target").hidden, false);
+  assert.equal(ui.get("import-target-prompt").value, reusePreview.brief);
+  assert.equal(ui.get("import-submit").textContent, "Adapt and open scenario chat");
+  ui.get("import-target-slug").value = "new-retail-target";
+  ui.get("import-target-prompt").value = "Adapt ticket routing to our retail support team.";
+  await ui.importInputs();
+  const saved = JSON.parse(ui.requests.find((entry) => entry.url === "/api/adapt").options.body);
+  assert.deepEqual(saved, {
+    ...reusePreview.intake, projectSlug: "new-retail-target", prompt: ui.get("import-target-prompt").value,
+    intakeMode: "scope", reuseSource: {
+      scenarioId: reusePreview.scenarioId, manifestDigest: reusePreview.manifestDigest,
+      artifactsDigest: reusePreview.artifactsDigest,
+    },
+  });
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
+  assert.deepEqual(JSON.parse(ui.requests.find((entry) => entry.url === "/api/handoff").options.body),
+    { projectSlug: "new-retail-target", phase: "scoping" });
+});
+
+test("Source-only adaptation requires review, a distinct valid name and a nonempty bounded brief", async () => {
+  const ui = await portal({ sourcePreview: reusePreview });
+  await assert.rejects(ui.importInputs(), /Choose a ZIP or folder, or select and review/);
+  ui.get("import-source").value = reusePreview.scenarioId;
+  await assert.rejects(ui.importInputs(), /Review the selected source/);
+  await reviewImportSource(ui);
+  for (const slug of ["", "../outside", "Uppercase", "target--name", "target-", "a".repeat(41)]) {
+    ui.get("import-target-slug").value = slug;
+    await assert.rejects(ui.importInputs(), /Enter a new scenario name/);
+  }
+  ui.get("import-target-slug").value = reusePreview.scenarioId;
+  await assert.rejects(ui.importInputs(), /different from the source/);
+  ui.get("import-target-slug").value = "new-target";
+  for (const prompt of [" ", "a".repeat(6001)]) {
+    ui.get("import-target-prompt").value = prompt;
+    await assert.rejects(ui.importInputs(), /1-6000 characters/);
+  }
+  ui.get("import-source").value = "different-source";
+  ui.get("import-source").listeners.change();
+  await assert.rejects(ui.importInputs(), /Review the selected source/);
+  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/scenarios", "/api/import", "/api/handoff"].includes(entry.url)
+    && entry.options.method === "POST"), false);
+});
+
+test("A changed source or existing target rejected on save never starts a chat and preserves the draft", async () => {
+  for (const saveFailure of ["Source brief or artifacts changed. Reload the source.", "This scenario already exists."]) {
+    const ui = await portal({ sourcePreview: reusePreview, saveFailure });
+    await reviewImportSource(ui);
+    ui.get("import-target-slug").value = "new-target";
+    await assert.rejects(ui.importInputs(), { message: saveFailure });
+    assert.equal(ui.get("import-target-slug").value, "new-target");
+    assert.equal(ui.get("import-target-prompt").value, reusePreview.brief);
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
+  }
+});
+
+test("Source review uses the original prompt when the refined brief is too long to edit", async () => {
+  const ui = await portal({ sourcePreview: { ...reusePreview, brief: "a".repeat(6001) } });
+  await reviewImportSource(ui);
+  assert.equal(ui.get("import-target-prompt").value, reusePreview.intake.prompt);
+});
+
+test("A server without no-upload adaptation support asks for restart without saving or starting a chat", async () => {
+  const ui = await portal({ sourcePreview: reusePreview, backendVersion: 29 });
+  await reviewImportSource(ui);
+  ui.get("import-target-slug").value = "new-target";
+  await assert.rejects(ui.importInputs(), /Restart the portal runtime and refresh/);
+  assert.equal(ui.requests.some((entry) => ["/api/adapt", "/api/scenarios", "/api/import", "/api/handoff"]
+    .includes(entry.url) && entry.options.method === "POST"), false);
+});
+
+test("An upload with a reviewed source keeps using the imported target and scoping handoff", async () => {
+  const ui = await portal({ sourcePreview: reusePreview });
+  await reviewImportSource(ui);
+  ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-target").hidden, true);
+  assert.equal(ui.get("import-submit").textContent, "Import and open scenario chat");
+  await ui.importInputs();
+  const imported = JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body);
+  assert.equal(imported.name, "import-test.zip");
+  assert.equal(imported.reuseSource.scenarioId, reusePreview.scenarioId);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/scenarios" && entry.options.method === "POST"), false);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/adapt"), false);
+  assert.deepEqual(JSON.parse(ui.requests.find((entry) => entry.url === "/api/handoff").options.body),
+    { projectSlug: "import-test", phase: "scoping" });
+});
 
 function draft(ui) {
   ui.get("slug").value = "my-retail-target";

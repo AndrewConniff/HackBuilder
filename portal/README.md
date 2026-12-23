@@ -4,9 +4,19 @@ The portal is a small local management/view layer. **The real VS Code Copilot ag
 There is no background Copilot CLI runner, stage scheduler, Azure sign-in manager,
 portal approval engine, scenario prerequisite pipeline or worker retry loop in the normal entry point.
 
-New scenarios start by importing a folder or ZIP containing
+New scenarios can start by importing a folder or ZIP containing
 `demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP
-name is the project slug. Existing-reference adaptation remains optional.
+name is the project slug. Alternatively, select an existing scenario and choose **Review selected source**,
+then enter a new scenario name and edit the prefilled brief; no upload is required.
+**Adapt and open scenario chat** creates an empty, isolated project workspace, saves the target brief
+through `/api/adapt` and opens scoping only. It uses `New-AzdScenarioWorkspace.ps1`, just like uploads:
+the physical folder is under the adjacent `azd-projects` collection, with a junction in `generated-scenarios`.
+Existing project names are rejected without overwriting files. Source code is copied only after brief confirmation.
+Its initial industry, business units, services and workflow pattern come from the reviewed source intake;
+review changes with the agent before confirming the brief. Source fingerprints are revalidated when saving.
+With an upload, its name and requirements take precedence; the selected source is only the adaptation reference.
+Source files stay read-only, and deployment state, credentials and approvals are never inherited.
+Restart the portal runtime and refresh the browser after updating to enable no-upload adaptation.
 Descriptions below of the old prompt form apply only to legacy briefs.
 
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,

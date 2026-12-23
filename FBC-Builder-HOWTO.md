@@ -475,7 +475,7 @@ The scenario agent checks those separately within the scope you authorize.
 
 | Navigation area | Use it for | Important behavior |
 | --- | --- | --- |
-| **1. Create scenario** | Import a folder or ZIP with requirements and synthetic data. | Imports files and opens VS Code. |
+| **1. Create scenario** | Import requirements/data or adapt a local reference. | Opens the scenario chat in VS Code. |
 | **2. Build & validate** | Follow milestones, read reviews and preview files. | Incomplete references stay here. |
 | **3. Create hack** | Compose, validate and export packages. | Only eligible references appear here. |
 | **4. System** | Check shared tools and existing Azure sign-in. | No scenario selection is required. |
@@ -654,17 +654,24 @@ The agent can recommend reuse, partial reuse or building fresh, but must not cho
 
 ### Manually start from an existing reference
 
-1. Select **Start from existing** in Create scenario.
-1. Pick an available local reference and choose **Modify brief from source**.
-1. Review the source brief shown as reference, then set a **new** project name and edit the intake.
-1. Change industry, business units, prompt, services and priorities to describe the target, not the source.
-1. Submit for scoping, answer questions in the existing scenario chat, and confirm the revised brief.
+1. In **Create scenario**, select an available **Existing scenario to adapt**.
+1. Choose **Review selected source** and inspect the source brief.
+1. Leave the ZIP and folder inputs empty. Under **Your adapted scenario**, enter a **New scenario name**.
+1. Edit **Brief to refine with the agent** to describe the new target.
+1. Select **Adapt and open scenario chat**, answer scoping questions and confirm the revised brief.
 
-This manual picker prefills source intake; automatic suggestions deliberately preserve your current intake.
-If the full source brief exceeds 6,000 characters, the editable prompt uses its original saved intake
-and labels the complete brief as reference-only.
-**Use as new idea instead**, or selecting **New scenario**, clears reuse without throwing away your edited text.
-The existing-source route requires loading a source first; it does not silently submit an unrelated new idea.
+No upload is required for this route. Submitting creates a separate project folder in the adjacent
+`azd-projects` collection, linked from `generated-scenarios\<new-name>`. Existing names cannot be overwritten.
+Source code is copied only after brief confirmation.
+The target starts with the reviewed source's industry, business units,
+services and workflow pattern. Discuss any scope changes and synthetic data needs with the agent before
+confirming; no code is copied or deployment authorized merely by saving.
+If the full source brief exceeds 6,000 characters, the editable field uses its original saved prompt,
+while the complete source brief remains visible for reference.
+The source is revalidated on save; if it changed, review it again.
+
+You can still attach a source to a new ZIP or folder import. In that case the uploaded name and requirements
+define the target, and the selected scenario supplies only the reusable reference.
 
 ### Choose or change a source during brief review
 
