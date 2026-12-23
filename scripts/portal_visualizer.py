@@ -36,7 +36,7 @@ import scenario_delete
 import scenario_match
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 28
+VERSION = 29
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -513,17 +513,34 @@ class Studio:
         selection_ready = not selection or (
             selection.get("status") == "reviewed" and selection.get("reviewedBriefFingerprint") == fingerprint
         )
+        request_path = saved / "request.json"
+        request = scenario_catalog.read_json(request_path) if request_path.is_file() else {}
+        blocked_reuse = (
+            status.get("stage") == "requirements" and status.get("status") == "blocked"
+            and bool(request.get("reuseSource") or selection)
+            and not (response and response.get("decision") == "changes_requested"
+                     and response.get("continuation", {}).get("status") == "dispatched")
+        )
+        can_select_reuse = (status.get("stage") == "requirements"
+                            and (status.get("status") == "waiting_for_user" or blocked_reuse)
+                            and scenario_adapt.target_ready_for_preparation(self.root, slug, request))
         return {
             "available": True, "text": text, "fingerprint": fingerprint,
             "canRespond": status.get("stage") == "requirements" and status.get("status") == "waiting_for_user",
+            "canSelectReuse": can_select_reuse, "blockedReuseRecovery": blocked_reuse and can_select_reuse,
             "canConfirm": selection_ready, "reuseSelection": selection,
             "response": response,
             "responseCurrent": bool(response and response.get("fingerprint") == fingerprint),
         }
 
-    def respond_to_scoping(self, slug: str, fingerprint: str, decision: str, changes: str = "") -> dict:
+    def respond_to_scoping(
+        self, slug: str, fingerprint: str, decision: str, changes: str = "", *, blocked_reuse: bool = False,
+    ) -> dict:
         notes = self.scoping_notes(slug)
-        if not notes.get("canRespond") or fingerprint != notes.get("fingerprint"):
+        allowed = notes.get("canRespond") or (
+            blocked_reuse and notes.get("blockedReuseRecovery") and decision == "changes_requested"
+        )
+        if not allowed or fingerprint != notes.get("fingerprint"):
             raise ValueError("The brief or scenario status changed. Refresh and review the current brief before responding.")
         if decision not in {"confirmed", "changes_requested"}:
             raise ValueError("Choose brief confirmation or a change request.")
@@ -570,15 +587,15 @@ class Studio:
             raise ValueError("Provide the inspected source snapshot, or explicitly choose null to build fresh.")
         slug = data.get("projectSlug")
         notes = self.scoping_notes(slug)
-        if (not notes.get("canRespond") or notes.get("fingerprint") != data.get("fingerprint")
-                or self.folder(slug).exists()):
-            raise ValueError("Select reuse only while reviewing the current brief, before creating the target workspace.")
+        if not notes.get("canSelectReuse") or notes.get("fingerprint") != data.get("fingerprint"):
+            raise ValueError("Select reuse only for the current brief and an empty or input-only target workspace.")
         response = notes.get("response") or {}
         previous = notes.get("reuseSelection")
         source = None if data.get("reuseSource") is None else scenario_adapt.select(self.root, data["reuseSource"], slug)
         retry = bool(previous and previous.get("source") == source
                      and previous.get("selectedBriefFingerprint") == notes["fingerprint"])
-        if not retry and notes.get("responseCurrent") and response.get("continuation", {}).get("status") == "dispatched":
+        if (not retry and not notes.get("blockedReuseRecovery") and notes.get("responseCurrent")
+                and response.get("continuation", {}).get("status") == "dispatched"):
             raise ValueError("A brief continuation is already dispatched. Wait for the agent before changing its source.")
         selection = previous if retry else {
             "schemaVersion": 1, "id": uuid.uuid4().hex, "projectSlug": slug, "source": source,
@@ -594,7 +611,9 @@ class Studio:
             f"python scripts\\scenario_adapt.py review-selection {slug} and wait for fresh brief confirmation. "
             "No file copying, workspace, deployment, suitability approval or extra agents."
         )
-        return self.respond_to_scoping(slug, notes["fingerprint"], "changes_requested", changes)
+        return self.respond_to_scoping(
+            slug, notes["fingerprint"], "changes_requested", changes, blocked_reuse=notes["blockedReuseRecovery"],
+        )
 
     def reuse_recommendations(self, data: dict) -> dict:
         if data.get("fromBrief") is True:

@@ -185,8 +185,14 @@
       <p id="summary" role="status"></p>
       <div class="section-heading">
         <p id="updated" class="muted"></p>
-        <button id="delete-scenario" class="danger" type="button">Delete scenario</button>
+        <div class="actions scenario-controls">
+          <button id="recover-scenario" type="button" class="recovery" hidden disabled>Recover scenario</button>
+          <button id="delete-scenario" class="danger" type="button">Delete scenario</button>
+        </div>
       </div>
+      <p id="recovery-help" class="muted" hidden>Ask the existing scenario agent to inspect the blocker and resume
+        from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
+      <p id="recovery-status" role="status" hidden></p>
       <section id="scoping-notes" class="brief-document" hidden aria-labelledby="brief-document-title">
         <div class="brief-document-heading">
           <p class="brief-document-label">From the agent's typewriter</p>
@@ -344,6 +350,20 @@
         </form>
       </aside>
   </div>
+  <dialog id="recovery-dialog" aria-labelledby="recovery-title" aria-describedby="recovery-description">
+    <h2 id="recovery-title">Confirm scenario recovery</h2>
+    <p id="recovery-description">Recovery asks the existing agent to diagnose and potentially modify local files
+      and, within existing authorization, Azure resources. Check that the agent is not already working.
+      This does not grant new permissions or approvals.</p>
+    <p>Scenario name: <strong id="recovery-name"></strong></p>
+    <label for="recovery-confirmation">Type the exact scenario name</label>
+    <input id="recovery-confirmation" autocomplete="off">
+    <p id="recovery-confirm-error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="recovery-confirm" class="recovery" type="button" disabled>Confirm recovery</button>
+      <button id="recovery-cancel" class="secondary" type="button">Cancel</button>
+    </div>
+  </dialog>
   <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
     <h2 id="delete-title">Permanently delete scenario</h2>
     <p id="delete-description">This removes the local project, packages, approval evidence and portal history.

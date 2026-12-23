@@ -38,6 +38,36 @@ SECRET = re.compile(
     r"(?!\s|[\"']|\$\{|<|@|null\b|false\b|true\b)[A-Za-z0-9+/=_-]{16,}",
     re.IGNORECASE,
 )
+CSHARP_CREDENTIAL_REFERENCE = re.compile(
+    r"(?:AccountKey|SharedAccessSignature|client_secret|api[_-]?key|password)\s*=\s*[A-Za-z_][A-Za-z0-9_]*",
+    re.IGNORECASE,
+)
+CSHARP_REFERENCE_LINE = re.compile(
+    r'\s*(?:var\s+[A-Za-z_]\w*\s*=\s*new\s*\{\s*'
+    r'(?:[A-Za-z_]\w*\s*=\s*(?:"[^"\r\n]*"|[A-Za-z_]\w*)\s*,\s*)*|var\s+)?'
+    r'(?:AccountKey|SharedAccessSignature|client_secret|api[_-]?key|password)\s*=\s*'
+    r'[A-Za-z_]\w*\s*(?:\};|;|,)\s*',
+    re.IGNORECASE,
+)
+CSHARP_VERBATIM_CREDENTIAL = re.compile(
+    r"(?:AccountKey|SharedAccessSignature|client_secret|api[_-]?key|password)\s*=\s*(?:@|\$@|@\$)\""
+    r"[A-Za-z0-9+/=_-]{16,}",
+    re.IGNORECASE,
+)
+
+
+def has_suspected_credential(text: str, suffix: str) -> bool:
+    if suffix.lower() == ".cs" and CSHARP_VERBATIM_CREDENTIAL.search(text):
+        return True
+    for match in SECRET.finditer(text):
+        start = text.rfind("\n", 0, match.start()) + 1
+        end = text.find("\n", match.end())
+        line = text[start:end if end >= 0 else len(text)]
+        if (suffix.lower() == ".cs" and CSHARP_CREDENTIAL_REFERENCE.fullmatch(match.group())
+                and CSHARP_REFERENCE_LINE.fullmatch(line)):
+            continue
+        return True
+    return False
 
 
 def bounded_text(path: Path, base: Path, limit: int = 65536) -> str:
@@ -59,7 +89,8 @@ def candidates(folder: Path) -> dict[str, bytes]:
         if path.stat().st_size > 2 * 1024 * 1024:
             raise ValueError(f"Reusable artifact exceeds 2 MiB: {relative}")
         content = path.read_bytes()
-        if path.suffix.lower() not in BINARY_EXTENSIONS and SECRET.search(content.decode("utf-8-sig")):
+        if (path.suffix.lower() not in BINARY_EXTENSIONS
+                and has_suspected_credential(content.decode("utf-8-sig"), path.suffix)):
             raise ValueError(f"Potential credential in reusable artifact {relative}; remove it before reuse.")
         result[relative.as_posix()] = content
         if len(result) > 1000 or sum(len(value) for value in result.values()) > 25 * 1024 * 1024:
@@ -200,6 +231,19 @@ def effective_request(root: Path, slug: str) -> dict:
     return request
 
 
+def target_ready_for_preparation(root: Path, slug: str, request: dict) -> bool:
+    target = root / "generated-scenarios" / slug
+    if not target.exists():
+        return True
+    if not target.is_dir():
+        return False
+    imported = target / "input"
+    allowed = {"input"} if request.get("inputPath") == "input" and imported.is_dir() else set()
+    if allowed and imported.resolve() != target.resolve() / "input":
+        raise ValueError("Imported inputs must not link outside the target workspace.")
+    return not any(path.name not in allowed for path in target.iterdir())
+
+
 def prepare(root: Path, slug: str) -> dict:
     """Populate only an empty target workspace, preserving source and per-file baseline hashes."""
     request = effective_request(root, slug)
@@ -210,11 +254,7 @@ def prepare(root: Path, slug: str) -> dict:
     target = root / "generated-scenarios" / slug
     if not target.is_dir():
         raise ValueError("Create the new empty workspace with New-AzdScenarioWorkspace.ps1 before preparation.")
-    imported = target / "input"
-    allowed = {"input"} if request.get("inputPath") == "input" and imported.is_dir() else set()
-    if allowed and imported.resolve() != target.resolve() / "input":
-        raise ValueError("Imported inputs must not link outside the target workspace.")
-    if any(path.name not in allowed for path in target.iterdir()):
+    if not target_ready_for_preparation(root, slug, request):
         raise ValueError("Adaptation preparation requires an empty target; never overwrite existing work.")
     receipt = {
         "schemaVersion": 1, "source": source, "files": snapshot["files"],

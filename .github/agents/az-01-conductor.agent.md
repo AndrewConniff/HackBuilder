@@ -22,6 +22,23 @@ Implement the reference directly in this VS Code context using skills.
 Do not delegate, fan out specialists, invoke a nested conductor or launch Copilot CLI workers.
 Inherit the host's configured model preferences.
 
+## Recover a scenario on request
+
+For an explicit recovery or restart request, including resuming after a failure, identify the scenario and ask if
+selection is ambiguous. Explain that recovery may change local files and, within existing authorization, Azure
+resources. Ask the user to type the exact scenario slug in a new chat response and stop; do not supply or infer
+that confirmation on the user's behalf. Ordinary workflow continuations do not require this recovery confirmation.
+The portal's fixed recovery message explicitly stating that the user typed that slug in its confirmation dialog is
+the equivalent confirmation of the recovery request, not of any cloud authority.
+After confirmation, inspect the existing brief, progress, artifacts, tests and relevant
+authorization evidence. Status and file presence are not proof that a stage succeeded. Preserve existing work
+and decisions, diagnose the actual blocker, repair in-scope issues and resume from verified work only within
+existing authority. Do not reset progress, recreate the scenario or run concurrent workers.
+For changed reuse sources, require an explicit new source selection, assessment and fresh brief confirmation;
+never replace fingerprints or bypass source checks. Respect scoping-only boundaries and stop for missing
+permissions, approvals or external blockers. Recovery itself grants no deployment or suitability approval.
+Report findings and genuine progress through `portal_status.py`.
+
 ## Delete a scenario on request
 
 For an explicit deletion request, identify the exact scenario; ask if selection is ambiguous.

@@ -27,15 +27,32 @@ let matchVersion = 0;
 let dismissedMatchInput = "";
 let acceptedMatchTitle = "";
 let briefMatchContext = "";
+let briefMatchMessage = "";
 let completedMatchInput = "";
 let inFlightMatchInput = "";
 let inFlightMatchVersion = 0;
 let importSource = null;
 let importSupported = false;
 let deleteSupported = false;
+let recoverySupported = false;
 let deletionTarget = "";
+let recoveryTarget = "";
+let recoveryChatText = "";
+let recoveryProgress = null;
+let recoveryInvalidated = false;
 const conversations = new Map();
 const conversationDrafts = new Map();
+const recoveryRequests = new Map();
+const recoveryText = "Please recover this scenario in this existing conversation. Inspect the saved brief, "
+  + "progress, actual artifacts, validation evidence and the current blocker; identify the last verified work "
+  + "without treating status reports or artifact presence as proof. Preserve existing work and user decisions, "
+  + "diagnose and repair in-scope issues, and resume only as far as existing authorizations permit. "
+  + "For changed reuse sources, require an explicit new source review and fresh brief confirmation; never "
+  + "replace fingerprints or bypass source checks. Respect scoping-only boundaries and stop for missing "
+  + "permissions, approvals or external blockers. This request grants no new Azure, deployment, suitability, "
+  + "composition or publication approval. Report the findings, next action and actual progress to the portal.";
+const recoveryConfirmedText = (slug) => `${recoveryText} `
+  + `The user typed the exact scenario name ${slug} in the portal recovery confirmation dialog.`;
 let conversationKey = "";
 let conversationSignature = "";
 let conversationSending = "";
@@ -125,7 +142,11 @@ async function api(url, body) {
       + "Your last action was not acknowledged; check its status before retrying.");
   }
   const value = await response.json();
-  if (!response.ok) throw new Error(value.error || `Request failed (${response.status}).`);
+  if (!response.ok) {
+    const failure = new Error(value.error || `Request failed (${response.status}).`);
+    failure.httpStatus = response.status;
+    throw failure;
+  }
   return value;
 }
 function error(value) { $("error").textContent = value.message; $("error").hidden = false; }
@@ -199,17 +220,22 @@ function renderScopingResponse(item) {
   if (briefMatchContext !== context) {
     $("brief-reuse-cards").replaceChildren();
     briefMatchContext = context;
+    briefMatchMessage = "";
   }
-  $("brief-reuse-compare").disabled = busy || !canRespond || dispatched || !reuseDiscoveryEnabled;
+  const canSelectReuse = item.scoping?.canSelectReuse ?? Boolean(canRespond && !dispatched);
+  const reuseBlocked = dispatched && !item.scoping?.blockedReuseRecovery;
+  $("brief-reuse-compare").disabled = busy || !canSelectReuse || reuseBlocked || !reuseDiscoveryEnabled;
   const activeSource = item.scoping?.reuseSelection ? item.scoping.reuseSelection.source : item.reuseSource;
   $("brief-reuse-clear").hidden = !activeSource;
-  $("brief-reuse-clear").disabled = busy || !canRespond || dispatched;
+  $("brief-reuse-clear").disabled = busy || !canSelectReuse || reuseBlocked;
   $("brief-reuse-status").textContent = reusePending
     ? "Source decision saved. The agent must assess it and revise this brief before you can confirm. "
       + "If delivery failed, review the saved changes below and use Save changes to retry."
-    : item.scoping?.reuseSelection ? "Source decision assessed. Review the revised brief before fresh confirmation."
+    : briefMatchMessage || (item.scoping?.reuseSelection ? "Source decision assessed. Review the revised brief before fresh confirmation."
+      : item.scoping?.blockedReuseRecovery ? "The previous source selection is blocked. Review the current source "
+        + "or choose to build fresh; the agent must reassess the brief before a new confirmation."
       : activeSource ? `This brief starts from ${activeSource.scenarioId}. Review the fit, choose another source or build fresh.`
-      : "Keep building fresh, or explicitly select a source. Your original request stays unchanged.";
+      : "Keep building fresh, or explicitly select a source. Your original request stays unchanged.");
   if (canRespond) {
     $("summary").textContent = confirmed ? responseText
       : changesSaved ? responseText
@@ -267,7 +293,10 @@ function conversationScope() {
 function renderConversation() {
   const scope = conversationScope();
   $("conversation").hidden = !scope;
-  if (!scope) return;
+  if (!scope) {
+    if ($("recovery-dialog").open) updateRecoveryConfirmation();
+    return;
+  }
   const current = conversations.get(scope.key);
   const draft = conversationDrafts.get(scope.key);
   if (conversationKey !== scope.key) {
@@ -311,6 +340,118 @@ function renderConversation() {
   $("conversation-send").disabled = busy || Boolean(conversationSending) || (!current?.canSend && !deleting)
     || !$("conversation-input").value.trim();
   $("conversation-open").disabled = busy || Boolean(conversationSending);
+  renderRecovery(scope, current);
+  if ($("recovery-dialog").open) updateRecoveryConfirmation();
+}
+function recoveryState(scope, current) {
+  const saved = [...(current?.messages || [])].reverse().find((entry) => entry.role === "user"
+    && (entry.text === recoveryText || entry.text === recoveryConfirmedText(scope.slug)));
+  const request = recoveryRequests.get(scope.slug) || (saved && {
+    requestId: saved.id, status: saved.status, createdAtUtc: saved.updatedAtUtc, text: saved.text, error: saved.error,
+  });
+  if (!request) return null;
+  const progress = scenarios.find((entry) => entry.projectSlug === scope.slug)?.progress?.updatedAtUtc;
+  if (progress && request.createdAtUtc && Date.parse(progress) > Date.parse(request.createdAtUtc)) {
+    recoveryRequests.delete(scope.slug);
+    return null;
+  }
+  return request;
+}
+function renderRecovery(scope, current) {
+  if (scope.phase !== "scenario") return;
+  const request = recoveryState(scope, current);
+  const waiting = request && request.status !== "failed";
+  $("recover-scenario").disabled = !recoverySupported || !current?.canSend || busy
+    || Boolean(conversationSending) || Boolean(waiting);
+  $("recovery-status").textContent = !recoverySupported
+    ? "Restart the portal and refresh to enable recovery."
+    : !current?.canSend ? "Open the existing scenario chat before requesting recovery."
+    : waiting ? `${request.error ? `${request.error} ` : ""}Recovery was requested or delivery is uncertain. `
+      + "Check the existing chat; dispatch is not proof of execution. A new agent report unlocks another request."
+    : request?.status === "failed" ? `Recovery was not dispatched: ${request.error || "check the existing chat"}. `
+      + "You can retry explicitly."
+    : "Recovery uses the existing chat and does not reset milestones or grant new permissions.";
+}
+function openRecoveryDialog(fromChat = false) {
+  const scope = conversationScope();
+  if (!scope || scope.phase !== "scenario" || $("recover-scenario").disabled || $("recover-scenario").hidden) return;
+  recoveryTarget = scope.slug;
+  recoveryChatText = fromChat ? $("conversation-input").value : "";
+  const progress = scenarios.find((entry) => entry.projectSlug === scope.slug).progress;
+  recoveryProgress = { status: progress.status, stage: progress.stage, updatedAtUtc: progress.updatedAtUtc };
+  recoveryInvalidated = false;
+  $("recovery-name").textContent = recoveryTarget;
+  $("recovery-confirmation").value = "";
+  $("recovery-confirm-error").hidden = true;
+  $("recovery-dialog").showModal();
+  updateRecoveryConfirmation();
+  $("recovery-confirmation").focus();
+}
+function updateRecoveryConfirmation() {
+  const scope = conversationScope();
+  const item = scenarios.find((entry) => entry.projectSlug === recoveryTarget);
+  const changed = !scope || scope.phase !== "scenario" || scope.slug !== recoveryTarget
+    || !item || group(item) !== "Needs attention"
+    || item.progress.status !== recoveryProgress.status || item.progress.stage !== recoveryProgress.stage
+    || item.progress.updatedAtUtc !== recoveryProgress.updatedAtUtc;
+  const chatUnavailable = !scope || !conversations.get(scope.key)?.canSend;
+  recoveryInvalidated ||= changed || chatUnavailable;
+  const unavailable = $("recover-scenario").disabled || busy || Boolean(conversationSending);
+  $("recovery-confirm").disabled = recoveryInvalidated || unavailable || $("recovery-confirmation").value !== recoveryTarget;
+  $("recovery-confirm-error").hidden = !recoveryInvalidated && !unavailable;
+  if (recoveryInvalidated) $("recovery-confirm-error").textContent = "The scenario, its status or chat availability changed. Close and review it again.";
+  else if (unavailable) $("recovery-confirm-error").textContent = "Recovery is no longer available. Close and review it again.";
+}
+async function recoverScenario() {
+  const scope = conversationScope();
+  if (!$("recovery-dialog").open) return;
+  updateRecoveryConfirmation();
+  if ($("recovery-confirm").disabled || !scope || scope.slug !== recoveryTarget
+      || $("recovery-confirmation").value !== recoveryTarget
+      || scope.phase !== "scenario" || !recoverySupported || busy || conversationSending) return;
+  const item = scenarios.find((entry) => entry.projectSlug === scope.slug);
+  if (!item || group(item) !== "Needs attention") return;
+  const current = conversations.get(scope.key);
+  const previous = recoveryState(scope, current);
+  if (!current?.canSend || (previous && previous.status !== "failed")) return;
+  $("recovery-dialog").close();
+  const request = previous?.text === recoveryConfirmedText(scope.slug) ? previous : {
+    requestId: crypto.randomUUID().replaceAll("-", ""), createdAtUtc: new Date().toISOString(),
+    text: recoveryConfirmedText(scope.slug),
+  };
+  request.status = "dispatching";
+  recoveryRequests.set(scope.slug, request);
+  conversationSending = scope.key;
+  $("conversation-error").hidden = true;
+  renderConversation();
+  try {
+    const result = await api("/api/conversation/send", {
+      projectSlug: scope.slug, phase: "scenario", text: request.text, requestId: request.requestId,
+    });
+    request.status = result.status;
+    request.createdAtUtc = result.createdAtUtc || request.createdAtUtc;
+    request.error = result.error;
+    if (!["dispatched", "failed", "unknown", "dispatching", "pending"].includes(request.status)) {
+      request.status = "unknown";
+      request.error = "The editor returned an unrecognized delivery status.";
+    }
+    if (request.status === "dispatched" && recoveryChatText
+        && conversationScope()?.key === scope.key && $("conversation-input").value === recoveryChatText) {
+      conversationDrafts.delete(scope.key);
+      $("conversation-input").value = "";
+    }
+  } catch (value) {
+    request.status = "unknown";
+    request.error = value.message;
+    if (conversationScope()?.key === scope.key) {
+      $("conversation-error").textContent = `${value.message} Check the existing chat before retrying.`;
+      $("conversation-error").hidden = false;
+    }
+  } finally {
+    conversationSending = "";
+    await loadConversation();
+    renderConversation();
+  }
 }
 async function loadConversation() {
   const scope = conversationScope();
@@ -335,6 +476,13 @@ async function sendConversationMessage() {
   if (!text) return;
   if (isDeleteRequest(text)) {
     openDeleteDialog();
+    return;
+  }
+  if (isRecoveryRequest(text) && scope.phase === "scenario" && !$("recover-scenario").hidden) {
+    if ($("recover-scenario").disabled) {
+      $("conversation-error").textContent = $("recovery-status").textContent;
+      $("conversation-error").hidden = false;
+    } else openRecoveryDialog(true);
     return;
   }
   if (!conversations.get(scope.key)?.canSend) return;
@@ -385,6 +533,9 @@ async function sendConversationMessage() {
 }
 function isDeleteRequest(text) {
   return /^(?:please\s+)?(?:delete|remove)\s+(?:(?:the\s+)?(?:selected|current)\s+|(?:this|the)\s+)?scenario(?:\s+please)?[.!]?$/i.test(text.trim());
+}
+function isRecoveryRequest(text) {
+  return /^(?:please\s+)?(?:recover|restart|resume)\s+(?:(?:the\s+)?(?:selected|current)\s+|(?:this|the)\s+)?scenario(?:\s+please)?[.!]?$/i.test(text.trim());
 }
 function openDeleteDialog() {
   if (!selected || busy) return;
@@ -560,6 +711,8 @@ async function detail() {
   $("scenario-title").textContent = item.title;
   $("scenario-status").textContent = group(item);
   $("summary").textContent = item.progress.summary;
+  const recoveryNeeded = group(item) === "Needs attention";
+  for (const id of ["recover-scenario", "recovery-help", "recovery-status"]) $(id).hidden = !recoveryNeeded;
   $("updated").textContent = item.progress.updatedAtUtc
     ? `Last agent report: ${new Date(item.progress.updatedAtUtc).toLocaleString()}. This is reported progress, not a process monitor.`
     : "No agent progress report yet. Existing files and old portal worker errors do not establish current agent state.";
@@ -1262,6 +1415,7 @@ function renderMatches(host, matches, isCurrent, target = null) {
           artifactsDigest: source.artifactsDigest };
         if (target) {
           await api("/api/reuse-selection", { ...target, reuseSource: snapshot });
+          briefMatchMessage = "";
           await refresh();
         } else {
           reuseSource = snapshot;
@@ -1287,11 +1441,30 @@ async function compareBriefMatches() {
     entry.projectSlug === selected)?.scoping?.fingerprint === target.fingerprint;
   const result = await api("/api/reuse-recommendations", { ...target, fromBrief: true });
   if (!isCurrent()) return;
-  $("brief-reuse-status").textContent = result.errors.length
+  let matches = result.matches;
+  let sourceError = "";
+  const activeSource = item.scoping?.reuseSelection ? item.scoping.reuseSelection.source : item.reuseSource;
+  if (item.scoping?.blockedReuseRecovery && activeSource
+      && !matches.some((match) => match.scenarioId === activeSource.scenarioId)) {
+    try {
+      const source = await api(`/api/reuse-source?project=${encodeURIComponent(activeSource.scenarioId)}`);
+      if (!isCurrent()) return;
+      matches = [{ scenarioId: source.scenarioId, title: source.title,
+        summary: "Previously selected source. Review its current content before selecting it again.",
+        available: true, manifestDigest: source.manifestDigest, metadataStatus: source.metadataStatus,
+        profileState: "not assessed", fit: "Previous starting point",
+        reasons: ["Previously selected for this scenario"], concerns: [], evidence: {} }, ...matches];
+    } catch (value) {
+      if (!isCurrent()) return;
+      sourceError = `The previous source is unavailable: ${value.message} Choose another source or build fresh. `;
+    }
+  }
+  briefMatchMessage = sourceError + (result.errors.length
     ? `Some catalog metadata could not be read: ${result.errors.map((entry) => entry.error).join("; ")}`
-    : result.matches.length ? "Review a source before selecting. A selection requests a revised brief, not a build."
-      : "No useful catalog match found. Continue with the original idea.";
-  renderMatches($("brief-reuse-cards"), result.matches, isCurrent, target);
+    : matches.length ? "Review a source before selecting. A selection requests a revised brief, not a build."
+      : "No useful catalog match found. Continue with the original idea.");
+  $("brief-reuse-status").textContent = briefMatchMessage;
+  renderMatches($("brief-reuse-cards"), matches, isCurrent, target);
 }
 function chooseScenarioEntry(mode) {
   completedMatchInput = "";
@@ -1320,6 +1493,7 @@ async function initialize() {
   importSupported = catalog.backendEngineVersion >= 26;
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
+  recoverySupported = catalog.backendEngineVersion >= 29;
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
   reuseDiscoveryEnabled = catalog.backendEngineVersion >= 22;
@@ -1367,6 +1541,7 @@ async function initialize() {
   $("brief-reuse-clear").addEventListener("click", () => action(async () => {
     const item = scenarios.find((entry) => entry.projectSlug === selected);
     await api("/api/reuse-selection", { projectSlug: selected, fingerprint: item?.scoping?.fingerprint, reuseSource: null });
+    briefMatchMessage = "";
     await refresh();
   }));
   $("entry-new").addEventListener("click", () => { if (!busy) chooseScenarioEntry("new"); });
@@ -1458,6 +1633,10 @@ async function initialize() {
     });
   });
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
+  $("recover-scenario").addEventListener("click", () => openRecoveryDialog());
+  $("recovery-confirmation").addEventListener("input", updateRecoveryConfirmation);
+  $("recovery-confirm").addEventListener("click", () => { void recoverScenario(); });
+  $("recovery-cancel").addEventListener("click", () => $("recovery-dialog").close());
   $("delete-scenario").addEventListener("click", openDeleteDialog);
   $("delete-confirmation").addEventListener("input", updateDeleteConfirmation);
   $("delete-stopped").addEventListener("change", updateDeleteConfirmation);

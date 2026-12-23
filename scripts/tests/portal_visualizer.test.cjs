@@ -39,12 +39,12 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 28, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 29, review = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
-  messageStatus = "dispatched", messageWait = null, recommendations = { matches: [], errors: [] },
-  recommendationWait = null, recommendationFailure = false, sourcePreview = null } = {}) {
+  messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, recommendations = { matches: [], errors: [] },
+  recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false } = {}) {
   const elements = new Map();
   const get = (id) => {
     if (!elements.has(id)) {
@@ -118,6 +118,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         return { ok: true, json: async () => recommendations };
       }
       if (url.startsWith("/api/reuse-source?")) {
+        if (sourceFailure) return { ok: false, status: 400, json: async () => ({ error: "Source unavailable." }) };
         return { ok: true, json: async () => sourcePreview };
       }
       if (url === "/api/reuse-selection") {
@@ -128,6 +129,9 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       }
       if (url === "/api/conversation/send") {
         if (messageWait) await messageWait;
+        if (messageHttpStatus) {
+          return { ok: false, status: messageHttpStatus, json: async () => ({ error: "Request failed." }) };
+        }
         return { ok: true, json: async () => ({ status: messageStatus,
           ...(messageStatus !== "dispatched" ? { error: "Delivery uncertain; check VS Code." } : {}) }) };
       }
@@ -205,6 +209,8 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   return { get, storage, listeners, system, requests, warnings, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
+    recoverScenario: () => vm.runInContext("recoverScenario()", context),
+    legacyRecoveryText: () => vm.runInContext("recoveryText", context),
     deleteScenario: () => vm.runInContext("deleteScenario()", context),
     importInputs: () => vm.runInContext("importInputs()", context),
     suggest: () => vm.runInContext("suggestMatches()", context),
@@ -410,6 +416,59 @@ test("A source attached before intake save can also be explicitly cleared after 
   assert.equal(JSON.parse(request.options.body).reuseSource, null);
 });
 
+test("A blocked adaptation can review a new source without claiming the brief is confirmed", async () => {
+  const item = scenario("blocked");
+  item.reuseSource = reusePreview;
+  item.scoping = { available: true, canRespond: false, canSelectReuse: true, blockedReuseRecovery: true,
+    text: "## Target brief", fingerprint: "blocked-brief", responseCurrent: true,
+    response: { decision: "confirmed", continuation: { status: "dispatched" } } };
+  const ui = await portal({ items: [item], recommendations: { matches: [reuseMatch], errors: [] },
+    sourcePreview: reusePreview });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("brief-reuse-compare").disabled, false);
+  assert.equal(ui.get("scoping-response").hidden, true);
+  await ui.compare();
+  const card = ui.get("brief-reuse-cards").children[0];
+  await card.children[6].listeners.click();
+  await card.children[7].children[1].listeners.click();
+  const request = ui.requests.find((entry) => entry.url === "/api/reuse-selection");
+  assert.equal(JSON.parse(request.options.body).fingerprint, "blocked-brief");
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/scoping-response"), false);
+});
+
+test("Recovery surfaces the previously selected source even outside the top recommendations", async () => {
+  const item = scenario("blocked");
+  item.reuseSource = reusePreview;
+  item.scoping = { available: true, canRespond: false, canSelectReuse: true, blockedReuseRecovery: true,
+    text: "## Target brief", fingerprint: "blocked-brief" };
+  const ui = await portal({ items: [item], recommendations: { matches: [], errors: [] }, sourcePreview: reusePreview });
+  ui.navigate("build");
+  await ui.choose();
+  await ui.compare();
+  const card = ui.get("brief-reuse-cards").children[0];
+  assert.equal(card.children[0].textContent, "Finance triage");
+  await card.children[6].listeners.click();
+  await card.children[7].children[1].listeners.click();
+  assert.equal(JSON.parse(ui.requests.find((entry) => entry.url === "/api/reuse-selection").options.body)
+    .reuseSource.scenarioId, "finance-triage");
+});
+
+test("Recovery explains when the original source is unavailable and retains the fresh-build option", async () => {
+  const item = scenario("blocked");
+  item.reuseSource = reusePreview;
+  item.scoping = { available: true, canRespond: false, canSelectReuse: true, blockedReuseRecovery: true,
+    text: "## Target brief", fingerprint: "blocked-brief" };
+  const ui = await portal({ items: [item], recommendations: { matches: [], errors: [] }, sourceFailure: true });
+  ui.navigate("build");
+  await ui.choose();
+  await ui.compare();
+  assert.match(ui.get("brief-reuse-status").textContent, /previous source is unavailable/);
+  await ui.refresh();
+  assert.match(ui.get("brief-reuse-status").textContent, /previous source is unavailable/);
+  assert.equal(ui.get("brief-reuse-clear").disabled, false);
+});
+
 test("Older live backends keep existing intake working and explain the optional discovery restart", async () => {
   const ui = await portal({ backendVersion: 21 });
   draft(ui);
@@ -503,6 +562,200 @@ test("Portal replies dispatch explicitly to the current phase and clear only ack
   assert.match(data.requestId, /^[a-f0-9]{32}$/);
   assert.equal(ui.get("conversation-input").value, "");
   assert.equal(ui.get("conversation-send").disabled, true);
+});
+
+async function confirmRecovery(ui) {
+  ui.get("recover-scenario").listeners.click();
+  assert.equal(ui.get("recovery-dialog").open, true);
+  ui.get("recovery-confirmation").value = ui.get("recovery-name").textContent;
+  ui.get("recovery-confirmation").listeners.input();
+  assert.equal(ui.get("recovery-confirm").disabled, false);
+  await ui.recoverScenario();
+}
+
+test("Recovery explicitly requests diagnosis in the existing chat without overwriting a draft", async () => {
+  const item = scenario("blocked");
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("conversation-input").value = "My unsent question";
+  ui.get("conversation-input").listeners.input();
+  assert.equal(ui.get("recover-scenario").disabled, false);
+  await confirmRecovery(ui);
+  const request = ui.requests.find((entry) => entry.url === "/api/conversation/send");
+  const body = JSON.parse(request.options.body);
+  assert.equal(body.projectSlug, "test-scenario");
+  assert.equal(body.phase, "scenario");
+  assert.match(body.text, /last verified work/);
+  assert.match(body.text, /fresh brief confirmation/);
+  assert.match(body.text, /grants no new Azure/);
+  assert.match(body.text, /user typed the exact scenario name test-scenario/);
+  assert.equal(ui.get("conversation-input").value, "My unsent question");
+  assert.equal(ui.get("recover-scenario").disabled, true);
+  await ui.recoverScenario();
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+  item.progress.updatedAtUtc = new Date(Date.now() + 10000).toISOString();
+  await ui.refresh();
+  assert.equal(ui.get("recover-scenario").disabled, false);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+});
+
+test("Recovery confirmation requires the exact name and cancellation never sends", async () => {
+  const ui = await portal({ items: [scenario("blocked")] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("recover-scenario").listeners.click();
+  assert.equal(ui.get("recovery-name").textContent, "test-scenario");
+  assert.equal(ui.get("recovery-confirm").disabled, true);
+  ui.get("recovery-confirmation").value = "Test-scenario";
+  ui.get("recovery-confirmation").listeners.input();
+  assert.equal(ui.get("recovery-confirm").disabled, true);
+  await ui.recoverScenario();
+  ui.get("recovery-cancel").listeners.click();
+  ui.get("recovery-confirmation").value = "test-scenario";
+  await ui.recoverScenario();
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  await confirmRecovery(ui);
+  assert.equal(ui.get("recovery-dialog").open, false);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+});
+
+test("Recovery confirmation stays invalid after a selection, report or chat change", async () => {
+  for (const change of ["selection", "status", "report", "chat"]) {
+    const item = scenario("blocked");
+    const conversation = { messages: [], canSend: true };
+    const other = { ...scenario("blocked"), projectSlug: "other-scenario" };
+    const ui = await portal({ items: [item, other], conversation });
+    ui.navigate("build");
+    await ui.choose();
+    ui.get("recover-scenario").listeners.click();
+    ui.get("recovery-confirmation").value = "test-scenario";
+    ui.get("recovery-confirmation").listeners.input();
+    if (change === "selection") {
+      ui.get("active-project").value = "other-scenario";
+      await ui.get("active-project").listeners.change();
+    } else {
+      if (change === "status") item.progress.status = "failed";
+      else if (change === "report") item.progress.updatedAtUtc = new Date(Date.now() + 10000).toISOString();
+      else conversation.canSend = false;
+      await ui.refresh();
+    }
+    assert.equal(ui.get("recovery-confirm").disabled, true, change);
+    assert.equal(ui.get("recovery-confirm-error").hidden, false, change);
+    if (change === "selection") await ui.choose();
+    else {
+      if (change === "status") item.progress.status = "blocked";
+      if (change === "chat") conversation.canSend = true;
+      await ui.refresh();
+    }
+    assert.equal(ui.get("recovery-confirm").disabled, true, `${change} restored`);
+    await ui.recoverScenario();
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false, change);
+  }
+});
+
+test("A portal chat recovery request opens confirmation and clears the command only after dispatch", async () => {
+  const ui = await portal({ items: [scenario("blocked")] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("conversation-input").value = "recover the selected scenario";
+  ui.get("conversation-input").listeners.input();
+  await ui.sendMessage();
+  assert.equal(ui.get("recovery-dialog").open, true);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  ui.get("recovery-cancel").listeners.click();
+  assert.equal(ui.get("conversation-input").value, "recover the selected scenario");
+  await ui.sendMessage();
+  ui.get("recovery-confirmation").value = "test-scenario";
+  ui.get("recovery-confirmation").listeners.input();
+  await ui.recoverScenario();
+  assert.equal(ui.get("conversation-input").value, "");
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+});
+
+test("Recovery appears beside delete only for scenarios needing attention", async () => {
+  const item = scenario("running");
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  for (const status of ["running", "in_progress", "waiting_for_user", "saved", "completed"]) {
+    item.progress.status = status;
+    await ui.refresh();
+    assert.equal(ui.get("recover-scenario").hidden, true, status);
+    assert.equal(ui.get("recovery-help").hidden, true, status);
+    assert.equal(ui.get("recovery-status").hidden, true, status);
+  }
+  for (const status of ["blocked", "failed"]) {
+    item.progress.status = status;
+    await ui.refresh();
+    assert.equal(ui.get("recover-scenario").hidden, false, status);
+    assert.equal(ui.get("recovery-help").hidden, false, status);
+    assert.equal(ui.get("recovery-status").hidden, false, status);
+  }
+  item.progress.status = "waiting_for_user";
+  item.scoping = { canRespond: true, responseCurrent: true,
+    response: { continuation: { status: "failed" } } };
+  await ui.refresh();
+  assert.equal(ui.get("recover-scenario").hidden, false);
+  assert.match(html, /class="actions scenario-controls">[\s\S]*?id="recover-scenario"[\s\S]*?id="delete-scenario"/);
+  assert.match(css, /\.recovery\s*\{[^}]*background:\s*#9c4600/);
+});
+
+test("Uncertain recovery delivery cannot be resent, but a proven failure can retry with the same ID", async () => {
+  for (const status of ["unknown", "failed"]) {
+    const ui = await portal({ items: [scenario("failed")], messageStatus: status });
+    ui.navigate("build");
+    await ui.choose();
+    await confirmRecovery(ui);
+    assert.equal(ui.get("recover-scenario").disabled, status === "unknown");
+    if (status === "failed") await confirmRecovery(ui);
+    else {
+      ui.get("conversation-input").value = "recover this scenario";
+      await ui.sendMessage();
+      assert.equal(ui.get("conversation-error").hidden, false);
+    }
+    const sent = ui.requests.filter((entry) => entry.url === "/api/conversation/send")
+      .map((entry) => JSON.parse(entry.options.body));
+    assert.equal(sent.length, status === "unknown" ? 1 : 2);
+    if (sent.length === 2) assert.equal(sent[0].requestId, sent[1].requestId);
+  }
+});
+
+test("Unrecognized recovery receipts and HTTP errors leave delivery uncertain", async () => {
+  for (const options of [{ messageStatus: "unexpected" }, { messageHttpStatus: 400 }]) {
+    const ui = await portal({ items: [scenario("blocked")], ...options });
+    ui.navigate("build");
+    await ui.choose();
+    await confirmRecovery(ui);
+    assert.equal(ui.get("recover-scenario").disabled, true);
+    assert.match(ui.get("recovery-status").textContent, /uncertain/);
+    assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+  }
+});
+
+test("A failed legacy recovery gets a new confirmed message rather than reusing its old request ID", async () => {
+  const conversation = { messages: [], canSend: true };
+  const ui = await portal({ items: [scenario("blocked")], conversation });
+  ui.navigate("build");
+  await ui.choose();
+  conversation.messages.push({ id: "a".repeat(32), role: "user", text: ui.legacyRecoveryText(),
+    status: "failed", updatedAtUtc: new Date(Date.now() + 10000).toISOString() });
+  await ui.refresh();
+  await confirmRecovery(ui);
+  const sent = JSON.parse(ui.requests.find((entry) => entry.url === "/api/conversation/send").options.body);
+  assert.notEqual(sent.requestId, "a".repeat(32));
+  assert.match(sent.text, /user typed the exact scenario name test-scenario/);
+});
+
+test("Recovery requires an existing chat and a compatible backend", async () => {
+  for (const options of [{ conversation: { messages: [], canSend: false } }, { backendVersion: 28 }]) {
+    const ui = await portal({ items: [scenario("blocked")], ...options });
+    ui.navigate("build");
+    await ui.choose();
+    assert.equal(ui.get("recover-scenario").disabled, true);
+    await ui.recoverScenario();
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  }
 });
 
 test("Unknown delivery retains the draft and request ID so explicit retries cannot duplicate a message", async () => {

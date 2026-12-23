@@ -50,6 +50,18 @@ A receipt means only that the editor accepted the dispatch, not that the agent r
 Unacknowledged or interrupted delivery remains visibly uncertain and is never automatically replayed.
 Check the native conversation before sending again. Only a proven pre-dispatch failure permits an explicit retry.
 
+For scenarios in **Needs attention**, **Recover scenario** appears beside **Delete scenario** and sends an
+explicit diagnostic and resume request to that same scenario conversation after the user types the exact
+scenario name in a confirmation dialog. A recovery request in native chat likewise requires a new response
+containing the exact scenario name before the agent proceeds.
+The agent verifies existing evidence and continues only within existing authority; a report is not proof of
+completion and recovery grants no deployment, suitability or composition approval. The button does not reset
+milestones, launch a new chat or replay uncertain dispatches. Native chat requests follow the same boundaries.
+For a blocked reuse source and an empty or imported-input-only target, the user may review the current source
+or choose a fresh build. The agent must reassess the source and request a new brief confirmation before copying.
+Unavailable sources remain unavailable; no fingerprints or source credentials are silently inherited.
+The credential guard recognizes C# variable-reference assignments but still blocks suspected embedded credentials.
+
 The numbered workflow navigation keeps four areas separate:
 
 - **Create scenario**: customer brief, industry, workflow pattern and optional service/business-unit selections.

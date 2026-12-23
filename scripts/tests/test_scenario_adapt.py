@@ -188,6 +188,81 @@ class AdaptationTests(unittest.TestCase):
         self.assertEqual("original data\n", input_file.read_text(encoding="utf-8"))
         self.assertTrue((target / "infra" / "main.bicep").is_file())
 
+    def test_blocked_changed_source_can_be_reselected_without_overwriting_an_empty_target(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target")
+        notes = saved / "scoping.md"
+        notes.write_text("## Reviewed target scope\n", encoding="utf-8")
+        portal_status.report(self.root, "retail-target", "requirements", "waiting_for_user", "Review scope.")
+        with patch.object(self.studio, "continue_brief", return_value={"status": "dispatched"}):
+            self.studio.respond_to_scoping("retail-target", self.studio.scoping_notes("retail-target")["fingerprint"],
+                                          "confirmed")
+            target = self.studio.folder("retail-target")
+            target.mkdir()
+            (self.source / "src" / "app.cs").write_text("class ChangedApp {}\n", encoding="utf-8")
+            portal_status.report(self.root, "retail-target", "requirements", "blocked", "Source changed.")
+            before = (saved / "request.json").read_bytes()
+            current = self.studio.scoping_notes("retail-target")
+            self.assertFalse(current["canRespond"])
+            self.assertTrue(current["blockedReuseRecovery"])
+            with self.assertRaisesRegex(ValueError, "changed"):
+                self.studio.respond_to_scoping("retail-target", current["fingerprint"], "confirmed")
+            with self.assertRaisesRegex(ValueError, "changed"):
+                self.studio.select_reuse({
+                    "projectSlug": "retail-target", "fingerprint": current["fingerprint"],
+                    "reuseSource": self.data["reuseSource"],
+                })
+            result = self.studio.select_reuse({
+                "projectSlug": "retail-target", "fingerprint": current["fingerprint"], "reuseSource": self.selection(),
+            })
+            self.assertEqual("changes_requested", result["response"]["decision"])
+            self.assertEqual("dispatched", result["response"]["continuation"]["status"])
+            self.assertEqual([], list(target.iterdir()))
+            self.assertEqual(before, (saved / "request.json").read_bytes())
+            self.assertFalse(self.studio.scoping_notes("retail-target")["canSelectReuse"])
+            selection = adapt.reuse_selection(self.root, "retail-target")
+            notes.write_text(f"## Revised scope\n\nReuse selection: {selection['id']}\n", encoding="utf-8")
+            adapt.review_selection(self.root, "retail-target")
+            with self.assertRaisesRegex(ValueError, "fresh dispatched"):
+                adapt.effective_request(self.root, "retail-target")
+            portal_status.report(self.root, "retail-target", "requirements", "waiting_for_user", "Review again.")
+            self.studio.respond_to_scoping("retail-target", self.studio.scoping_notes("retail-target")["fingerprint"],
+                                          "confirmed")
+            self.assertEqual(self.selection(), adapt.effective_request(self.root, "retail-target")["reuseSource"])
+
+    def test_blocked_reselection_never_changes_a_nonempty_target(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target")
+        (saved / "scoping.md").write_text("## Target\n", encoding="utf-8")
+        portal_status.report(self.root, "retail-target", "requirements", "blocked", "Source changed.")
+        target = self.studio.folder("retail-target")
+        target.mkdir()
+        (target / "existing.txt").write_text("keep", encoding="utf-8")
+        notes = self.studio.scoping_notes("retail-target")
+        self.assertFalse(notes["canSelectReuse"])
+        with self.assertRaisesRegex(ValueError, "empty or input-only"):
+            self.studio.select_reuse({"projectSlug": "retail-target", "fingerprint": notes["fingerprint"],
+                                      "reuseSource": None})
+        self.assertEqual("keep", (target / "existing.txt").read_text())
+
+    def test_blocked_reselection_allows_only_declared_imported_inputs(self) -> None:
+        self.studio.save_brief(self.data)
+        saved = portal_status.scenario_state(self.root, "retail-target")
+        request = catalog.read_json(saved / "request.json")
+        request["inputPath"] = "input"
+        portal_status.write_json(saved / "request.json", request)
+        (saved / "scoping.md").write_text("## Target\n", encoding="utf-8")
+        portal_status.report(self.root, "retail-target", "requirements", "blocked", "Source changed.")
+        target = self.studio.folder("retail-target")
+        (target / "input").mkdir(parents=True)
+        (target / "input" / "data.csv").write_text("sample", encoding="utf-8")
+        notes = self.studio.scoping_notes("retail-target")
+        self.assertTrue(notes["canSelectReuse"])
+        with patch.object(self.studio, "continue_brief", return_value={"status": "dispatched"}):
+            self.studio.select_reuse({"projectSlug": "retail-target", "fingerprint": notes["fingerprint"],
+                                      "reuseSource": None})
+        self.assertEqual("sample", (target / "input" / "data.csv").read_text())
+
     def test_imported_adaptation_does_not_invent_missing_business_scope(self) -> None:
         self.studio.save_brief(self.data)
         saved = portal_status.scenario_state(self.root, "retail-target") / "request.json"
@@ -233,6 +308,22 @@ class AdaptationTests(unittest.TestCase):
         path.write_text("x" * (2 * 1024 * 1024 + 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "2 MiB"):
             adapt.preview(self.root, self.source.name)
+
+    def test_csharp_variable_references_are_not_mistaken_for_embedded_credentials(self) -> None:
+        path = self.source / "src" / "app.cs"
+        for expression in ('var user = new { username = "user", role = "User", password = participantPassword };',
+                           "password = participantPassword;"):
+            with self.subTest(expression=expression):
+                path.write_text(expression, encoding="utf-8")
+                self.assertIn("src/app.cs", adapt.preview(self.root, self.source.name)[1])
+        for expression in ('password = "ExampleCredentialOnly123456789";',
+                           'password = @"ExampleCredentialOnly123456789";',
+                           'var text = "password = ExampleCredentialOnly123456789, leaked";',
+                           'password = participantPassword + "suffix";'):
+            with self.subTest(expression=expression):
+                path.write_text(expression, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Potential credential"):
+                    adapt.preview(self.root, self.source.name)
 
     def test_nested_links_are_rejected_even_when_they_stay_in_source(self) -> None:
         path = self.source / "src" / "app.cs"

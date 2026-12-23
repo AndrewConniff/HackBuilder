@@ -116,7 +116,7 @@ def evidence_files(folder: Path) -> tuple[dict[str, bytes], int]:
             continue
         content = path.read_bytes()
         text = content.decode("utf-8-sig")
-        if scenario_adapt.SECRET.search(text):
+        if scenario_adapt.has_suspected_credential(text, path.suffix):
             raise ValueError(f"Potential credential in profile evidence {relative}; review before enrichment.")
         result[relative.as_posix()] = content
         if sum(len(content) for content in result.values()) > 4 * 1024 * 1024:

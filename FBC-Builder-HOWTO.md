@@ -98,6 +98,20 @@ including its catalog entry. It does not delete Azure resources or editor chat h
 continue to incur charges. The standard adjacent `azd-projects` junction is supported. A link to another
 location is refused rather than deleted. Export or back up anything you need first.
 
+### Recover a scenario
+
+For a scenario in **Needs attention**, select it in **Build & validate** and choose **Recover scenario**
+next to **Delete scenario**. For other situations, request recovery in its existing scenario chat.
+Type the exact scenario name in the confirmation dialog, or in a new chat response when requested.
+The agent inspects the blocker and existing evidence, then resumes verified work within existing permissions.
+This does not reset milestones or grant deployment approval.
+If delivery is uncertain, check the existing chat rather than sending another request.
+
+If a reuse source changed, review and reselect its current version or choose **Build fresh instead**;
+the agent must reassess the brief and you must confirm it again. If the original source is unavailable,
+restore it or choose another starting point. Existing work is not overwritten.
+Source review rejects suspected embedded credentials; generated password variables are not credentials.
+
 ## Clone the repository and choose your starting route
 
 You need a GitHub account with working GitHub Copilot access in VS Code, and, for deployment,
