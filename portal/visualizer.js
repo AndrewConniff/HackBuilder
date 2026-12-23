@@ -4,6 +4,7 @@ let selected = "";
 let scenarios = [];
 let busy = false;
 let polling = false;
+let scenarioGeneration = 0;
 let fileSignature = "";
 let selectionVersion = 0;
 let reviewContext = null;
@@ -31,6 +32,8 @@ let inFlightMatchInput = "";
 let inFlightMatchVersion = 0;
 let importSource = null;
 let importSupported = false;
+let deleteSupported = false;
+let deletionTarget = "";
 const conversations = new Map();
 const conversationDrafts = new Map();
 let conversationKey = "";
@@ -304,7 +307,8 @@ function renderConversation() {
     : current?.canSend ? "Replies go to this phase's existing conversation. Dispatch is not proof of agent execution."
       : "Open or start this phase's conversation using the existing workflow controls before sending a message.";
   $("conversation-input").disabled = conversationSending === scope.key;
-  $("conversation-send").disabled = busy || Boolean(conversationSending) || !current?.canSend
+  const deleting = isDeleteRequest($("conversation-input").value);
+  $("conversation-send").disabled = busy || Boolean(conversationSending) || (!current?.canSend && !deleting)
     || !$("conversation-input").value.trim();
   $("conversation-open").disabled = busy || Boolean(conversationSending);
 }
@@ -326,9 +330,14 @@ async function loadConversation() {
 }
 async function sendConversationMessage() {
   const scope = conversationScope();
-  if (!scope || busy || conversationSending || !conversations.get(scope.key)?.canSend) return;
+  if (!scope || busy || conversationSending) return;
   const text = $("conversation-input").value.trim();
   if (!text) return;
+  if (isDeleteRequest(text)) {
+    openDeleteDialog();
+    return;
+  }
+  if (!conversations.get(scope.key)?.canSend) return;
   const previous = conversationDrafts.get(scope.key);
   const draft = previous?.text.trim() === text && previous.requestId ? previous
     : { ...previous, text, requestId: crypto.randomUUID().replaceAll("-", "") };
@@ -371,6 +380,56 @@ async function sendConversationMessage() {
   } finally {
     conversationSending = "";
     await loadConversation();
+    renderConversation();
+  }
+}
+function isDeleteRequest(text) {
+  return /^(?:please\s+)?(?:delete|remove)\s+(?:(?:the\s+)?(?:selected|current)\s+|(?:this|the)\s+)?scenario(?:\s+please)?[.!]?$/i.test(text.trim());
+}
+function openDeleteDialog() {
+  if (!selected || busy) return;
+  if (!deleteSupported) {
+    error(new Error("Restart the portal and refresh before deleting a scenario."));
+    return;
+  }
+  deletionTarget = selected;
+  $("delete-name").textContent = deletionTarget;
+  $("delete-confirmation").value = "";
+  $("delete-stopped").checked = false;
+  $("delete-error").hidden = true;
+  $("delete-confirm").disabled = true;
+  $("delete-dialog").showModal();
+  $("delete-confirmation").focus();
+}
+function updateDeleteConfirmation() {
+  $("delete-confirm").disabled = busy || selected !== deletionTarget
+    || $("delete-confirmation").value !== deletionTarget || !$("delete-stopped").checked;
+}
+async function deleteScenario() {
+  if (busy || selected !== deletionTarget || $("delete-confirmation").value !== deletionTarget
+      || !$("delete-stopped").checked) return;
+  busy = true;
+  updateDeleteConfirmation();
+  $("delete-error").hidden = true;
+  try {
+    await api("/api/scenarios/delete", {
+      projectSlug: deletionTarget, confirmation: $("delete-confirmation").value, workStopped: true,
+    });
+    scenarioGeneration++;
+    conversations.delete(`${deletionTarget}:scenario`);
+    conversations.delete(`${deletionTarget}:composition`);
+    conversationDrafts.delete(`${deletionTarget}:scenario`);
+    conversationDrafts.delete(`${deletionTarget}:composition`);
+    scenarios = scenarios.filter((item) => item.projectSlug !== deletionTarget);
+    $("delete-dialog").close();
+    await select("");
+    await refresh();
+  } catch (value) {
+    $("delete-error").textContent = value.message;
+    $("delete-error").hidden = false;
+  } finally {
+    busy = false;
+    updateDeleteConfirmation();
     renderConversation();
   }
 }
@@ -430,8 +489,11 @@ function drawScenarioBoard(items, id, hack = false) {
 async function refresh() {
   if (polling) return;
   polling = true;
+  const generation = scenarioGeneration;
   try {
-    scenarios = await api("/api/scenarios");
+    const updated = await api("/api/scenarios");
+    if (generation !== scenarioGeneration) return;
+    scenarios = updated;
     drawBoard();
     if (selected) await detail();
     else updateSelectionVisibility();
@@ -1257,6 +1319,7 @@ async function initialize() {
   }
   importSupported = catalog.backendEngineVersion >= 26;
   suitabilitySupported = catalog.backendEngineVersion >= 27;
+  deleteSupported = catalog.backendEngineVersion >= 28;
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
   reuseDiscoveryEnabled = catalog.backendEngineVersion >= 22;
@@ -1395,6 +1458,11 @@ async function initialize() {
     });
   });
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
+  $("delete-scenario").addEventListener("click", openDeleteDialog);
+  $("delete-confirmation").addEventListener("input", updateDeleteConfirmation);
+  $("delete-stopped").addEventListener("change", updateDeleteConfirmation);
+  $("delete-confirm").addEventListener("click", () => { void deleteScenario(); });
+  $("delete-cancel").addEventListener("click", () => $("delete-dialog").close());
   $("suitability-confirm").addEventListener("change", renderSuitabilityControls);
   $("suitability-approve").addEventListener("click", () => { void approveSuitability(); });
   $("prepare-deployment-approval").addEventListener("click", prepareDeploymentApproval);

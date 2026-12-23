@@ -79,12 +79,24 @@ The active browser workflow does **not** launch background Copilot CLI workers, 
 call a model itself or supervise an agent process.
 Its **Agent conversation** pane can relay an explicit message to the already linked native conversation.
 Brief confirmation and change requests use dedicated fingerprint-bound controls in that same conversation.
-The System page is an exception to display-only behavior: on request, it runs shared diagnostics,
-not scenario implementation or Azure deployment.
+The System page runs shared diagnostics on request. The portal also supports explicitly confirmed local
+scenario deletion; neither action implements scenarios or deploys Azure resources.
 
 > [!IMPORTANT]
 > A browser status is the latest **reported state**, not a live process monitor.
 > Switching tabs, refreshing the board or reopening a chat does not grant permission or restart the build.
+
+### Delete a local scenario
+
+Stop any active scenario or composition work first. In **Build & validate**, select the scenario and choose
+**Delete scenario**. Alternatively, type `delete the selected scenario` in the portal's Agent conversation.
+In the confirmation dialog, type the exact scenario name and confirm that work has stopped.
+In the native `az-01-conductor` chat, request deletion and type the exact scenario name when asked.
+
+Deletion permanently removes the local scenario folder, packages, approval evidence and portal history,
+including its catalog entry. It does not delete Azure resources or editor chat history; Azure resources may
+continue to incur charges. The standard adjacent `azd-projects` junction is supported. A link to another
+location is refused rather than deleted. Export or back up anything you need first.
 
 ## Clone the repository and choose your starting route
 

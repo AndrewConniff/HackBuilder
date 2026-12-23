@@ -239,6 +239,12 @@ Use `Stop-FBCBuilder.cmd` or `Restart-FBCBuilder.cmd` to stop or restart the ver
 They do not stop scenario chats or change Azure resources. Finish in-flight portal requests first.
 If the recorded process, listener or user cannot be verified, the command reports the issue without stopping it.
 
+In Build & validate, **Delete scenario** permanently removes one confirmed local workspace and its portal
+history. The portal conversation also recognizes `delete the selected scenario` and opens the same dialog.
+The user must stop active scenario work, acknowledge that and type the exact slug. Standard adjacent
+`azd-projects` junctions are supported; unrecognized redirects are rejected. Azure resources and editor
+chat history are not deleted, so any deployed resources may continue incurring charges.
+
 The first handoff opens the scenario chat. The shared working-scenario selector has one **Open scenario chat** action,
 available across Build & validate, Create hack and System, including while work is running or approved.
 The portal associates the conversation automatically; users do not copy chat links.

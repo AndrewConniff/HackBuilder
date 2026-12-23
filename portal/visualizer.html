@@ -183,7 +183,10 @@
     <section id="scenario" class="panel" hidden aria-labelledby="scenario-title">
       <div class="section-heading"><h2 id="scenario-title"></h2><span id="scenario-status" class="tag"></span></div>
       <p id="summary" role="status"></p>
-      <p id="updated" class="muted"></p>
+      <div class="section-heading">
+        <p id="updated" class="muted"></p>
+        <button id="delete-scenario" class="danger" type="button">Delete scenario</button>
+      </div>
       <section id="scoping-notes" class="brief-document" hidden aria-labelledby="brief-document-title">
         <div class="brief-document-heading">
           <p class="brief-document-label">From the agent's typewriter</p>
@@ -341,5 +344,19 @@
         </form>
       </aside>
   </div>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <h2 id="delete-title">Permanently delete scenario</h2>
+    <p id="delete-description">This removes the local project, packages, approval evidence and portal history.
+      Azure resources and editor chats are not deleted. This cannot be undone.</p>
+    <p>Scenario name: <strong id="delete-name"></strong></p>
+    <label for="delete-confirmation">Type the exact scenario name</label>
+    <input id="delete-confirmation" autocomplete="off">
+    <label><input id="delete-stopped" type="checkbox"> I stopped all active work on this scenario.</label>
+    <p id="delete-error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="delete-confirm" class="danger" type="button" disabled>Delete permanently</button>
+      <button id="delete-cancel" class="secondary" type="button">Cancel</button>
+    </div>
+  </dialog>
 </body>
 </html>

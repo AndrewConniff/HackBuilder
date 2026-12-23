@@ -197,6 +197,10 @@ For normal operation:
 Use `.\Stop-FBCBuilder.cmd` to stop the portal, or `.\Restart-FBCBuilder.cmd` to stop and start it again.
 Finish in-flight portal requests first. These actions do not stop scenario chats or change Azure resources.
 
+The Build & validate deletion button and `delete the selected scenario` portal-chat command share a
+name-confirmed local deletion endpoint. It removes the selected workspace and portal state, rejects unknown
+junction targets and leaves Azure resources and editor chats unchanged. Stop active scenario work first.
+
 For foreground backend development, after confirming the normal server is not using the selected port:
 
 ```powershell

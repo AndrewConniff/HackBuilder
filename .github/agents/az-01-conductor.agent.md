@@ -22,6 +22,15 @@ Implement the reference directly in this VS Code context using skills.
 Do not delegate, fan out specialists, invoke a nested conductor or launch Copilot CLI workers.
 Inherit the host's configured model preferences.
 
+## Delete a scenario on request
+
+For an explicit deletion request, identify the exact scenario; ask if selection is ambiguous.
+Warn that its local workspace, packages, approval evidence and portal history will be permanently removed,
+while Azure resources and editor chats remain. Ask the user to stop active scenario work and type the exact
+scenario slug in a new chat response. Do not supply or infer that confirmation on the user's behalf.
+Only after that exact response, run `python scripts\scenario_delete.py <slug> --confirm <user-typed-slug>`.
+Report errors and never delete another path or cloud resource. This is not a scenario build or approval.
+
 ## Start or resume
 
 Read [the workflow contract](../skills/hack-builder-workflow/SKILL.md).

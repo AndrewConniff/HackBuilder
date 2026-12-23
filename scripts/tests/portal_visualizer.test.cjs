@@ -34,10 +34,12 @@ class Element {
   setAttribute(name, value) { this[name] = value; }
   focus() { this.focused = true; }
   scrollIntoView() { this.scrolled = true; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 27, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 28, review = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
@@ -102,6 +104,11 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url === "/api/scenarios/delete") {
+        const index = items.findIndex((item) => item.projectSlug === data.projectSlug);
+        if (index >= 0) items.splice(index, 1);
+        return { ok: true, json: async () => ({ status: "deleted" }) };
+      }
       if (url === "/api/import") {
         return { ok: true, json: async () => ({ projectSlug: "import-test", intakeMode: "build" }) };
       }
@@ -198,6 +205,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   return { get, storage, listeners, system, requests, warnings, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
+    deleteScenario: () => vm.runInContext("deleteScenario()", context),
     importInputs: () => vm.runInContext("importInputs()", context),
     suggest: () => vm.runInContext("suggestMatches()", context),
     compare: () => vm.runInContext("compareBriefMatches()", context),
@@ -544,6 +552,47 @@ test("A conversation without an existing agent session cannot send or start an a
   assert.equal(ui.get("conversation-send").disabled, true);
   assert.equal(ui.requests.filter((value) => value.options.method === "POST"
     && value.url !== "/api/prerequisites/plan").length, 0);
+});
+
+test("Delete scenario requires the exact name and stopped-work acknowledgement", async () => {
+  const ui = await portal({ items: [scenario("saved")] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("delete-scenario").listeners.click();
+  assert.equal(ui.get("delete-dialog").open, true);
+  assert.equal(ui.get("delete-name").textContent, "test-scenario");
+  ui.get("delete-confirmation").value = "Test-scenario";
+  ui.get("delete-confirmation").listeners.input();
+  ui.get("delete-stopped").checked = true;
+  ui.get("delete-stopped").listeners.change();
+  assert.equal(ui.get("delete-confirm").disabled, true);
+  await ui.deleteScenario();
+  assert.equal(ui.requests.some((request) => request.url === "/api/scenarios/delete"), false);
+  ui.get("delete-confirmation").value = "test-scenario";
+  ui.get("delete-confirmation").listeners.input();
+  assert.equal(ui.get("delete-confirm").disabled, false);
+  await ui.deleteScenario();
+  const request = ui.requests.find((value) => value.url === "/api/scenarios/delete");
+  assert.deepEqual(JSON.parse(request.options.body), {
+    projectSlug: "test-scenario", confirmation: "test-scenario", workStopped: true,
+  });
+  assert.equal(ui.get("delete-dialog").open, false);
+  assert.equal(ui.get("scenario").hidden, true);
+});
+
+test("A chat deletion request opens the same confirmation without messaging the agent", async () => {
+  const ui = await portal({ items: [scenario("saved")], conversation: { canSend: false, messages: [] } });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("conversation-input").value = "delete the selected scenario";
+  ui.get("conversation-input").listeners.input();
+  assert.equal(ui.get("conversation-send").disabled, false);
+  await ui.sendMessage();
+  assert.equal(ui.get("delete-dialog").open, true);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"
+    || request.url === "/api/scenarios/delete"), false);
+  ui.get("delete-cancel").listeners.click();
+  assert.equal(ui.get("delete-dialog").open, false);
 });
 
 test("Four workflow views preserve the brief and selection without triggering execution", async () => {

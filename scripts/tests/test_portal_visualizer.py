@@ -1285,6 +1285,13 @@ class VisualizerTests(unittest.TestCase):
                 self.assertEqual("opened", json.loads(body)["status"])
                 browse.assert_called_once_with("test-scenario")
             self.assertEqual(200, call("GET", "/api/scenarios")[0])
+            with patch.object(portal.scenario_delete, "delete", return_value={"status": "deleted"}) as delete:
+                payload = {"projectSlug": "test-scenario", "confirmation": "test-scenario"}
+                self.assertEqual(400, call("POST", "/api/scenarios/delete", payload=payload)[0])
+                delete.assert_not_called()
+                self.assertEqual(200, call("POST", "/api/scenarios/delete",
+                                           payload={**payload, "workStopped": True})[0])
+                delete.assert_called_once_with(self.root, "test-scenario", "test-scenario")
             status, body = call("GET", "/api/review?project=test-scenario")
             self.assertEqual(200, status)
             self.assertFalse(json.loads(body)["available"])
@@ -1302,6 +1309,35 @@ class VisualizerTests(unittest.TestCase):
                 self.assertEqual(404, call("POST", path)[0])
             self.assertEqual(403, call("GET", "/api/scenarios", {"Origin": "https://example.test"})[0])
             execute.assert_not_called()
+
+    def test_http_deletes_only_after_exact_confirmation(self) -> None:
+        saved = self.save()
+        folder = self.studio.folder("test-scenario")
+        folder.mkdir(parents=True)
+        (folder / "example.txt").write_text("data", encoding="utf-8")
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(client.close)
+
+        def delete(confirmation: str) -> int:
+            client.request("POST", "/api/scenarios/delete", json.dumps({
+                "projectSlug": "test-scenario", "confirmation": confirmation, "workStopped": True,
+            }), {"Content-Type": "application/json"})
+            response = client.getresponse()
+            response.read()
+            return response.status
+
+        self.assertEqual(400, delete("wrong-name"))
+        self.assertTrue(folder.exists())
+        self.assertEqual(200, delete("test-scenario"))
+        self.assertFalse(folder.exists())
+        self.assertFalse(saved.exists())
+        self.assertEqual([], server.app.scenarios())
 
 
 if __name__ == "__main__":

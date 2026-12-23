@@ -32,10 +32,11 @@ import resource_policy
 import scenario_adapt
 import scenario_catalog
 import scenario_chat
+import scenario_delete
 import scenario_match
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 27
+VERSION = 28
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -1237,6 +1238,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(201, self.app.save_brief(data))
             elif self.path == "/api/import":
                 self.send(201, self.app.import_inputs(data))
+            elif self.path == "/api/scenarios/delete":
+                if data.get("workStopped") is not True:
+                    raise ValueError("Confirm that active scenario work has stopped before deletion.")
+                with self.app.lock:
+                    self.send(200, scenario_delete.delete(
+                        self.app.root, data.get("projectSlug"), data.get("confirmation"),
+                    ))
             elif self.path == "/api/prerequisites/plan":
                 self.send(200, self.app.prerequisite_plan(data))
             elif self.path == "/api/prerequisites/check":
@@ -1276,11 +1284,14 @@ class Handler(BaseHTTPRequestHandler):
         except subprocess.TimeoutExpired:
             self.send(504, {"error": "The agent chat did not acknowledge the handoff. Check it before trying again."})
         except RuntimeError as error:
-            LOG.exception("Portal import failed")
+            LOG.exception("Portal operation failed")
             self.send(500, {"error": str(error)})
         except OSError:
             LOG.exception("Portal handoff failed")
-            self.send(500, {"error": "Cannot save or open the agent handoff. See the portal log."})
+            message = ("Deletion did not complete; some local files may already have been removed. See the portal log."
+                       if self.path == "/api/scenarios/delete"
+                       else "Cannot save or open the agent handoff. See the portal log.")
+            self.send(500, {"error": message})
 
 
 def make_server(root: Path = ROOT, port: int = 8765) -> ThreadingHTTPServer:
