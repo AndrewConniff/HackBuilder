@@ -503,7 +503,10 @@ To adapt an existing reference, select it and review its brief before importing.
 The source remains unchanged and is not copied until the adapted brief is confirmed.
 The agent uses supplied synthetic data and keeps held-back and protected files restricted.
 Importing is not architecture, deployment or suitability approval.
-The allowed-resource policy fixes the allowed region and configurations.
+The agent reads cost and region constraints from the imported input and does not ask you to select or
+reconfirm them during scoping or architecture. The allowed-resource policy fixes the permitted region
+and configurations; conflicts or unavailable capacity are reported as blockers.
+The deployment review still includes targets and expected costs.
 
 ## Reuse an existing scenario without inheriting its deployment
 

@@ -50,8 +50,11 @@ The normal user flow is:
 
 1. Import an input folder or ZIP. The folder or ZIP name becomes the project slug.
    The portal copies its files under `generated-scenarios\{projectSlug}\input` and opens
-   `az-01-conductor` in VS Code. Read `input\demo-deploy-intake\01-requirements.md` as
-   the scenario requirements and preserve supplied synthetic data and identities.
+   `az-01-conductor` in VS Code. Read `input\demo-deploy-intake\01-requirements.md` and any sibling
+   `request.json` for supplied requirements and constraints; preserve supplied synthetic data and identities.
+   Do not ask users to choose or reconfirm cost, budget or region during scoping or architecture.
+   Apply the resource policy and report conflicts or unavailable capacity without offering unapproved regions.
+   The consolidated deployment review still presents targets and costs.
    Copy participant-appropriate data to the scenario storage account and embed it in the app
    where appropriate. Preserve held-back and protected data boundaries; do not expose answer
    keys or restricted files to participants. Importing does not authorize cloud operations.
@@ -215,12 +218,11 @@ provisional local design. At the first authorized exact-target read-only prepara
 subscription before deployment consent or provisioning. If that scope was already authorized during design,
 perform these checks then; do not ask again. Authentication alone is not subscription-query authorization.
 
-Build a candidate matrix for the complete resource set, exact SKUs, models, feature requirements and scale limits.
-Query only candidates covered by the authorization; otherwise present proposed alternatives for consolidated
-target review. Do not pin a failing preferred region merely because a public service table lists it.
-Preserve residency, security, zone redundancy and selected services when ranking alternatives.
-Only recommend a common region where all required checks pass; missing/denied data is unknown, not available.
-Never silently change targets or require a quota/support ticket before evaluating acceptable alternatives.
+Build a matrix for the policy-approved region and the complete resource set, exact SKUs, models, feature
+requirements and scale limits. Query only within authorized scope. Public service tables do not establish
+subscription eligibility; missing or denied data is unknown, not available. Preserve residency, security,
+zone redundancy and selected services. Report a failing approved region as a blocker rather than asking users
+to choose a region, proposing an unapproved alternative or silently changing targets.
 
 - Cosmos DB: query subscription-scoped location properties. `supportsAvailabilityZone` does not prove access.
   For zone-redundant accounts require `isSubscriptionRegionAccessAllowedForAz: true`; nonzonal accounts require

@@ -18,7 +18,7 @@ keyword checklist, portal-side model call or additional agent. Reuse earlier dec
 Consider the consequences of the described workflow: the real outcome and actors; data origin/quality and
 grounding; boundaries between advice and actions; ownership and human escalation; privacy, identity and access;
 integration failures, unsupported inputs, conflicting evidence and recovery; scale/latency/availability;
-cost, deployment constraints, operator/browser access and measurable acceptance.
+deployment constraints, operator/browser access and measurable acceptance.
 These are review lenses, not questions to ask verbatim or a mandatory interview.
 Surface scenario-specific omissions and contradictions.
 
@@ -29,6 +29,10 @@ clearly marked as a recommendation rather than the user's decision. Invite a fre
 of low-risk choices. Avoid implementation trivia, already answered questions and generic permission checklists.
 If AI pattern selection was requested, recommend the simplest fitting pattern rather than asking users to choose.
 Do not ask for account IDs available from configured CLIs; scoping is not an authentication/prerequisite audit.
+Read cost and region constraints from the imported requirements and any sibling `request.json`.
+Do not ask users to choose, prioritize or reconfirm a budget or region during scoping or architecture.
+Apply the resource policy, report incompatible input or unavailable capacity as a blocker, and do not invent
+a budget or offer an unapproved region. Include targets and costs in the existing deployment review.
 
 Use the answers to refine the business story and success/negative cases, then recheck only material remaining
 gaps. Prefer one concise round, with a follow-up only for a consequential ambiguity, contradiction or safety issue.
