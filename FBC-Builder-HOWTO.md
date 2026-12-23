@@ -359,7 +359,7 @@ Confirm the intended account, subscription and tenant in the actual output and i
 If a different subscription is selected, deliberately resolve that outside the portal using your approved CLI process;
 do not assume the agent should change shared defaults.
 Never paste passwords, access tokens or authentication caches into chat.
-GitHub CLI authentication is needed only for a separately requested GitHub publication operation.
+GitHub CLI authentication is needed only if you choose GitHub publication.
 
 Azure sign-in does not prove deployment rights, role-assignment rights, service-provider availability,
 model quota, regional capacity or permission for Entra directory changes.
@@ -1046,12 +1046,20 @@ The coach guide lists what each team should complete before moving on.
 
 The GitHub repository is public, including coach solutions and guidance, even if Skillable shows
 only the matching instructions to each audience. Never put secrets or private evidence in it.
-After validation, choose whether to create a new public repository or use an existing one.
-A new repository is recommended. Reuse will overwrite content: review the exact additions,
-replacements and deletions and confirm the target repository and branch before publication.
+After validation, the agent proactively asks whether to publish now or later.
+If you choose to publish, it guides GitHub sign-in if needed and helps you choose a new public
+repository or an existing one. A new repository is recommended.
+For reuse, review the exact additions, replacements and deletions.
+Confirm the account, target repository, branch and publication before the agent creates or changes anything.
 Local validation does not deploy Azure resources or publish a Skillable lab.
 Existing scenarios are not repackaged automatically.
 See the [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md).
+
+For a publication test, you may ask the scenario agent to inspect an existing Skillable repository
+without supplying a deployed reference or suitability approval. The agent reports missing evidence,
+failed checks and deployment limitations. Resource-policy and public-content safety reviews still
+apply, and you must confirm the destination and scope before publication. This does not create
+or validate a new hack, deploy Azure resources or configure Skillable.
 
 ### Event rollout and publication are separate
 
@@ -1065,7 +1073,7 @@ A minimum starter without an application does not need a fabricated application 
 Review its targets, costs and authorization separately.
 
 Likewise, exporting a ZIP does not create a GitHub repository, push content or publish Skillable instructions.
-Publication/contribution is a separate user-requested operation.
+The agent offers GitHub publication after packaging, but proceeds only with your explicit confirmation.
 Azure resources can continue to incur charges after you close the browser or VS Code.
 Review cleanup with the agent against the exact scenario/event scope; do not delete shared resources indiscriminately.
 

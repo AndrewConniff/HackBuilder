@@ -689,7 +689,12 @@ Do not mark all stages complete just to move a card between boards.
 
 [hack_workflow.py][guard] validates required artifacts and real app source before a review snapshot.
 Required reference files include region evidence, requirements, architecture, both diagrams,
-azd wiring, main Bicep, deployment summary, runtime evidence and demo guide.
+deployment summary, runtime evidence and demo guide. New references also require azd wiring and main Bicep.
+An explicitly ARM-only existing reference instead uses the workflow's `reference-deployment.json` descriptor,
+pointing to the actual resource-group ARM template inside the workspace. The guard validates the template against
+the current Skillable schema and resource policy and fingerprints both files; it rejects invalid descriptors,
+external links and excluded paths rather than falling back to azd. This static check does not verify deployment
+parameters, installation scripts, deployed behavior or historical evidence. All other review and approval gates apply.
 
 Normal `scenario-validation.json` must have:
 
@@ -754,10 +759,19 @@ Build copies completed documentation roots into separate instruction folders and
 changed copies. Validation checks both folders against their sources and checks each template against policy.
 The complete repository is public, including coach notes and the solution.
 Both audience resource/initialization tests remain scenario-authored checks, not proof of an Azure deployment.
-After local validation, ask the user to create a new public repository or reuse an existing one.
-Recommend a new one; existing-repository publication requires a reviewed replacement/deletion scope and explicit consent.
+After local validation and recording the package receipt, proactively offer GitHub publication in the same chat.
+If selected, guide GitHub authentication and repository selection; recommend a new public repository.
+Require explicit confirmation before repository creation or publication, including the reviewed
+replacement/deletion scope when reusing a repository. Declining leaves the validated package unpublished.
 The normal Skillable validator and new package receipts require this delivery; historical receipts are not rewritten.
 No existing scenario is rebuilt or deployed by changing this workflow.
+
+For an explicitly requested test of publication from an existing Skillable repository, the scenario
+orchestrator may use the [test-only publication procedure](
+.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md#test-only-publication-of-an-existing-repository).
+It reports absent evidence and validator failures instead of fabricating approval or a package receipt.
+Resource-policy and content-safety checks, destination review and explicit publication confirmation remain required.
+It does not authorize composition or deployment. This documentation change does not add a portal test page.
 
 ## 11. Catalog matching and isolated adaptation
 

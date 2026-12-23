@@ -40,8 +40,15 @@ cross-agent handoff. Scenario jobs stop at review; they never auto-start composi
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
 Coach guidance and solutions in this repository are public.
+After validation, the composition agent offers GitHub publication and guides authentication and repository
+selection; creation and publication require explicit confirmation.
 The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
 and `scripts/skillable_delivery.py` define repository validation and the no-deployment boundary.
+
+For an explicitly requested publication test of an existing Skillable repository, the scenario
+orchestrator can follow the delivery contract's separate test-only procedure without creating a
+scenario or inventing approval and deployment evidence. Resource-policy and public-content review
+still apply; this does not unlock composition or deployment. This rule does not itself add a portal page.
 
 On **2026-10-22**, the former requirements, architecture, diagram, Bicep,
 development, deployment, demonstration and contribution agent bodies were moved

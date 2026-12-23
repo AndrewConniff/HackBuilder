@@ -357,6 +357,18 @@ class Studio:
             if step:
                 value.update(status=step["status"], summary=step["summary"],
                              updatedAtUtc=step.get("updatedAtUtc"), source="agent-report")
+            elif stage == "bicep" and (
+                (folder / hack_workflow.ARM_REFERENCE_FILE).exists()
+                or (folder / hack_workflow.ARM_REFERENCE_FILE).is_symlink()
+            ):
+                try:
+                    hack_workflow.arm_reference_template(folder)
+                    value.update(status="available", summary=(
+                        "ARM reference template present; validation and completion have not been reported."
+                    ), source="artifacts")
+                except (OSError, ValueError) as error:
+                    value.update(status="blocked", summary=f"ARM reference descriptor is invalid: {error}",
+                                 source="artifacts")
             elif stage in artifacts and all((folder / name).is_file() for name in artifacts[stage]):
                 value.update(status="available", summary="Artifacts present; completion has not been reported.",
                              source="artifacts")
@@ -1001,7 +1013,9 @@ class Studio:
         else:
             phase_instruction = (
                 "Check the recorded suitability approval, derive and validate the minimum starter, challenges and "
-                "private coach package. Record package validation and stop; do not deploy an event or publish."
+                "private coach package. Record package validation, then proactively offer GitHub publication in "
+                "this chat and follow the Skillable publication procedure. Do not create a repository or publish "
+                "without explicit user confirmation. Do not deploy an event."
             )
         history = self.consent_history(slug)
         history_path = saved / "consent-history.json"

@@ -864,7 +864,9 @@ class VisualizerTests(unittest.TestCase):
         )
         self.assertIn("Check the recorded suitability approval", text)
         self.assertNotIn("a preferred private execution path", text)
-        self.assertIn("do not deploy an event or publish", text)
+        self.assertIn("proactively offer GitHub publication", text)
+        self.assertIn("without explicit user confirmation", text)
+        self.assertIn("Do not deploy an event", text)
 
     def test_active_legacy_writer_prevents_concurrent_handoff(self) -> None:
         self.save()
@@ -1013,6 +1015,25 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("available", stages["bicep"]["status"])
         for stage in ("deployment", "live-validation", "review"):
             self.assertEqual("not_reported", stages[stage]["status"])
+
+    def test_arm_reference_artifacts_do_not_claim_validation_or_deployment(self) -> None:
+        self.save()
+        folder = self.studio.folder("test-scenario")
+        (folder / "arm-draft").mkdir(parents=True)
+        template = folder / "arm-draft" / "azuredeploy.json"
+        template.write_text("{}", encoding="utf-8")
+        descriptor = folder / portal.hack_workflow.ARM_REFERENCE_FILE
+        descriptor.write_text(json.dumps({
+            "schemaVersion": 1, "kind": "arm-template", "template": "arm-draft/azuredeploy.json",
+        }), encoding="utf-8")
+        stages = {stage["id"]: stage for stage in self.studio.scenario("test-scenario")["stages"]}
+        self.assertEqual("available", stages["bicep"]["status"])
+        self.assertIn("validation", stages["bicep"]["summary"])
+        self.assertEqual("not_reported", stages["deployment"]["status"])
+        template.unlink()
+        stages = {stage["id"]: stage for stage in self.studio.scenario("test-scenario")["stages"]}
+        self.assertEqual("blocked", stages["bicep"]["status"])
+        self.assertIn("Missing or empty", stages["bicep"]["summary"])
 
     def test_current_approval_replaces_stale_review_display_without_rewriting_report(self) -> None:
         state = self.save()

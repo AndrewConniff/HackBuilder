@@ -47,6 +47,99 @@ class ApprovalTests(unittest.TestCase):
         workflow.snapshot(self.root)
         workflow.record_decision(self.root, "Yes, this working scenario is usable for the hack.", "approved")
 
+    def arm_reference(self) -> tuple[Path, Path]:
+        (self.root / "azure.yaml").unlink()
+        (self.root / "infra" / "main.bicep").unlink()
+        template = self.root / "arm-draft" / "azuredeploy.json"
+        template.parent.mkdir()
+        template.write_text(json.dumps({
+            "$schema": workflow.skillable_delivery.TEMPLATE_SCHEMA,
+            "contentVersion": "1.0.0.0",
+            "resources": [{
+                "type": "Microsoft.Storage/storageAccounts/queueServices/queues",
+                "apiVersion": "2023-05-01",
+                "name": "fixture/default/events",
+            }],
+        }), encoding="utf-8")
+        descriptor = self.root / workflow.ARM_REFERENCE_FILE
+        descriptor.write_text(json.dumps({
+            "schemaVersion": 1, "kind": "arm-template", "template": "arm-draft/azuredeploy.json",
+        }), encoding="utf-8")
+        return descriptor, template
+
+    def test_arm_reference_requires_separate_approval_and_invalidates_changes(self) -> None:
+        descriptor, template = self.arm_reference()
+        workflow.snapshot(self.root)
+        with self.assertRaisesRegex(ValueError, "Explicit user approval"):
+            workflow.check_approval(self.root)
+        workflow.record_decision(self.root, "Approved for authoring.", "approved")
+        workflow.check_approval(self.root)
+        original = template.read_text(encoding="utf-8")
+        template.write_text(original + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Reference changed"):
+            workflow.check_approval(self.root)
+        template.write_text(original, encoding="utf-8")
+        descriptor.write_text(descriptor.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Reference changed"):
+            workflow.check_approval(self.root)
+
+    def test_arm_reference_rejects_bad_templates_and_preserves_evidence_gate(self) -> None:
+        _, template = self.arm_reference()
+        content = json.loads(template.read_text(encoding="utf-8"))
+        for resources, expected in (
+            ([], "at least one resource"),
+            ([{"type": "Microsoft.Example/forbidden"}], "not allowed"),
+            ([{"type": "Microsoft.Resources/deployments", "properties": {
+                "templateLink": {"uri": "https://example.invalid/template.json"},
+            }}], "templateLink"),
+        ):
+            with self.subTest(resources=resources):
+                content["resources"] = resources
+                template.write_text(json.dumps(content), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, expected):
+                    workflow.snapshot(self.root)
+        content["resources"] = [{
+            "type": "Microsoft.Storage/storageAccounts/queueServices/queues", "name": "fixture/default/events",
+        }]
+        template.write_text(json.dumps(content), encoding="utf-8")
+        self.evidence["checks"]["agentInvocation"] = False
+        self.write_evidence()
+        with self.assertRaisesRegex(ValueError, "Every supplied live acceptance"):
+            workflow.snapshot(self.root)
+
+    def test_arm_descriptor_fails_closed_even_when_azd_files_exist(self) -> None:
+        descriptor, _ = self.arm_reference()
+        (self.root / "azure.yaml").write_text("name: example", encoding="utf-8")
+        (self.root / "infra" / "main.bicep").write_text("param name string", encoding="utf-8")
+        for name in ("../outside.json", "packages/template.json", ".private/template.json",
+                     "arm-draft\\azuredeploy.json", "C:/outside.json", "arm-draft/missing.json"):
+            with self.subTest(name=name):
+                descriptor.write_text(json.dumps({
+                    "schemaVersion": 1, "kind": "arm-template", "template": name,
+                }), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    workflow.snapshot(self.root)
+        descriptor.write_text("{", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            workflow.snapshot(self.root)
+        descriptor.write_text(json.dumps({
+            "schemaVersion": True, "kind": "arm-template", "template": "arm-draft/azuredeploy.json",
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unsupported format"):
+            workflow.snapshot(self.root)
+
+    def test_arm_reference_historical_attestation_still_requires_approval(self) -> None:
+        self.arm_reference()
+        self.historical_attestation()
+        self.assertEqual(workflow.HISTORICAL_ATTESTATION, workflow.snapshot(self.root)["evidenceType"])
+        with self.assertRaisesRegex(ValueError, "Explicit user approval"):
+            workflow.check_approval(self.root)
+
+    def test_reference_without_descriptor_still_requires_azd_artifacts(self) -> None:
+        (self.root / "azure.yaml").unlink()
+        with self.assertRaisesRegex(ValueError, "azure.yaml"):
+            workflow.snapshot(self.root)
+
     def test_legacy_packages_do_not_authorize_authoring(self) -> None:
         (self.root / "packages").mkdir()
         with self.assertRaises(OSError):
@@ -743,6 +836,51 @@ class CustomizationTests(unittest.TestCase):
         self.assertIn("scenario-specific minimum", text)
         self.assertIn("composition-procedure.md", text)
         self.assertIn("decision required", text)
+
+    def test_skillable_publication_is_offered_after_validation_and_requires_consent(self) -> None:
+        skills = ROOT / ".github" / "skills"
+        contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
+        phase = contract.split("## Phase B: derive the hack", 1)[1].split("## Phase C:", 1)[0]
+        self.assertLess(phase.index("record the complete package receipt"), phase.index("Proactively ask"))
+        self.assertIn("explicit confirmation before creating a repository or publishing", phase)
+        self.assertNotIn("Package validation:\n  stop", contract)
+
+        delivery = (skills / "skillable-lod-authoring" / "references" / "skillable-deployment-package.md").read_text(
+            encoding="utf-8",
+        )
+        publication = " ".join(delivery.split("## GitHub destination and publication", 1)[1].split())
+        for requirement in (
+            "proactively ask",
+            "gh auth status",
+            "gh auth login",
+            "confirm repository creation",
+            "exact additions, replacements and deletions",
+            "If the user declines or defers",
+            "event rollout or Skillable Studio configuration",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, publication)
+
+    def test_existing_repository_test_publication_preserves_authoring_and_safety_gates(self) -> None:
+        skills = ROOT / ".github" / "skills"
+        delivery = (skills / "skillable-lod-authoring" / "references" / "skillable-deployment-package.md").read_text(
+            encoding="utf-8",
+        )
+        exception = " ".join(delivery.split("## Test-only publication of an existing repository", 1)[1].split())
+        for requirement in (
+            "already existing repository",
+            "without a reference deployment, suitability approval, package receipt",
+            "Do not create or complete hack content",
+            "failed or unresolved resource-policy or security requirement blocks publication",
+            "explicitly confirm the exact destination and reviewed scope",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, exception)
+
+        conductor = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
+        self.assertIn("#test-only-publication-of-an-existing-repository", conductor)
+        contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Only after `check-approval` passes:", contract)
 
     def test_reference_and_event_deployment_are_separate(self) -> None:
         text = (ROOT / ".github" / "skills" / "az-azure-deploy" / "SKILL.md").read_text(encoding="utf-8")
