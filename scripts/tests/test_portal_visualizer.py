@@ -911,6 +911,22 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("not_reported", by_id["hack-content"]["status"])
         self.assertEqual(before, (state / "status.json").read_bytes())
 
+    def test_pre_suitability_review_preserves_report_after_later_stage_update(self) -> None:
+        self.save()
+        reported = portal_status.report(
+            self.root, "test-scenario", "review", "waiting_for_user", "Review architecture and deployment scope"
+        )
+        portal_status.report(self.root, "test-scenario", "local-validation", "completed", "Local checks passed")
+        item = self.studio.scenario("test-scenario")
+        review = next(stage for stage in item["stages"] if stage["id"] == "review")
+        self.assertEqual("waiting_for_user", item["progress"]["status"])
+        self.assertEqual("Agent review and decision", review["label"])
+        self.assertEqual("Review architecture and deployment scope", review["summary"])
+        self.assertEqual(reported["updatedAtUtc"], review["updatedAtUtc"])
+        portal_status.report(self.root, "test-scenario", "review", "running", "Updating the design")
+        review = next(stage for stage in self.studio.scenario("test-scenario")["stages"] if stage["id"] == "review")
+        self.assertEqual("running", review["status"])
+
     def make_suitability_review(self) -> tuple[Path, Path]:
         state = self.save()
         folder = self.studio.folder("test-scenario")

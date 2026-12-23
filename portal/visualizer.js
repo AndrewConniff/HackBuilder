@@ -669,7 +669,7 @@ function renderMilestones(stages, listId, countId) {
     blocked: "Blocked", failed: "Failed", handed_off: "Handed off", available: "Artifacts available",
     unconfirmed: "Completion unconfirmed",
     brief_confirmed: "Brief confirmed", changes_requested: "Changes saved - revision pending",
-    not_reported: "Not started / unreported" };
+    not_reported: "Pending" };
   $(countId).textContent = stages.length
     ? `${stages.filter((stage) => stage.status === "completed").length} of ${stages.length} milestones completed`
     : "No stage history available";
@@ -683,8 +683,9 @@ function renderMilestones(stages, listId, countId) {
     const heading = document.createElement("strong");
     heading.textContent = stage.label;
     const status = document.createElement("span");
-    status.className = "tag";
+    status.className = "tag milestone-status";
     status.textContent = statuses[stage.status] || stage.status;
+    if (stage.status === "not_reported") status.title = "Not started / unreported";
     const summary = document.createElement("p");
     summary.textContent = stage.summary;
     li.append(icon, heading, status, summary);
@@ -693,6 +694,17 @@ function renderMilestones(stages, listId, countId) {
       time.className = "muted";
       time.textContent = `Reported: ${new Date(stage.updatedAtUtc).toLocaleString()}`;
       li.append(time);
+    }
+    if (stage.status === "waiting_for_user") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary milestone-action";
+      button.textContent = "Open agent chat to respond";
+      button.setAttribute("aria-label", `Open agent chat to respond to ${stage.label}`);
+      button.addEventListener("click", () => action(async () => {
+        await reopenChat(stage.id.startsWith("hack-") ? "composition" : "scenario");
+      }));
+      li.append(button);
     }
     return li;
   }));
@@ -704,6 +716,10 @@ async function detail() {
   $("scenario-title").textContent = item.title;
   $("scenario-status").textContent = group(item);
   $("summary").textContent = item.progress.summary;
+  const waitingForChat = item.progress.status === "waiting_for_user"
+    && !(item.progress.stage === "requirements" && item.scoping?.canRespond);
+  $("waiting-notice").hidden = !waitingForChat;
+  $("waiting-summary").textContent = waitingForChat ? item.progress.summary : "";
   const recoveryNeeded = group(item) === "Needs attention";
   for (const id of ["recover-scenario", "recovery-help", "recovery-status"]) $(id).hidden = !recoveryNeeded;
   $("updated").textContent = item.progress.updatedAtUtc
@@ -1405,6 +1421,7 @@ async function initialize() {
   });
   $("conversation-open").addEventListener("click", openConversation);
   $("permissions-open-chat").addEventListener("click", openConversation);
+  $("waiting-open-chat").addEventListener("click", openConversation);
   $("scoping-changes").addEventListener("input", () => {
     const item = scenarios.find((entry) => entry.projectSlug === selected);
     if (item) renderScopingResponse(item);

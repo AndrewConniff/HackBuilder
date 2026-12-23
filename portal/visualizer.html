@@ -123,6 +123,13 @@
       <p id="recovery-help" class="muted" hidden>Ask the existing scenario agent to inspect the blocker and resume
         from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
       <p id="recovery-status" role="status" hidden></p>
+      <section id="waiting-notice" class="waiting-notice" role="status" hidden>
+        <strong>Action reported: your response is needed</strong>
+        <p id="waiting-summary"></p>
+        <p>Review the full request and its options in the existing agent chat before deciding.
+          Status reports do not include the full conversation or detect tool permission prompts.</p>
+        <button id="waiting-open-chat" type="button" class="secondary">Open agent chat to respond</button>
+      </section>
       <section id="scoping-notes" class="brief-document" hidden aria-labelledby="brief-document-title">
         <div class="brief-document-heading">
           <p class="brief-document-label">From the agent's typewriter</p>
@@ -243,7 +250,7 @@
       <div id="export-actions" class="actions" hidden>
         <a id="learner-zip" class="button" href="#" hidden>Export learner ZIP</a>
         <a id="coach-zip" class="button secondary" href="#" hidden>Export private coach ZIP</a>
-      </section>
+      </div>
       <p id="export-help" class="muted" hidden>Learner and coach exports are separate.
         Never distribute private coach materials to learners.</p>
       <div id="package-folder-actions" hidden>
@@ -253,7 +260,7 @@
           distribute only the learner ZIP to participants.</p>
         <p id="package-folder-status" role="status"></p>
       </div>
-      </div>
+      </section>
     </section>
       <section id="preview" class="panel" hidden>
         <h3 id="preview-title"></h3><article id="preview-markdown" class="markdown" hidden></article>

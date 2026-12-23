@@ -59,10 +59,12 @@ main { min-width: 0; }
 .brief-document #scoping-response { margin-top: 24px; padding-top: 20px; border-top: 2px dashed var(--line); }
 .brief-document button { font-family: system-ui, sans-serif; }
 .brief-document .markdown > :first-child { margin-top: 0; }
-@media (min-width: 1200px) {
+@media (min-width: 1000px) {
   .workspace:has(#conversation:not([hidden])) { max-width: 1800px;
-    grid-template-columns: 200px minmax(0, 1fr) minmax(320px, 380px); }
-  #conversation { grid-column: 3; position: sticky; top: 20px; max-height: calc(100dvh - 40px);
+    grid-template-columns: minmax(155px, 200px) minmax(0, 1fr) minmax(290px, 380px); }
+  .workspace:has(#conversation:not([hidden])) > .workflow-nav,
+  .workspace:has(#conversation:not([hidden])) > main { grid-row: 1; }
+  #conversation { grid-column: 3; grid-row: 1; position: sticky; top: 20px; max-height: calc(100dvh - 40px);
     display: flex; flex-direction: column; overflow-y: auto; }
   #conversation .conversation-messages { flex: 1 1 260px; min-height: 120px; }
   #conversation > :not(.conversation-messages) { flex-shrink: 0; }
@@ -75,6 +77,9 @@ h1 { font-size: 25px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 main > section { margin-bottom: 24px; }
 .editor-notice { padding: 18px; border: 2px solid #9c4600; border-left-width: 6px;
   border-radius: 8px; background: var(--surface); }
+.waiting-notice { margin: 18px 0; padding: 16px; border: 2px solid var(--accent);
+  border-left-width: 6px; border-radius: 8px; background: var(--surface); }
+.waiting-notice strong { display: block; margin-bottom: 8px; }
 #view-build > section, #view-hack > section { margin-top: 20px; }
 label { display: block; }
 .appearance { display: flex; align-items: center; gap: 10px; font-size: 13px; }
@@ -114,6 +119,24 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history strong { min-width: 0; }
 .stage-history p { grid-column: 2 / -1; margin: 0; font-size: 13px; }
 .stage-history small { grid-column: 2 / -1; }
+.milestone-status { background: var(--panel); border: 1px solid var(--muted); font-weight: 600; }
+.stage-history [data-status="not_reported"] { background: var(--panel); color: var(--muted);
+  border-color: var(--muted); border-style: dashed; }
+.stage-history [data-status="not_reported"] strong { font-weight: 500; }
+.stage-history [data-status="running"] { border-color: var(--accent); box-shadow: inset 4px 0 var(--accent); }
+.stage-history [data-status="running"] strong { color: var(--accent); font-weight: 800; }
+.stage-history [data-status="running"] .milestone-status { background: var(--accent);
+  border-color: var(--accent); color: var(--panel); font-weight: 800; }
+.stage-history [data-status="completed"] { background: var(--panel); }
+.stage-history [data-status="completed"] .milestone-status { background: #217346; border-color: #217346; color: #fff; }
+.stage-history [data-status="waiting_for_user"] .milestone-status,
+.stage-history [data-status="handed_off"] .milestone-status { color: var(--accent); border-color: var(--accent); }
+.stage-history [data-status="waiting_for_user"] { border: 2px solid var(--accent); }
+.stage-history .milestone-action { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
+.stage-history [data-status="blocked"],
+.stage-history [data-status="failed"] { border-color: var(--error); }
+.stage-history [data-status="blocked"] .milestone-status,
+.stage-history [data-status="failed"] .milestone-status { color: var(--error); border-color: var(--error); }
 .milestone-icon { width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 4px;
   display: grid; place-items: center; font-weight: 700; font-size: 13px; line-height: 1; }
 .stage-history [data-status="completed"] .milestone-icon { background: #217346; border-color: #217346; }
@@ -124,7 +147,7 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history [data-status="waiting_for_user"] .milestone-icon,
 .stage-history [data-status="handed_off"] .milestone-icon { color: var(--accent); border-color: var(--accent); }
 .stage-history [data-status="failed"] .milestone-icon,
-.stage-history [data-status="blocked"] .milestone-icon { color: #ae3250; border-color: #ae3250; }
+.stage-history [data-status="blocked"] .milestone-icon { color: var(--error); border-color: var(--error); }
 @keyframes milestone-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .stage-history [data-status="running"] .milestone-icon { animation: none; }

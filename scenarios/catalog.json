@@ -22,25 +22,6 @@
     },
     {
       "schemaVersion": 1,
-      "id": "coffee-to-icecream",
-      "title": "Coffee to icecream",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [],
-      "pillars": [],
-      "domains": [],
-      "artifacts": [
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "da6a151daf29883a00647913708d10a85868a23be255e44c929112c95111af29"
-    },
-    {
-      "schemaVersion": 1,
       "id": "equip-ai",
       "title": "Equip ai",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
@@ -218,6 +199,48 @@
     },
     {
       "schemaVersion": 1,
+      "id": "new-pine-example",
+      "title": "New Pine Example Social Listening",
+      "summary": "A retail marketing workflow that safely triages synthetic social feedback with grounded replies and local human escalation.",
+      "industry": "Retail & Consumer Goods",
+      "businessUnits": [
+        "sales",
+        "marketing"
+      ],
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "container-registry",
+        "managed-identity",
+        "monitor"
+      ],
+      "pillars": [
+        "reliability",
+        "security",
+        "operational-excellence"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability"
+      ],
+      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
+        "infra",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "manifestDigest": "c428c35238145d6b13a2390cc52e8d434e2052a3e793a3b2b4c2a78cd8115129"
+    },
+    {
+      "schemaVersion": 1,
       "id": "resto-scale-agent",
       "title": "Resto scale agent",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
@@ -290,6 +313,25 @@
       "source": null,
       "metadataStatus": "needs-review",
       "manifestDigest": "bb0a5b0674ba71bcff26416a01913aa643f9e0cb6670a255f34aa77de73541d9"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "coffee-to-icecream",
+      "title": "Coffee to icecream",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": [
+        "generic"
+      ],
+      "services": [],
+      "pillars": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "da6a151daf29883a00647913708d10a85868a23be255e44c929112c95111af29"
     },
     {
       "schemaVersion": 1,

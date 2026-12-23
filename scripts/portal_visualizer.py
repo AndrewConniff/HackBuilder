@@ -371,14 +371,17 @@ class Studio:
                     "A later package validation receipt is current, but this stage has no completion report. "
                     f"Last agent report: {step['summary']}"
                 ), source="package-receipt")
-            if stage == "review" and (step or (folder / hack_workflow.STATE_FILE).is_file()):
+            if stage == "review" and step and not (folder / hack_workflow.STATE_FILE).is_file():
+                value["label"] = "Agent review and decision"
+            if stage == "review" and (folder / hack_workflow.STATE_FILE).is_file():
                 review_summary = ("Working scenario suitability approved for the current reference."
                                   if approval["approved"] else approval["reason"])
                 if step and not approval["approved"]:
                     review_summary += f" {step['summary']}"
                 value.update(status="completed" if approval["approved"] else "waiting_for_user",
                              summary=review_summary,
-                             updatedAtUtc=approval.get("recordedAtUtc"), source="approval-record")
+                             updatedAtUtc=approval.get("recordedAtUtc") or (step or {}).get("updatedAtUtc"),
+                             source="approval-record")
             if (stage == "hack-validation" and package["status"] in {"packages_validated", "stale"}
                     and (package["status"] == "stale" or not step or step["status"] == "completed"
                          or self.package_after_report(package, step))):

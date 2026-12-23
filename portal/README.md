@@ -19,13 +19,16 @@ see the [FBCBuilder DEV Guide](../FBCBuilder-DEV-Guide.md).
 ### Additive agent conversation
 
 **Build & validate** and **Create hack** include an **Agent conversation** pane for the selected scenario and phase.
-On screens at least 1200 pixels wide, it sits in a sticky right-hand column beside the scenario content.
+On screens at least 1000 pixels wide, it sits in a sticky right-hand column beside the scenario content.
 On narrower screens, it stacks below the content; its history remains scrollable.
 The existing boards, milestone lists, latest status, timestamps, reported steps, files and exports remain unchanged.
 The pane adds a chronological view of your messages and concise agent reports, including intermediate reports from
 the same stage that the latest-status display would otherwise replace. It shows the latest 100 conversation entries;
 the milestone checklist still retains the latest report for every stage.
 Older stage summaries remain visible without rewriting historical evidence. Unreported activity is never inferred.
+When the latest actionable report is waiting for a response, a notice appears above the milestones.
+Each reported waiting milestone includes a button to open the existing agent chat to review and respond.
+The portal cannot reconstruct the request's options from a short status report; review the full request in chat.
 
 The existing VS Code session is still the execution backend. **Send message** relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
@@ -109,6 +112,11 @@ description, architecture, diagrams, Bicep, application, local tests, Azure depl
 and suitability approval. The four hack-authoring stages appear separately in **Create hack**:
 challenges, participant starter, private coach materials and package validation. Each list has its own completion count.
 Completed stages stay visible beside pending or blocked stages.
+Running stages stand out with a purple accent rail, bold heading, filled **Running** badge and spinning icon.
+Unreported stages show **Pending** on muted, dashed-outline cards; completed stages keep a green check and badge.
+Waiting and blocked/failed stages retain explicit text badges, with errors highlighted in red.
+These styles apply to both milestone lists, support light/dark themes and respect reduced-motion preferences.
+The spinner reflects the latest running report, not independently verified agent activity.
 Each card shows the recorded summary and its timestamp when available; older reports retain their original summaries.
 New agent reports persist a timestamp for each stage, not just the latest overall update.
 When deployment still has a running report but later live validation confirms deployment in a current

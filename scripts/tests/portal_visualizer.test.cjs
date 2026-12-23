@@ -416,11 +416,39 @@ test("Conversation feedback adds a history without replacing milestones, summari
 
 test("Conversation is a responsive right-hand aside outside the main scenario content", () => {
   assert.match(html, /<\/main>\s*<aside id="conversation"/);
-  assert.match(css, /@media \(min-width: 1200px\)/);
+  assert.match(html, /<div id="export-actions"[^>]*>[\s\S]*?id="coach-zip"[^>]*>[^<]*<\/a>\s*<\/div>/);
+  assert.match(html, /id="package-folder-status"[^>]*><\/p>\s*<\/div>\s*<\/section>\s*<\/section>/);
+  assert.match(css, /@media \(min-width: 1000px\)/);
   assert.match(css, /\.workspace:has\(#conversation:not\(\[hidden\]\)\)/);
-  assert.match(css, /grid-template-columns: 200px minmax\(0, 1fr\) minmax\(320px, 380px\)/);
-  assert.match(css, /#conversation \{ grid-column: 3; position: sticky; top: 20px/);
+  assert.match(css, /grid-template-columns: minmax\(155px, 200px\) minmax\(0, 1fr\) minmax\(290px, 380px\)/);
+  assert.match(css, /#conversation \{ grid-column: 3; grid-row: 1; position: sticky; top: 20px/);
   assert.match(css, /max-height: calc\(100dvh - 40px\)/);
+});
+
+test("A reported decision is prominent and its milestone opens the existing chat without sending a response", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "review";
+  item.progress.summary = "Review the proposed deployment scope.";
+  item.stages = [{ id: "review", label: "Agent review and decision", status: "waiting_for_user",
+    summary: item.progress.summary }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("waiting-notice").hidden, false);
+  assert.equal(ui.get("waiting-summary").textContent, item.progress.summary);
+  const button = ui.get("stage-history").children[0].children[4];
+  assert.equal(button.textContent, "Open agent chat to respond");
+  assert.match(button["aria-label"], /Agent review and decision/);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  await button.listeners.click();
+  const request = ui.requests.find((entry) => entry.url === "/api/chat-open");
+  assert.deepEqual(JSON.parse(request.options.body), { projectSlug: "test-scenario", phase: "scenario" });
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  item.progress.status = "running";
+  item.stages[0].status = "running";
+  await ui.refresh();
+  assert.equal(ui.get("waiting-notice").hidden, true);
+  assert.equal(ui.get("stage-history").children[0].children.length, 4);
 });
 
 test("The VS Code permission reminder follows the selected workflow without dispatching work", async () => {
@@ -884,7 +912,8 @@ test("Milestone checklist visibly preserves completion, pending work, timestamps
   const hackRows = ui.get("hack-stage-history").children;
   assert.equal(hackRows.length, 1);
   assert.equal(hackRows[0].children[1].textContent, "Hack challenges");
-  assert.equal(hackRows[0].children[2].textContent, "Not started / unreported");
+  assert.equal(hackRows[0].children[2].textContent, "Pending");
+  assert.equal(hackRows[0].children[2].title, "Not started / unreported");
   assert.equal(hackRows[0].dataset.status, "not_reported");
   assert.equal(ui.get("hack-stage-count").textContent, "0 of 1 milestones completed");
   ui.navigate("hack");
@@ -940,6 +969,8 @@ test("Milestone status icons retain text labels and respect reduced motion", asy
   await ui.choose();
   const rows = ui.get("stage-history").children;
   assert.equal(rows[0].children[2].textContent, "Running");
+  assert.equal(rows[0].children[2].className, "tag milestone-status");
+  assert.equal(rows[1].children[2].textContent, "Pending");
   assert.equal(rows[1].children[0].textContent, "");
   assert.equal(rows[2].children[0].textContent, "!");
   assert.equal(rows[3].children[2].textContent, "Failed");
@@ -950,6 +981,11 @@ test("Milestone status icons retain text labels and respect reduced motion", asy
   assert.match(css, /data-status="completed"\] \.milestone-icon\s*\{[^}]*background:\s*#217346/);
   assert.match(css, /\.stage-history\s*\{[^}]*list-style:\s*none/);
   assert.doesNotMatch(css, /\.stage-history\s*\{[^}]*grid-template-columns/);
+  assert.match(css, /data-status="running"\]\s*\{[^}]*box-shadow:\s*inset 4px 0 var\(--accent\)/);
+  assert.match(css, /data-status="running"\] strong\s*\{[^}]*font-weight:\s*800/);
+  assert.match(css, /data-status="running"\] \.milestone-status\s*\{[^}]*background:\s*var\(--accent\)/);
+  assert.match(css, /data-status="not_reported"\]\s*\{[^}]*color:\s*var\(--muted\)/);
+  assert.match(css, /data-status="not_reported"\] strong\s*\{[^}]*font-weight:\s*500/);
 });
 
 test("System follows OS changes until an explicit choice and can be restored", async () => {
