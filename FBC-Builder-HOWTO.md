@@ -65,7 +65,7 @@ They do not fan out work to specialist Copilot agents.
 A multi-agent pattern selected for your business solution describes the **generated runtime**,
 not additional Copilot sessions building it.
 
-### What happens when you select Start building?
+### What happens after you import a scenario?
 
 1. The portal saves your brief and prepares a scenario-specific handoff.
 1. It opens the repository in VS Code and requests the real `az-01-conductor` custom-agent chat.
@@ -503,124 +503,10 @@ To adapt an existing reference, select it and review its brief before importing.
 The source remains unchanged and is not copied until the adapted brief is confirmed.
 The agent uses supplied synthetic data and keeps held-back and protected files restricted.
 Importing is not architecture, deployment or suitability approval.
-The allowed-resource policy fixes the allowed region and configurations; there are no WAF preference controls.
-
-### Legacy intake controls
-
-The following description applies only to briefs created with older portal versions.
-New scenarios use the file import above; the old form is no longer available.
-
-### Name the project and choose an industry
-
-Open **Create scenario**.
-
-1. Enter a **Project name**, which is also the project slug.
-   Use at most 40 lowercase letters, digits and single hyphens, such as `campaign-review-demo`.
-   Do not use spaces, uppercase letters, leading/trailing hyphens or consecutive hyphens.
-1. Select exactly one **Industry**.
-   The cards look like checkboxes but are single-choice controls.
-1. Describe the outcome under **What should the scenario achieve?**
-   The form accepts up to 6,000 characters.
-
-For a new project, use your own slug rather than assuming the screenshot's `feedback-campaign` is available.
-For an existing scenario, return to its saved chat and files instead of creating a duplicate brief.
-
-![Create scenario form with project name, Media & Communications industry and customer brief][screen-01]
-
-*Figure 1. Start with the business story, not a list of Azure resources.*
-
-A useful brief identifies:
-
-- The imaginary customer and industry.
-- Intended users and business units.
-- Inputs, such as campaign feedback or approved documents.
-- The decision or action the agent should support.
-- Thresholds and exceptions that must be tested.
-- Human approval requirements and actions that must never be automatic.
-- Constraints on data, access, budget and deployment.
-
-For example:
-
-> Build a Media & Communications campaign-feedback scenario for Sales and Marketing.
-> Distinguish feedback about the company from feedback about its products.
-> Route product complaints to a product reviewer, and require human approval before an external response.
-> Use synthetic messages, explain routing decisions and demonstrate an unsupported or invalid input.
-> Prepare locally first; present the Azure targets and costs before cloud operations.
-
-Do not include live credentials, customer personal data or secrets.
-Use synthetic data for the demonstration.
-
-### Refine a rough idea with AI
-
-Select **Refine with AI** instead of **Start building** if you want to improve the brief before implementation.
-The portal saves your original prompt and opens the real scenario agent in VS Code in **scoping-only** mode.
-It does not run a browser-side model or use a predefined set of questions.
-
-The agent gives a short interpretation, identifies missing pointers, contradictions and consequential edge cases,
-and asks a few questions tailored to your scenario, usually 2-4 and at most 5 at once.
-Questions explain what the answer would change; recommendations are labeled as proposals, not your decisions.
-Already answered details are reused. A sufficiently descriptive brief does not need an artificial interview.
-
-Answer in that same chat. The agent maintains the refined brief, actual decisions, assumptions and open points
-in `scoping.md` beside the saved `request.json`; the original intake is not overwritten.
-These are agent-written context, not proof that all architectural risks have been eliminated.
-No scenario workspace, architecture, app or cloud operation is started by scoping alone.
-
-The latest UI shows **Your scenario brief** as an expanded paper-style document with Courier typography,
-above the milestones. There is no disclosure arrow to find.
-A border/review cue draws attention when a response or retry is needed.
-**Modify brief**, **Save changes**, **Cancel** and **Confirm brief** remain attached to that document.
-The document appears only after the agent has saved notes.
-Earlier screenshots may show the former wording or layout.
-
-When satisfied, select **Confirm brief**. The portal sends a fixed continuation to the existing scenario chat
-and resumes the normal workflow, starting with requirements and architecture artifacts.
-No typed follow-up prompt, duplicate project or new conversation is needed.
-**Modify brief** and **Save changes** send a scoping-only revision request for a new brief review.
-Older confirmation-only receipts and failed sends use the same **Confirm brief** button to continue or retry.
-There is no separate Continue action. Uncertain sends are not blindly repeated.
-**Start building** also includes a bounded prompt gap review before architecture, asking only material open questions.
-Confirming the brief does not approve Azure deployment, working-scenario suitability or hack composition.
-
-### Choose an agentic workflow pattern
-
-Select one of the 18 patterns or keep **Let AI decide**.
-The short description under the selection explains the requested behavior.
-Let AI decide is useful when the business outcome is clear but the architecture is not.
-
-![Agentic workflow pattern cards with Human-in-the-Loop selected][screen-02]
-
-*Figure 2. The example requests Human-in-the-Loop behavior in the generated business workflow.*
-
-A pattern is a design input, not a guarantee that every region, SDK or hosting option implements it natively.
-Copilot should explain the selected approach, a simpler alternative and how the behavior will be verified.
-If your explicit choice conflicts with feasibility or business needs, resolve that in chat rather than
-expecting the tool to substitute a different design silently.
-
-### Add optional technical and organizational priorities
-
-Expand **Services, business units and architecture priorities**.
-
-![Expanded Azure services, business units, Well-Architected priorities and technical domains][screen-03]
-
-*Figure 3. Optional selections constrain the design; they do not authorize provisioning.*
-
-- **Resource restrictions:** FBC Resource Restrictions is selected by default and applies across the
-  scenario, starter and coach deliverables. It is currently the only available profile.
-- **Azure services:** Microsoft Foundry is the baseline. Select supporting services you need.
-  The pictured example requests Service Bus and Monitor; your scenario may need a different set.
-- **Business units:** choose one or more specific units, or **Generic**.
-  Generic is exclusive: it means a typical industry workflow without a specific unit.
-- **Well-Architected priorities:** emphasize Security, Reliability, Cost Optimization,
-  Operational Excellence or Performance Efficiency.
-- **Technical domains:** highlight concerns such as least privilege, private networking,
-  observability, deployment automation or load testing.
-
-Business units shape personas, workflow, application behavior, synthetic data and later learner materials.
-Service selections are requirements inputs, not Azure consent or proof those services are provisioned.
-If you are unsure, describe the constraint in the brief and discuss the trade-off with Copilot.
-
-When the required fields are valid, select **Start building** once.
+The agent reads cost and region constraints from the imported input and does not ask you to select or
+reconfirm them during scoping or architecture. The allowed-resource policy fixes the permitted region
+and configurations; conflicts or unavailable capacity are reported as blockers.
+The deployment review still includes targets and expected costs.
 
 ## Reuse an existing scenario without inheriting its deployment
 
@@ -628,53 +514,14 @@ You can build fresh, accept a suggested starting point, or explicitly inspect a 
 Reuse is a design/code starting point, not permission to use another deployment, credentials or approvals.
 All adaptations use a separate new project slug and require fresh target validation and suitability approval.
 
-### Automatic suggestions while drafting a new idea
+### Choose a source during upload
 
-Keep **New scenario** selected and describe a meaningful business workflow.
-After a short typing pause or leaving the prompt field, the portal compares the draft with the local catalog.
-Up to three relevant matches can appear, including matches from other industries.
-No useful match means there is no suggestion panel; a comparison failure does not disable normal intake.
+1. Select the input folder or ZIP containing the new target requirements and data.
+1. Choose an available **Existing scenario to adapt** and select **Review selected source**.
+1. Inspect the source brief, then select **Import and open scenario chat**.
 
-Each match explains workflow/architecture overlap and differences, local file availability,
-profile freshness and whether metadata still **needs-review**.
-These are deterministic local suggestions, not AI recommendations or proof of a functioning implementation.
-A source that is not locally available is inspiration-only and cannot be selected for copying.
-A fresh clone can therefore show catalog ideas without containing the corresponding generated scenario files.
-
-1. Select **Review match** and inspect the source.
-1. Choose **Use as starting point** if it fits.
-1. Your existing target project name, prompt, industry, units, services and pattern remain unchanged.
-1. Either submit button now enters refinement before any copying/build.
-1. Ask the agent to explain what fits, what changes and what must be removed.
-1. Confirm the revised brief only after that review.
-
-**Keep my original idea** removes the attachment and dismisses suggestions for that exact draft.
-Editing the idea permits new suggestions.
-The agent can recommend reuse, partial reuse or building fresh, but must not choose a source on your behalf.
-
-### Manually start from an existing reference
-
-1. In **Create scenario**, select an available **Existing scenario to adapt**.
-1. Choose **Review selected source** and inspect the source brief.
-1. Leave the ZIP and folder inputs empty. Under **Your adapted scenario**, enter a
-   **Project name (lowercase, hyphen-separated)**, such as `new-pine-example`.
-1. Edit **Brief to refine with the agent** to describe the new target.
-1. Select **Adapt and open scenario chat**, answer scoping questions and confirm the revised brief.
-
-No upload is required for this route. Submitting creates a separate project folder in the adjacent
-`azd-projects` collection, linked from `generated-scenarios\<new-name>`. Existing names cannot be overwritten.
-If the name is missing, invalid or matches the source, the field is highlighted in red with an explanation
-directly underneath. Focus moves to the name field; correcting it clears the error.
-Source code is copied only after brief confirmation.
-The target starts with the reviewed source's industry, business units,
-services and workflow pattern. Discuss any scope changes and synthetic data needs with the agent before
-confirming; no code is copied or deployment authorized merely by saving.
-If the full source brief exceeds 6,000 characters, the editable field uses its original saved prompt,
-while the complete source brief remains visible for reference.
-The source is revalidated on save; if it changed, review it again.
-
-You can still attach a source to a new ZIP or folder import. In that case the uploaded name and requirements
-define the target, and the selected scenario supplies only the reusable reference.
+The uploaded name and requirements define the target. Source code is copied only after brief confirmation.
+Source selection is fingerprint-bound and does not inherit credentials, deployment state or approvals.
 
 ### Choose or change a source during brief review
 
@@ -1137,7 +984,7 @@ Do not run two chats or an old legacy worker against the same scenario concurren
 
 | Situation | What to check or do |
 | --- | --- |
-| **Start building** is disabled | Enter a valid slug and nonempty brief, select an industry and confirm a pattern. |
+| Import fails | Choose a valid folder or ZIP containing the required requirements file. |
 | The portal does not open | Run the launcher in a terminal; read the error and verify Python/setup. |
 | An outdated server is reported | Inspect its reported PID and active work; safely stop only that server. |
 | VS Code receives no handoff | Check `code`, agent discovery, sign-in, Workspace Trust and the portal error. |

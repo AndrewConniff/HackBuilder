@@ -157,7 +157,7 @@ def preview(root: Path, source_id: object) -> tuple[dict, dict[str, bytes]]:
         "title": entry["title"], "brief": brief, "files": hashes,
         "intake": {
             "prompt": prompt.strip(), "agenticPattern": pattern,
-            **{key: entry[key] for key in ("industry", "businessUnits", "services", "pillars", "domains")},
+            **{key: entry[key] for key in ("industry", "businessUnits", "services", "domains")},
         },
     }, files
 
