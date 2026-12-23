@@ -86,7 +86,7 @@ Use the workspace creation helper for new scenarios, not existing folders.
 For imported scenarios, read `input\demo-deploy-intake\01-requirements.md` and the supplied
 data before design. Preserve synthetic supplied identities and data; use the repository
 catalogs only for additional identities. Follow the mandatory resource policy and preserve
-security requirements. Do not select or request WAF priorities.
+security requirements.
 If the imported request lacks an exact industry or business-unit scope, confirm it with
 the user before design and record reviewed values through `scenario_catalog.py refresh --metadata`.
 For an adaptation whose preparation reports `needs-confirmed-scope`, refresh that manifest

@@ -75,7 +75,7 @@ The normal user flow is:
    Missing bridge acknowledgement is an explicit continuation failure, not successful execution.
    It is not a fixed questionnaire, stage scheduler or another agent.
 1. The agent builds requirements, architecture, diagrams, Bicep, real app and tests.
-   Do not request WAF priority choices. The allowed-resource policy is the sole resource
+   The allowed-resource policy is the sole resource
    allowlist; retain applicable security requirements, deployment cost review and technical guidance.
    Before architecture, apply the same adaptive gap review to normal build requests; reuse answers,
    ask no questions when the brief is sufficient, and carry the clarified scope into requirements/design.
@@ -570,7 +570,7 @@ Each manifest uses this schema:
 | `title`, `summary` | Curated business title and concise outcome summary |
 | `industry` | Exact intake catalog value; `null` for unclassified inferred metadata |
 | `businessUnits` | Array of stable IDs, respecting Generic exclusivity |
-| `services`, `pillars`, `domains` | Arrays of curated service, WAF and domain metadata |
+| `services`, `domains` | Arrays of curated service and domain metadata |
 | `artifacts` | Relative paths to reference documents, infrastructure and application only |
 | `source` | `null` for an original; otherwise `{scenarioId, manifestDigest}` |
 | `metadataStatus` | `needs-review` for inferred metadata; `curated` after review |

@@ -271,7 +271,7 @@ Use dated execution evidence when documenting observed behavior.
 | `az-consolidated` | Shared defaults, AVM patterns, identities and templates |
 | `az-scenario-requirements` | Story, adaptive scoping, business units, agentic-pattern selection |
 | `az-scenario-adapt` | Source-based preparation and change reconciliation |
-| `az-scenario-architecture` | Design, identity/network paths, WAF trade-offs and cost |
+| `az-scenario-architecture` | Design, identity/network paths and deployment evidence |
 | `az-azure-diagrams` | Architecture and runtime diagrams |
 | `az-scenario-bicep` | AVM-first Bicep, policy/RBAC and azd wiring |
 | `az-webapp-development` | Real .NET application, fixtures and tests |
@@ -551,7 +551,7 @@ Historical `projects\<slug>.json` records can also exist; they are not a current
 | `businessUnits` | Nonempty unique known IDs; Generic exclusive |
 | `agenticPattern` | Valid catalog ID; default `ai-decides` |
 | `services` | Unique known IDs; Foundry inserted as baseline |
-| `pillars`, `domains` | Unique known catalog IDs |
+| `domains` | Unique known catalog IDs |
 | `reuseSource` | Optional validated source snapshot; forces scoping |
 
 Creation rejects an existing brief or existing target workspace.
@@ -763,7 +763,7 @@ No existing scenario is rebuilt or deployed by changing this workflow.
 
 ### Three different catalogs
 
-- [portal/catalog.json][intake-catalog]: allowed services, patterns, WAF pillars and technical domains.
+- [portal/catalog.json][intake-catalog]: allowed services, patterns and technical domains.
 - [scenarios/catalog.json][scenario-index]: portable reference metadata/index, not deployment state.
 - [scenarios/registry.json](scenarios/registry.json): separate scenario registry; not portal execution authority.
 
@@ -774,7 +774,7 @@ Inference/discovery does not curate or deploy anything.
 Local availability requires actual allowed reference artifacts including `infra` and `src`.
 Catalog-only entries stay unavailable/inspiration-only.
 
-Manifest v1 includes ID, title, summary, exact industry, units, services, pillars, domains,
+Manifest v1 includes ID, title, summary, exact industry, units, services, domains,
 allowlisted artifacts, optional source provenance and `metadataStatus`.
 Curated metadata must be explicitly maintained through the CLI:
 

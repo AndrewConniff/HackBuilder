@@ -3,7 +3,7 @@ name: az-scenario-requirements
 description: >
   Use when defining a Foundry scenario story, industry, business-unit scope, business requirements,
   refining a rough prompt with adaptive scoping questions, identifying architectural gaps and edge cases,
-  agentic workflow/pattern selection, selected services, WAF priorities, acceptance criteria or target/region evidence.
+  agentic workflow/pattern selection, selected services, acceptance criteria or target/region evidence.
   The scenario orchestrator performs this procedure directly without delegation.
 ---
 
@@ -20,7 +20,7 @@ grounding; boundaries between advice and actions; ownership and human escalation
 integration failures, unsupported inputs, conflicting evidence and recovery; scale/latency/availability;
 cost, deployment constraints, operator/browser access and measurable acceptance.
 These are review lenses, not questions to ask verbatim or a mandatory interview.
-Surface scenario-specific omissions and contradictions rather than just naming generic WAF pillars.
+Surface scenario-specific omissions and contradictions.
 
 Give a short interpretation of the desired outcome and explain the few gaps that would materially change the
 design. Ask usually 2-4 questions, at most 5 at once, tailored to this prompt. Ask none if it is already clear.
@@ -139,7 +139,7 @@ During scoping, the only extra writes are candidate metadata and the review bind
    Do not produce a hack plan or claim deployment readiness without live evidence.
 1. Maintain `scenario-manifest.json` through
    `python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata reviewed-metadata.json`.
-   Complete title, summary, industry, businessUnits, services, pillars, domains,
+   Complete title, summary, industry, businessUnits, services, domains,
    reference-only artifact paths and source provenance. Initial inferred entries
    remain visibly `needs-review` until curated. Discovery itself is read-only.
 
