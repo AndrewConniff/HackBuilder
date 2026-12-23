@@ -906,6 +906,103 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("not_reported", by_id["hack-content"]["status"])
         self.assertEqual(before, (state / "status.json").read_bytes())
 
+    def make_suitability_review(self) -> tuple[Path, Path]:
+        state = self.save()
+        folder = self.studio.folder("test-scenario")
+        for name in portal.hack_workflow.REQUIRED_FILES:
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("reference artifact\n", encoding="utf-8")
+        (folder / "src").mkdir()
+        (folder / "src" / "app.csproj").write_text("<Project />", encoding="utf-8")
+        evidence = {"status": "passed", "checkedAtUtc": "2026-10-22T12:01:00Z",
+                    "applicationUrl": "https://example.invalid",
+                    "checks": dict.fromkeys(portal.hack_workflow.REQUIRED_CHECKS, True)}
+        (folder / "scenario-validation.json").write_text(json.dumps(evidence), encoding="utf-8")
+        portal.hack_workflow.snapshot(folder)
+        portal_status.write_json(state / "status.json", {
+            "stage": "review", "status": "waiting_for_user", "summary": "Review the working scenario",
+            "steps": {
+                "deployment": {"status": "running", "summary": "Publishing", "updatedAtUtc": "2026-10-22T12:00:00Z"},
+                "live-validation": {"status": "completed", "summary": "Passed",
+                                    "updatedAtUtc": "2026-10-22T12:02:00Z"},
+                "review": {"status": "waiting_for_user", "summary": "Review", "updatedAtUtc": "2026-10-22T12:03:00Z"},
+            },
+        })
+        return state, folder
+
+    def test_deployment_completion_uses_current_later_runtime_evidence_without_rewriting_status(self) -> None:
+        state, folder = self.make_suitability_review()
+        before = (state / "status.json").read_bytes()
+        result = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in result["stages"] if stage["id"] == "deployment")
+        self.assertEqual("completed", deployment["status"])
+        self.assertEqual("runtime-evidence", deployment["source"])
+        self.assertEqual(before, (state / "status.json").read_bytes())
+        (folder / "infra" / "main.bicep").write_text("changed", encoding="utf-8")
+        deployment = next(stage for stage in self.studio.scenario("test-scenario")["stages"]
+                          if stage["id"] == "deployment")
+        self.assertEqual("unconfirmed", deployment["status"])
+        self.assertIn("Reference changed", deployment["summary"])
+        self.assertEqual(before, (state / "status.json").read_bytes())
+
+    def test_suitability_review_requires_current_snapshot_and_pending_user_decision(self) -> None:
+        state, folder = self.make_suitability_review()
+        review = self.studio.suitability_review("test-scenario")
+        self.assertTrue(review["available"])
+        self.assertTrue(review["checks"]["deployment"])
+        self.assertEqual(portal.hack_workflow.current_review(folder)["referenceFingerprint"], review["fingerprint"])
+        (folder / "infra" / "main.bicep").write_text("changed", encoding="utf-8")
+        self.assertFalse(self.studio.suitability_review("test-scenario")["available"])
+        portal_status.report(self.root, "test-scenario", "deployment", "running", "Another deployment")
+        self.assertFalse(self.studio.suitability_review("test-scenario")["available"])
+        self.assertFalse((state / "messages").exists())
+
+    def test_suitability_review_http_is_read_only(self) -> None:
+        _, folder = self.make_suitability_review()
+        before = (folder / "workflow-state.json").read_bytes()
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/api/suitability-review?project=test-scenario")
+        response = connection.getresponse()
+        self.assertEqual(200, response.status)
+        self.assertTrue(json.loads(response.read())["available"])
+        self.assertEqual(before, (folder / "workflow-state.json").read_bytes())
+
+    def test_old_deployment_report_does_not_block_a_later_recorded_suitability_approval(self) -> None:
+        _, folder = self.make_suitability_review()
+        portal.hack_workflow.record_decision(folder, "I approve the reviewed scenario.", "approved")
+        portal_status.report(self.root, "test-scenario", "review", "completed", "Approval recorded")
+        item = self.studio.scenario("test-scenario")
+        self.assertTrue(item["approval"]["approved"])
+        self.assertTrue(item["actions"]["canCompose"])
+        self.assertEqual("completed", next(stage for stage in item["stages"] if stage["id"] == "deployment")["status"])
+
+    def test_validation_from_before_deployment_does_not_mark_it_complete(self) -> None:
+        _, folder = self.make_suitability_review()
+        path = folder / "scenario-validation.json"
+        evidence = json.loads(path.read_text(encoding="utf-8"))
+        evidence["checkedAtUtc"] = "2026-10-22T11:59:00Z"
+        path.write_text(json.dumps(evidence), encoding="utf-8")
+        portal.hack_workflow.snapshot(folder)
+        item = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in item["stages"] if stage["id"] == "deployment")
+        self.assertEqual("unconfirmed", deployment["status"])
+
+    def test_historical_attestation_does_not_mark_live_deployment_complete(self) -> None:
+        _, folder = self.make_suitability_review()
+        (folder / "scenario-validation.json").unlink()
+        portal.hack_workflow.attest_history(folder, "The historical scenario worked.", "The environment was deleted.")
+        portal.hack_workflow.snapshot(folder)
+        item = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in item["stages"] if stage["id"] == "deployment")
+        self.assertEqual("unconfirmed", deployment["status"])
+
     def test_artifacts_do_not_claim_build_deployment_or_approval_success(self) -> None:
         self.save()
         folder = self.studio.folder("test-scenario")

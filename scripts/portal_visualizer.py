@@ -35,7 +35,7 @@ import scenario_chat
 import scenario_match
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 26
+VERSION = 27
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -262,7 +262,43 @@ class Studio:
         except (OSError, ValueError, TypeError) as error:
             return {"status": "stale", "reason": str(error)}
 
-    def stage_history(self, folder: Path, progress: dict, approval: dict, package: dict) -> list[dict]:
+    def deployment_evidence(self, folder: Path, progress: dict) -> dict | None:
+        steps = progress.get("steps", {})
+        deployment = steps.get("deployment", {})
+        live = steps.get("live-validation", {})
+        if deployment.get("status") != "running" or live.get("status") != "completed":
+            return None
+        started_at, reported_at = deployment.get("updatedAtUtc"), live.get("updatedAtUtc")
+        if not isinstance(started_at, str) or not isinstance(reported_at, str):
+            return None
+        try:
+            started = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+            reported = datetime.fromisoformat(reported_at.replace("Z", "+00:00"))
+            if started.utcoffset() is None or reported.utcoffset() is None or reported <= started:
+                return None
+        except ValueError:
+            return None
+        result = {"status": "unconfirmed", "summary": (
+            "A later live validation was reported, but deployment completion has not been confirmed. "
+            f"Last deployment report: {deployment.get('summary', '')}"
+        ), "updatedAtUtc": deployment.get("updatedAtUtc"), "source": "agent-report"}
+        try:
+            hack_workflow.current_review(folder)
+            evidence = hack_workflow.read_object(folder / "scenario-validation.json")
+            if evidence.get("evidenceType", "runtime-validation") != "runtime-validation":
+                return result
+            checked = datetime.fromisoformat(evidence["checkedAtUtc"].replace("Z", "+00:00"))
+            if checked.utcoffset() is not None and checked > started:
+                result = {"status": "completed", "summary": (
+                    "Deployment passed in the current live validation evidence; "
+                    "the earlier deployment progress report remains unchanged."
+                ), "updatedAtUtc": evidence["checkedAtUtc"], "source": "runtime-evidence"}
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result["summary"] += f" Current validation evidence could not confirm completion: {error}"
+        return result
+
+    def stage_history(self, folder: Path, progress: dict, approval: dict, package: dict,
+                      deployment_evidence: dict | None = None) -> list[dict]:
         steps = progress.get("steps", {})
         artifacts = {
             "requirements": ("01-requirements.md",),
@@ -284,6 +320,8 @@ class Studio:
             elif stage == "application" and (folder / "src").is_dir() and any((folder / "src").rglob("*.csproj")):
                 value.update(status="available", summary="Application source present; build success has not been reported.",
                              source="artifacts")
+            if stage == "deployment" and deployment_evidence:
+                value.update(deployment_evidence)
             if stage == "review" and (step or (folder / hack_workflow.STATE_FILE).is_file()):
                 review_summary = ("Working scenario suitability approved for the current reference."
                                   if approval["approved"] else approval["reason"])
@@ -320,9 +358,13 @@ class Studio:
                                     if scenario_catalog.read_json(saved / "handoff.json").get("phase") == "scoping"
                                     else "Brief sent; waiting for the agent's first status report.")}
         package = self.package_status(folder)
+        deployment_evidence = self.deployment_evidence(folder, progress)
         active = progress.get("status") == "running" or (
             progress.get("status") == "completed"
-            and any(step.get("status") == "running" for step in progress.get("steps", {}).values())
+            and any(step.get("status") == "running"
+                    and not (stage == "deployment" and deployment_evidence
+                             and deployment_evidence["status"] == "completed")
+                    for stage, step in progress.get("steps", {}).items())
         )
         if not active and package["status"] == "packages_validated":
             progress = {**progress, "status": "completed", "stage": "hack-validation",
@@ -359,7 +401,7 @@ class Studio:
             "approval": approval,
             "packageFolder": str(self.package_directory(slug)) if (folder / "packages").is_dir() else None,
             "chatLinks": {phase: phase in self.chat_sessions(slug) for phase in ("scenario", "composition")},
-            "stages": self.stage_history(folder, progress, approval, package),
+            "stages": self.stage_history(folder, progress, approval, package, deployment_evidence),
             "actions": {
                 "canContinue": progress.get("status") in {"saved", "unknown", "blocked", "failed", "waiting_for_user"}
                                and not approval["approved"] and not building,
@@ -592,6 +634,11 @@ class Studio:
             raise ValueError("Write a message of 1-8000 characters; include no secrets.")
         if not isinstance(request, str) or not re.fullmatch(r"[a-f0-9]{32}", request):
             raise ValueError("Use a unique portal message request ID.")
+        if "suitabilityFingerprint" in data:
+            review = self.suitability_review(slug)
+            if (phase != "scenario" or not review["available"]
+                    or data["suitabilityFingerprint"] != review["fingerprint"]):
+                raise ValueError("The scenario review changed or is no longer awaiting approval. Review it again.")
         saved = scenario_state(self.root, slug)
         old = self.state / "projects" / f"{slug}.json"
         if old.exists() and scenario_catalog.read_json(old).get("writer"):
@@ -667,6 +714,27 @@ class Studio:
         content = self.file(slug, relative).read_bytes()
         fingerprint = hashlib.sha256(relative.encode("utf-8") + b"\0" + status_bytes + b"\0" + content).hexdigest()
         return {"available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint}
+
+    def suitability_review(self, slug: str) -> dict:
+        status_path = scenario_state(self.root, slug) / "status.json"
+        if not status_path.is_file():
+            return {"available": False, "reason": "No scenario review has been reported."}
+        status = scenario_catalog.read_json(status_path)
+        if status.get("status") != "waiting_for_user" or status.get("stage") != "review":
+            return {"available": False, "reason": "The scenario agent is not awaiting a suitability decision."}
+        folder = self.folder(slug)
+        try:
+            state = hack_workflow.current_review(folder)
+            if state.get("approval") is not None:
+                return {"available": False, "reason": "A decision has already been recorded for this review."}
+            evidence = hack_workflow.read_object(folder / "scenario-validation.json")
+            return {"available": True, "fingerprint": state["referenceFingerprint"],
+                    "evidenceType": evidence.get("evidenceType", "runtime-validation"),
+                    "applicationUrl": evidence.get("applicationUrl"),
+                    "checkedAtUtc": evidence.get("checkedAtUtc"), "checks": evidence.get("checks"),
+                    "limitations": evidence.get("limitations", [])}
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            return {"available": False, "reason": f"The scenario review is not current: {error}"}
 
     def chat_sessions(self, slug: str) -> dict:
         path = scenario_state(self.root, slug) / "chat-sessions.json"
@@ -1082,6 +1150,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, self.app.files(query.get("project", [""])[0]))
             elif parsed.path == "/api/review":
                 self.send(200, self.app.deployment_review(query.get("project", [""])[0]))
+            elif parsed.path == "/api/suitability-review":
+                self.send(200, self.app.suitability_review(query.get("project", [""])[0]))
             elif parsed.path == "/api/conversation":
                 self.send(200, self.app.conversation(
                     query.get("project", [""])[0], query.get("phase", ["scenario"])[0],

@@ -836,8 +836,12 @@ When requested, use **Open scenario chat** to review:
 - What was already authorized and what additional scope, if any, needs your decision.
 
 The browser can show a formatted **Deployment review and next decision** when a suitable review file is available.
-You still answer in VS Code; reading that panel is not approval.
-If the review is only listed under **Reference files**, preview it there or open it in the editor.
+After reviewing it, **Prepare Azure deployment approval** fills an approval message in the existing scenario
+conversation. Inspect and send that message to express your decision in chat; preparing it is not approval.
+If the review or reported status changes, clear the draft and review the current plan before preparing it again.
+Separate directory permissions and scenario suitability are not included.
+If the review panel is unavailable, ask the scenario agent to save a `deployment-review.md` with the proposed
+scope and refresh the portal. You can also review and respond directly in the existing chat.
 
 ![Local checks completed with Azure deployment and live runtime validation blocked pending authorization][screen-09]
 
@@ -879,6 +883,11 @@ Deployment approval and suitability approval answer different questions:
 Before approving suitability, review the story, diagrams, live application, runtime results,
 demonstration, costs and known limitations.
 If something is wrong, ask for changes in the existing conductor chat.
+
+For a current validated review, the portal shows **Working scenario suitability**.
+After reviewing the scenario and results, check the confirmation box and select **Approve scenario for hack**.
+The portal sends your decision to the existing scenario agent, which verifies the reviewed snapshot and records it.
+Sending does not automatically start hack creation or event deployment.
 
 When satisfied, give an explicit response such as:
 

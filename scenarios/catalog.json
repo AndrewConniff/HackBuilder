@@ -149,11 +149,15 @@
         "01-requirements.md",
         "02-architecture-assessment.md",
         "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
+        "infra",
         "src"
       ],
       "source": null,
       "metadataStatus": "curated",
-      "manifestDigest": "ca01dbbc6723b10c2e0e26ed447378e091b07dcac91b603aebf7687871d8e5d7"
+      "manifestDigest": "2404df3cd681195fbe4faedc7772ba30a9ecc9a130bec55c182150a08db7c500"
     },
     {
       "schemaVersion": 1,

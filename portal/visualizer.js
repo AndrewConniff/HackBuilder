@@ -8,6 +8,9 @@ let fileSignature = "";
 let selectionVersion = 0;
 let reviewContext = null;
 let reviewSignature = "";
+let suitabilityContext = null;
+let suitabilitySupported = false;
+const suitabilityRequests = new Map();
 let scopingDraftSlug = "";
 let scopingPendingSlug = "";
 let systemBusy = false;
@@ -312,18 +315,32 @@ async function sendConversationMessage() {
   if (!text) return;
   const previous = conversationDrafts.get(scope.key);
   const draft = previous?.text.trim() === text && previous.requestId ? previous
-    : { text, requestId: crypto.randomUUID().replaceAll("-", "") };
+    : { ...previous, text, requestId: crypto.randomUUID().replaceAll("-", "") };
   conversationDrafts.set(scope.key, draft);
   conversationSending = scope.key;
   $("conversation-error").hidden = true;
   renderConversation();
   try {
+    if (draft.deploymentReview) {
+      const current = await api(`/api/review?project=${encodeURIComponent(scope.slug)}`);
+      if (!current.available || current.fingerprint !== draft.deploymentReview) {
+        throw new Error("The deployment review or status changed. Clear this draft and review the current plan before approving.");
+      }
+      if (conversationScope()?.key !== scope.key) {
+        throw new Error("Scenario selection changed. Review the approval before sending it.");
+      }
+    }
     const value = await api("/api/conversation/send", {
       projectSlug: scope.slug, phase: scope.phase, text, requestId: draft.requestId,
     });
     if (value.status === "dispatched") {
       conversationDrafts.delete(scope.key);
-      if (conversationScope()?.key === scope.key) $("conversation-input").value = "";
+      if (conversationScope()?.key === scope.key) {
+        $("conversation-input").value = "";
+        if (draft.deploymentReview) {
+          $("deployment-approval-status").textContent = "Message sent to the editor; agent response is not yet confirmed.";
+        }
+      }
     } else {
       throw new Error(value.error || "Delivery is unconfirmed. Check the existing agent chat; no automatic retry occurred.");
     }
@@ -331,6 +348,9 @@ async function sendConversationMessage() {
     if (conversationScope()?.key === scope.key) {
       $("conversation-error").textContent = value.message;
       $("conversation-error").hidden = false;
+      if (draft.deploymentReview) {
+        $("deployment-approval-status").textContent = "Approval not confirmed. Check the conversation and review before retrying.";
+      }
     }
   } finally {
     conversationSending = "";
@@ -398,7 +418,13 @@ async function select(slug) {
   fileSignature = "";
   reviewContext = null;
   reviewSignature = "";
+  suitabilityContext = null;
+  $("suitability-review").hidden = true;
+  $("suitability-unavailable").hidden = true;
+  $("suitability-confirm").checked = false;
+  $("suitability-status").textContent = "";
   $("deployment-review").hidden = true;
+  $("deployment-approval-status").textContent = "";
   $("scenario-handoff-status").textContent = "";
   $("hack-handoff-status").textContent = "";
   $("preview").hidden = true;
@@ -410,6 +436,7 @@ async function select(slug) {
 function renderMilestones(stages, listId, countId) {
   const statuses = { completed: "Completed", running: "Running", waiting_for_user: "Waiting for your input",
     blocked: "Blocked", failed: "Failed", handed_off: "Handed off", available: "Artifacts available",
+    unconfirmed: "Completion unconfirmed",
     brief_confirmed: "Brief confirmed", changes_requested: "Changes saved - revision pending",
     not_reported: "Not started / unreported" };
   $(countId).textContent = stages.length
@@ -523,6 +550,8 @@ async function detail() {
   const slug = selected, version = selectionVersion;
   await loadConversation();
   if (version !== selectionVersion) return;
+  await showSuitabilityReview(item, slug, version);
+  if (version !== selectionVersion) return;
   await showDeploymentReview(item, slug, version);
   if (version !== selectionVersion) return;
   const files = await api(`/api/files?project=${encodeURIComponent(slug)}`);
@@ -540,6 +569,109 @@ async function detail() {
   if (signature === fileSignature) return;
   fileSignature = signature;
   $("files").replaceChildren(...fileGroups(files, [["reference", "Reference"]], slug));
+}
+function suitabilityMessage(fingerprint) {
+  return `I explicitly approve this working scenario for hack authoring, as reviewed in snapshot ${fingerprint}. `
+    + "Verify the snapshot is still current and record my approval with hack_workflow.py approve. "
+    + "Do not start hack composition automatically, deploy an event or publish.";
+}
+function renderSuitabilityControls() {
+  const scope = conversationScope();
+  const context = suitabilityContext;
+  const request = context && suitabilityRequests.get(`${context.slug}:${context.fingerprint}`);
+  $("suitability-approve").disabled = !context || !scope || scope.phase !== "scenario" || scope.slug !== context.slug
+    || !conversations.get(scope.key)?.canSend || busy || Boolean(conversationSending)
+    || !$("suitability-confirm").checked || request?.status === "dispatched";
+  $("suitability-help").textContent = !scope || !conversations.get(scope.key)?.canSend
+    ? "Open the existing scenario chat before sending approval." : "";
+}
+async function showSuitabilityReview(item, slug, version) {
+  if (item.progress.status !== "waiting_for_user" || item.progress.stage !== "review") {
+    suitabilityContext = null;
+    $("suitability-review").hidden = true;
+    $("suitability-unavailable").hidden = true;
+    return;
+  }
+  if (!suitabilitySupported) {
+    suitabilityContext = null;
+    $("suitability-review").hidden = true;
+    $("suitability-unavailable").hidden = false;
+    $("suitability-unavailable").textContent = "Restart the portal to enable scenario approval.";
+    return;
+  }
+  const review = await api(`/api/suitability-review?project=${encodeURIComponent(slug)}`);
+  if (version !== selectionVersion) return;
+  if (!review.available) {
+    suitabilityContext = null;
+    $("suitability-review").hidden = true;
+    $("suitability-unavailable").hidden = false;
+    $("suitability-unavailable").textContent = `Scenario approval unavailable: ${review.reason || "No current review."}`;
+    return;
+  }
+  $("suitability-unavailable").hidden = true;
+  if (suitabilityContext?.slug !== slug || suitabilityContext.fingerprint !== review.fingerprint) {
+    $("suitability-confirm").checked = false;
+    $("suitability-status").textContent = "";
+  }
+  suitabilityContext = { slug, fingerprint: review.fingerprint };
+  $("suitability-review").hidden = false;
+  const checked = review.checkedAtUtc ? ` Checked: ${new Date(review.checkedAtUtc).toLocaleString()}.` : "";
+  $("suitability-evidence").textContent = review.evidenceType === "historical-user-attestation"
+    ? "Evidence is a historical user attestation, not independently observed live validation."
+    : `Live validation passed.${checked} Checks: ${Object.keys(review.checks || {}).join(", ")}.`;
+  $("suitability-limitations").textContent = Array.isArray(review.limitations) && review.limitations.length
+    ? `Limitations: ${review.limitations.join(" ")}` : "Review costs and limitations in the reference files.";
+  $("suitability-app").hidden = !review.applicationUrl;
+  if (review.applicationUrl) $("suitability-app").href = review.applicationUrl;
+  const key = `${slug}:${review.fingerprint}`;
+  if (!suitabilityRequests.has(key)) {
+    const sent = conversations.get(`${slug}:scenario`)?.messages?.find((message) =>
+      message.role === "user" && message.text === suitabilityMessage(review.fingerprint));
+    if (sent) suitabilityRequests.set(key, { requestId: sent.id, status: sent.status });
+  }
+  const previous = suitabilityRequests.get(key);
+  if (previous?.status === "dispatched") {
+    $("suitability-status").textContent = "Approval sent to the editor. Waiting for the agent to verify and record it.";
+  } else if (previous && ["unknown", "dispatching"].includes(previous.status)) {
+    $("suitability-status").textContent = "Delivery is uncertain. Check the existing scenario chat before retrying.";
+  }
+  renderSuitabilityControls();
+}
+async function approveSuitability() {
+  const scope = conversationScope(), context = suitabilityContext;
+  if (!scope || scope.phase !== "scenario" || scope.slug !== context?.slug || busy || conversationSending
+      || !conversations.get(scope.key)?.canSend || !$("suitability-confirm").checked) return;
+  const key = `${context.slug}:${context.fingerprint}`;
+  const previous = suitabilityRequests.get(key);
+  if (previous?.status === "dispatched") return;
+  const request = previous || { requestId: crypto.randomUUID().replaceAll("-", "") };
+  suitabilityRequests.set(key, request);
+  conversationSending = scope.key;
+  $("suitability-status").textContent = "Sending your approval to the existing scenario agent...";
+  renderConversation();
+  renderSuitabilityControls();
+  try {
+    const result = await api("/api/conversation/send", {
+      projectSlug: scope.slug, phase: "scenario", text: suitabilityMessage(context.fingerprint),
+      requestId: request.requestId, suitabilityFingerprint: context.fingerprint,
+    });
+    request.status = result.status;
+    if (result.status !== "dispatched") {
+      throw new Error(result.error || "Delivery is unconfirmed. Check the existing scenario chat before retrying.");
+    }
+    if (suitabilityContext?.slug === context.slug && suitabilityContext.fingerprint === context.fingerprint) {
+      $("suitability-status").textContent = "Approval sent to the editor. Waiting for the agent to verify and record it.";
+    }
+  } catch (value) {
+    if (suitabilityContext?.slug === context.slug && suitabilityContext.fingerprint === context.fingerprint) {
+      $("suitability-status").textContent = `Approval not confirmed: ${value.message}`;
+    }
+  } finally {
+    conversationSending = "";
+    await loadConversation();
+    renderConversation();
+    renderSuitabilityControls();
+  }
 }
 function fileGroups(files, audiences, slug) {
   return audiences
@@ -572,16 +704,55 @@ async function showDeploymentReview(item, slug, version) {
   $("deployment-review").hidden = !review.available;
   if (!review.available) {
     reviewSignature = "";
+    if (["architecture", "local-validation", "deployment"].includes(item.progress.stage)) {
+      $("next-action").textContent = "If deployment approval is requested, ask the scenario agent to save a "
+        + "deployment-review.md with the proposed scope, then refresh to review it and prepare your response.";
+    }
     return;
   }
   if (review.fingerprint !== reviewSignature) {
     renderMarkdown($("review-content"), review.text);
     $("review-path").textContent = review.path;
+    $("deployment-approval-status").textContent = "";
     reviewSignature = review.fingerprint;
   }
-  reviewContext = { slug, fingerprint: review.fingerprint };
-  $("next-action").textContent = "Read the review below, then use Open scenario chat above to respond in the existing "
-    + "conversation. Matching prior consent is reused; only unresolved scope needs a response.";
+  reviewContext = { slug, fingerprint: review.fingerprint, path: review.path };
+  const deploymentDecision = ["architecture", "local-validation", "deployment"].includes(item.progress.stage);
+  $("deployment-approval-action").hidden = !deploymentDecision;
+  $("next-action").textContent = deploymentDecision
+    ? "Read the review below, then prepare an Azure deployment approval or respond in the existing conversation. "
+      + "Matching prior consent is reused; only unresolved scope needs a response."
+    : "Read the review below, then respond in the existing scenario conversation.";
+}
+function prepareDeploymentApproval() {
+  const scope = conversationScope();
+  const review = reviewContext;
+  const status = $("deployment-approval-status");
+  if ($("deployment-approval-action").hidden || !scope || scope.phase !== "scenario" || scope.slug !== review?.slug) {
+    status.textContent = "Select the scenario and review the current deployment plan before preparing approval.";
+    return;
+  }
+  if (!conversations.get(scope.key)?.canSend) {
+    status.textContent = "Open the existing scenario chat before preparing an approval message.";
+    return;
+  }
+  if (busy || conversationSending) return;
+  if ($("conversation-input").value.trim()) {
+    status.textContent = "Send or clear your existing chat draft before preparing an approval message.";
+    return;
+  }
+  const text = `I approve the Azure deployment explicitly proposed in ${review.path} `
+    + `(review fingerprint: ${review.fingerprint}), within its stated targets, operations, costs and limitations. `
+    + "This does not approve separate Entra directory operations, additional permissions, event deployment, "
+    + "publication or scenario suitability. Confirm that this exact review is still current and obtain any other "
+    + "required approvals before proceeding.";
+  conversationDrafts.set(scope.key, { text, deploymentReview: review.fingerprint });
+  $("conversation-input").value = text;
+  $("conversation-error").hidden = true;
+  status.textContent = "Approval prepared, not sent. Review the message and select Send message in the scenario conversation.";
+  renderConversation();
+  $("conversation-input").focus();
+  $("conversation-input").scrollIntoView({ block: "nearest" });
 }
 async function preview(slug, path) {
   const version = selectionVersion, view = viewVersion;
@@ -1060,6 +1231,7 @@ async function initialize() {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
   importSupported = catalog.backendEngineVersion >= 26;
+  suitabilitySupported = catalog.backendEngineVersion >= 27;
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
   reuseDiscoveryEnabled = catalog.backendEngineVersion >= 22;
@@ -1198,12 +1370,16 @@ async function initialize() {
     });
   });
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
+  $("suitability-confirm").addEventListener("change", renderSuitabilityControls);
+  $("suitability-approve").addEventListener("click", () => { void approveSuitability(); });
+  $("prepare-deployment-approval").addEventListener("click", prepareDeploymentApproval);
   $("conversation-input").addEventListener("input", () => {
     const scope = conversationScope();
     if (!scope) return;
     const previous = conversationDrafts.get(scope.key);
     const text = $("conversation-input").value;
-    conversationDrafts.set(scope.key, previous?.text.trim() === text.trim() ? { ...previous, text } : { text });
+    conversationDrafts.set(scope.key, previous?.text.trim() === text.trim() ? { ...previous, text }
+      : { text, ...(text.trim() && previous?.deploymentReview ? { deploymentReview: previous.deploymentReview } : {}) });
     renderConversation();
   });
   $("conversation-form").addEventListener("submit", (event) => {

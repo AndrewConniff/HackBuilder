@@ -69,6 +69,24 @@ class ConversationTests(unittest.TestCase):
             self.assertEqual(result, self.studio.send_message(self.data))
         self.assertEqual(2, bridge.call_count)
 
+    def test_suitability_message_checks_snapshot_before_dispatch_without_recording_approval(self) -> None:
+        data = {**self.data, "suitabilityFingerprint": "reviewed"}
+        with (
+            patch.object(self.studio, "suitability_review", return_value={"available": True, "fingerprint": "new"}),
+            patch.object(self.studio, "chat_bridge") as bridge,
+        ):
+            with self.assertRaisesRegex(ValueError, "review changed"):
+                self.studio.send_message(data)
+            bridge.assert_not_called()
+        with (
+            patch.object(self.studio, "suitability_review", return_value={"available": True, "fingerprint": "reviewed"}),
+            patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),
+            patch.object(self.studio, "chat_bridge", side_effect=self.bridge),
+            patch.object(portal.hack_workflow, "record_decision") as approve,
+        ):
+            self.assertEqual("dispatched", self.studio.send_message(data)["status"])
+            approve.assert_not_called()
+
     def test_only_proven_predispatch_failure_can_be_explicitly_retried(self) -> None:
         with (
             patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),

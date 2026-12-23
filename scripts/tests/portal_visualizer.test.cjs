@@ -37,7 +37,8 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 26, review = { available: false }, fileText = "",
+  patterns = catalogPatterns, backendVersion = 27, review = { available: false },
+  suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
   messageStatus = "dispatched", messageWait = null, recommendations = { matches: [], errors: [] },
@@ -167,6 +168,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         : url === "/api/chat-open" ? { message: "Existing scenario chat reopened automatically." }
         : url === "/api/open-package-folder" ? { message: "Opened package folder." }
         : url.startsWith("/api/review?") ? review
+        : url.startsWith("/api/suitability-review?") ? suitability
         : url === "/api/scenarios" ? items : files;
       return { ok: true, json: async () => body, text: async () => fileText };
     },
@@ -195,6 +197,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   };
   return { get, storage, listeners, system, requests, warnings, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
+    approveSuitability: () => vm.runInContext("approveSuitability()", context),
     importInputs: () => vm.runInContext("importInputs()", context),
     suggest: () => vm.runInContext("suggestMatches()", context),
     compare: () => vm.runInContext("compareBriefMatches()", context),
@@ -1339,6 +1342,7 @@ test("Failed Azure authentication prevents Ready even when all tools passed", as
 
 test("Waiting review uses the one scenario chat action without submitting a new approval or a review prompt", async () => {
   const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
   item.chatLinks = { scenario: true };
   const review = { available: true, path: "local-evidence/review/deployment-review.md",
     fingerprint: "review-fingerprint", text: "# Review\n\n**Read-only** preparation.\n\n- Choose the next step." };
@@ -1360,6 +1364,163 @@ test("Waiting review uses the one scenario chat action without submitting a new 
   await ui.refresh();
   assert.equal(ui.get("deployment-review").hidden, true);
   assert.equal(ui.get("open-agent").hidden, false);
+});
+
+test("Deployment approval is prepared for explicit chat submission and identifies the reviewed scope", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  const review = { available: true, path: "local-evidence/review/deployment-review.md",
+    fingerprint: "review-fingerprint", text: "# Deployment review\n\nProposed operations and costs." };
+  const ui = await portal({ items: [item], review });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("deployment-approval-action").hidden, false);
+  ui.get("prepare-deployment-approval").listeners.click();
+  assert.match(ui.get("conversation-input").value, /I approve the Azure deployment explicitly proposed/);
+  assert.match(ui.get("conversation-input").value, /review fingerprint: review-fingerprint/);
+  assert.match(ui.get("conversation-input").value, /does not approve separate Entra directory operations/);
+  assert.match(ui.get("deployment-approval-status").textContent, /not sent/);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  await ui.sendMessage();
+  const send = ui.requests.find((request) => request.url === "/api/conversation/send");
+  const data = JSON.parse(send.options.body);
+  assert.equal(data.projectSlug, "test-scenario");
+  assert.equal(data.phase, "scenario");
+  assert.match(data.text, /review fingerprint: review-fingerprint/);
+  assert.equal(ui.get("conversation-input").value, "");
+  assert.match(ui.get("deployment-approval-status").textContent, /agent response is not yet confirmed/);
+});
+
+test("Deployment approval preserves drafts and refuses stale reviews", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "local-validation";
+  const review = { available: true, path: "deployment-review.md", fingerprint: "first", text: "# Review" };
+  const ui = await portal({ items: [item], review });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("conversation-input").value = "My existing draft";
+  ui.get("conversation-input").listeners.input();
+  ui.get("prepare-deployment-approval").listeners.click();
+  assert.equal(ui.get("conversation-input").value, "My existing draft");
+  assert.match(ui.get("deployment-approval-status").textContent, /Send or clear/);
+  ui.get("conversation-input").value = "";
+  ui.get("conversation-input").listeners.input();
+  ui.get("prepare-deployment-approval").listeners.click();
+  ui.get("conversation-input").value += " No other changes.";
+  ui.get("conversation-input").listeners.input();
+  review.fingerprint = "changed";
+  await ui.sendMessage();
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  assert.match(ui.get("conversation-error").textContent, /review or status changed/);
+  assert.match(ui.get("conversation-input").value, /review fingerprint: first/);
+});
+
+test("Deployment approval requires a scenario chat and is not offered for suitability review", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "architecture";
+  const review = { available: true, path: "deployment-review.md", fingerprint: "first", text: "# Review" };
+  const ui = await portal({ items: [item], review, conversation: { canSend: false, messages: [] } });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("prepare-deployment-approval").listeners.click();
+  assert.match(ui.get("deployment-approval-status").textContent, /Open the existing scenario chat/);
+  assert.equal(ui.get("conversation-input").value, "");
+  item.progress.stage = "review";
+  await ui.refresh();
+  assert.equal(ui.get("deployment-approval-action").hidden, true);
+});
+
+test("A missing deployment review explains how to prepare an approval", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("deployment-review").hidden, true);
+  assert.match(ui.get("next-action").textContent, /save a deployment-review\.md/);
+});
+
+test("Suitability approval requires review confirmation and dispatches the exact snapshot to the agent", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "review";
+  const suitability = { available: true, fingerprint: "reviewed-snapshot", evidenceType: "runtime-validation",
+    applicationUrl: "https://example.invalid", checkedAtUtc: "2026-10-22T12:01:00Z",
+    checks: { deployment: true, agentInvocation: true }, limitations: ["A known limitation."] };
+  const ui = await portal({ items: [item], suitability });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("suitability-review").hidden, false);
+  assert.equal(ui.get("suitability-approve").disabled, true);
+  assert.equal(ui.get("suitability-app").href, suitability.applicationUrl);
+  assert.match(ui.get("suitability-limitations").textContent, /known limitation/);
+  ui.get("conversation-input").value = "Preserve my draft";
+  ui.get("conversation-input").listeners.input();
+  await ui.approveSuitability();
+  assert.equal(ui.requests.filter((request) => request.url === "/api/conversation/send").length, 0);
+  ui.get("suitability-confirm").checked = true;
+  ui.get("suitability-confirm").listeners.change();
+  assert.equal(ui.get("suitability-approve").disabled, false);
+  await ui.approveSuitability();
+  const sends = ui.requests.filter((request) => request.url === "/api/conversation/send");
+  assert.equal(sends.length, 1);
+  const sent = JSON.parse(sends[0].options.body);
+  assert.equal(sent.suitabilityFingerprint, "reviewed-snapshot");
+  assert.equal(sent.phase, "scenario");
+  assert.match(sent.text, /explicitly approve this working scenario/);
+  assert.match(sent.text, /Do not start hack composition automatically/);
+  assert.match(ui.get("suitability-status").textContent, /Waiting for the agent/);
+  assert.equal(ui.get("conversation-input").value, "Preserve my draft");
+  assert.equal(ui.get("suitability-approve").disabled, true);
+  await ui.approveSuitability();
+  assert.equal(ui.requests.filter((request) => request.url === "/api/conversation/send").length, 1);
+});
+
+test("Suitability approval is unavailable for stale reviews and preserves uncertain delivery IDs", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "review";
+  const suitability = { available: true, fingerprint: "first", evidenceType: "historical-user-attestation",
+    applicationUrl: null, checkedAtUtc: null, checks: {}, limitations: ["No live endpoint."] };
+  const ui = await portal({ items: [item], suitability, messageStatus: "unknown" });
+  ui.navigate("build");
+  await ui.choose();
+  assert.match(ui.get("suitability-evidence").textContent, /not independently observed/);
+  assert.equal(ui.get("suitability-app").hidden, true);
+  ui.get("suitability-confirm").checked = true;
+  ui.get("suitability-confirm").listeners.change();
+  await ui.approveSuitability();
+  await ui.approveSuitability();
+  const sends = ui.requests.filter((request) => request.url === "/api/conversation/send")
+    .map((request) => JSON.parse(request.options.body));
+  assert.equal(sends.length, 2);
+  assert.equal(sends[0].requestId, sends[1].requestId);
+  suitability.fingerprint = "changed";
+  await ui.refresh();
+  assert.equal(ui.get("suitability-confirm").checked, false);
+  suitability.available = false;
+  await ui.refresh();
+  assert.equal(ui.get("suitability-review").hidden, true);
+});
+
+test("Scenario approval explains when the portal runtime needs restarting", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "review";
+  const ui = await portal({ items: [item], backendVersion: 26 });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("suitability-review").hidden, true);
+  assert.match(ui.get("suitability-unavailable").textContent, /Restart the portal/);
+  assert.equal(ui.requests.some((request) => request.url.startsWith("/api/suitability-review?")), false);
+});
+
+test("Unconfirmed deployment completion is visible without a running spinner", async () => {
+  const item = scenario("waiting_for_user");
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "unconfirmed",
+    summary: "A later live validation was reported, but completion is unconfirmed." }];
+  const ui = await portal({ items: [item] });
+  await ui.choose();
+  const card = ui.get("stage-history").children[0];
+  assert.equal(card.dataset.status, "unconfirmed");
+  assert.equal(card.children[2].textContent, "Completion unconfirmed");
 });
 
 test("Listed Markdown gets a formatted preview while HTML remains inert text", async () => {

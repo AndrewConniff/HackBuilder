@@ -91,6 +91,9 @@ challenges, participant starter, private coach materials and package validation.
 Completed stages stay visible beside pending or blocked stages.
 Each card shows the recorded summary and its timestamp when available; older reports retain their original summaries.
 New agent reports persist a timestamp for each stage, not just the latest overall update.
+When deployment still has a running report but later live validation confirms deployment in a current
+validated review snapshot, the display marks deployment complete using that evidence without rewriting
+the original report. If the evidence is unavailable or stale, it shows completion as unconfirmed instead.
 
 For a current confirmed scoping brief, **Scenario description** shows **Brief confirmed**
 instead of the superseded input wait. Saved change requests show **Changes saved - revision pending**.
@@ -354,11 +357,13 @@ The most recently modified safe review is shown with its source path; arbitrary 
 Other listed Markdown files also have formatted previews. Raw HTML is displayed as text, never executed;
 relative/unsafe links remain inert. No remote scripts, styles or Markdown packages are loaded.
 
-**Continue review in Copilot** opens `az-01-conductor` with the displayed review and a continuation brief.
-It is navigation, not a deployment approval button. The scenario agent uses the existing deployment skill directly;
-there is no extra deployment agent. Prefer continuing the existing chat when available.
-Changed review content or progress invalidates the display fingerprint and requires a refresh before handoff.
-The fingerprint is a stale-display guard, not an authorization receipt.
+At an architecture, local-validation or deployment decision, **Prepare Azure deployment approval**
+fills a message in the existing scenario conversation without sending it. Review the exact targets, operations,
+costs and limitations first, then inspect and send the message to express your decision in chat.
+It does not approve separate directory operations, additional permissions, event deployment or scenario suitability.
+The portal checks the displayed review fingerprint again before sending a prepared message; if the review or
+reported status changes, clear the draft and review the current plan. The agent must also confirm it remains current.
+The fingerprint is a stale-display guard, not an authorization receipt. Open the scenario chat for other decisions.
 
 For the same scenario, handoffs include actual authorization and answered-decision history from **both**
 `.hackbuilder-portal/projects/<slug>.json` and `.fbcbuilder-portal/projects/<slug>.json`, with source provenance.
@@ -367,6 +372,12 @@ The agent reconciles chronology, exact targets, operation scope and actual restr
 authorized work without routine reapproval. Later explicit restrictions, genuinely changed scope and actual
 host/tenant denials still apply. History is not a new grant and is never copied to another scenario.
 The portal neither records approval nor resumes a background runner.
+
+For a current working-scenario review, **Approve scenario for hack** appears after validation.
+Review the reference and results and check the confirmation box first. The button sends your explicit,
+snapshot-bound decision to the existing scenario agent; the agent checks and records it.
+Dispatch alone is not recorded approval, and the button does not start composition or deploy an event.
+Changed or missing snapshots block the action; uncertain delivery is reported without an automatic retry.
 
 ## Status
 

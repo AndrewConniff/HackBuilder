@@ -241,14 +241,33 @@
       <div id="scenario-actions" class="actions" hidden>
         <a id="open-hack" class="button secondary" href="#hack" hidden>Go to Create hack</a>
       </div>
+      <p id="suitability-unavailable" role="status" hidden></p>
+      <section id="suitability-review" hidden aria-labelledby="suitability-review-title">
+        <h3 id="suitability-review-title">Working scenario suitability</h3>
+        <p>Review the story, diagrams, application, test results, costs and limitations in the scenario's
+          reference files and agent presentation before deciding.</p>
+        <p id="suitability-evidence"></p>
+        <p id="suitability-limitations"></p>
+        <a id="suitability-app" target="_blank" rel="noopener noreferrer" hidden>Open the deployed application</a>
+        <p><label><input id="suitability-confirm" type="checkbox">
+          I have reviewed this working scenario and its results.</label></p>
+        <button id="suitability-approve" type="button" disabled>Approve scenario for hack</button>
+        <p id="suitability-help" class="muted"></p>
+        <p class="muted">Sends your explicit approval of this reviewed snapshot to the existing scenario agent.
+          The agent verifies and records it; this does not start hack creation or deploy an event.</p>
+        <p id="suitability-status" role="status"></p>
+      </section>
       <section id="deployment-review" hidden aria-labelledby="deployment-review-title">
         <h3 id="deployment-review-title">Deployment review and next decision</h3>
         <p id="review-path" class="muted"></p>
         <article id="review-content" class="markdown"></article>
-        <p class="muted">Use Open scenario chat above to respond in this scenario's existing conversation.
-          Copilot reuses matching prior authorization and asks only about genuinely missing or changed scope.
-          This button does not grant new permission or start deployment.
-          Continue in the existing chat instead when possible.</p>
+        <div id="deployment-approval-action" hidden>
+          <button id="prepare-deployment-approval" type="button">Prepare Azure deployment approval</button>
+          <p class="muted">After reviewing the targets, operations, costs and limitations above, prepare an approval
+            message for the existing scenario chat. Review and send the message to make your decision.
+            Separate directory permissions and scenario suitability are not approved by this action.</p>
+          <p id="deployment-approval-status" role="status"></p>
+        </div>
       </section>
       <p id="scenario-handoff-status" role="status"></p>
       <details><summary>Agent-reported steps</summary><ul id="steps"></ul></details>
