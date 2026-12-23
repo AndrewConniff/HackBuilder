@@ -40,7 +40,7 @@ class SystemLifecycleTests(unittest.TestCase):
             for name in (
                 "portal_visualizer.py", "portal_status.py", "scenario_catalog.py", "hack_workflow.py",
                 "azure_context.py", "check_prerequisites.py", "prerequisite_profiles.py", "scenario_chat.py",
-                "scenario_adapt.py", "scenario_match.py", "intake_import.py", "resource_policy.py",
+                "scenario_adapt.py", "scenario_match.py", "scenario_delete.py", "intake_import.py", "resource_policy.py",
                 "skillable_delivery.py",
             ):
                 shutil.copyfile(ROOT / "scripts" / name, root / "scripts" / name)
