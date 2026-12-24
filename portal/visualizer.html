@@ -287,22 +287,27 @@
       <section id="deployment-review" hidden aria-labelledby="deployment-review-title">
         <h3 id="deployment-review-title">Deployment review and next decision</h3>
         <p id="review-path" class="muted"></p>
-        <article id="review-content" class="markdown"></article>
         <div id="readiness-approval-action" hidden>
-          <label><input id="readiness-confirm" type="checkbox"> I reviewed the specific targets and read-only checks above.</label>
-          <button id="approve-readiness" type="button">Authorize reviewed read-only checks</button>
+          <p>Review the exact targets and read-only checks below, then authorize them here
+            to continue in the existing agent chat.</p>
+          <label><input id="readiness-confirm" type="checkbox">
+            I reviewed the specific targets and read-only checks below.</label>
+          <button id="approve-readiness" type="button" disabled>Authorize reviewed read-only checks and continue</button>
           <p class="muted">This does not authorize deployment, writes, directory changes or new permissions.</p>
           <p id="readiness-approval-status" role="status"></p>
         </div>
         <div id="deployment-approval-action" hidden>
-          <label><input id="deployment-confirm" type="checkbox"> I reviewed the proposed targets, operations and limitations above.</label>
-          <button id="prepare-deployment-approval" type="button">Approve reviewed Azure deployment</button>
+          <p>Review the deployment scope below, then authorize it here to continue in the existing agent chat.</p>
+          <label><input id="deployment-confirm" type="checkbox">
+            I reviewed the proposed targets, operations and limitations below.</label>
+          <button id="prepare-deployment-approval" type="button" disabled>Authorize reviewed Azure deployment and continue</button>
           <p class="muted">Sends your approval to the existing scenario agent. It also authorizes the necessary read-only Azure readiness,
             quota and what-if checks for those targets, subject to your explicit restrictions.
             Separate directory operations, role assignments beyond the reviewed scope and scenario suitability
             are not approved by this action.</p>
           <p id="deployment-approval-status" role="status"></p>
         </div>
+        <article id="review-content" class="markdown"></article>
       </section>
       </div>
       <p id="scenario-handoff-status" role="status"></p>

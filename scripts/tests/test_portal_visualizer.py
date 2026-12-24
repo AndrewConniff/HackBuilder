@@ -683,7 +683,7 @@ class VisualizerTests(unittest.TestCase):
         portal_status.report(self.root, "test-scenario", "deployment", "waiting_for_user", "Review what-if")
         waiting = self.studio.deployment_summary("test-scenario")
         self.assertTrue(waiting["canRespond"])
-        self.assertNotEqual(first["fingerprint"], waiting["fingerprint"])
+        self.assertEqual(first["fingerprint"], waiting["fingerprint"])
         path.write_text("# Updated deployment\n", encoding="utf-8")
         self.assertNotEqual(waiting["fingerprint"], self.studio.deployment_summary("test-scenario")["fingerprint"])
         path.unlink()
@@ -756,7 +756,7 @@ class VisualizerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "review or scenario status changed"):
                     self.studio.handoff("test-scenario", "deployment-review", fingerprint)
             current = self.studio.deployment_review("test-scenario")
-            portal_status.report(self.root, "test-scenario", "review", "waiting_for_user", "Different decision")
+            portal_status.report(self.root, "test-scenario", "review", "running", "Review no longer pending")
             with self.assertRaisesRegex(ValueError, "review or scenario status changed"):
                 self.studio.handoff("test-scenario", "deployment-review", current["fingerprint"])
             launch.assert_not_called()
@@ -818,6 +818,13 @@ class VisualizerTests(unittest.TestCase):
                         "Continue independent local preparation without a preliminary permission questionnaire",
                         "a preferred private execution path",
                         "incremental/total cost",
+                        "scripts\\azure_context.py discover",
+                        "propose rg-test-scenario locally",
+                        "Do not ask the user to invent a resource-group name",
+                        "local AZURE_RESOURCE_GROUP settings",
+                        "keep group-scoped what-if pending",
+                        "do not create it during read-only preparation",
+                        "or silently widen to subscription-scoped what-if",
                         "Do not ask the user to choose runner discovery versus runner design",
                         "Defer unauthorized Azure/Entra reads and writes",
                         "Present one consolidated review of only missing authority or material new scope",

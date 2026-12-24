@@ -129,6 +129,13 @@ For adaptations, adapt the target business app to the imported data and preserve
 not source credentials, deployment state, approvals, runtime evidence or packages.
 Maintain `scenario-manifest.json` through `scripts\scenario_catalog.py refresh` with reviewed metadata.
 
+Resolve [builder-owned resource-group targets](
+../skills/hack-builder-workflow/SKILL.md#builder-owned-resource-group-targets) before readiness/deployment review.
+Use the shared local target resolver; preserve reviewed targets and existing azd settings.
+Do not ask the user to invent a new resource-group name or block on missing naming configuration.
+A nonexistent planned group is a deployment dependency, not a naming question:
+never create it under read-only authority or silently widen what-if scope.
+
 ## Execute the skills directly
 
 | Work | Skill |

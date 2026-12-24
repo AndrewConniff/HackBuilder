@@ -26,6 +26,8 @@ GLOBAL_TYPES = {
     "microsoft.communication/emailservices/domains",
     "microsoft.network/privatednszones",
     "microsoft.network/privatednszones/virtualnetworklinks",
+    "microsoft.alertsmanagement/smartdetectoralertrules",
+    "microsoft.insights/actiongroups",
 }
 UNLOCATED_TYPES = {"microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions"}
 
@@ -195,20 +197,6 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                 continue
             if resource_type not in allowed:
                 raise ValueError(f"Resource type is not allowed by repository policy: {resource_type}")
-            if not author_validation and notices is not None and resource_type == "microsoft.insights/components":
-                generated_types = (
-                    "Microsoft.AlertsManagement/smartDetectorAlertRules", "Microsoft.Insights/actionGroups",
-                )
-                unlisted = [item for item in generated_types if item.lower() not in allowed]
-                if unlisted:
-                    notice = (
-                        "Application Insights can automatically create a Failure Anomalies alert rule and "
-                        "create or use an associated action group outside the checked template. "
-                        f"Unlisted types: {', '.join(unlisted)}. Verify the actual provider-created resources and "
-                        "resolve the policy conflict before deployment; this ARM check cannot clear it."
-                    )
-                    if notice not in notices:
-                        notices.append(notice)
             if not author_validation and notices is not None:
                 for notice in reference_notices(resource, resource_type):
                     if notice not in notices:
@@ -317,6 +305,106 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
     inspect(template)
 
 
+def validate_application_insights_inventory(inventory: dict) -> None:
+    """Check the supplied live footprint, not permission to declare or provision alert resources."""
+    policy = load_policy()
+    configuration = policy["applicationInsights"]
+    generated = configuration["providerManagedResourceTypes"]
+    allowed = {"Microsoft.Insights/components": policy["resourceTypes"]["Microsoft.Insights/components"], **generated}
+    resources = inventory.get("resources")
+    if (not isinstance(resources, list) or not resources
+            or any(not isinstance(item, dict) for item in resources)):
+        raise ValueError("Application Insights inventory needs a nonempty resource array from actual resource reads.")
+    effective = {**policy, "resourceTypes": allowed}
+    _validate_template({"resources": resources}, effective, author_validation=False)
+    records = {}
+    subscription = None
+    component_group = None
+    components = {}
+    groups = {}
+    rules = []
+    for resource in resources:
+        if any(key in resource for key in ("resources", "condition", "copy")):
+            raise ValueError("Application Insights inventory must be flat actual resources, not deployment declarations.")
+        resource_type = resource["type"].lower()
+        identifier = resource.get("id")
+        match = re.fullmatch(
+            r"/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/([^/]+)/([^/]+)/([^/]+)",
+            identifier, re.IGNORECASE,
+        ) if isinstance(identifier, str) else None
+        if (not match or f"{match[3]}/{match[4]}".lower() != resource_type
+                or not isinstance(resource.get("name"), str) or match[5] != resource["name"]):
+            raise ValueError("Application Insights inventory requires literal matching resource IDs, names and types.")
+        if subscription is not None and subscription != match[1].lower():
+            raise ValueError("Application Insights inventory cannot span subscriptions.")
+        subscription = match[1].lower()
+        key = identifier.lower()
+        if key in records:
+            raise ValueError("Application Insights inventory contains duplicate resource IDs.")
+        records[key] = (resource, match[2].lower())
+        if resource_type == "microsoft.insights/components":
+            workspace = resource["properties"]["WorkspaceResourceId"]
+            workspace_match = re.fullmatch(
+                r"/subscriptions/([^/]+)/resourceGroups/[^/]+/providers/Microsoft.OperationalInsights/workspaces/[^/]+",
+                workspace, re.IGNORECASE,
+            ) if isinstance(workspace, str) else None
+            if not workspace_match or workspace_match[1].lower() != subscription:
+                raise ValueError("Application Insights inventory needs a literal same-subscription workspace ID.")
+            if component_group is not None and component_group != match[2].lower():
+                raise ValueError("Application Insights components must belong to one scenario resource group.")
+            component_group = match[2].lower()
+            components[key] = resource
+        elif resource_type == "microsoft.insights/actiongroups":
+            groups[key] = resource
+        else:
+            rules.append(resource)
+    if not components or not groups or len(groups) > configuration["maximumActionGroups"]:
+        raise ValueError("Inventory needs scenario Application Insights components and one associated default action group.")
+    for group in groups.values():
+        properties = group["properties"]
+        receivers = properties.get("armRoleReceivers")
+        if (not isinstance(receivers, list) or not receivers
+                or len(receivers) > len(configuration["allowedArmRoleIds"])):
+            raise ValueError("Default action group must use only bounded Monitoring Reader/Contributor role receivers.")
+        roles = set()
+        for receiver in receivers:
+            if (not isinstance(receiver, dict) or receiver.get("roleId") not in configuration["allowedArmRoleIds"]
+                    or set(receiver) - {"name", "roleId", "useCommonAlertSchema"}
+                    or not isinstance(receiver.get("name"), str) or not receiver["name"].strip()
+                    or ("useCommonAlertSchema" in receiver and type(receiver["useCommonAlertSchema"]) is not bool)):
+                raise ValueError("Default action group contains an unapproved ARM role receiver.")
+            if receiver["roleId"] in roles:
+                raise ValueError("Default action group contains duplicate ARM role receivers.")
+            roles.add(receiver["roleId"])
+        for name, value in properties.items():
+            if name not in {"groupShortName", "enabled", "armRoleReceivers"} and value != []:
+                raise ValueError("Custom action-group notification channels are not allowed.")
+    counts = {identifier: 0 for identifier in components}
+    used_groups = set()
+    for rule in rules:
+        properties = rule["properties"]
+        scopes = properties["scope"]
+        group_ids = properties["actionGroups"]["groupIds"]
+        if (not isinstance(scopes[0], str) or scopes[0].lower() not in components
+                or not isinstance(group_ids[0], str) or group_ids[0].lower() not in groups):
+            raise ValueError("Failure Anomalies must target an inventoried scenario component and its default action group.")
+        component = scopes[0].lower()
+        if records[rule["id"].lower()][1] != records[component][1]:
+            raise ValueError("Failure Anomalies must remain in its component's resource group.")
+        if rule["name"] != f"Failure Anomalies - {components[component]['name']}" or rule["location"] != "global":
+            raise ValueError("Only the global default Failure Anomalies rule for the component is allowed.")
+        if properties["detector"].get("parameters") not in (None, {}):
+            raise ValueError("Custom Failure Anomalies detector parameters are not allowed.")
+        if any(name != "groupIds" and value not in (None, "") for name, value in properties["actionGroups"].items()):
+            raise ValueError("Custom Failure Anomalies notification payloads are not allowed.")
+        counts[component] += 1
+        if counts[component] > configuration["maximumRulesPerComponent"]:
+            raise ValueError("Only one Failure Anomalies rule per Application Insights component is allowed.")
+        used_groups.add(group_ids[0].lower())
+    if any(count != 1 for count in counts.values()) or used_groups != set(groups):
+        raise ValueError("Inventory must include each component's default Failure Anomalies rule and no unrelated group.")
+
+
 def validate_author_validation_template(template: dict) -> None:
     """Validate the shared author-only capability, never a delivery-policy override."""
     policy = load_policy()
@@ -391,6 +479,8 @@ def validate_author_validation_template(template: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("template", type=Path, help="Compiled ARM JSON, including inline modules.")
+    parser.add_argument("--application-insights-inventory", type=Path,
+                        help="JSON with actual Application Insights, default alert and action-group resource reads.")
     args = parser.parse_args()
     try:
         template = json.loads(args.template.read_text(encoding="utf-8-sig"))
@@ -398,9 +488,16 @@ def main() -> int:
             raise ValueError("The compiled ARM template must be an object.")
         notices: list[str] = []
         validate_template(template, notices=notices)
+        if args.application_insights_inventory:
+            inventory = json.loads(args.application_insights_inventory.read_text(encoding="utf-8-sig"))
+            if not isinstance(inventory, dict):
+                raise ValueError("Application Insights inventory must be an object.")
+            validate_application_insights_inventory(inventory)
     except (OSError, ValueError, TypeError) as error:
         parser.exit(1, f"Resource policy blocked: {error}\n")
     print("Resource policy: passed for the checked ARM types, SKUs and configuration bounds.")
+    if args.application_insights_inventory:
+        print("Application Insights provider-managed inventory: passed for the supplied resource records.")
     for notice in notices:
         print(f"Resource policy warning: {notice}", file=sys.stderr)
     return 0

@@ -23,6 +23,12 @@ then checks the assembled repository for unsafe content and instruction parity.
 Standalone validation and package receipt recording still run fresh checks; no cross-request cache is used.
 Local checks are not deployed Azure Policy or proof of non-ARM behavior; unresolved regions,
 model versions and provisioned Cosmos caps remain explicit blockers.
+The December 24, 2026 policy permits only Application Insights' provider-managed default Failure Anomalies rule
+and associated default action group, not standalone alert declarations.
+Do not block provisioning solely on these expected defaults. After authorized provisioning, collect actual
+component/rule/group records and run `resource_policy.py --application-insights-inventory` with the compiled template.
+The check constrains IDs, associations, counts, detector and default ARM-role recipients; it does not collect
+Azure evidence or authorize resource/notification changes. Unexpected or unverified footprints block completion.
 
 ## Contents
 
@@ -338,7 +344,29 @@ exact identity and targets, operations, authorized what-if/readiness, costs, acc
 The portal displays this review at the relevant milestone and relays the user's explicit decision directly.
 For missing read-only readiness authority, the agent adds a populated `## Read-only readiness authorization`
 section to `deployment-review.md` and reports the typed readiness decision.
+The current review's authorization control appears before the full document and secondary chat/change actions.
+**Authorize reviewed read-only checks and continue** grants only the described reads;
+**Authorize reviewed Azure deployment and continue** grants the reviewed deployment scope and necessary reads.
+Each sends one explicit response to the existing agent. Neither requires a separate generic Continue action.
+The generic continuation is omitted for a reviewed authorization/summary response and for pending readiness requests,
+including incomplete ones that must first be clarified. Native tool permissions remain separate host controls.
+
+Deployment and readiness review fingerprints are SHA-256 hashes of the reviewed file's raw bytes,
+verifiable in VS Code with `Get-FileHash -Algorithm SHA256`. Display-only status reports and timestamps
+do not change them; file changes do. Pending-stage and decision-kind checks still gate portal submission.
+The saved message retains `reviewContext` with the review kind, path, fingerprint and displayed text.
+This is audit context, not an additional authorization receipt or suitability approval.
+The continuation explains how to verify the hash before editing the review; no self-embedded hash is required.
+Historical messages remain unchanged. Reconcile their actual user scope instead of treating a legacy display
+hash mismatch as revocation or repeatedly requesting unchanged authority.
 Only missing authority or materially new scope needs a new decision.
+Resource-group naming is builder-owned local configuration, not a user questionnaire.
+Use `azure_context.discover` to retain reviewed targets/local azd settings or derive `rg-{environment}`;
+without an azd environment the scenario slug is the environment. Reference handoffs state this fallback explicitly.
+Record the exact proposal before readiness review and keep deployment wiring consistent.
+A nonexistent planned group may defer group-scoped what-if; never create it under read-only authority
+or silently widen the preview scope. Disclose that installation dependency in the consolidated review
+instead of requesting a name or fabricating a passing preview.
 After authorization it deploys and repairs in-scope issues, proves runtime behavior and operator access,
 then prepares a review snapshot and demonstration.
 It stops for explicit suitability approval.

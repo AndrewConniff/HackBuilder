@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import sys
@@ -150,6 +151,38 @@ class ConversationTests(unittest.TestCase):
               patch.object(portal.hack_workflow, "record_decision") as approve):
             self.assertEqual("dispatched", self.studio.send_message(data)["status"])
             approve.assert_not_called()
+
+    def test_review_hash_is_file_verifiable_and_survives_display_only_reports(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        content = b"\xef\xbb\xbf# Review\r\n\r\n## Read-only readiness authorization\r\nRead selected target quota.\r\n"
+        (folder / "deployment-review.md").write_bytes(content)
+        (folder / "06-deployment-summary.md").write_bytes(content)
+        for key, kind, read_review in (
+            ("readinessReviewFingerprint", "readiness", self.studio.deployment_review),
+            ("deploymentReviewFingerprint", "deployment", self.studio.deployment_review),
+            ("deploymentSummaryFingerprint", "deployment-summary", self.studio.deployment_summary),
+        ):
+            with self.subTest(kind=kind):
+                decision = "readiness-authorization" if kind == "readiness" else None
+                portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review target",
+                                     decision=decision)
+                review = read_review(self.slug)
+                self.assertEqual(hashlib.sha256(content).hexdigest(), review["fingerprint"])
+                portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Still awaiting response",
+                                     decision=decision)
+                self.assertEqual(review["fingerprint"], read_review(self.slug)["fingerprint"])
+                data = {**self.data, key: review["fingerprint"], "requestId": {"readiness": "b", "deployment": "c",
+                                                                            "deployment-summary": "d"}[kind] * 32}
+                with (patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),
+                      patch.object(self.studio, "chat_bridge", side_effect=self.bridge)):
+                    result = self.studio.send_message(data)
+                self.assertEqual("dispatched", result["status"])
+                self.assertEqual({"kind": kind, **{field: review[field] for field in ("path", "fingerprint", "text")}},
+                                 result["reviewContext"])
+                saved = portal.scenario_catalog.read_json(
+                    self.saved / "messages" / "scenario" / f"{data['requestId']}.json")
+                self.assertEqual(result["reviewContext"], saved["reviewContext"])
 
     def test_readiness_requires_a_current_detailed_review_and_never_approves_deployment(self) -> None:
         folder = self.studio.folder(self.slug)

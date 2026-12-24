@@ -851,6 +851,7 @@ test("A deployment milestone contains its current review", async () => {
 test("Deployment summary sends a scoped response directly after review", async () => {
   const item = scenario("waiting_for_user");
   item.progress.stage = "deployment";
+  item.pendingFingerprint = "pending";
   item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review what-if" }];
   const deploymentSummary = { available: true, canRespond: true, path: "06-deployment-summary.md",
     fingerprint: "summary-fingerprint", text: "# What-if\n\n25 creates, no deletes." };
@@ -863,6 +864,7 @@ test("Deployment summary sends a scoped response directly after review", async (
   assert.equal(ui.get("deployment-summary-content").children[0].tag, "h1");
   assert.equal(ui.get("deployment-summary-path").textContent, "06-deployment-summary.md");
   assert.equal(ui.get("deployment-summary-action").hidden, false);
+  assert.equal(card.children.some((child) => child.textContent === "Continue within existing approvals"), false);
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
   ui.get("summary-confirm").checked = true;
   ui.get("summary-confirm").listeners.change();
@@ -879,6 +881,7 @@ test("A readiness request does not offer deployment approval despite existing re
   const item = scenario("waiting_for_user");
   item.progress.stage = "deployment";
   item.progress.decision = "readiness-authorization";
+  item.pendingFingerprint = "pending";
   item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user",
     summary: "May I query the selected subscription for readiness?" }];
   const deploymentSummary = { available: true, canRespond: false, path: "06-deployment-summary.md",
@@ -892,12 +895,17 @@ test("A readiness request does not offer deployment approval despite existing re
   assert.equal(ui.get("deployment-approval-action").hidden, true);
   assert.match(ui.get("next-action").textContent, /read-only readiness authorization, not deployment approval/);
   const card = ui.get("stage-history").children[0];
+  assert.equal(card.children.some((child) => child.textContent === "Continue within existing approvals"), false);
   const actions = card.children.find((child) => child.className === "actions milestone-actions").children;
   assert.deepEqual(actions.map((button) => button.textContent),
     ["Request review details", "Request changes", "Request stop"]);
   actions[0].listeners.click();
-  assert.match(ui.get("conversation-input").value, /reconcile my prior responses/);
-  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  await new Promise(setImmediate);
+  const details = JSON.parse(ui.requests.find((request) => request.url === "/api/conversation/send").options.body);
+  assert.match(details.text, /Describe the pending decision/);
+  assert.match(details.text, /Do not perform operations beyond my existing authorization/);
+  assert.equal(details.readinessReviewFingerprint, undefined);
+  assert.equal(details.deploymentReviewFingerprint, undefined);
 });
 
 test("A scoped readiness review dispatches only read-only authorization beside its milestone", async () => {
@@ -911,17 +919,42 @@ test("A scoped readiness review dispatches only read-only authorization beside i
   const ui = await portal({ items: [item], review });
   ui.navigate("build");
   await ui.choose();
-  assert.ok(ui.get("stage-history").children[0].children.includes(ui.get("deployment-review")));
+  const card = ui.get("stage-history").children[0];
+  const reviewIndex = card.children.indexOf(ui.get("deployment-review"));
+  const chatIndex = card.children.findIndex((child) => child.textContent === "Open VS Code chat");
+  assert.ok(reviewIndex >= 0 && reviewIndex < chatIndex, "Reviewed authorization precedes secondary chat navigation");
+  assert.equal(card.children.some((child) => child.textContent === "Continue within existing approvals"), false);
+  assert.equal(ui.get("deployment-review-title").textContent, "Read-only Azure readiness authorization");
+  assert.match(ui.get("next-action").textContent, /select Authorize reviewed read-only checks and continue/);
   assert.equal(ui.get("readiness-approval-action").hidden, false);
   assert.equal(ui.get("deployment-approval-action").hidden, true);
+  assert.equal(ui.get("approve-readiness").disabled, true);
+  ui.get("approve-readiness").listeners.click();
+  await new Promise(setImmediate);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
   ui.get("readiness-confirm").checked = true;
   ui.get("readiness-confirm").listeners.change();
   ui.get("approve-readiness").listeners.click();
   await new Promise(setImmediate);
   const sent = JSON.parse(ui.requests.find((request) => request.url === "/api/conversation/send").options.body);
   assert.equal(sent.readinessReviewFingerprint, "readiness");
+  assert.match(sent.text, /SHA-256 of the file's raw bytes/);
+  assert.match(sent.text, /Get-FileHash -Algorithm SHA256/);
+  assert.match(sent.text, /portal status updates do not invalidate this review/);
+  assert.match(sent.text, /Do not require the fingerprint to be embedded in the file/);
   assert.match(sent.text, /does not authorize deployment, writes/);
   assert.equal(sent.deploymentReviewFingerprint, undefined);
+  ui.get("approve-readiness").listeners.click();
+  await new Promise(setImmediate);
+  assert.equal(ui.requests.filter((request) => request.url === "/api/conversation/send").length, 1);
+});
+
+test("The reviewed authorization control is above the full document and names continuation", () => {
+  const review = html.slice(html.indexOf('id="deployment-review"'), html.indexOf('id="scenario-handoff-status"'));
+  assert.ok(review.indexOf('id="readiness-approval-action"') < review.indexOf('id="review-content"'));
+  assert.ok(review.indexOf('id="deployment-approval-action"') < review.indexOf('id="review-content"'));
+  assert.match(review, />Authorize reviewed read-only checks and continue<\/button>/);
+  assert.match(review, />Authorize reviewed Azure deployment and continue<\/button>/);
 });
 
 test("A milestone continuation grants no new authority and is not resent on uncertain delivery", async () => {
@@ -2130,12 +2163,20 @@ test("Waiting review uses the one scenario chat action without submitting a new 
 test("Deployment approval sends the explicitly reviewed scope without a second send", async () => {
   const item = scenario("waiting_for_user");
   item.progress.stage = "deployment";
+  item.pendingFingerprint = "pending";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review scope" }];
   const review = { available: true, path: "local-evidence/review/deployment-review.md",
     fingerprint: "review-fingerprint", text: "# Deployment review\n\nProposed operations and costs." };
   const ui = await portal({ items: [item], review });
   ui.navigate("build");
   await ui.choose();
   assert.equal(ui.get("deployment-approval-action").hidden, false);
+  const card = ui.get("stage-history").children[0];
+  assert.equal(card.children.some((child) => child.textContent === "Continue within existing approvals"), false);
+  assert.ok(card.children.indexOf(ui.get("deployment-review"))
+    < card.children.findIndex((child) => child.textContent === "Open VS Code chat"));
+  assert.equal(ui.get("deployment-review-title").textContent, "Azure deployment authorization");
+  assert.match(ui.get("next-action").textContent, /No separate Continue action is needed/);
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
   ui.get("deployment-confirm").checked = true;
   ui.get("deployment-confirm").listeners.change();
@@ -2147,6 +2188,8 @@ test("Deployment approval sends the explicitly reviewed scope without a second s
   assert.equal(data.phase, "scenario");
   assert.equal(data.deploymentReviewFingerprint, "review-fingerprint");
   assert.match(data.text, /review fingerprint: review-fingerprint/);
+  assert.match(data.text, /Verify the file before editing it/);
+  assert.match(data.text, /Reuse matching prior authority for unchanged targets and operations/);
   assert.match(data.text, /authorize the necessary read-only Azure readiness, quota and what-if/);
   assert.match(data.text, /does not approve separate directory operations/);
   assert.equal(ui.get("conversation-input").value, "");
