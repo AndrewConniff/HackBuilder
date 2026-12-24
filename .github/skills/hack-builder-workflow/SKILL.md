@@ -107,6 +107,29 @@ Never bypass actual host, tenant or Azure restrictions.
 Separate local preparation, authorized cloud reads, installation writes and working-scenario suitability approval.
 Permission to use tools is not permission to change Azure or Entra, and a deployment approval is not hack approval.
 
+#### Builder-owned resource-group targets
+
+Resolve the planned resource-group name before presenting readiness or deployment scope.
+Use `scripts\azure_context.py`'s `discover` helper with the existing identity observation and saved scenario context:
+preserve previously reviewed targets and local `AZURE_RESOURCE_GROUP` settings. Without either, the helper
+uses `rg-{environment}`, where an absent azd environment defaults to the scenario slug.
+For example, an input-only `2nd-lamna-healthcare` reference proposes `rg-2nd-lamna-healthcare`.
+This is a local naming proposal, not proof that the group exists or permission to create it.
+Never borrow another scenario's group or change a previously authorized target silently.
+
+Do not ask the user to invent a new group name or report a missing proposed name as a blocker.
+Carry the resolved name consistently through the architecture/deployment review, parameter and azd wiring,
+and exact what-if command. Ask only about actual conflicting targets or an explicit requirement to reuse
+an externally managed group that cannot be resolved within existing authority.
+
+Check group existence only within authorized read scope. A nonexistent planned group is an installation
+dependency, not a naming question. Do not create an empty group during read-only preparation.
+If group-scoped what-if requires it to exist, keep that check pending and explain the dependency in the
+consolidated review. A subscription-scoped preview of group creation and the reference is an option only
+when the actual template, policy and user-authorized preview scope support it; never silently widen scope.
+Continue independent authorized checks and local work. Include any required creation in the reviewed deployment,
+and do not mark the unavailable what-if passed or reinterpret readiness consent as deployment consent.
+
 - Continue local analysis, public-documentation research, design/cost proposals, code and tests within the user's
   existing local scope. Do not ask permission merely to prepare a repair or price an unapproved addition.
   A local-only instruction still prohibits cloud operations; it does not block this local preparation.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "FBC workbook 2026-11-10; owner policy edits 2026-11-24",
+  "source": "FBC workbook 2026-11-10; owner policy edits through 2026-12-24",
   "approvedRegions": ["westus3"],
   "cosmosAutoscaleMaxThroughput": null,
   "models": {
@@ -19,6 +19,29 @@
     "key-vault", "managed-identity", "service-bus", "monitor", "event-grid",
     "automation", "container-registry", "communication-email", "logic-apps"
   ],
+  "applicationInsights": {
+    "maximumRulesPerComponent": 1,
+    "maximumActionGroups": 1,
+    "allowedArmRoleIds": [
+      "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
+      "43d0d8ad-25c7-4714-9337-8ba259a9fe05"
+    ],
+    "providerManagedResourceTypes": {
+      "Microsoft.AlertsManagement/smartDetectorAlertRules": {
+        "location": {"in": ["global"]},
+        "properties.detector.id": {"in": ["FailureAnomaliesDetector"]},
+        "properties.scope": {"length": 1},
+        "properties.actionGroups.groupIds": {"length": 1},
+        "properties.state": {"in": ["Enabled"]},
+        "properties.frequency": {"in": ["PT1M"]}
+      },
+      "Microsoft.Insights/actionGroups": {
+        "location": {"in": ["global"]},
+        "name": {"in": ["Application Insights Smart Detection"]},
+        "properties.enabled": {"in": [true]}
+      }
+    }
+  },
   "authorValidation": {
     "purpose": "author-validation",
     "resourceTypes": {

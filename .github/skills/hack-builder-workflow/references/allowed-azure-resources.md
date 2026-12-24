@@ -51,6 +51,7 @@ that a static resource/SKU check cannot prove.
 | Publication | Human-reviewed instruction changes; publication still requires explicit task authorization. |
 | Key Vault teardown | Disposable-lab settings do not grant permission to purge any vault. |
 | Synthetic identities | Explicit December 22, 2026 policy maintenance permits intake-supplied fictional identities. |
+| App Insights defaults | Dec 24, 2026: only provider-managed Failure Anomalies and its default action group. |
 
 The owner-approved region/model pairing is listed in Microsoft's
 [Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
@@ -150,7 +151,8 @@ Parent permission never implies permission for every child type. In particular:
 - Foundry: AIServices accounts, direct projects/connections, deployments and capability hosts.
 - Automation: accounts, runbooks, schedules and webhooks, not hybrid workers.
 - Identity: user-assigned identities/federated credentials and constrained Azure role assignments.
-- Monitoring: Log Analytics workspaces and workspace-based Application Insights.
+- Monitoring: Log Analytics workspaces and workspace-based Application Insights, plus the narrowly bounded
+  provider-managed default alert footprint below; not arbitrary alert declarations.
 - Email: communication services, email services and Azure-managed email domains.
 - Logic/Functions: Consumption workflows, FC1 serverfarms and function apps only.
 
@@ -165,6 +167,55 @@ group creation inside delivery templates or initialization scripts. Workload dep
 role grants, image/agent publication, account initialization and teardown still require their
 own scoped authorization. All workload resource limits remain unchanged; final Skillable
 delivery continues to target a supplied existing resource group.
+
+### Application Insights provider-managed monitoring
+
+On December 24, 2026, the owner explicitly authorized central policy maintenance to permit the
+Application Insights Failure Anomalies rule and its associated default action group.
+[Microsoft documents their automatic creation][failure-anomalies]. This resolves the prior conflict between
+permitted workspace-based Application Insights and its expected out-of-template resources.
+It authorizes no deployment, resource change, notification configuration, role grant or directory operation.
+
+- Permit `Microsoft.AlertsManagement/smartDetectorAlertRules` only for the provider-created
+  `Failure Anomalies - <component-name>` rule: global location, `FailureAnomaliesDetector`, enabled,
+  `PT1M` frequency, one scenario Application Insights component scope and one associated default group.
+  At most one rule per component; no custom detector parameters or notification payloads.
+- Permit `Microsoft.Insights/actionGroups` only for the global, enabled
+  `Application Insights Smart Detection` group associated with those rules, at most one group per
+  scenario inventory. Only the documented Monitoring Reader/Monitoring Contributor ARM-role receivers
+  are permitted, at most one of each. These are notification recipients, not permission grants.
+  No custom email, webhook, SMS, automation, function or other notification channels.
+  The receiver role IDs follow Microsoft's [Monitor built-in role definitions][monitor-roles].
+- The rule stays in its component's resource group. Components belong to one scenario group;
+  the associated default group must be in the same subscription. If Azure reuses a default group
+  in another group, review its exact ID and existing configuration within authorized reads;
+  do not adopt, change or delete unrelated notifications or grant new permissions.
+- These types are **provider-managed only**. Do not declare them in reference, starter, coach,
+  Skillable ARM, initialization scripts or conditional/nested templates. The ordinary compiled-template
+  checker continues to reject such declarations; this is not an alert-service allowlist.
+- Include the expected footprint and notification behavior in the existing architecture/deployment review.
+  Do not block before provisioning solely because these now-permitted defaults do not yet exist.
+  Do not deploy probes, disable Application Insights/monitoring or delete alerts to make the policy pass.
+  Reuse matching actual consent; review only genuinely new scope, costs or restrictions.
+- After authorized provisioning, inventory actual IDs, types, scopes, detector and receiver properties.
+  Unexpected resources, duplicate rules/groups, custom channels, denied reads or unverified configuration
+  block completion and suitability approval. A compiled template or what-if is not this runtime proof.
+  Preserve historical evidence and approvals; maintenance does not rewrite a recorded blocked result.
+
+Use the existing checker with a JSON object whose `resources` array contains the full resource records from
+actual authorized reads of each component, its rule and default group:
+
+```powershell
+python scripts\resource_policy.py <compiled-template.json> `
+  --application-insights-inventory <actual-monitoring-inventory.json>
+```
+
+The optional inventory check validates only the supplied records, not their collection, completeness in Azure,
+authorization or correspondence with deployed outputs. The scenario agent must independently verify those
+against the reviewed target. Do not use generated or assumed records as live evidence.
+
+[failure-anomalies]: https://learn.microsoft.com/azure/azure-monitor/alerts/proactive-failure-diagnostics
+[monitor-roles]: https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/monitor
 
 ## Identity, data and operations
 
@@ -189,8 +240,8 @@ DNS A record, Standard load balancer and at most two Standard public IPs. These 
 permission to declare such infrastructure directly. Inventory actual generated resources
 in the explicitly approved environment infrastructure group and stop on unexpected types,
 counts or SKUs. The service-created group's exact name requires scoped approval; arbitrary
-group creation in ARM remains denied. Existing monitoring-resource discrepancies must
-remain visible, not be silently whitelisted by this networking maintenance.
+group creation in ARM remains denied. Monitoring-resource discrepancies remain visible;
+only the separate December 24, 2026 default Application Insights exception above is permitted.
 
 This capability authorizes no cloud operation by itself. Obtain explicit target,
 networking, setup identity/roles, runner-publication and initialization approval, retain

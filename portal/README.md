@@ -34,7 +34,11 @@ Waiting milestones identify where a response is needed and can open the existing
 Brief, deployment and suitability reviews appear beside their corresponding milestones.
 Request details and stop send directly; request changes opens an editable draft.
 **Continue within existing approvals** asks the agent to proceed only within previously granted authority.
-It grants nothing new.
+It grants nothing new and is not shown alongside a reviewed authorization or summary-response action,
+or while a readiness-authorization request needs clarification.
+For a reviewed scope, use the single **Authorize reviewed read-only checks and continue** or
+**Authorize reviewed Azure deployment and continue** action instead. Its panel appears before secondary
+chat navigation, with the full review below the action. No separate Continue or Open chat action is required.
 An approval action is available only with the relevant current review. If the agent has not saved one, request
 the details or open VS Code chat; the portal cannot reconstruct the full request from a short status report.
 Earlier running reports are labelled as earlier reports while a later decision is pending; they do not prove
@@ -366,14 +370,15 @@ Other listed Markdown files also have formatted previews. Raw HTML is displayed 
 relative/unsafe links remain inert. No remote scripts, styles or Markdown packages are loaded.
 
 At an architecture, local-validation or deployment decision, review the exact targets, operations,
-costs and limitations, check the review confirmation and select **Approve reviewed Azure deployment**.
+costs and limitations, check the review confirmation and select **Authorize reviewed Azure deployment and continue**.
 The portal sends your explicit decision directly to the existing scenario conversation.
 It also authorizes the necessary read-only Azure readiness, quota and what-if checks for those reviewed targets,
 subject to explicit restrictions. It does not approve separate Entra operations, role assignments or privilege
 changes beyond the reviewed scope, event deployment or scenario suitability.
-The portal checks the displayed review fingerprint before dispatch; if the review or
-reported status changes, review the current plan again. The agent must also confirm it remains current.
-The fingerprint is a stale-display guard, not an authorization receipt. Open the scenario chat for other decisions.
+The portal checks the displayed review fingerprint and pending decision before dispatch.
+The fingerprint is SHA-256 of the review file's raw bytes; display-only reports do not change it.
+If the reviewed scope changes, review the current plan again. The agent must also confirm it remains current.
+The fingerprint is a change guard, not an authorization receipt. Open the scenario chat for other decisions.
 
 For the same scenario, handoffs include actual authorization and answered-decision history from **both**
 `.hackbuilder-portal/projects/<slug>.json` and `.fbcbuilder-portal/projects/<slug>.json`, with source provenance.

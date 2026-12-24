@@ -178,6 +178,14 @@ Linting checks against `bicepconfig.json` rules. Common lint warnings:
 
 ### ARM Template Validation API
 
+Application Insights' [bounded provider-managed defaults](
+../hack-builder-workflow/references/allowed-azure-resources.md#application-insights-provider-managed-monitoring)
+are allowed by central policy and need not exist before provisioning. Do not declare them in ARM or treat
+their expected automatic creation as an unlisted-resource blocker. After separately authorized provisioning,
+collect actual component/rule/group records and validate with `resource_policy.py --application-insights-inventory`.
+Verify those records against reviewed targets and deployed outputs; never substitute a static check for live proof.
+Unexpected configurations or unverified reads still block completion.
+
 ```powershell
 # Validate against Azure Resource Manager (without deploying)
 az deployment group validate `
@@ -230,6 +238,14 @@ Get-Content generated-scenarios/{project}/infra/main.bicepparam | Select-Object 
 | Secure param in plain text | Lint error                          | Use Key Vault reference or `@secure()` |
 
 ### Resolve Deployment Parameters Before Azure Calls
+
+First resolve [builder-owned resource-group targets](
+../hack-builder-workflow/SKILL.md#builder-owned-resource-group-targets) using the shared local target helper.
+A new resource-group name is builder-owned configuration, not a required business answer.
+Preserve actual reviewed targets and local azd settings; do not ask the user to invent a name.
+If the planned group does not exist, keep group-scoped validation/what-if pending as an installation dependency
+and disclose it in the consolidated review. Never create a group under read-only authority or report the
+dependency as a missing user input. Use a subscription-scoped preview only within its actual authorized scope.
 
 Inspect the compiled template and the exact parameter source used by the planned command.
 Resolve every required parameter, including environment-variable references and placeholders

@@ -85,6 +85,10 @@ description: >
    Post-approval composition may turn private access into a bounded challenge without removing coach access.
 1. Write `02-architecture-assessment.md` using the artifact template.
    Capture service alternatives, resource-policy compliance and unresolved decisions.
+   For Application Insights, include the [permitted provider-managed default alert footprint](
+   ../hack-builder-workflow/references/allowed-azure-resources.md#application-insights-provider-managed-monitoring)
+   and its notification behavior in the reviewed scope. Do not invent a pre-provisioning policy blocker
+   for those defaults; actual post-provisioning inventory remains required.
 1. Use `az-azure-diagrams` directly for diagrams and persist all decisions.
    This is the complete private reference architecture, not a learner starter.
 

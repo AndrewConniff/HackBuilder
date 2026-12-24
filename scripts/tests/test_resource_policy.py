@@ -258,7 +258,7 @@ class ResourcePolicyTests(unittest.TestCase):
         self.assertIn("Resource policy blocked:", result.stderr)
         self.assertNotIn("passed", result.stdout)
 
-    def test_application_insights_reports_unlisted_provider_created_alert_in_nested_templates(self) -> None:
+    def test_application_insights_defaults_do_not_block_but_alert_declarations_remain_denied(self) -> None:
         insights = {
             "type": "Microsoft.Insights/components", "location": "eastus",
             "properties": {"WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"},
@@ -270,22 +270,15 @@ class ResourcePolicyTests(unittest.TestCase):
         }]}
         notices = []
         policy.validate_template(template, notices=notices)
-        self.assertEqual(1, len(notices))
-        self.assertIn("Failure Anomalies alert rule", notices[0])
-        self.assertIn("resolve the policy conflict before deployment", notices[0])
-        notices = []
-        policy.validate_template({"resources": [storage()]}, notices=notices)
         self.assertEqual([], notices)
-        self.policy["resourceTypes"]["Microsoft.AlertsManagement/smartDetectorAlertRules"] = {}
-        notices = []
-        policy.validate_template(template, notices=notices)
-        self.assertIn("Microsoft.Insights/actionGroups", notices[0])
-        self.policy["resourceTypes"]["Microsoft.Insights/actionGroups"] = {}
-        notices = []
-        policy.validate_template(template, notices=notices)
-        self.assertEqual([], notices)
+        for resource_type in self.policy["applicationInsights"]["providerManagedResourceTypes"]:
+            template["resources"][0]["properties"]["template"]["resources"] = [
+                {"type": resource_type, "condition": False},
+            ]
+            with self.subTest(resource_type=resource_type), self.assertRaisesRegex(ValueError, "not allowed"):
+                policy.validate_template(template)
 
-    def test_cli_surfaces_provider_created_alert_without_claiming_full_clearance(self) -> None:
+    def test_cli_does_not_claim_live_monitoring_clearance_without_an_inventory(self) -> None:
         template = {"resources": [{
             "type": "Microsoft.Insights/components", "location": "westus3",
             "properties": {"WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"},
@@ -299,7 +292,115 @@ class ResourcePolicyTests(unittest.TestCase):
             )
         self.assertEqual(0, result.returncode)
         self.assertIn("checked ARM types", result.stdout)
-        self.assertIn("resolve the policy conflict before deployment", result.stderr)
+        self.assertEqual("", result.stderr)
+        self.assertNotIn("inventory: passed", result.stdout)
+
+    def monitoring_inventory(self) -> dict:
+        prefix = "/subscriptions/test-sub/resourceGroups/test-rg/providers/"
+        component_id = prefix + "Microsoft.Insights/components/test-app"
+        group_name = "Application Insights Smart Detection"
+        group_id = prefix + "Microsoft.Insights/actionGroups/" + group_name
+        return {"resources": [
+            {"id": component_id, "name": "test-app", "type": "Microsoft.Insights/components", "location": "eastus",
+             "properties": {"WorkspaceResourceId": prefix + "Microsoft.OperationalInsights/workspaces/test"}},
+            {"id": prefix + "Microsoft.AlertsManagement/smartDetectorAlertRules/Failure Anomalies - test-app",
+             "name": "Failure Anomalies - test-app", "type": "Microsoft.AlertsManagement/smartDetectorAlertRules",
+             "location": "global", "properties": {
+                 "detector": {"id": "FailureAnomaliesDetector"}, "state": "Enabled", "frequency": "PT1M",
+                 "scope": [component_id], "actionGroups": {"groupIds": [group_id]},
+             }},
+            {"id": group_id, "name": group_name, "type": "Microsoft.Insights/actionGroups", "location": "global",
+             "properties": {"enabled": True, "groupShortName": "SmartDetect", "emailReceivers": [],
+                            "armRoleReceivers": [
+                                {"name": "Monitoring Contributor", "roleId": "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
+                                 "useCommonAlertSchema": True},
+                                {"name": "Monitoring Reader", "roleId": "43d0d8ad-25c7-4714-9337-8ba259a9fe05",
+                                 "useCommonAlertSchema": True},
+                            ]}},
+        ]}
+
+    def test_live_default_footprint_is_bounded_and_can_reuse_a_reviewed_same_subscription_group(self) -> None:
+        inventory = self.monitoring_inventory()
+        policy.validate_application_insights_inventory(inventory)
+        group = inventory["resources"][2]
+        group["id"] = group["id"].replace("test-rg", "existing-monitoring-rg")
+        inventory["resources"][1]["properties"]["actionGroups"]["groupIds"] = [group["id"].upper()]
+        policy.validate_application_insights_inventory(inventory)
+        group["id"] = group["id"].replace("test-sub", "another-sub")
+        with self.assertRaisesRegex(ValueError, "span subscriptions"):
+            policy.validate_application_insights_inventory(inventory)
+
+    def test_monitoring_inventory_rejects_unrelated_detectors_targets_and_custom_notifications(self) -> None:
+        for index, path, value, error in (
+            (1, ("properties", "detector", "id"), "OtherDetector", "outside allowed"),
+            (1, ("properties", "scope"), ["/unrelated/component"], "inventoried scenario"),
+            (1, ("properties", "actionGroups", "groupIds"), ["/unrelated/group"], "inventoried scenario"),
+            (1, ("properties", "detector", "parameters"), {"threshold": 1}, "detector parameters"),
+            (1, ("properties", "actionGroups", "customWebhookPayload"), "custom", "notification payloads"),
+            (1, ("properties", "state"), "Disabled", "outside allowed"),
+            (2, ("name",), "Unrelated group", "outside allowed"),
+            (2, ("properties", "webhookReceivers"), [{"serviceUri": "https://example.test"}], "notification channels"),
+            (2, ("properties", "armRoleReceivers"), [{"name": "Owner", "roleId": "owner"}], "unapproved ARM role"),
+        ):
+            inventory = self.monitoring_inventory()
+            target = inventory["resources"][index]
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path, value=value), self.assertRaisesRegex(ValueError, error):
+                policy.validate_application_insights_inventory(inventory)
+
+    def test_monitoring_inventory_rejects_missing_duplicate_or_unproven_resource_records(self) -> None:
+        inventory = self.monitoring_inventory()
+        inventory["resources"].pop(1)
+        with self.assertRaisesRegex(ValueError, "each component"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        inventory["resources"].append(copy.deepcopy(inventory["resources"][1]))
+        with self.assertRaisesRegex(ValueError, "duplicate resource IDs"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        second_group = copy.deepcopy(inventory["resources"][2])
+        second_group["id"] = second_group["id"].replace("test-rg", "other-rg")
+        inventory["resources"].append(second_group)
+        with self.assertRaisesRegex(ValueError, "one associated"):
+            policy.validate_application_insights_inventory(inventory)
+        for field, value in (("id", "[resourceId('Microsoft.Insights/components', 'test-app')]"),
+                             ("condition", False), ("resources", [])):
+            inventory = self.monitoring_inventory()
+            inventory["resources"][0][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "literal matching|flat actual"):
+                policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        inventory["resources"][1]["id"] = inventory["resources"][1]["id"].replace("test-rg", "other-rg")
+        with self.assertRaisesRegex(ValueError, "component's resource group"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        inventory["resources"][0]["properties"]["WorkspaceResourceId"] = (
+            "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"
+        )
+        with self.assertRaisesRegex(ValueError, "literal same-subscription workspace"):
+            policy.validate_application_insights_inventory(inventory)
+
+    def test_cli_monitoring_inventory_is_explicit_and_errors_do_not_look_like_success(self) -> None:
+        inventory = self.monitoring_inventory()
+        inventory["resources"][0]["location"] = "westus3"
+        with tempfile.TemporaryDirectory() as temporary:
+            template_path = Path(temporary) / "template.json"
+            inventory_path = Path(temporary) / "inventory.json"
+            template_path.write_text(json.dumps({"resources": [inventory["resources"][0]]}), encoding="utf-8")
+            command = [sys.executable, "-B", str(Path(policy.__file__)), str(template_path),
+                       "--application-insights-inventory", str(inventory_path)]
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            passed = subprocess.run(command, capture_output=True, text=True, check=False)
+            inventory["resources"][1]["properties"]["scope"] = ["/unrelated/component"]
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            failed = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(0, passed.returncode, passed.stderr)
+        self.assertIn("inventory: passed for the supplied resource records", passed.stdout)
+        self.assertNotEqual(0, failed.returncode)
+        self.assertIn("Resource policy blocked:", failed.stderr)
+        self.assertNotIn("passed", failed.stdout)
 
     def test_notices_flag_placeholder_images_and_shared_key_logging_in_inline_templates(self) -> None:
         container = app()

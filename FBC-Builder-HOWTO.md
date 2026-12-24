@@ -732,10 +732,16 @@ When requested, review the deployment milestone or use **Open scenario chat** to
 - Expected cost, assumptions, ongoing charges and limitations.
 - What was already authorized and what additional scope, if any, needs your decision.
 
-The browser can show a formatted **Deployment review and next decision** when a suitable review file is available.
-After reviewing it, check the review confirmation and select **Approve reviewed Azure deployment**.
-The decision is sent directly to the existing scenario conversation.
-If the review or reported status changes, review the current plan again.
+The current milestone shows one authorization panel before its secondary chat and change controls.
+Review the scope below the button, check its review confirmation, then select the action that matches the request:
+
+- **Authorize reviewed read-only checks and continue** permits only the described readiness checks, not deployment.
+- **Authorize reviewed Azure deployment and continue** permits the reviewed deployment and necessary readiness checks.
+
+That single action sends your decision to the existing scenario conversation and requests continuation.
+You do not also need to select **Continue within existing approvals** or **Open VS Code chat**.
+Native VS Code tool-permission prompts, if any, remain separate.
+If the reviewed scope changes, review the current plan again; a display-only progress update does not invalidate it.
 Separate directory permissions and scenario suitability are not included.
 If the review panel is unavailable, ask the scenario agent to save a `deployment-review.md` with the proposed
 scope and refresh the portal. You can also review and respond directly in the existing chat.
@@ -757,9 +763,16 @@ For example:
 Use that wording only after checking the actual plan and resolving any directory-operation questions.
 It is not blanket consent for future resources or unrelated environments.
 Matching prior same-scenario approval can be reused; material new scope requires a focused review.
+The builder resolves a planned resource-group name from saved targets, local azd settings or its naming convention.
+You do not need to invent one. Its exact proposal belongs in the review before authorization.
+A group that does not yet exist is a deployment dependency, not a missing business answer;
+read-only permission does not allow its creation merely to run what-if.
 Real host, tenant, policy or RBAC denials remain blockers, not something permissive tool settings can bypass.
 
 After authorization, the conductor deploys, repairs in-scope implementation issues and validates real runtime behavior.
+The approved central policy permits Application Insights' provider-created default Failure Anomalies rule
+and its default action group. Their expected creation is not a pre-provisioning blocker.
+The agent must verify the actual footprint after deployment; custom alerts or notification channels remain excluded.
 A provisioned resource or a responding homepage is not enough.
 The expected proof includes model inference, agent invocation, application chat,
 required grounding/tools and a negative case.

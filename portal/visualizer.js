@@ -836,8 +836,16 @@ function renderMilestones(stages, listId, countId, item = null) {
       notice.textContent = "Architecture and diagrams must be completed before implementation continues.";
       li.append(notice);
     }
+    const currentStage = listId === "stage-history" && item?.progress.stage === stage.id;
+    const reviewedAuthorization = currentStage && !$("deployment-review").hidden
+      && (!$("readiness-approval-action").hidden || !$("deployment-approval-action").hidden);
+    const summaryResponse = currentStage && stage.id === "deployment" && !$("deployment-summary").hidden
+      && !$("deployment-summary-action").hidden;
+    if (currentStage && !$("deployment-review").hidden) li.append($("deployment-review"));
+    if (summaryResponse) li.append($("deployment-summary"));
     if (stage.status === "waiting_for_user") {
-      if (item?.progress.stage === stage.id && item.pendingFingerprint && milestoneActionsSupported) {
+      if (item?.progress.stage === stage.id && item.pendingFingerprint && milestoneActionsSupported
+          && !reviewedAuthorization && !summaryResponse && item.progress.decision !== "readiness-authorization") {
         const resume = document.createElement("button");
         const result = document.createElement("p");
         result.setAttribute("role", "status");
@@ -871,13 +879,15 @@ function renderMilestones(stages, listId, countId, item = null) {
         const deploymentReady = reviewContext?.slug === item.projectSlug
           && reviewContext.canApprove !== false
           && ["architecture", "local-validation", "deployment"].includes(stage.id);
+        const readinessReady = reviewContext?.slug === item.projectSlug && reviewContext.canAuthorizeReadiness;
         const suitabilityReady = stage.id === "review" && suitabilityContext?.slug === item.projectSlug;
         const summaryReady = stage.id === "deployment" && deploymentSummaryContext?.slug === item.projectSlug
           && deploymentSummaryContext.canRespond;
         const replyStatus = document.createElement("p");
         replyStatus.setAttribute("role", "status");
         for (const [kind, label] of [
-          ...(!deploymentReady && !suitabilityReady && !summaryReady ? [["details", "Request review details"]] : []),
+          ...(!deploymentReady && !readinessReady && !suitabilityReady && !summaryReady
+            ? [["details", "Request review details"]] : []),
           ["revise", "Request changes"], ["stop", "Request stop"],
         ]) {
           const choice = document.createElement("button");
@@ -902,8 +912,9 @@ function renderMilestones(stages, listId, countId, item = null) {
       if (stage.id === "requirements" && (item?.scoping?.available || item?.scoping?.canRespond)) {
         li.append($("brief-panel"));
       }
-      if (stage.id === item?.progress.stage && !$("deployment-review").hidden) li.append($("deployment-review"));
-      if (stage.id === "deployment" && !$("deployment-summary").hidden) li.append($("deployment-summary"));
+      if (stage.id === "deployment" && !$("deployment-summary").hidden && !summaryResponse) {
+        li.append($("deployment-summary"));
+      }
       if (stage.id === "review") {
         if (!$("suitability-unavailable").hidden) li.append($("suitability-unavailable"));
         if (!$("suitability-review").hidden) li.append($("suitability-review"));
@@ -1184,15 +1195,21 @@ async function showDeploymentReview(item, slug, version) {
   const deploymentDecision = ["architecture", "local-validation", "deployment"].includes(item.progress.stage);
   $("deployment-approval-action").hidden = !deploymentDecision || !canApprove;
   $("readiness-approval-action").hidden = !deploymentDecision || !canAuthorizeReadiness;
+  $("deployment-review-title").textContent = item.progress.decision === "readiness-authorization"
+    ? "Read-only Azure readiness authorization"
+    : deploymentDecision && canApprove ? "Azure deployment authorization" : "Deployment review and next decision";
   $("next-action").textContent = deploymentDecision
     ? !readinessDecisionSupported
       ? "Restart the portal server and reload before preparing a deployment approval."
       : !canApprove
       ? "The agent is requesting read-only readiness authorization, not deployment approval. "
-        + (canAuthorizeReadiness ? "Review the exact checks in this milestone before deciding."
+        + (canAuthorizeReadiness ? "Review the scope in the Read-only Azure readiness authorization panel, "
+          + "check its confirmation, then select Authorize reviewed read-only checks and continue. "
+          + "That single action sends your authorization and asks the existing agent to continue; it does not deploy."
           : "Request review details: the review must describe the exact targets and checks under "
             + "'Read-only readiness authorization' before the portal can offer this action.")
-      : "Read the review in this milestone, then decide. "
+      : "Review the scope in the Azure deployment authorization panel, check its confirmation, "
+      + "then select Authorize reviewed Azure deployment and continue. No separate Continue action is needed. "
       + "Matching prior consent is reused; only unresolved scope needs a response."
     : "Read the review below, then respond in the existing scenario conversation.";
 }
@@ -1259,7 +1276,12 @@ function milestoneDecision(kind, item, stage) {
       text: `For the ${stage} pending report ${item.pendingFingerprint}: ${messages[kind]}` };
   }
   if (!context || context.slug !== item?.projectSlug) return null;
-  const prefix = `(review fingerprint: ${context.fingerprint})`;
+  const prefix = `(review fingerprint: ${context.fingerprint}; SHA-256 of the file's raw bytes, `
+    + "verifiable with Get-FileHash -Algorithm SHA256). "
+    + "Verify the file before editing it; portal status updates do not invalidate this review. "
+    + "Do not require the fingerprint to be embedded in the file or confuse it with a suitability fingerprint. "
+    + "Reuse matching prior authority for unchanged targets and operations; request only genuinely missing "
+    + "authority or materially changed scope.";
   if (kind === "readiness" && context.canAuthorizeReadiness) {
     return { ...context, phase: "scenario", payload: { readinessReviewFingerprint: context.fingerprint },
       text: `I authorize only the read-only readiness checks and targets described in ${context.path} ${prefix}, `

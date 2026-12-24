@@ -39,7 +39,7 @@ import scenario_match
 import skillable_test_preview
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 36
+VERSION = 37
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -963,21 +963,31 @@ class Studio:
             if (phase != "scenario" or not review["available"]
                     or data["suitabilityFingerprint"] != review["fingerprint"]):
                 raise ValueError("The scenario review changed or is no longer awaiting approval. Review it again.")
+        review_context = None
         if "deploymentSummaryFingerprint" in data:
             summary = self.deployment_summary(slug)
             if (phase != "scenario" or not summary["available"] or not summary["canRespond"]
                     or data["deploymentSummaryFingerprint"] != summary["fingerprint"]):
                 raise ValueError("The deployment summary or pending decision changed. Review it again.")
+            review_context = {"kind": "deployment-summary", **{
+                key: summary[key] for key in ("path", "fingerprint", "text")
+            }}
         if "deploymentReviewFingerprint" in data:
             review = self.deployment_review(slug)
             if (phase != "scenario" or not review["available"] or not review["canApprove"]
                     or data["deploymentReviewFingerprint"] != review["fingerprint"]):
                 raise ValueError("The deployment review or pending decision changed. Review it again.")
+            review_context = {"kind": "deployment", **{
+                key: review[key] for key in ("path", "fingerprint", "text")
+            }}
         if "readinessReviewFingerprint" in data:
             review = self.deployment_review(slug)
             if (phase != "scenario" or not review["available"] or not review["canAuthorizeReadiness"]
                     or data["readinessReviewFingerprint"] != review["fingerprint"]):
                 raise ValueError("The readiness review or pending decision changed. Review it again.")
+            review_context = {"kind": "readiness", **{
+                key: review[key] for key in ("path", "fingerprint", "text")
+            }}
         if "pendingStageFingerprint" in data:
             item = self.scenario(slug)
             stage = item["progress"].get("stage", "")
@@ -1006,6 +1016,8 @@ class Studio:
                 "text": text.strip(), "resource": session["resource"],
                 "createdAtUtc": datetime.now(timezone.utc).isoformat(), "status": "pending",
             }
+        if review_context is not None:
+            value["reviewContext"] = review_context
         probe = self.chat_bridge(slug, phase, "ping", uuid.uuid4().hex)
         version = probe.get("version", "")
         if (probe.get("status") != "ready" or not isinstance(version, str)
@@ -1056,7 +1068,7 @@ class Studio:
         if not path.exists():
             return {"available": False}
         content = self.file(slug, relative).read_bytes()
-        fingerprint = hashlib.sha256(relative.encode("utf-8") + b"\0" + status_bytes + b"\0" + content).hexdigest()
+        fingerprint = hashlib.sha256(content).hexdigest()
         return {
             "available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint,
             "canRespond": (status.get("stage") == "deployment" and status.get("status") == "waiting_for_user"
@@ -1085,7 +1097,7 @@ class Studio:
         readiness_section = re.search(
             r"(?ims)^#{1,4}\s+Read-only readiness authorization\s*$\s*(.*?)(?=^#{1,4}\s|\Z)", text)
         readiness_described = bool(readiness_section and readiness_section.group(1).strip())
-        fingerprint = hashlib.sha256(relative.encode("utf-8") + b"\0" + status_bytes + b"\0" + content).hexdigest()
+        fingerprint = hashlib.sha256(content).hexdigest()
         return {"available": True, "path": relative, "text": text, "fingerprint": fingerprint,
                 "canApprove": (status.get("stage") in {"architecture", "local-validation", "deployment"}
                                and status.get("decision") != "readiness-authorization"),
@@ -1380,6 +1392,14 @@ class Studio:
                 "Distinguish unknown or denied evidence from an observed Azure eligibility failure. "
                 "Continue independent local preparation without a preliminary permission questionnaire: prepare "
                 "repair proposals, a preferred private execution path, execution wiring and incremental/total cost. "
+                "Resolve builder-owned resource-group targets with scripts\\azure_context.py discover before "
+                "readiness/deployment review. Preserve reviewed targets and local AZURE_RESOURCE_GROUP settings; "
+                f"without either or an existing azd environment, propose rg-{slug} locally. "
+                "Do not ask the user to invent a resource-group name. Keep the resolved name consistent in "
+                "the review, parameters, azd wiring and what-if command. A planned name is not proof of existence "
+                "or authority to create it. If the group does not exist, keep group-scoped what-if pending as an "
+                "installation dependency in the consolidated review; do not create it during read-only preparation "
+                "or silently widen to subscription-scoped what-if. Continue independent authorized checks. "
                 "Do not ask the user to choose runner discovery versus runner design just to prepare a review. "
                 "Defer unauthorized Azure/Entra reads and writes; label dependent checks pending rather than "
                 "assuming access or blocking all local work. Present one consolidated review of only missing "

@@ -3,97 +3,76 @@
   "scenarios": [
     {
       "schemaVersion": 1,
-      "id": "coffee-shop",
-      "title": "Coffee shop",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
+      "id": "2nd-lamna-healthcare",
+      "title": "Lamna Healthcare Appointment Reminders",
+      "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",
+      "industry": "Healthcare / Life Sciences",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "container-registry",
+        "monitor",
+        "managed-identity"
       ],
-      "services": [],
-      "domains": [],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability",
+        "safe-delivery"
+      ],
       "artifacts": [
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "e4594bde2cda9799714df1a278d54fb653bc7b34179cfb0a3042a5de1b78cd00"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "equip-ai",
-      "title": "Equip ai",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [],
-      "domains": [],
-      "artifacts": [
-        "scripts",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "f141ce6a03ccaaf1cc5c6f30860d3a94e0d8a627aa4330670a66197c90be23af"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "feedback-campaign",
-      "title": "Feedback campaign",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [],
-      "domains": [],
-      "artifacts": [
-        "infra",
-        "scripts",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "149d00e229656b70dbfba38cf5afdfc11e622edc7ef6ad74dc6bf3af4b3d5a6b"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "finance-customer-hack",
-      "title": "Finance customer hack",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [],
-      "domains": [],
-      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
         "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "5a60fa0641409ec6e510e152bf103ce472709492ad5c208a37ca92bdfdc1972b"
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "patient access",
+        "operations"
+      ],
+      "manifestDigest": "1d74fbf09c6c5a905a214ba9f43f459e8546373d8e00ce3030f80e25773dbdc7"
     },
     {
       "schemaVersion": 1,
-      "id": "finance-security-hack",
-      "title": "Finance security hack",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
+      "id": "2nd-proseware",
+      "title": "Proseware Schedule Variance Analysis",
+      "summary": "Deterministic synthetic staffing variance analysis with grounded AI interpretation and human review.",
+      "industry": "Media & Communications",
+      "services": [
+        "foundry",
+        "container-apps",
+        "storage",
+        "cosmos-db"
       ],
-      "services": [],
-      "domains": [],
+      "domains": [
+        "observability",
+        "data-protection",
+        "identity"
+      ],
       "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
+        "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "a039f55fe4c211e6d92cf907892d8fd886438ca312e19f1ab6aa64bcbb120a74"
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "operations",
+        "workforce management"
+      ],
+      "manifestDigest": "00b1190ac9acc6daf3703a8824767f698345f5f0947d97f7d4847e5048c8cb90"
     },
     {
       "schemaVersion": 1,
@@ -101,10 +80,6 @@
       "title": "Harbor & Pine Social Listening",
       "summary": "A retail marketing workflow that safely triages synthetic social feedback with grounded replies and human escalation.",
       "industry": "Retail & Consumer Goods",
-      "businessUnits": [
-        "sales",
-        "marketing"
-      ],
       "services": [
         "foundry",
         "storage",
@@ -130,6 +105,10 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "businessUnits": [
+        "sales",
+        "marketing"
+      ],
       "pillars": [
         "reliability",
         "security",
@@ -139,59 +118,31 @@
     },
     {
       "schemaVersion": 1,
-      "id": "hospitality-feedback",
-      "title": "Hospitality feedback",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
+      "id": "lamna-healthcare",
+      "title": "Lamna Healthcare Appointment Reminders",
+      "summary": "A synthetic health-provider workflow that plans consent-safe, human-approved reminders.",
+      "industry": "Healthcare / Life Sciences",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "monitor"
       ],
-      "services": [],
       "domains": [],
       "artifacts": [
-        "scripts",
-        "src"
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png"
       ],
       "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "a4b6729b75b75a8af8f8493ad740de8cca1f03173862d71da17b85345a017ea9"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "live-demo-project",
-      "title": "Live demo project",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
+      "metadataStatus": "curated",
       "businessUnits": [
-        "generic"
+        "patient access",
+        "operations"
       ],
-      "services": [],
-      "domains": [],
-      "artifacts": [
-        "scripts",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "22c77d834305e0f7ce6c4df06e07c3af92d884746a4e1dc8915ddf5a70291219"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "manu-multi-agent",
-      "title": "Manu multi agent",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
-      "services": [],
-      "domains": [],
-      "artifacts": [
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "needs-review",
-      "manifestDigest": "4126de5525ada13647f51e2eda9f85de594bccfd258702f5bc1f8f90746a1e0c"
+      "manifestDigest": "de2588ee9ea55a12729fc63722585bcc189eee9397c4642942cdf6a9464e9913"
     },
     {
       "schemaVersion": 1,
@@ -199,10 +150,6 @@
       "title": "Lakeshore Retail Social Listening",
       "summary": "A Lakeshore Retail workflow that safely triages synthetic social feedback with local human approval and Product Safety escalation.",
       "industry": "Retail & Consumer Goods",
-      "businessUnits": [
-        "sales",
-        "marketing"
-      ],
       "services": [
         "foundry",
         "storage",
@@ -229,6 +176,10 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "businessUnits": [
+        "sales",
+        "marketing"
+      ],
       "pillars": [
         "reliability",
         "security",
@@ -238,13 +189,65 @@
     },
     {
       "schemaVersion": 1,
-      "id": "resto-scale-agent",
-      "title": "Resto scale agent",
+      "id": "proseware",
+      "title": "Proseware Schedule Variance Analysis",
+      "summary": "A synthetic theme-park schedule-variance workflow with deterministic shift analysis, grounded AI narration and named human review.",
+      "industry": "Media & Communications",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "managed-identity",
+        "monitor"
+      ],
+      "domains": [
+        "identity",
+        "observability",
+        "data-protection",
+        "safe-delivery"
+      ],
+      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
+        "infra",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "operations",
+        "workforce management"
+      ],
+      "manifestDigest": "deefb45e63004586afbb17bf5567b860eefb5e8238bae923dbe7e57fdd30b29f"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "coffee-shop",
+      "title": "Coffee shop",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
       "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
       "businessUnits": [
         "generic"
       ],
+      "manifestDigest": "e4594bde2cda9799714df1a278d54fb653bc7b34179cfb0a3042a5de1b78cd00"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "equip-ai",
+      "title": "Equip ai",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "services": [],
       "domains": [],
       "artifacts": [
@@ -253,17 +256,37 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "6f794cc11fcb04bb72a9c7bda83805c73b6839e2a0c550be1e6e64ffbaee1930"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "retail-agentic",
-      "title": "Retail agentic",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
       "businessUnits": [
         "generic"
       ],
+      "manifestDigest": "f141ce6a03ccaaf1cc5c6f30860d3a94e0d8a627aa4330670a66197c90be23af"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "feedback-campaign",
+      "title": "Feedback campaign",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "infra",
+        "scripts",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "149d00e229656b70dbfba38cf5afdfc11e622edc7ef6ad74dc6bf3af4b3d5a6b"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "finance-customer-hack",
+      "title": "Finance customer hack",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "services": [],
       "domains": [],
       "artifacts": [
@@ -272,33 +295,35 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "5e4d7146099172916fe293ac144191178a5d851fb69ad2dad4e0304cf5a38f68"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "some-other-hack",
-      "title": "Some other hack",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
       "businessUnits": [
         "generic"
       ],
+      "manifestDigest": "5a60fa0641409ec6e510e152bf103ce472709492ad5c208a37ca92bdfdc1972b"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "finance-security-hack",
+      "title": "Finance security hack",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "services": [],
       "domains": [],
-      "artifacts": [],
+      "artifacts": [
+        "src"
+      ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "fd5426cce14027d81ee8090c97bb74fea51f046416cf67615b9d0d6d4b377f79"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "tue28seven",
-      "title": "Tue28seven",
-      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
-      "industry": null,
       "businessUnits": [
         "generic"
       ],
+      "manifestDigest": "a039f55fe4c211e6d92cf907892d8fd886438ca312e19f1ab6aa64bcbb120a74"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "hospitality-feedback",
+      "title": "Hospitality feedback",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
       "services": [],
       "domains": [],
       "artifacts": [
@@ -307,6 +332,119 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "a4b6729b75b75a8af8f8493ad740de8cca1f03173862d71da17b85345a017ea9"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "live-demo-project",
+      "title": "Live demo project",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "scripts",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "22c77d834305e0f7ce6c4df06e07c3af92d884746a4e1dc8915ddf5a70291219"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "manu-multi-agent",
+      "title": "Manu multi agent",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "4126de5525ada13647f51e2eda9f85de594bccfd258702f5bc1f8f90746a1e0c"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "resto-scale-agent",
+      "title": "Resto scale agent",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "scripts",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "6f794cc11fcb04bb72a9c7bda83805c73b6839e2a0c550be1e6e64ffbaee1930"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "retail-agentic",
+      "title": "Retail agentic",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "infra",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "5e4d7146099172916fe293ac144191178a5d851fb69ad2dad4e0304cf5a38f68"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "some-other-hack",
+      "title": "Some other hack",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
+      "manifestDigest": "fd5426cce14027d81ee8090c97bb74fea51f046416cf67615b9d0d6d4b377f79"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "tue28seven",
+      "title": "Tue28seven",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "scripts",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
       "manifestDigest": "2c27316a371171d5f407f5f17c85b416dd955ae2613cf40471d3f4fbe71ad737"
     },
     {
@@ -315,9 +453,6 @@
       "title": "Coffee to icecream",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
       "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
       "services": [],
       "domains": [],
       "artifacts": [
@@ -325,6 +460,9 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
       "pillars": [],
       "manifestDigest": "da6a151daf29883a00647913708d10a85868a23be255e44c929112c95111af29"
     },
@@ -334,9 +472,6 @@
       "title": "Dummy sample",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting. Source industry cell requires explicit classification review: Education; proposed focus: Higher Education",
       "industry": null,
-      "businessUnits": [
-        "generic"
-      ],
       "services": [],
       "domains": [
         "observability"
@@ -347,6 +482,9 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
+      "businessUnits": [
+        "generic"
+      ],
       "pillars": [
         "cost-optimization",
         "operational-excellence"
@@ -359,9 +497,6 @@
       "title": "Energy shift-note assistant",
       "summary": "A fundamental single-agent Foundry reference for drafting source-backed synthetic energy shift notes with one read-only tool and correlated Azure Monitor telemetry. Design confirmation and implementation are pending.",
       "industry": "Energy & Resources",
-      "businessUnits": [
-        "generic"
-      ],
       "services": [
         "foundry",
         "monitor"
@@ -375,6 +510,9 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "businessUnits": [
+        "generic"
+      ],
       "pillars": [
         "operational-excellence"
       ],
@@ -386,9 +524,6 @@
       "title": "Adatum Corporation IT Helpdesk Escalation",
       "summary": "Three-tier IT helpdesk with human-gated Foundry agents, authenticated Razor application, private reference infrastructure and durable immutable-audit coordination. App/IaC checks passed, but local validation is blocked by a native owner-only temporary-directory ACL permission failure. No Azure deployment, runtime acceptance or suitability approval.",
       "industry": "Professional & Business Services",
-      "businessUnits": [
-        "it"
-      ],
       "services": [
         "foundry",
         "app-service",
@@ -413,6 +548,9 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "businessUnits": [
+        "it"
+      ],
       "pillars": [],
       "manifestDigest": "f4b88bd8095cc257a075afc98230fce476ed8cca9f2281c1f9af37901b4b1580"
     },
@@ -422,9 +560,6 @@
       "title": "Adatum Corporation multilingual medication sales and pickup",
       "summary": "Sales-focused English, Spanish and French medication information and confirmation-gated synthetic ordering for in-store pickup, with Microsoft Foundry and explicit prescription-review boundaries.",
       "industry": "Healthcare / Life Sciences",
-      "businessUnits": [
-        "sales"
-      ],
       "services": [
         "foundry"
       ],
@@ -441,6 +576,9 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "businessUnits": [
+        "sales"
+      ],
       "pillars": [],
       "manifestDigest": "c9eae1a0a2a709284139f33e77027ac58f5ecd0a8b4026dfc24769ef5c56b1d4"
     },
@@ -450,9 +588,6 @@
       "title": "Lakeshore Retail grounded shopping and store-operations assistant",
       "summary": "Same existing reference: synthetic product discovery, store/SKU inventory and returns-policy guidance through a managed-identity .NET application and bounded Foundry specialists. Generic is the visible legacy business-unit fallback. Curated scope is not runtime validation or approval; historical package folders remain unchanged.",
       "industry": "Retail & Consumer Goods",
-      "businessUnits": [
-        "generic"
-      ],
       "services": [
         "foundry",
         "cosmos-db",
@@ -483,6 +618,9 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "businessUnits": [
+        "generic"
+      ],
       "pillars": [
         "security",
         "reliability",
