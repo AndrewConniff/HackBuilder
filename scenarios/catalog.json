@@ -11,14 +11,13 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "f2f2f39f2e4a447e4f56e000d0c636dd901fb9a839fd7c6c35f8f40eae251095"
+      "manifestDigest": "e4594bde2cda9799714df1a278d54fb653bc7b34179cfb0a3042a5de1b78cd00"
     },
     {
       "schemaVersion": 1,
@@ -30,14 +29,14 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "423bdd8add3aa073455240c80ece2b51176d53dc25ff1e7203481049e60ab5b4"
+      "manifestDigest": "f141ce6a03ccaaf1cc5c6f30860d3a94e0d8a627aa4330670a66197c90be23af"
     },
     {
       "schemaVersion": 1,
@@ -49,15 +48,15 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "infra",
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "b95bd2c284707e77fcefd5039fdaa96d3784307e25a4c52c0eb94caa9b766755"
+      "manifestDigest": "149d00e229656b70dbfba38cf5afdfc11e622edc7ef6ad74dc6bf3af4b3d5a6b"
     },
     {
       "schemaVersion": 1,
@@ -69,7 +68,6 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "infra",
@@ -77,7 +75,7 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "571148c9a004dc60e61ecbb74684fdc8d103f1da8e786ba7c04e90868945c746"
+      "manifestDigest": "5a60fa0641409ec6e510e152bf103ce472709492ad5c208a37ca92bdfdc1972b"
     },
     {
       "schemaVersion": 1,
@@ -89,14 +87,13 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "213de40b4e082ca701931e982d0ce622d41cc81b42610cb86147e079b61abedf"
+      "manifestDigest": "a039f55fe4c211e6d92cf907892d8fd886438ca312e19f1ab6aa64bcbb120a74"
     },
     {
       "schemaVersion": 1,
@@ -116,11 +113,6 @@
         "managed-identity",
         "monitor"
       ],
-      "pillars": [
-        "reliability",
-        "security",
-        "operational-excellence"
-      ],
       "domains": [
         "identity",
         "data-protection",
@@ -138,6 +130,11 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "pillars": [
+        "reliability",
+        "security",
+        "operational-excellence"
+      ],
       "manifestDigest": "2404df3cd681195fbe4faedc7772ba30a9ecc9a130bec55c182150a08db7c500"
     },
     {
@@ -150,14 +147,14 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "f5334a6151744ce29133ae0af681f8213469097103c3724843c37676144cb55e"
+      "manifestDigest": "a4b6729b75b75a8af8f8493ad740de8cca1f03173862d71da17b85345a017ea9"
     },
     {
       "schemaVersion": 1,
@@ -169,14 +166,14 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "ab987fd2b801643f8d8dd1f11cfd9c5f5f16880222946a7705689967e7d80b27"
+      "manifestDigest": "22c77d834305e0f7ce6c4df06e07c3af92d884746a4e1dc8915ddf5a70291219"
     },
     {
       "schemaVersion": 1,
@@ -188,20 +185,19 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "2152f16a93e14d4f07fbfbf7abd79a4572b13b56f178dbb375edc97bd2220889"
+      "manifestDigest": "4126de5525ada13647f51e2eda9f85de594bccfd258702f5bc1f8f90746a1e0c"
     },
     {
       "schemaVersion": 1,
       "id": "new-pine-example",
-      "title": "New Pine Example Social Listening",
-      "summary": "A retail marketing workflow that safely triages synthetic social feedback with grounded replies and local human escalation.",
+      "title": "Lakeshore Retail Social Listening",
+      "summary": "A Lakeshore Retail workflow that safely triages synthetic social feedback with local human approval and Product Safety escalation.",
       "industry": "Retail & Consumer Goods",
       "businessUnits": [
         "sales",
@@ -215,11 +211,6 @@
         "managed-identity",
         "monitor"
       ],
-      "pillars": [
-        "reliability",
-        "security",
-        "operational-excellence"
-      ],
       "domains": [
         "identity",
         "data-protection",
@@ -233,11 +224,17 @@
         "04-runtime-diagram.png",
         "azure.yaml",
         "infra",
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "curated",
-      "manifestDigest": "c428c35238145d6b13a2390cc52e8d434e2052a3e793a3b2b4c2a78cd8115129"
+      "pillars": [
+        "reliability",
+        "security",
+        "operational-excellence"
+      ],
+      "manifestDigest": "c45c97e1cd133dadf7834c3057e8908fa508fde228279cf389eb3a250da11630"
     },
     {
       "schemaVersion": 1,
@@ -249,14 +246,14 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "bc7be9ca51f6caaea98c3f58c12021fda087117c020b68709ed66e0645d62b44"
+      "manifestDigest": "6f794cc11fcb04bb72a9c7bda83805c73b6839e2a0c550be1e6e64ffbaee1930"
     },
     {
       "schemaVersion": 1,
@@ -268,7 +265,6 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "infra",
@@ -276,7 +272,7 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "67c3b1abdb787d2afe7f15b01a72bafe15b894c5e2afb95d8e2451880ab136f9"
+      "manifestDigest": "5e4d7146099172916fe293ac144191178a5d851fb69ad2dad4e0304cf5a38f68"
     },
     {
       "schemaVersion": 1,
@@ -288,12 +284,11 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "72712e6488ce3dd9ab152bfa5e8b1fe34b3475f6451cf0f371b6e4a5dec1eb5f"
+      "manifestDigest": "fd5426cce14027d81ee8090c97bb74fea51f046416cf67615b9d0d6d4b377f79"
     },
     {
       "schemaVersion": 1,
@@ -305,14 +300,14 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
+        "scripts",
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
-      "manifestDigest": "bb0a5b0674ba71bcff26416a01913aa643f9e0cb6670a255f34aa77de73541d9"
+      "manifestDigest": "2c27316a371171d5f407f5f17c85b416dd955ae2613cf40471d3f4fbe71ad737"
     },
     {
       "schemaVersion": 1,
@@ -324,13 +319,13 @@
         "generic"
       ],
       "services": [],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "src"
       ],
       "source": null,
       "metadataStatus": "needs-review",
+      "pillars": [],
       "manifestDigest": "da6a151daf29883a00647913708d10a85868a23be255e44c929112c95111af29"
     },
     {
@@ -343,10 +338,6 @@
         "generic"
       ],
       "services": [],
-      "pillars": [
-        "cost-optimization",
-        "operational-excellence"
-      ],
       "domains": [
         "observability"
       ],
@@ -356,6 +347,10 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
+      "pillars": [
+        "cost-optimization",
+        "operational-excellence"
+      ],
       "manifestDigest": "6453546489eb688bbdd9520213b952b725d0083657757e2eff962d2cc470233a"
     },
     {
@@ -371,9 +366,6 @@
         "foundry",
         "monitor"
       ],
-      "pillars": [
-        "operational-excellence"
-      ],
       "domains": [
         "observability"
       ],
@@ -383,6 +375,9 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "pillars": [
+        "operational-excellence"
+      ],
       "manifestDigest": "9939c53b91c4d885af9b0bfe1cea2f4907315620ecaec2c6b609ec0f5ba1c70c"
     },
     {
@@ -405,7 +400,6 @@
         "virtual-network",
         "monitor"
       ],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "01-requirements.md",
@@ -419,6 +413,7 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "pillars": [],
       "manifestDigest": "f4b88bd8095cc257a075afc98230fce476ed8cca9f2281c1f9af37901b4b1580"
     },
     {
@@ -433,7 +428,6 @@
       "services": [
         "foundry"
       ],
-      "pillars": [],
       "domains": [],
       "artifacts": [
         "01-requirements.md",
@@ -447,6 +441,7 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "pillars": [],
       "manifestDigest": "c9eae1a0a2a709284139f33e77027ac58f5ecd0a8b4026dfc24769ef5c56b1d4"
     },
     {
@@ -469,13 +464,6 @@
         "virtual-network",
         "monitor"
       ],
-      "pillars": [
-        "security",
-        "reliability",
-        "cost-optimization",
-        "operational-excellence",
-        "performance-efficiency"
-      ],
       "domains": [
         "identity",
         "private-networking",
@@ -495,6 +483,13 @@
       ],
       "source": null,
       "metadataStatus": "curated",
+      "pillars": [
+        "security",
+        "reliability",
+        "cost-optimization",
+        "operational-excellence",
+        "performance-efficiency"
+      ],
       "manifestDigest": "278ad40465b81fbafc54fb515888d7f7b23f6e7f225d8ebd288fb50a9179ca69"
     }
   ]

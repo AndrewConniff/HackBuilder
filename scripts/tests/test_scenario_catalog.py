@@ -47,6 +47,15 @@ class ScenarioCatalogTests(unittest.TestCase):
         self.assertNotIn("approval", serialized)
         self.assertNotIn("workflow-state", serialized)
 
+    def test_deployment_scripts_are_cataloged_as_reference_artifacts(self) -> None:
+        (self.source / "scripts").mkdir()
+        (self.source / "scripts" / "initialize.py").write_text("# setup\n", encoding="utf-8")
+
+        value = catalog.refresh(self.source, request=self.request)
+
+        self.assertIn("scripts", value["artifacts"])
+        self.assertTrue(catalog.discover(self.root)["scenarios"][0]["available"])
+
     def test_metadata_is_validated_not_silently_dropped(self) -> None:
         for metadata in (
             {"businessUnits": ["generic", "finance"]}, {"services": ["unknown"]},
