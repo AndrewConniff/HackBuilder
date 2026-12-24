@@ -14,6 +14,21 @@ hooks:
       command: python scripts/start_portal.py --hook
       windows: python scripts\start_portal.py --hook
       timeoutSec: 20
+  userPromptSubmitted:
+    - type: command
+      command: python scripts/portal_progress_hook.py prompt
+      windows: python scripts\portal_progress_hook.py prompt
+      timeoutSec: 10
+  postToolUse:
+    - type: command
+      command: python scripts/portal_progress_hook.py tool
+      windows: python scripts\portal_progress_hook.py tool
+      timeoutSec: 10
+  agentStop:
+    - type: command
+      command: python scripts/portal_progress_hook.py stop
+      windows: python scripts\portal_progress_hook.py stop
+      timeoutSec: 10
 ---
 
 # Scenario orchestrator
@@ -214,6 +229,8 @@ At each stage start/end and a genuine review/blocker, write a short display-only
 python scripts\portal_status.py <projectSlug> --stage architecture --status running --summary "Designing the reference"
 ```
 
+After a user replies to a blocker, failure or pending decision, promptly report the verified current state,
+even when it remains blocked. Do not wait for the user to request a portal refresh.
 For an architecture/deployment decision, save the review as `deployment-review.md` in the scenario root or
 `local-evidence\<record>\deployment-review.md`, then report `architecture` as `waiting_for_user`.
 Include the pending choice and available options in the concise report. Do not imply that missing what-if,

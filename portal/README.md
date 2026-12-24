@@ -413,6 +413,13 @@ Only the agent verifying actual evidence and user responses should reconcile rep
 other status writes. The helper warns about unresolved earlier reports when deployment is reported; the
 warning is not proof of completion or approval.
 
+For a scenario chat linked to its SDK session, agent-scoped hooks remind the agent to reconcile a blocked,
+failed or waiting report when work continues or the user replies. They request a report before the turn
+ends if it has not changed.
+They do not read or store the message, infer that a blocker was resolved, or grant approval.
+Hooks require a trusted workspace and an editor that runs agent-scoped hooks; disabled or unsupported
+hooks cannot guarantee the reminder. Customization changes may require a new or reloaded agent session.
+
 The board uses these user-facing states:
 
 - **Ready to start**: the brief is saved but has not been handed off. Select **Start scenario chat**.
