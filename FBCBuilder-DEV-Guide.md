@@ -333,8 +333,11 @@ It reuses valid existing observations and actual same-scenario authorization.
 It prepares local repairs and cost/security proposals without a preliminary cloud-permission questionnaire.
 Unauthorized Azure/Entra reads/writes remain pending.
 
-In the existing VS Code chat it presents one consolidated architecture/deployment review:
+In the existing VS Code conversation it presents one consolidated architecture/deployment review:
 exact identity and targets, operations, authorized what-if/readiness, costs, access paths and limitations.
+The portal displays this review at the relevant milestone and relays the user's explicit decision directly.
+For missing read-only readiness authority, the agent adds a populated `## Read-only readiness authorization`
+section to `deployment-review.md` and reports the typed readiness decision.
 Only missing authority or materially new scope needs a new decision.
 After authorization it deploys and repairs in-scope issues, proves runtime behavior and operator access,
 then prepares a review snapshot and demonstration.

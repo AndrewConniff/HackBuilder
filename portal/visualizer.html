@@ -194,6 +194,8 @@
       <p id="recovery-help" class="muted" hidden>Ask the existing scenario agent to inspect the blocker and resume
         from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
       <p id="recovery-status" role="status" hidden></p>
+      <div id="milestone-panels">
+      <section id="brief-panel">
       <details id="scoping-notes" class="brief-document" hidden open>
         <summary class="brief-document-heading">
           <span class="brief-document-label">From the agent's typewriter</span>
@@ -211,6 +213,7 @@
             <button id="brief-reuse-clear" type="button" class="secondary" hidden>Build fresh instead</button>
           </div>
           <div id="brief-reuse-cards" class="reuse-match-list"></div>
+        </section>
         </details>
         <section id="scoping-response" hidden aria-labelledby="scoping-response-title">
           <h3 id="scoping-response-title">Review this brief</h3>
@@ -254,9 +257,9 @@
             every deployment operation and is not proof of deployment or authorization.</p>
           <article id="deployment-summary-content" class="markdown"></article>
           <div id="deployment-summary-action" hidden>
-            <button id="prepare-summary-response" type="button">Approve reviewed deployment summary</button>
-            <p class="muted">Prepares a message for you to review and send in the portal conversation.
-              It permits continuation only within your existing authorization and does not approve additional scope.</p>
+            <label><input id="summary-confirm" type="checkbox"> I reviewed this summary and its limitations.</label>
+            <button id="prepare-summary-response" type="button">Approve reviewed summary and continue</button>
+            <p class="muted">Sends your decision to the existing agent. Continuation is limited to your existing authorization.</p>
             <p id="deployment-summary-status" role="status"></p>
           </div>
         </section>
@@ -285,17 +288,23 @@
         <h3 id="deployment-review-title">Deployment review and next decision</h3>
         <p id="review-path" class="muted"></p>
         <article id="review-content" class="markdown"></article>
+        <div id="readiness-approval-action" hidden>
+          <label><input id="readiness-confirm" type="checkbox"> I reviewed the specific targets and read-only checks above.</label>
+          <button id="approve-readiness" type="button">Authorize reviewed read-only checks</button>
+          <p class="muted">This does not authorize deployment, writes, directory changes or new permissions.</p>
+          <p id="readiness-approval-status" role="status"></p>
+        </div>
         <div id="deployment-approval-action" hidden>
-          <button id="prepare-deployment-approval" type="button">Prepare Azure deployment approval</button>
-          <p class="muted">After reviewing the targets, operations, costs and limitations above, prepare an approval
-            message for the existing scenario chat. It also authorizes the necessary read-only Azure readiness,
+          <label><input id="deployment-confirm" type="checkbox"> I reviewed the proposed targets, operations and limitations above.</label>
+          <button id="prepare-deployment-approval" type="button">Approve reviewed Azure deployment</button>
+          <p class="muted">Sends your approval to the existing scenario agent. It also authorizes the necessary read-only Azure readiness,
             quota and what-if checks for those targets, subject to your explicit restrictions.
-            Review and send the message to make your decision.
             Separate directory operations, role assignments beyond the reviewed scope and scenario suitability
             are not approved by this action.</p>
           <p id="deployment-approval-status" role="status"></p>
         </div>
       </section>
+      </div>
       <p id="scenario-handoff-status" role="status"></p>
       <details><summary>Agent-reported steps</summary><ul id="steps"></ul></details>
       <h3>Reference files</h3>
@@ -364,6 +373,7 @@
           <label for="conversation-input">Message the existing agent</label>
           <textarea id="conversation-input" rows="3" maxlength="8000"
             placeholder="Answer a question, clarify the scenario or ask for an update."></textarea>
+          <p class="muted">Enter sends; Shift+Enter adds a new line.</p>
           <button id="conversation-send" type="submit" disabled>Send message</button>
         </form>
       </aside>
