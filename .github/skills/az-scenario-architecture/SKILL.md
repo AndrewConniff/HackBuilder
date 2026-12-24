@@ -22,8 +22,8 @@ description: >
    exact service/SKU, required zones/features, model quota, provider restrictions and usable quota headroom.
    Read and produce the subscription matrix in `00-region-availability.json` before calling a region deployable.
    Use the workflow's [subscription regional readiness](../hack-builder-workflow/SKILL.md#subscription-regional-readiness).
-1. Trace industry and `businessUnits` into personas, data ownership, app workflows,
-   handoffs and acceptance. Generic means an industry workflow without unit targeting.
+1. Trace industry and any supplied business scope into personas, data ownership, app workflows,
+   handoffs and acceptance. Units are optional; Generic means a workflow without unit targeting.
    For adaptations, source architecture is read-only guidance, not inherited
    deployment state, scopes, approvals or runtime evidence. Confirm the new target design.
 1. Reconcile the requirements' [learner and coach provisioning inventory](

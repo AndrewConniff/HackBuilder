@@ -27,15 +27,16 @@ BUSINESS_UNITS = (
 )
 
 
-def business_units(value: object) -> list[str]:
-    allowed = {key for key, _ in BUSINESS_UNITS}
+def business_units(value: object) -> list[str] | None:
+    if value is None:
+        return None
     if (
-        not isinstance(value, list) or not value
-        or any(not isinstance(item, str) or item not in allowed for item in value)
-        or len(set(value)) != len(value)
+        not isinstance(value, list)
+        or any(not isinstance(item, str) or not item.strip() for item in value)
+        or len({item.strip().casefold() for item in value}) != len(value)
     ):
-        raise ValueError("Business units must be a nonempty list of unique catalog IDs.")
-    if "generic" in value and len(value) != 1:
+        raise ValueError("Business units must be a list of unique nonempty text labels, or null when unspecified.")
+    if any(item.strip().casefold() == "generic" for item in value) and len(value) != 1:
         raise ValueError("Generic cannot be combined with specific business units.")
     return value
 
@@ -112,9 +113,10 @@ def validate(value: dict, slug: str) -> dict:
     result = {
         "schemaVersion": 1, "id": slug,
         **{key: value[key] for key in (
-            "title", "summary", "industry", "businessUnits", "services", "domains",
+            "title", "summary", "industry", "services", "domains",
             "artifacts", "source", "metadataStatus",
         )},
+        "businessUnits": value.get("businessUnits"),
     }
     if "pillars" in value:
         result["pillars"] = value["pillars"]
@@ -168,7 +170,7 @@ def inferred(folder: Path, request: dict | None = None) -> dict:
         "title": folder.name.replace("-", " ").capitalize(),
         "summary": summary,
         "industry": industry,
-        "businessUnits": request.get("businessUnits", ["generic"]),
+        "businessUnits": request.get("businessUnits"),
         **selections,
         "artifacts": [name for name in REFERENCE_FILES if (folder / name).exists()],
         "source": (
@@ -194,6 +196,9 @@ def refresh(folder: Path, request: dict | None = None, metadata: dict | None = N
     if request is not None:
         for field in ("industry", "businessUnits", "services", "domains"):
             if field in request:
+                if (field == "businessUnits" and request[field] in (None, [])
+                        and value.get(field)):
+                    continue
                 value[field] = request[field]
         source = request.get("reuseSource")
         if source:

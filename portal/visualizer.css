@@ -24,6 +24,9 @@ main { min-width: 0; }
 .nav-step { width: 28px; height: 28px; display: grid; place-items: center; flex-shrink: 0;
   border-radius: 50%; background: var(--surface); color: var(--accent); font-weight: 700; }
 .project-switch { max-width: 480px; margin-bottom: 20px; font-weight: 600; }
+.loading-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 400; }
+.loading-spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent);
+  border-radius: 50%; animation: milestone-spin 1s linear infinite; }
 .brief-reuse { margin: 20px 0; padding: 18px; border: 1px dashed var(--accent);
   border-radius: 8px; background: var(--surface); min-width: 0; }
 .reuse-match-list { display: grid; gap: 12px; }
@@ -168,7 +171,7 @@ summary { cursor: pointer; font-weight: 600; }
   vertical-align: middle; animation: milestone-spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .stage-history [data-status="running"] .milestone-icon, #test-status[data-status="running"]::before,
-  #test-publication-status[data-status="running"]::before { animation: none; }
+  #test-publication-status[data-status="running"]::before, .loading-spinner { animation: none; }
 }
 .file-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 18px; }
 .file { display: block; padding: 4px 0; background: none; border: 0; color: var(--accent); text-align: left;

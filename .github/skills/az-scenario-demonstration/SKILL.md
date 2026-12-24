@@ -14,8 +14,8 @@ description: >
 1. Write `demoguide/demoguide.md`: audience, business story, prerequisites,
    exact live app flow, expected grounded/tool behavior, observable negative
    case, timing, cost and limitations. Use real outputs, not fabricated success.
-   Demonstrate the requirements' industry and `businessUnits` through the selected
-   personas, app/data and cross-unit handoffs. Generic has no unit targeting.
+   Demonstrate the requirements' industry and supplied business scope through the
+   personas, app/data and relevant handoffs. Units are optional; Generic has no unit targeting.
    Follow the selected [agentic pattern](../az-scenario-requirements/references/agentic-patterns.md):
    demonstrate its useful business output, visible coordination/action evidence,
    required human decision and one bounded failure/recovery path. Do not substitute

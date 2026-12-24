@@ -37,8 +37,11 @@
     <p id="error" role="alert" hidden></p>
     <div id="project-switch" class="project-switch" hidden>
       <label>Working scenario
-        <select id="active-project"><option value="">Choose a scenario</option></select>
+        <select id="active-project" disabled><option value="">Choose a scenario</option></select>
       </label>
+      <p id="scenarios-loading" class="loading-status" role="status">
+        <span class="loading-spinner" aria-hidden="true"></span>Loading scenarios...</p>
+      <p id="scenarios-unavailable" role="status" hidden>Scenarios could not be loaded. Refresh or reload the page to retry.</p>
       <button id="open-agent" type="button" hidden>Open scenario chat</button>
       <p id="scenario-chat-link-status" class="muted"></p>
     </div>
@@ -158,7 +161,7 @@
           <input id="import-folder" type="file" webkitdirectory multiple>
         </label>
         <p class="muted">The folder or ZIP name becomes the project slug. It must contain
-          demo-deploy-intake/01-requirements.md. Maximum 1,000 files and 25 MiB uncompressed.</p>
+          demo-deploy-intake/01-requirements.md. Maximum 1,000 files.</p>
         <label>Existing scenario to adapt (optional)
           <select id="import-source"><option value="">Build fresh</option></select>
         </label>
@@ -176,7 +179,7 @@
       <div class="section-heading"><h3 id="scenarios-title">Scenarios</h3>
         <button id="refresh" type="button" class="secondary">Refresh</button></div>
       <p class="muted">Status comes from the agent's JSON reports. The portal does not run or supervise agents.</p>
-      <div id="board" class="board"></div>
+      <div id="board" class="board" hidden></div>
     </section>
     <section id="scenario" class="panel" hidden aria-labelledby="scenario-title">
       <div class="section-heading"><h2 id="scenario-title"></h2><span id="scenario-status" class="tag"></span></div>
@@ -308,8 +311,8 @@
         <div class="section-heading"><h3 id="hack-scenarios-title">Scenarios</h3>
           <button id="refresh-hack" type="button" class="secondary">Refresh</button></div>
         <p class="muted">Status uses agent reports and current validation evidence; it does not indicate agent liveness.</p>
-        <div id="hack-board" class="board"></div>
-        <p id="hack-empty">No eligible scenarios yet. Complete the reference and obtain current suitability approval in
+        <div id="hack-board" class="board" hidden></div>
+        <p id="hack-empty" hidden>No eligible scenarios yet. Complete the reference and obtain current suitability approval in
           <a href="#build">Build &amp; validate</a>.</p>
         <p id="hack-select" hidden>Select a scenario card or use Working scenario to see its hack creation details.</p>
       </section>

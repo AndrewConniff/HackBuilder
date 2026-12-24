@@ -133,9 +133,9 @@ initialization scripts and instruction folders before recording package validati
 
 ## Default writing style
 
-- Preserve the approved industry and exact `businessUnits` across personas,
+- Preserve the approved industry and any supplied `businessUnits` across personas,
   challenge stories, data, evidence and private coach notes. Generic is a typical
-  industry workflow with no unit targeting, not every business unit.
+  industry workflow with no unit targeting, not every business unit. Unspecified units need no selection.
 - Use plain headings, prose and navigation without decorative emoji. Preserve
   functional time/difficulty badges, Markdown checkboxes and alert callouts.
 - Second person, imperative, present tense. Sentence case headings.

@@ -206,6 +206,108 @@ class VisualizerTests(unittest.TestCase):
                     self.studio.import_inputs(self.input_zip(entries))
                 execute.assert_not_called()
 
+    def test_import_accepts_unspecified_business_units(self) -> None:
+        for marker, supplied in (("missing", {}), ("null", {"businessUnits": None}),
+                                 ("empty", {"businessUnits": []}),
+                                 ("custom", {"businessUnits": ["Store Support"]})):
+            with self.subTest(marker=marker):
+                slug = f"import-{marker}"
+                data = self.input_zip({
+                    "demo-deploy-intake/01-requirements.md": b"# Requirements",
+                    "demo-deploy-intake/request.json": json.dumps(supplied).encode(),
+                })
+                data["name"] = f"{slug}.zip"
+                with patch.object(self.studio, "create_workspace",
+                                  side_effect=lambda name: self.studio.folder(name).mkdir(parents=True)):
+                    result = self.studio.import_inputs(data)
+                self.assertEqual(supplied.get("businessUnits"), result["businessUnits"])
+                self.assertEqual(supplied, json.loads((self.studio.folder(slug) / "input" /
+                                 "demo-deploy-intake" / "request.json").read_text(encoding="utf-8")))
+
+    def test_http_import_accepts_empty_business_units(self) -> None:
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        data = self.input_zip({
+            "demo-deploy-intake/01-requirements.md": b"# Requirements",
+            "demo-deploy-intake/request.json": b'{"businessUnits": []}',
+        })
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(client.close)
+        with patch.object(server.app, "create_workspace",
+                          side_effect=lambda slug: server.app.folder(slug).mkdir(parents=True)):
+            client.request("POST", "/api/import", json.dumps(data), {"Content-Type": "application/json"})
+            response = client.getresponse()
+            body = json.loads(response.read())
+        self.assertEqual(201, response.status, body)
+        self.assertEqual([], body["businessUnits"])
+
+    def test_import_accepts_zip_with_large_uncompressed_file(self) -> None:
+        output = io.BytesIO()
+        size = 25 * 1024 * 1024 + 1
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("demo-deploy-intake/01-requirements.md", b"# Requirements")
+            archive.writestr("data.csv", b"a" * size)
+        slug, files = portal.intake_import.unpack({
+            "name": "large-upload.zip", "kind": "zip",
+            "content": base64.b64encode(output.getvalue()).decode(),
+        })
+        self.assertEqual("large-upload", slug)
+        self.assertEqual(size, len(files["data.csv"]))
+
+    def test_import_still_enforces_file_count(self) -> None:
+        with self.assertRaisesRegex(ValueError, "at most 1000 files"):
+            portal.intake_import.unpack({
+                "name": "large-upload", "kind": "folder",
+                "files": [{"path": f"{index}.txt", "content": ""} for index in range(1001)],
+            })
+
+    def test_http_import_accepts_large_folder_payload(self) -> None:
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=30)
+        self.addCleanup(client.close)
+        size = 28 * 1024 * 1024
+        payload = json.dumps({
+            "name": "large-upload", "kind": "folder", "files": [
+                {"path": "demo-deploy-intake/01-requirements.md",
+                 "content": base64.b64encode(b"# Requirements").decode()},
+                {"path": "data.csv", "content": base64.b64encode(b"a" * size).decode()},
+            ],
+        })
+        self.assertGreater(len(payload), 36 * 1024 * 1024)
+        with patch.object(server.app, "create_workspace",
+                          side_effect=lambda slug: server.app.folder(slug).mkdir(parents=True)):
+            client.request("POST", "/api/import", payload, {"Content-Type": "application/json"})
+            response = client.getresponse()
+            body = response.read()
+        self.assertEqual(201, response.status, body)
+        self.assertEqual(size, (server.app.folder("large-upload") / "input" / "data.csv").stat().st_size)
+
+    def test_http_import_reports_resource_exhaustion(self) -> None:
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(client.close)
+        with patch.object(server.app, "import_inputs", side_effect=MemoryError):
+            with self.assertLogs(portal.LOG, level="ERROR"):
+                client.request("POST", "/api/import", "{}", {"Content-Type": "application/json"})
+                response = client.getresponse()
+                body = json.loads(response.read())
+        self.assertEqual(413, response.status)
+        self.assertIn("available memory", body["error"])
+
     def test_intake_saves_only_brief_and_cannot_overwrite_existing_scenario(self) -> None:
         with patch.object(portal.subprocess, "run") as execute:
             state = self.save()
@@ -214,6 +316,13 @@ class VisualizerTests(unittest.TestCase):
         self.assertFalse(self.studio.folder("test-scenario").exists())
         with self.assertRaisesRegex(ValueError, "already exists"):
             self.studio.save_brief(self.data)
+
+    def test_intake_preserves_optional_business_context(self) -> None:
+        for value in (None, [], ["Store Support"]):
+            with self.subTest(value=value):
+                self.assertEqual(value, self.studio.intake({**self.data, "businessUnits": value})["businessUnits"])
+        self.assertIsNone(self.studio.intake({key: value for key, value in self.data.items()
+                                              if key != "businessUnits"})["businessUnits"])
 
     def test_invalid_input_and_paths_fail_before_handoff(self) -> None:
         for field, value in (("projectSlug", "../elsewhere"), ("prompt", ""), ("industry", "unknown"),
@@ -528,10 +637,11 @@ class VisualizerTests(unittest.TestCase):
                 text = (state / "scenario-handoff.txt").read_text(encoding="utf-8")
                 if pattern["id"] == "ai-decides":
                     self.assertIn("Do not ask the user to select a pattern", text)
-                    self.assertIn("described customer, exact industry, business units", text)
+                    self.assertIn("described customer, exact industry, any supplied business units", text)
                 else:
                     self.assertIn(f"{pattern['name']} ({pattern['id']})", text)
                     self.assertIn("before substituting another pattern", text)
+                self.assertIn("Business units are optional.", text)
                 self.assertIn("agentic-patterns.md", text)
                 self.assertIn("measurable runtime contract", text)
                 self.assertIn("not permission to delegate Copilot work", text)
@@ -1662,6 +1772,9 @@ class VisualizerTests(unittest.TestCase):
             for path in ("/api/runs", "/api/system/azure-identity", "/api/readiness/repair", "/api/runs/old/continue"):
                 self.assertEqual(404, call("POST", path)[0])
             self.assertEqual(403, call("GET", "/api/scenarios", {"Origin": "https://example.test"})[0])
+            status, body = call("POST", "/api/scenarios", payload={"data": "x" * 32768})
+            self.assertEqual(400, status)
+            self.assertIn("1-32768 bytes", json.loads(body)["error"])
             execute.assert_not_called()
 
     def test_http_deletes_only_after_exact_confirmation(self) -> None:

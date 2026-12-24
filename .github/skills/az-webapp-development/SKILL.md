@@ -34,10 +34,11 @@ Inspect existing application code read-only where needed; reconcile material des
 
 ## Business scope prerequisite
 
-Read the approved design's industry, `businessUnits`, personas and workflows from
-requirements. Apply the workflow's exact IDs and Generic exclusivity. Generic
+Read the approved design's industry, optional `businessUnits`, personas and workflows from
+requirements. Preserve supplied labels and apply the workflow's Generic exclusivity. Generic
 uses a typical industry workflow without unit targeting; specific selections
 shape the app's pages, actions, role labels, ownership and cross-unit handoffs.
+When units are unspecified, derive those details from the brief and data instead.
 
 Use the imported synthetic data, documents and seed relationships for that scope.
 Do not regenerate supplied data. Derive only missing application behavior and tests.
@@ -47,7 +48,7 @@ retail workflow without department targeting. Unit selection does not grant acce
 preserve designed identity/RBAC and data boundaries.
 
 For a catalog adaptation, use source architecture as read-only guidance and
-adapt the business application to the target industry, units and imported data.
+adapt the business application to the target industry, business scope and imported data.
 Do not merely rename source pages or copy source datasets/packages. Keep the source
 untouched; never import deployment state, secrets, scopes, approvals or runtime success.
 Refresh technical evidence and validate the new target independently.

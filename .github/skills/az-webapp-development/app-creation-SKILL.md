@@ -27,8 +27,9 @@ for additional identities not supplied in the intake. Never invent real people.
 
 ## Purpose
 
-The requirements' industry and `businessUnits` govern the business experience.
-Use the workflow's stable IDs and exclusive Generic meaning. Tailor personas,
+The requirements' industry and business context govern the business experience.
+When `businessUnits` are supplied, preserve their labels and the exclusive Generic meaning.
+Unspecified units require no selection. Tailor personas,
 pages, agent instructions, knowledge documents, tools, seed records and evaluation
 cases to that scope, including explicit cross-unit handoffs when applicable.
 Catalog adaptations reuse architecture only as read-only guidance: adapt the

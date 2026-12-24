@@ -368,7 +368,9 @@ There is no portal process-termination or old-worker execution endpoint.
 New scenario intake uses `POST /api/import` with a ZIP or browser-selected folder.
 The original name is the slug; validated files are copied to the scenario's `input`
 directory using the workspace helper. `demo-deploy-intake/01-requirements.md` is required.
-Imports are limited to 1,000 files and 25 MiB uncompressed and reject unsafe paths and links.
+Imports are limited to 1,000 files and reject unsafe paths and links. There is no fixed import size limit;
+the browser and server hold the encoded inputs in memory, so available memory still constrains large uploads.
+Only trusted inputs should be imported: ZIP expansion can exhaust available memory or disk space.
 Existing `/api/scenarios` brief handling remains for legacy records and compatibility.
 Imported synthetic data retains its distribution restrictions; ingestion or handoff grants no cloud authority.
 
@@ -549,7 +551,7 @@ Historical `projects\<slug>.json` records can also exist; they are not a current
 | `prompt` | Trimmed, nonempty, 1-6,000 characters |
 | `industry` | Exact repository CSV industry label |
 | `intakeMode` | `build` or `scope` |
-| `businessUnits` | Nonempty unique known IDs; Generic exclusive |
+| `businessUnits` | Optional `null` or unique nonempty labels; `[]` means unspecified; Generic exclusive |
 | `agenticPattern` | Valid catalog ID; default `ai-decides` |
 | `services` | Unique known IDs; Foundry inserted as baseline |
 | `domains` | Unique known catalog IDs |
@@ -557,9 +559,10 @@ Historical `projects\<slug>.json` records can also exist; they are not a current
 
 Creation rejects an existing brief or existing target workspace.
 Refined scope belongs in scoping notes/responses, not destructive edits to original intake.
-Business-unit IDs are `generic`, `executives`, `it`, `operations`, `communications`,
+Historical business-unit IDs are `generic`, `executives`, `it`, `operations`, `communications`,
 `executive-assistant`, `legal`, `hr`, `business-manager`, `finance`, `sales` and `marketing`.
 Generic means industry-typical workflow without unit targeting, not every specific unit selected.
+Missing, null and empty units remain unspecified; custom labels are preserved without catalog mapping.
 
 ### Scoping and messages
 
@@ -797,14 +800,15 @@ The portal itself neither publishes nor approves, and agent-reported status is n
 - [scenarios/catalog.json][scenario-index]: portable reference metadata/index, not deployment state.
 - [scenarios/registry.json](scenarios/registry.json): separate scenario registry; not portal execution authority.
 
-Industry choices are read from [the repository CSV][industries], and business units from catalog code.
+Industry choices are read from [the repository CSV][industries]. Catalog code retains historical unit options;
+imported unit labels can also be supplied without selecting from that catalog.
 Discovery reads local manifests, infers visibly unreviewed metadata for older local references,
 and supplements them with portable catalog entries when the source is absent locally.
 Inference/discovery does not curate or deploy anything.
 Local availability requires actual allowed reference artifacts including `infra` and `src`.
 Catalog-only entries stay unavailable/inspiration-only.
 
-Manifest v1 includes ID, title, summary, exact industry, units, services, domains,
+Manifest v1 includes ID, title, summary, exact industry, optional units, services, domains,
 allowlisted artifacts, optional source provenance and `metadataStatus`.
 Curated metadata must be explicitly maintained through the CLI:
 
@@ -1137,8 +1141,8 @@ Do not add another agent, queue, runner, cloud sign-in flow or approval engine a
   matching feature extraction where relevant and tests.
 - Industries: update exact intake catalog evidence and separately extend Skillable templates/validator support
   if composition is required. Do not equate adding a card with complete authoring support.
-- Units: update stable IDs/validation, intake, manifest contracts, matching/brief behavior and scope propagation.
-  Keep Generic exclusive and carry targeting through data, tests and authored materials.
+- Units: preserve historical IDs and supplied labels through intake, manifest and scope propagation.
+  Keep Generic exclusive and carry any targeting through data, tests and authored materials.
 
 Existing decisions, manifests and approval evidence must not be silently rewritten when choices expand.
 

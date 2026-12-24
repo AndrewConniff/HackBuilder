@@ -26,8 +26,8 @@ Web Application Summary Contents
 | --------------- | ------------------ |
 | **Industry**    | `{industry}`       |
 | **Description** | `{brief-scenario}` |
-| **Business Units** | `{approved businessUnits array}` |
-| **Personas and Handoffs** | `{selected roles and interactions, or Generic workflow}` |
+| **Business Units** | `{supplied businessUnits, or unspecified}` |
+| **Personas and Handoffs** | `{roles and relevant interactions}` |
 
 Derive app actions, entities and seed relationships from this scope. Generic
 means a typical industry workflow without unit targeting. For catalog adaptations,

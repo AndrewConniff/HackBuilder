@@ -13,7 +13,6 @@ from pathlib import PurePosixPath, Path
 
 import scenario_catalog
 
-MAX_BYTES = 25 * 1024 * 1024
 MAX_FILES = 1000
 
 
@@ -30,8 +29,8 @@ def _path(name: object) -> str:
 
 
 def _decode(value: object) -> bytes:
-    if not isinstance(value, str) or len(value) > (MAX_BYTES * 4 // 3 + 8):
-        raise ValueError("Input data exceeds the 25 MiB limit.")
+    if not isinstance(value, str):
+        raise ValueError("Input data must be base64 text.")
     try:
         return base64.b64decode(value, validate=True)
     except ValueError as error:
@@ -55,8 +54,8 @@ def unpack(data: dict) -> tuple[str, dict[str, bytes]]:
             raise ValueError(f"Duplicate input path: {path}")
         seen.add(key)
         files[path] = content
-        if len(files) > MAX_FILES or sum(map(len, files.values())) > MAX_BYTES:
-            raise ValueError("Input exceeds the 1000-file / 25 MiB limit.")
+        if len(files) > MAX_FILES:
+            raise ValueError("Input exceeds the 1000-file limit.")
 
     if data.get("kind") == "zip":
         try:
@@ -71,10 +70,8 @@ def unpack(data: dict) -> tuple[str, dict[str, bytes]]:
                         raise ValueError("ZIP symbolic links are not supported.")
                     if entry.is_dir():
                         continue
-                    if entry.flag_bits & 1 or entry.file_size > MAX_BYTES:
-                        raise ValueError("Encrypted or oversized ZIP entries are not supported.")
-                    if sum(map(len, files.values())) + entry.file_size > MAX_BYTES:
-                        raise ValueError("Uncompressed input exceeds the 25 MiB limit.")
+                    if entry.flag_bits & 1:
+                        raise ValueError("Encrypted ZIP entries are not supported.")
                     add(path, archive.read(entry))
         except (zipfile.BadZipFile, RuntimeError) as error:
             raise ValueError("Cannot read the supplied ZIP archive.") from error

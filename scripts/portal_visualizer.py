@@ -395,7 +395,7 @@ class Studio:
             "schemaVersion": 1, "projectSlug": slug, "prompt": prompt.strip(), "industry": data["industry"],
             "intakeMode": intake_mode,
             "resourceRestrictionProfile": restriction_profile,
-            "businessUnits": scenario_catalog.business_units(data.get("businessUnits", ["generic"])),
+            "businessUnits": scenario_catalog.business_units(data.get("businessUnits")),
             "agenticPattern": agentic_pattern(data.get("agenticPattern", "ai-decides"),
                                               catalog["agenticPatterns"])["id"],
         }
@@ -1172,12 +1172,14 @@ class Studio:
             pattern = agentic_pattern(brief.get("agenticPattern", "ai-decides"), self.catalog()["agenticPatterns"])
             pattern_instruction = (
                 "Agentic workflow preference: Let AI decide. Propose a fitting imaginary-customer scenario and "
-                "the simplest useful runtime pattern based on the described customer, exact industry, business "
-                "units, goals and constraints. Do not ask the user to select a pattern. "
+                "the simplest useful runtime pattern based on the described customer, exact industry, any supplied "
+                "business units, goals and constraints. Business units are optional. "
+                "Do not ask the user to select a pattern. "
                 if pattern["id"] == "ai-decides" else
                 f"User-selected agentic workflow pattern: {pattern['name']} ({pattern['id']}). "
-                "Tailor the imaginary-customer scenario to this pattern and the brief's industry, business units "
-                "and goals. Honor this choice; explain any fit or feasibility conflict and obtain a user decision "
+                "Tailor the imaginary-customer scenario to this pattern and the brief's industry, any supplied "
+                "business units and goals. Business units are optional. "
+                "Honor this choice; explain any fit or feasibility conflict and obtain a user decision "
                 "before substituting another pattern. "
             )
             pattern_instruction += (
@@ -1565,9 +1567,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.authorize()
             length = int(self.headers.get("Content-Length", "0"))
-            limit = 36 * 1024 * 1024 if self.path == "/api/import" else 32768
-            if not 1 <= length <= limit or self.headers.get_content_type() != "application/json":
-                raise ValueError(f"Send a JSON object of 1-{limit} bytes.")
+            if length < 1 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Send a nonempty JSON object.")
+            if self.path != "/api/import" and length > 32768:
+                raise ValueError("Send a JSON object of 1-32768 bytes.")
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError("Send a JSON object.")
@@ -1631,6 +1634,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(400, {"error": str(error)})
         except subprocess.TimeoutExpired:
             self.send(504, {"error": "The agent chat did not acknowledge the handoff. Check it before trying again."})
+        except (MemoryError, OverflowError):
+            LOG.exception("Portal request exceeded available resources")
+            self.send(413, {"error": "The request could not be processed with available memory. "
+                                    "Check the scenario list before retrying."})
         except RuntimeError as error:
             LOG.exception("Portal operation failed")
             self.send(500, {"error": str(error)})

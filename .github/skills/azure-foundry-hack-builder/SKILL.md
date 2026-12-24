@@ -122,7 +122,7 @@ Put pattern trade-offs, the full solution graph and exact implementation in coac
 The final Skillable repository is public, including those notes.
 Do not add new patterns or invent unsupported low-code routes; a material scope change needs reapproval.
 
-1. **Read the input.** Extract: industry/brand, approved `businessUnits`, the business problem, the end
+1. **Read the input.** Extract: industry/brand, any approved `businessUnits`, the business problem, the end
    user of the agent, and any named data or systems.
    Before fixing the scenario, apply the
    [CSV-only company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).

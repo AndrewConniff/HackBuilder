@@ -35,8 +35,8 @@ use the below markdown example literally as the structure, obviously updating wi
 
 {project description in max 5 lines}
 
-Business scope: {industry and exact businessUnits; Generic has no unit targeting}.
-Demonstrate {selected personas, business outcome and cross-unit handoffs}.
+Business scope: {industry and any supplied businessUnits; Generic has no unit targeting}.
+Demonstrate {personas, business outcome and relevant handoffs}.
 
 below are just some examples, update with the actual scenario names from the templates and deployment
 

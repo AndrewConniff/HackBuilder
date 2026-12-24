@@ -6,8 +6,12 @@ portal approval engine, scenario prerequisite pipeline or worker retry loop in t
 
 New scenarios start by importing a folder or ZIP containing
 `demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP name is the project slug.
+Business units are optional; missing, null or empty `businessUnits` remain unspecified.
+Supplied labels are preserved and do not have to match the historical catalog.
 An optional reviewed source can guide adaptation, but the uploaded requirements define the target.
 The source remains read-only; deployment state, credentials and approvals are never inherited.
+Imports have a 1,000-file limit but no fixed size limit; large inputs require sufficient browser and server memory.
+Import trusted files only: expanding a large ZIP can exhaust available memory or disk space.
 
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).
@@ -88,6 +92,9 @@ The numbered workflow navigation keeps four areas separate:
 - **System**: shared prerequisite diagnostics and existing Azure CLI/azd sign-in checks.
 
 The working-scenario selector is shared by Build & validate and Create hack only.
+It shows a loading indicator until the first scenario list arrives; routine background refreshes retain the list.
+If the scenario request fails, the portal reports the error and retries automatically.
+Other startup errors require a page reload.
 System is workspace-wide and never requires a scenario selection.
 Create hack lists only scenarios with all nine reference milestones completed and current fingerprint-checked
 suitability approval. Missing reports, available artifacts, pending work and failed/blocked stages do not qualify.

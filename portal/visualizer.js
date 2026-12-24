@@ -2,6 +2,8 @@
 const $ = (id) => document.getElementById(id);
 let selected = "";
 let scenarios = [];
+let scenarioLoadState = "loading";
+let scenarioLoadError = "";
 let busy = false;
 let polling = false;
 let scenarioGeneration = 0;
@@ -283,8 +285,8 @@ function updateSelectionVisibility() {
     && ($("view-build").hidden || !eligible));
   $("scenario").hidden = !visible;
   const hasHackItems = scenarios.some(hackEligible);
-  $("hack-empty").hidden = hasHackItems;
-  $("hack-select").hidden = !hasHackItems || eligible;
+  $("hack-empty").hidden = scenarioLoadState !== "ready" || hasHackItems;
+  $("hack-select").hidden = scenarioLoadState !== "ready" || !hasHackItems || eligible;
   $("hack-detail").hidden = !eligible;
   $("open-agent").hidden = !visible;
   $("scenario-chat-link-status").hidden = !visible;
@@ -674,17 +676,42 @@ function drawScenarioBoard(items, id, hack = false) {
     return section;
   }));
 }
+function setScenarioLoadState(state) {
+  scenarioLoadState = state;
+  $("scenarios-loading").hidden = state !== "loading";
+  $("scenarios-unavailable").hidden = state !== "failed";
+  $("active-project").disabled = state !== "ready";
+  $("board").hidden = state !== "ready";
+  $("hack-board").hidden = state !== "ready";
+  if (state !== "ready") {
+    $("hack-empty").hidden = true;
+    $("hack-select").hidden = true;
+  }
+}
 async function refresh() {
   if (polling) return;
   polling = true;
   const generation = scenarioGeneration;
+  const initialLoad = scenarioLoadState !== "ready";
+  if (initialLoad) setScenarioLoadState("loading");
   try {
     const updated = await api("/api/scenarios");
     if (generation !== scenarioGeneration) return;
     scenarios = updated;
     drawBoard();
+    if (initialLoad) {
+      setScenarioLoadState("ready");
+      if (scenarioLoadError && $("error").textContent === scenarioLoadError) $("error").hidden = true;
+      scenarioLoadError = "";
+    }
     if (selected) await detail();
     else updateSelectionVisibility();
+  } catch (value) {
+    if (scenarioLoadState !== "ready") {
+      scenarioLoadError = value.message;
+      setScenarioLoadState("failed");
+    }
+    throw value;
   } finally { polling = false; }
 }
 async function select(slug) {
@@ -1684,7 +1711,9 @@ async function loadReuseSources() {
 function readInputFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",", 2)[1]);
+    reader.onload = () => {
+      try { resolve(reader.result.split(",", 2)[1]); } catch (value) { reject(value); }
+    };
     reader.onerror = () => reject(new Error(`Cannot read ${file.name}.`));
     reader.readAsDataURL(file);
   });
@@ -1700,20 +1729,27 @@ async function importInputs() {
   }
   if (!zip.length && !folder.length) throw new Error("Choose a ZIP archive or input folder.");
   const files = zip.length ? zip : folder;
-  if (files.length > 1000 || files.reduce((total, file) => total + file.size, 0) > 25 * 1024 * 1024) {
-    throw new Error("Input exceeds the 1000-file / 25 MiB limit.");
+  if (files.length > 1000) {
+    throw new Error("Input exceeds the 1000-file limit.");
   }
+  $("import-status").textContent = "Preparing files for import...";
   const name = zip.length ? zip[0].name : folder[0].webkitRelativePath.split("/")[0];
-  const payload = zip.length
-    ? { kind: "zip", name, content: await readInputFile(zip[0]) }
-    : { kind: "folder", name, files: await Promise.all(folder.map(async (file) => ({
-      path: file.webkitRelativePath, content: await readInputFile(file),
-    }))) };
-  if ($("import-source").value) {
-    payload.reuseSource = importSource;
+  let result;
+  try {
+    const payload = zip.length
+      ? { kind: "zip", name, content: await readInputFile(zip[0]) }
+      : { kind: "folder", name, files: await Promise.all(folder.map(async (file) => ({
+        path: file.webkitRelativePath, content: await readInputFile(file),
+      }))) };
+    if ($("import-source").value) {
+      payload.reuseSource = importSource;
+    }
+    $("import-status").textContent = "Importing files...";
+    result = await api("/api/import", payload);
+  } catch (value) {
+    $("import-status").textContent = "Import could not be confirmed. Check the error and scenario list before retrying.";
+    throw value;
   }
-  $("import-status").textContent = "Importing files...";
-  const result = await api("/api/import", payload);
   $("import-status").textContent = "Imported. Opening the scenario chat...";
   navigate("build");
   await refresh();
@@ -1988,9 +2024,12 @@ async function initialize() {
   $("refresh-hack").addEventListener("click", () => refresh().catch(error));
   $("active-project").addEventListener("change", () => select($("active-project").value).catch(error));
   await loadSystemPlan().catch(error);
-  await refresh();
+  await refresh().catch(error);
   setInterval(() => { void refresh().catch(error); void refreshTestPublication(); }, 4000);
 }
 initializeNavigation();
 initializeAppearance();
-initialize().catch(error);
+initialize().catch((value) => {
+  if (scenarioLoadState !== "ready") setScenarioLoadState("failed");
+  error(value);
+});

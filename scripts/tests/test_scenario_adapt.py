@@ -359,6 +359,25 @@ class AdaptationTests(unittest.TestCase):
         self.assertEqual("needs-confirmed-scope", receipt["metadataStatus"])
         self.assertFalse((target / "scenario-manifest.json").exists())
 
+    def test_imported_adaptation_does_not_require_business_units(self) -> None:
+        for label, supplied in (("missing", None), ("null", None), ("empty", [])):
+            with self.subTest(label=label):
+                slug = f"target-{label}"
+                data = {**self.data, "projectSlug": slug, "businessUnits": supplied}
+                self.studio.save_brief(data)
+                saved = portal_status.scenario_state(self.root, slug) / "request.json"
+                request = catalog.read_json(saved)
+                request["inputPath"] = "input"
+                if label == "missing":
+                    del request["businessUnits"]
+                portal_status.write_json(saved, request)
+                target = self.studio.folder(slug)
+                (target / "input").mkdir(parents=True)
+                receipt = adapt.prepare(self.root, slug)
+                self.assertNotIn("metadataStatus", receipt)
+                self.assertEqual(supplied, catalog.read_json(target / catalog.MANIFEST)["businessUnits"])
+                self.assertEqual(supplied, adapt.preview(self.root, slug)[0]["intake"]["businessUnits"])
+
     def test_manifest_race_during_preparation_is_rejected_before_copy(self) -> None:
         self.studio.save_brief(self.data)
         target = self.studio.folder("retail-target")
