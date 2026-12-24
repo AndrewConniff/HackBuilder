@@ -155,6 +155,11 @@ Missing or unverified user access blocks reference completion and suitability re
    Keep azd for new references; preserve an explicitly ARM-only existing reference and follow the workflow's
    deployment descriptor and equivalent policy, evidence and approval checks.
 1. Reuse configured Azure identity and prerequisite observations. Perform authorized readiness/what-if.
+   Before requesting read-only authority, reconcile the user's actual earlier questions and responses in this
+   scenario. Confirmation of a specific target readiness request authorizes its stated reads; a later what-if-only
+   grant does not revoke them. Respect explicit restrictions and do not infer Entra or deployment write authority.
+   Run matching authorized checks before the review where possible. If genuinely missing, request remaining
+   same-target Azure reads together; distinguish unknown evidence, denied queries and observed Azure failures.
    Do not repeat the entire machine audit or ask for already answered implementation choices.
    Treat a successful System identity report as the user's selected account, tenant and subscription.
    Resolve account, tenant and subscription from the existing `az account show` context and verify
@@ -211,6 +216,10 @@ For an architecture/deployment decision, save the review as `deployment-review.m
 `local-evidence\<record>\deployment-review.md`, then report `architecture` as `waiting_for_user`.
 Include the pending choice and available options in the concise report. Do not imply that missing what-if,
 cost, target or authorization evidence is complete. Portal responses are relayed to this same chat.
+For a genuinely missing read-only readiness authorization, use `--decision readiness-authorization` with a
+`waiting_for_user` report at the active architecture, local-validation or deployment stage. State the exact target,
+remaining reads and exclusions in the summary. This is display-only, not an authorization; once answered, report
+the actual next status without that flag. Do not tag a deployment approval or an unknown check as this decision.
 
 Follow the workflow's status/stage list. Reporting does not grant permission, hand off execution or mark a scenario approved.
 Use `waiting_for_user` only when this chat genuinely needs a response, and explain the action plainly.

@@ -87,6 +87,70 @@ class ConversationTests(unittest.TestCase):
             self.assertEqual("dispatched", self.studio.send_message(data)["status"])
             approve.assert_not_called()
 
+    def test_deployment_summary_message_requires_current_waiting_review_before_dispatch(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / "06-deployment-summary.md"
+        path.write_text("# What-if\n25 creates.\n", encoding="utf-8")
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review what-if")
+        fingerprint = self.studio.deployment_summary(self.slug)["fingerprint"]
+        data = {**self.data, "deploymentSummaryFingerprint": fingerprint}
+        path.write_text("# What-if\nChanged.\n", encoding="utf-8")
+        with patch.object(self.studio, "chat_bridge") as bridge:
+            with self.assertRaisesRegex(ValueError, "summary or pending decision changed"):
+                self.studio.send_message(data)
+            bridge.assert_not_called()
+        data["deploymentSummaryFingerprint"] = self.studio.deployment_summary(self.slug)["fingerprint"]
+        portal_status.report(self.root, self.slug, "deployment", "running", "Continuing")
+        with patch.object(self.studio, "chat_bridge") as bridge:
+            with self.assertRaisesRegex(ValueError, "summary or pending decision changed"):
+                self.studio.send_message(data)
+            bridge.assert_not_called()
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review updated what-if")
+        data["deploymentSummaryFingerprint"] = self.studio.deployment_summary(self.slug)["fingerprint"]
+        with (
+            patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),
+            patch.object(self.studio, "chat_bridge", side_effect=self.bridge),
+            patch.object(portal.hack_workflow, "record_decision") as approve,
+        ):
+            self.assertEqual("dispatched", self.studio.send_message(data)["status"])
+            approve.assert_not_called()
+
+    def test_readiness_request_cannot_use_an_old_deployment_approval(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "deployment-review.md").write_text("# Reviewed deployment\n", encoding="utf-8")
+        (folder / "06-deployment-summary.md").write_text("# Summary\n", encoding="utf-8")
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review deployment")
+        review = self.studio.deployment_review(self.slug)["fingerprint"]
+        summary = self.studio.deployment_summary(self.slug)["fingerprint"]
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Authorize readiness",
+                             decision="readiness-authorization")
+        self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
+        self.assertFalse(self.studio.deployment_summary(self.slug)["canRespond"])
+        with patch.object(self.studio, "chat_bridge") as bridge:
+            for key, fingerprint in (
+                ("deploymentReviewFingerprint", review),
+                ("deploymentReviewFingerprint", self.studio.deployment_review(self.slug)["fingerprint"]),
+                ("deploymentSummaryFingerprint", summary),
+                ("deploymentSummaryFingerprint", self.studio.deployment_summary(self.slug)["fingerprint"]),
+            ):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, "pending decision changed"):
+                    self.studio.send_message({**self.data, key: fingerprint})
+            bridge.assert_not_called()
+
+    def test_current_deployment_review_can_be_sent_without_recording_approval(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "deployment-review.md").write_text("# Reviewed deployment\n", encoding="utf-8")
+        portal_status.report(self.root, self.slug, "architecture", "waiting_for_user", "Review deployment")
+        data = {**self.data, "deploymentReviewFingerprint": self.studio.deployment_review(self.slug)["fingerprint"]}
+        with (patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),
+              patch.object(self.studio, "chat_bridge", side_effect=self.bridge),
+              patch.object(portal.hack_workflow, "record_decision") as approve):
+            self.assertEqual("dispatched", self.studio.send_message(data)["status"])
+            approve.assert_not_called()
+
     def test_only_proven_predispatch_failure_can_be_explicitly_retried(self) -> None:
         with (
             patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),

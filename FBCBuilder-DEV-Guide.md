@@ -594,7 +594,7 @@ Maintain one active writer per scenario.
 Initial handoff uses the installed `code chat` custom-agent launcher.
 Existing-session navigation, brief continuation and messages use the local
 [Scenario Chat extension][bridge].
-Its version is **0.4.1**, installed identity `fbcbuilder.scenario-chat`,
+Its version is **0.4.2**, installed identity `fbcbuilder.scenario-chat`,
 minimum editor `^1.143.0`, and activation event `onUri`.
 Untrusted workspaces are unsupported.
 
@@ -655,7 +655,7 @@ Never replay from a timer, reconnect, poll or missing acknowledgement.
 A receipt proves only editor-command dispatch, not AI execution.
 
 The backend's feature-version guards require at least 0.3.0 for messaging and 0.2.3 for brief continuation.
-This checkout uses the extension identity/routes from 0.4.0; install the current 0.4.1 build for publication chat;
+This checkout uses the extension identity/routes from 0.4.0; install the current 0.4.2 build for portal messaging;
 an older publisher's extension cannot handle those routes even if its feature version passes a numeric threshold.
 Restart the extension host after installation: installed version and activated version can differ.
 Packaging and manual setup are documented in the [bridge README][bridge].

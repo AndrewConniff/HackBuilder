@@ -113,6 +113,10 @@ Permission to use tools is not permission to change Azure or Entra, and a deploy
 - Reconcile actual user responses for the same scenario by target and operation, across current and legacy records.
   A later read-only grant does not revoke an earlier deployment grant unless the user explicitly withdraws or
   restricts it. An initial false intake flag, expired worker receipt or portal migration is not a revocation.
+  Before requesting readiness authorization, check the actual earlier question and answer in the existing
+  conversation. A confirmation of a specific proposed subscription readiness scope is a grant for that scope;
+  a later grant for what-if alone does not revoke the earlier readiness grant. Check the target and any explicit
+  restrictions; never extend that grant to a different target, Entra operation or deployment write.
   Agent-written summaries, status reports and derived authorization files cannot create or revoke user consent.
   Trace a claimed restriction to its actual user response, not merely a newer artifact timestamp.
   Honor actual explicit restrictions and host/tenant denials. If user responses genuinely conflict, defer only
@@ -132,6 +136,14 @@ Permission to use tools is not permission to change Azure or Entra, and a deploy
   Explain each requested permission by the operation it enables and state what it does not authorize.
   Request only missing authority or the material change, not the entire previously approved deployment again.
   Genuine business choices and observed permission failures still require a decision; never invent their answers.
+
+When exact-target Azure readiness reads are genuinely unauthorized, request the necessary subscription eligibility,
+provider, model quota and what-if reads together, stating the target, scope and exclusions. Ask only for checks
+not already covered by actual consent. Separate any Entra reads or writes and deployment writes; do not broaden a
+local-only or otherwise restricted instruction. Run already-authorized checks as soon as the target and design
+are known, before the consolidated deployment review where possible. Record the actual grant's source, target,
+operations and restrictions in the existing deployment summary; the summary is a reference, not a new grant.
+If source decisions cannot be verified or conflict, ask only the affected clarification.
 
 Use `waiting_for_user` only when local preparation is complete or a genuine missing decision blocks further work.
 Report a cloud step as blocked without implying all local work must stop. Once the scoped response is recorded,
@@ -256,6 +268,8 @@ The agent records actual regional results in `00-region-availability.json` and t
 Use the validation skill and service-specific checks; do not introduce a second portal-specific evidence
 schema or repeat unchanged checks merely to satisfy a timed dashboard receipt.
 Missing, denied or insufficient eligibility remains a real blocker, never a passing default.
+Report missing or stale evidence as unverified, denied queries as permission failures, and actual ineligibility or
+insufficient quota as observed failures. Do not describe an unknown result as an Azure rejection.
 Clearly distinguish actual failures from checks dependent on resources/identities created during installation.
 Disclose those dependencies, planned installation changes, what-if limits and cost in the consolidated review.
 Only actual user authorization for the reviewed targets permits deployment; preparation is not provisioning consent.

@@ -121,6 +121,20 @@ description, architecture, diagrams, Bicep, application, local tests, Azure depl
 and suitability approval. The four hack-authoring stages appear separately in **Create hack**:
 challenges, participant starter, private coach materials and package validation. Each list has its own completion count.
 Completed stages stay visible beside pending or blocked stages.
+Once Azure deployment is reported, its milestone shows the current `06-deployment-summary.md` inline when available.
+Review the what-if results and stated limitations there; the summary is not proof of deployment or authorization.
+When the deployment stage is waiting for your input and no separate deployment review is available, the button below
+the summary prepares a response in the existing portal conversation. Review and send it explicitly. It approves the
+reviewed summary and continuation only within existing authorization, not additional Azure or directory scope.
+If the summary or pending status changes before sending, review the updated document and prepare a new response.
+When a separate deployment review exists, use its existing approval control instead. Its prepared approval also
+authorizes necessary read-only Azure readiness, quota and what-if checks for the reviewed targets, subject to your
+explicit restrictions. It does not authorize separate Entra operations or role assignments or privilege changes
+beyond the reviewed scope.
+When the agent reports a genuinely missing read-only readiness decision with
+`--decision readiness-authorization`, the portal shows that request instead of a deployment approval action.
+The agent must first reconcile prior user responses and reuse matching permission; the tag itself grants nothing.
+Existing reports without a decision tag retain their previous display until the agent updates them.
 The agent completes and reports architecture and design diagrams before changing infrastructure or application
 code. If implementation is reported while a design prerequisite remains incomplete, the portal shows the
 inconsistent reports and a notice; it does not hide work or schedule the agent. Diagrams are checked against
@@ -342,7 +356,9 @@ relative/unsafe links remain inert. No remote scripts, styles or Markdown packag
 At an architecture, local-validation or deployment decision, **Prepare Azure deployment approval**
 fills a message in the existing scenario conversation without sending it. Review the exact targets, operations,
 costs and limitations first, then inspect and send the message to express your decision in chat.
-It does not approve separate directory operations, additional permissions, event deployment or scenario suitability.
+It also authorizes the necessary read-only Azure readiness, quota and what-if checks for those reviewed targets,
+subject to explicit restrictions. It does not approve separate Entra operations, role assignments or privilege
+changes beyond the reviewed scope, event deployment or scenario suitability.
 The portal checks the displayed review fingerprint again before sending a prepared message; if the review or
 reported status changes, clear the draft and review the current plan. The agent must also confirm it remains current.
 The fingerprint is a stale-display guard, not an authorization receipt. Open the scenario chat for other decisions.

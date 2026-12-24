@@ -369,7 +369,7 @@ Requirements, scoping and local design can proceed before those cloud permission
 ### Install the local Scenario Chat bridge
 
 The complete browser experience needs the local VS Code extension, not a hosted service.
-Use bridge **0.4.1** from this repository with VS Code **1.143+**.
+Use bridge **0.4.2** from this repository with VS Code **1.143+**.
 Messaging was introduced in 0.3.0, but this checkout uses the new extension identity and routes from 0.4.0;
 an older installed publisher is not a compatible replacement.
 Neither portal startup nor the system-tools installer installs this extension.
@@ -386,14 +386,14 @@ Pop-Location
 Packaging fetches the packaging tool on request; it is not part of portal startup and may need network access.
 Follow organization policy for local extensions.
 Stop if packaging fails. In the repository's local VS Code window, run **Extensions: Install from VSIX**
-and select `tools\vscode-chat-bridge\scenario-chat-0.4.1.vsix`.
+and select `tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
 Use the same VS Code profile that owns the existing scenario chat.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the intended repository open and trusted.
 Review any extension-URI permission prompt yourself.
 Do not distribute the locally built VSIX as part of a source-only share unless that is explicitly intended.
 
-In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.1**
+In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.2**
 is installed and enabled. Then use **Open scenario chat** on an existing scenario and check that its
 original conversation opens with retained history. This tests navigation without submitting a message.
 
@@ -1017,7 +1017,7 @@ Do not run two chats or an old legacy worker against the same scenario concurren
 | **Open scenario chat** fails | Check the bridge, editor version and URI prompt; use the existing chat manually. |
 | Chat association is ambiguous | Use the bridge's repair command only for the known existing conversation. |
 | Brief/message is unacknowledged | Inspect the native chat first; do not blindly resend uncertain delivery. |
-| Send message is unavailable | Start/link that phase through normal controls; use the current 0.4.1 bridge. |
+| Send message is unavailable | Start/link that phase through normal controls; use the current 0.4.2 bridge. |
 | Recent portal features are missing | Restart an outdated backend safely, reload the page and update the bridge. |
 | Suggested source is unavailable | Metadata is not source code; restore the source separately or build fresh. |
 | Reuse says the source changed | Reload the source and review it again; do not bypass the fingerprint check. |

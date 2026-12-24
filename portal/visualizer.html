@@ -244,6 +244,19 @@
           Earlier running reports may no longer reflect current activity. Suitability approval is separate
           from architecture or deployment consent.</p>
         <ol id="stage-history" class="stage-history"></ol>
+        <section id="deployment-summary" hidden aria-labelledby="deployment-summary-title">
+          <h3 id="deployment-summary-title">Azure deployment summary</h3>
+          <p id="deployment-summary-path" class="muted"></p>
+          <p class="muted">Review the recorded what-if results and their limitations. This document may not cover
+            every deployment operation and is not proof of deployment or authorization.</p>
+          <article id="deployment-summary-content" class="markdown"></article>
+          <div id="deployment-summary-action" hidden>
+            <button id="prepare-summary-response" type="button">Approve reviewed deployment summary</button>
+            <p class="muted">Prepares a message for you to review and send in the portal conversation.
+              It permits continuation only within your existing authorization and does not approve additional scope.</p>
+            <p id="deployment-summary-status" role="status"></p>
+          </div>
+        </section>
       </section>
       <p id="next-action" role="status"></p>
       <div id="scenario-actions" class="actions" hidden>
@@ -272,8 +285,11 @@
         <div id="deployment-approval-action" hidden>
           <button id="prepare-deployment-approval" type="button">Prepare Azure deployment approval</button>
           <p class="muted">After reviewing the targets, operations, costs and limitations above, prepare an approval
-            message for the existing scenario chat. Review and send the message to make your decision.
-            Separate directory permissions and scenario suitability are not approved by this action.</p>
+            message for the existing scenario chat. It also authorizes the necessary read-only Azure readiness,
+            quota and what-if checks for those targets, subject to your explicit restrictions.
+            Review and send the message to make your decision.
+            Separate directory operations, role assignments beyond the reviewed scope and scenario suitability
+            are not approved by this action.</p>
           <p id="deployment-approval-status" role="status"></p>
         </div>
       </section>

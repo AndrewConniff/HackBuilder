@@ -17,6 +17,7 @@ STAGES = (
     "deployment", "live-validation", "review", "hack-content", "hack-starter", "hack-coach", "hack-validation",
 )
 STATUSES = ("running", "waiting_for_user", "blocked", "completed", "failed", "handed_off")
+DECISIONS = ("readiness-authorization",)
 
 
 def state_directory(root: Path) -> Path:
@@ -45,11 +46,14 @@ def write_json(path: Path, value: dict) -> None:
 
 
 def report(root: Path, slug: str, stage: str, status: str, summary: str, *, preserve_current: bool = False,
-           completed_stages: dict[str, str] | None = None) -> dict:
+           completed_stages: dict[str, str] | None = None, decision: str | None = None) -> dict:
     if stage not in STAGES or status not in STATUSES:
         raise ValueError("Use a known stage and display status.")
     if not isinstance(summary, str) or not summary.strip() or len(summary) > 1200:
         raise ValueError("Summary must be 1-1200 characters; include no secrets.")
+    if decision is not None and (decision not in DECISIONS or status != "waiting_for_user"
+                                 or stage not in {"architecture", "local-validation", "deployment"}):
+        raise ValueError("A readiness authorization decision requires a waiting deployment-preparation stage.")
     completed_stages = completed_stages or {}
     if preserve_current and completed_stages:
         raise ValueError("Use either --preserve-current or --completed-stage, not both.")
@@ -73,9 +77,11 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
         events = [{"id": uuid.uuid4().hex, "stage": key, **value}
                   for key, value in previous.get("steps", {}).items()]
     updated = datetime.now(timezone.utc).isoformat()
-    current = ({key: previous[key] for key in ("stage", "status", "summary", "updatedAtUtc")}
+    current = ({key: previous[key] for key in ("stage", "status", "summary", "updatedAtUtc", "decision")
+                if key in previous}
                if preserve_current else {
                    "stage": stage, "status": status, "summary": summary.strip(), "updatedAtUtc": updated,
+                   **({"decision": decision} if decision else {}),
                })
     completed = {name: {"status": "completed", "summary": text.strip(), "updatedAtUtc": updated}
                  for name, text in completed_stages.items()}
@@ -83,11 +89,13 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
         "schemaVersion": 1, "projectSlug": slug, **current,
         "steps": {**previous.get("steps", {}), **completed, stage: {
             "status": status, "summary": summary.strip(), "updatedAtUtc": updated,
+            **({"decision": decision} if decision else {}),
         }},
         "events": [*events, *[{"id": uuid.uuid4().hex, "stage": name, **details}
                               for name, details in completed.items()], {
             "id": uuid.uuid4().hex, "stage": stage, "status": status,
             "summary": summary.strip(), "updatedAtUtc": updated,
+            **({"decision": decision} if decision else {}),
         }][-100:],
     }
     write_json(path, value)
@@ -131,6 +139,8 @@ def main() -> int:
     parser.add_argument("--stage", choices=STAGES, required=True)
     parser.add_argument("--status", choices=STATUSES, required=True)
     parser.add_argument("--summary", required=True)
+    parser.add_argument("--decision", choices=DECISIONS,
+                        help="Identify an actual pending read-only readiness authorization request.")
     parser.add_argument("--preserve-current", action="store_true",
                         help="Update an earlier stage without replacing the current progress report.")
     parser.add_argument("--completed-stage", action="append", default=[], metavar="STAGE=SUMMARY",
@@ -144,7 +154,8 @@ def main() -> int:
                 raise ValueError("Use --completed-stage STAGE=SUMMARY once per stage.")
             completed_stages[name] = summary
         value = report(ROOT, args.project, args.stage, args.status, args.summary,
-                       preserve_current=args.preserve_current, completed_stages=completed_stages)
+                       preserve_current=args.preserve_current, completed_stages=completed_stages,
+                       decision=args.decision)
         print(json.dumps(value))
         notice = reconciliation_notice(value)
         if notice:

@@ -39,7 +39,7 @@ import scenario_match
 import skillable_test_preview
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 33
+VERSION = 35
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -684,7 +684,8 @@ class Studio:
         if unresolved and package["status"] == "not_recorded":
             priority = {"failed": 0, "blocked": 1, "waiting_for_user": 2}
             stage, step = min(unresolved, key=lambda entry: priority[entry[1]["status"]])
-            progress = {**progress, "status": step["status"], "stage": stage, "summary": step["summary"]}
+            progress = {**progress, "status": step["status"], "stage": stage, "summary": step["summary"],
+                        "decision": step.get("decision")}
         if approval["approved"] and progress.get("stage") == "review" and not active and package["status"] == "not_recorded":
             progress = {**progress, "status": "approved",
                         "summary": "Working scenario approved; ready to create hack materials."}
@@ -957,6 +958,16 @@ class Studio:
             if (phase != "scenario" or not review["available"]
                     or data["suitabilityFingerprint"] != review["fingerprint"]):
                 raise ValueError("The scenario review changed or is no longer awaiting approval. Review it again.")
+        if "deploymentSummaryFingerprint" in data:
+            summary = self.deployment_summary(slug)
+            if (phase != "scenario" or not summary["available"] or not summary["canRespond"]
+                    or data["deploymentSummaryFingerprint"] != summary["fingerprint"]):
+                raise ValueError("The deployment summary or pending decision changed. Review it again.")
+        if "deploymentReviewFingerprint" in data:
+            review = self.deployment_review(slug)
+            if (phase != "scenario" or not review["available"] or not review["canApprove"]
+                    or data["deploymentReviewFingerprint"] != review["fingerprint"]):
+                raise ValueError("The deployment review or pending decision changed. Review it again.")
         saved = scenario_state(self.root, slug)
         old = self.state / "projects" / f"{slug}.json"
         if old.exists() and scenario_catalog.read_json(old).get("writer"):
@@ -1014,6 +1025,26 @@ class Studio:
         finally:
             receipt.unlink(missing_ok=True)
 
+    def deployment_summary(self, slug: str) -> dict:
+        status_path = scenario_state(self.root, slug) / "status.json"
+        if not status_path.is_file():
+            return {"available": False}
+        status_bytes = status_path.read_bytes()
+        status = json.loads(status_bytes)
+        if status.get("stage") != "deployment" and "deployment" not in status.get("steps", {}):
+            return {"available": False}
+        relative = "06-deployment-summary.md"
+        path = self.folder(slug) / relative
+        if not path.exists():
+            return {"available": False}
+        content = self.file(slug, relative).read_bytes()
+        fingerprint = hashlib.sha256(relative.encode("utf-8") + b"\0" + status_bytes + b"\0" + content).hexdigest()
+        return {
+            "available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint,
+            "canRespond": (status.get("stage") == "deployment" and status.get("status") == "waiting_for_user"
+                           and status.get("decision") != "readiness-authorization"),
+        }
+
     def deployment_review(self, slug: str) -> dict:
         status_path = scenario_state(self.root, slug) / "status.json"
         if not status_path.is_file():
@@ -1033,7 +1064,9 @@ class Studio:
         relative = path.relative_to(self.folder(slug)).as_posix()
         content = self.file(slug, relative).read_bytes()
         fingerprint = hashlib.sha256(relative.encode("utf-8") + b"\0" + status_bytes + b"\0" + content).hexdigest()
-        return {"available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint}
+        return {"available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint,
+                "canApprove": (status.get("stage") in {"architecture", "local-validation", "deployment"}
+                               and status.get("decision") != "readiness-authorization")}
 
     def suitability_review(self, slug: str) -> dict:
         status_path = scenario_state(self.root, slug) / "status.json"
@@ -1305,6 +1338,13 @@ class Studio:
             "deployment decisions and suitability approval in this VS Code chat. "
             + (
                 "Apply the workflow's authorization continuity and consolidated review contract. "
+                "Before requesting readiness permission, reconcile actual earlier user requests and responses "
+                "in this conversation, including confirmation of a specific proposed read-only readiness scope. "
+                "A later grant for what-if alone does not revoke earlier matching readiness consent. "
+                "Run matching authorized checks without asking again; preserve explicit restrictions. "
+                "If read-only readiness authority is genuinely missing, group the necessary same-target Azure "
+                "checks into one clear request and report it with --decision readiness-authorization. "
+                "Distinguish unknown or denied evidence from an observed Azure eligibility failure. "
                 "Continue independent local preparation without a preliminary permission questionnaire: prepare "
                 "repair proposals, a preferred private execution path, execution wiring and incremental/total cost. "
                 "Do not ask the user to choose runner discovery versus runner design just to prepare a review. "
@@ -1483,6 +1523,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, self.app.files(query.get("project", [""])[0]))
             elif parsed.path == "/api/review":
                 self.send(200, self.app.deployment_review(query.get("project", [""])[0]))
+            elif parsed.path == "/api/deployment-summary":
+                self.send(200, self.app.deployment_summary(query.get("project", [""])[0]))
             elif parsed.path == "/api/suitability-review":
                 self.send(200, self.app.suitability_review(query.get("project", [""])[0]))
             elif parsed.path == "/api/conversation":
