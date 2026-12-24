@@ -68,6 +68,36 @@ Expose the useful result and inspectable execution status without revealing hidd
 Test selected coordination behavior, missing evidence, unauthorized actions and one pattern-specific failure.
 Local fixtures may be synthetic; live agent responses and tool-action receipts must not be fabricated.
 
+## Local application completion
+
+Before reporting the application stage completed, map the actual brief's required workflows and data boundaries
+to executable local tests and run them. Exercise the primary user action through the application boundary,
+including representative supplied-data ingestion and its expected result when data was supplied. Test
+participant/coach authorization and negative cases such as invalid input, missing required data or configuration,
+and unavailable dependencies.
+Exercise each selected unit and material handoff. A build, homepage response or isolated helper test does not
+establish that these workflows work.
+
+Record the exact test commands, results, covered requirements and remaining gaps in the application summary.
+Create scenario-owned executable integration tests for these paths and run them through the actual application
+boundary, not only helper classes. After the scenario's required restore/build, run
+`python scripts\verify_dotnet_tests.py <scenario-test-project>` from the repository root for each
+test project containing required behavior.
+It runs `dotnet test --no-restore` and rejects failed runs and runs without test results or passing tests.
+Record the exact command, counts, results and requirements covered. It cannot determine whether tests
+meaningfully cover those requirements; inspect the tests and results. Zero tests, a failed command or
+missing required path is incomplete. Exercise supplied-data loading,
+authentication and wrong-role denial, the primary workflow and durable review/history when required by the
+brief; use an explicit failing dependency case. Verify that Foundry invocation is wired through the app.
+If a required local path is missing or fails, fix it or report the application stage as incomplete; do not
+advance its completion merely because deployment can start. Test doubles may isolate external services locally,
+but identify them and never present them as live Foundry, managed-identity or Azure acceptance. Verify those
+separately after authorized deployment. Check compiled RBAC role assignments and data scopes against the
+architecture; a resource-policy pass alone does not establish least privilege or fixture isolation.
+Review monitoring dependencies with `az-scenario-bicep`: Application Insights may create alert resources outside
+the compiled template. An unlisted provider-created resource is a policy blocker, not evidence that monitoring
+should be disabled or a reason to bypass policy.
+
 ## Company branding prerequisite
 
 Imported fictional company identities take precedence for imported data and branding.
@@ -348,13 +378,13 @@ public class SampleDataService
     {
         var path = Path.Combine(_env.ContentRootPath, "SeedData", fileName);
         if (!File.Exists(path))
-            return new List<T>();
+            throw new FileNotFoundException("Required seed data not found.", path);
 
         var json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<List<T>>(json, new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
-        }) ?? new List<T>();
+        }) ?? throw new InvalidDataException($"Required seed data is null: {fileName}");
     }
 }
 ```
@@ -433,12 +463,13 @@ public class TableStorageDataService
         }
 
         var path = Path.Combine(_env.ContentRootPath, "SeedData", seedFileName);
-        if (!File.Exists(path)) return;
+        if (!File.Exists(path))
+            throw new FileNotFoundException("Required seed data not found.", path);
 
         var json = await File.ReadAllTextAsync(path);
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var items = JsonSerializer.Deserialize<List<T>>(json, options);
-        if (items == null) return;
+        var items = JsonSerializer.Deserialize<List<T>>(json, options)
+            ?? throw new InvalidDataException($"Required seed data is null: {seedFileName}");
 
         foreach (var item in items)
         {

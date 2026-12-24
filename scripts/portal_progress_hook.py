@@ -9,6 +9,30 @@ from pathlib import Path
 
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 from scenario_catalog import valid_slug
+from scenario_chat import HANDOFF
+
+
+def original_handoff(session_id: str) -> tuple[str, str] | None:
+    path = Path.home() / ".copilot" / "session-state" / session_id / "events.jsonl"
+    if not path.is_file():
+        return None
+    session_verified = False
+    with path.open(encoding="utf-8") as stream:
+        for index, line in enumerate(stream):
+            if index >= 128:
+                break
+            event = json.loads(line)
+            if event.get("type") == "session.start":
+                session_verified = event.get("data", {}).get("sessionId") == session_id
+            if event.get("type") == "user.message":
+                if not session_verified:
+                    return None
+                message = event.get("data", {}).get("content", "")
+                match = HANDOFF.fullmatch(message.strip()) if isinstance(message, str) else None
+                if match and match[1] != "composition" and match[3]:
+                    return match[2], match[3]
+                return None
+    return None
 
 
 def linked_scenario(root: Path, session_id: str) -> Path | None:
@@ -31,7 +55,25 @@ def linked_scenario(root: Path, session_id: str) -> Path | None:
             matches.append(path.parent)
     if len(matches) > 1:
         raise ValueError("The editor session is linked to more than one scenario.")
-    return matches[0] if matches else None
+    if matches:
+        return matches[0]
+    handoff = original_handoff(session_id)
+    if handoff is None:
+        return None
+    slug, trace = handoff
+    folder = scenario_state(root, slug)
+    link_path = folder / "chat-sessions.json"
+    if link_path.is_file():
+        link = json.loads(link_path.read_text(encoding="utf-8"))
+        if "scenario" in link.get("sessions", {}):
+            return None
+    receipt = folder / "scenario-chat-started.json"
+    if not receipt.is_file():
+        return None
+    launch = json.loads(receipt.read_text(encoding="utf-8"))
+    if launch.get("traceId") != trace or launch.get("phase") not in {"scenario", "scoping", "deployment-review"}:
+        return None
+    return folder
 
 
 def actionable_report(status: dict) -> dict | None:

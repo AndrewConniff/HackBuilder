@@ -169,6 +169,13 @@ Missing or unverified user access blocks reference completion and suitability re
    repairs. During later local validation, reconcile diagrams with implementation; update the design and
    diagrams first when a material change is needed. Never infer completion from later work.
 1. Build infrastructure, application and tests.
+   Before reporting the application complete, run the scenario-specific workflow, supplied-data, authorization
+   and negative-case tests in `az-webapp-development`; record commands, results and gaps. A build or homepage
+   alone is not completion. Use `scripts\verify_dotnet_tests.py` to verify actual test execution and separately
+   inspect whether those tests cover the required behavior. Distinguish local test doubles from live
+   managed-identity and Foundry acceptance.
+   Verify Container Apps service discovery and first image/pull-identity ordering as described in
+   `az-scenario-bicep` before deployment; preserve unverified live checks as pending.
    Keep azd for new references; preserve an explicitly ARM-only existing reference and follow the workflow's
    deployment descriptor and equivalent policy, evidence and approval checks.
 1. Reuse configured Azure identity and prerequisite observations. Perform authorized readiness/what-if.

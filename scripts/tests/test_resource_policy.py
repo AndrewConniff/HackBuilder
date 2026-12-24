@@ -258,6 +258,99 @@ class ResourcePolicyTests(unittest.TestCase):
         self.assertIn("Resource policy blocked:", result.stderr)
         self.assertNotIn("passed", result.stdout)
 
+    def test_application_insights_reports_unlisted_provider_created_alert_in_nested_templates(self) -> None:
+        insights = {
+            "type": "Microsoft.Insights/components", "location": "eastus",
+            "properties": {"WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"},
+            "condition": False,
+        }
+        template = {"resources": [{
+            "type": "Microsoft.Resources/deployments",
+            "properties": {"template": {"resources": [insights, copy.deepcopy(insights)]}},
+        }]}
+        notices = []
+        policy.validate_template(template, notices=notices)
+        self.assertEqual(1, len(notices))
+        self.assertIn("Failure Anomalies alert rule", notices[0])
+        self.assertIn("resolve the policy conflict before deployment", notices[0])
+        notices = []
+        policy.validate_template({"resources": [storage()]}, notices=notices)
+        self.assertEqual([], notices)
+        self.policy["resourceTypes"]["Microsoft.AlertsManagement/smartDetectorAlertRules"] = {}
+        notices = []
+        policy.validate_template(template, notices=notices)
+        self.assertIn("Microsoft.Insights/actionGroups", notices[0])
+        self.policy["resourceTypes"]["Microsoft.Insights/actionGroups"] = {}
+        notices = []
+        policy.validate_template(template, notices=notices)
+        self.assertEqual([], notices)
+
+    def test_cli_surfaces_provider_created_alert_without_claiming_full_clearance(self) -> None:
+        template = {"resources": [{
+            "type": "Microsoft.Insights/components", "location": "westus3",
+            "properties": {"WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"},
+        }]}
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "template.json"
+            path.write_text(json.dumps(template), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-B", str(Path(policy.__file__)), str(path)], capture_output=True, text=True,
+                check=False,
+            )
+        self.assertEqual(0, result.returncode)
+        self.assertIn("checked ARM types", result.stdout)
+        self.assertIn("resolve the policy conflict before deployment", result.stderr)
+
+    def test_notices_flag_placeholder_images_and_shared_key_logging_in_inline_templates(self) -> None:
+        container = app()
+        container["properties"]["template"]["containers"][0]["image"] = (
+            "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+        )
+        environment = {
+            "type": "Microsoft.App/managedEnvironments", "location": "eastus",
+            "properties": {"appLogsConfiguration": {"logAnalyticsConfiguration": {
+                "customerId": "workspace", "sharedKey": "[listKeys('workspace', '2022-10-01').primarySharedKey]",
+            }}},
+        }
+        nested = {"type": "Microsoft.Resources/deployments", "properties": {"template": {
+            "resources": [container, copy.deepcopy(container), environment],
+        }}}
+        notices = []
+        policy.validate_template({"resources": [nested]}, notices=notices)
+        self.assertEqual(2, len(notices))
+        self.assertTrue(any("placeholder image" in notice for notice in notices))
+        self.assertTrue(any("shared-key path" in notice for notice in notices))
+        self.assertNotIn("primarySharedKey", " ".join(notices))
+
+        container["properties"]["template"]["containers"][0]["image"] = "example.azurecr.io/app:v1"
+        environment["properties"]["appLogsConfiguration"] = {"destination": "azure-monitor"}
+        notices = []
+        policy.validate_template({"resources": [container, environment]}, notices=notices)
+        self.assertEqual([], notices)
+
+    def test_cli_reports_reference_image_and_logging_notices(self) -> None:
+        container = app()
+        container["location"] = "westus3"
+        container["properties"]["template"]["initContainers"] = [{
+            "image": "mcr.microsoft.com/azuredocs/containerapps-helloworld@sha256:example",
+            "resources": {"cpu": 0.25, "memory": "0.5Gi"},
+        }]
+        environment = {
+            "type": "Microsoft.App/managedEnvironments", "location": "westus3",
+            "properties": {"appLogsConfiguration": {"logAnalyticsConfiguration": {"sharedKey": "[parameters('key')]"}}},
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "template.json"
+            path.write_text(json.dumps({"resources": [container, environment]}), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-B", str(Path(policy.__file__)), str(path)], capture_output=True, text=True,
+                check=False,
+            )
+        self.assertEqual(0, result.returncode)
+        self.assertIn("placeholder image", result.stderr)
+        self.assertIn("shared-key path", result.stderr)
+        self.assertNotIn("parameters('key')", result.stderr)
+
     def test_author_validation_never_becomes_a_delivery_or_intake_permission(self) -> None:
         template = {"metadata": {"fbcPurpose": "author-validation", "notForDelivery": True}, "resources": []}
         policy.validate_author_validation_template(template)

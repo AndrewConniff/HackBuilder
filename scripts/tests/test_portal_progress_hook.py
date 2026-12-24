@@ -109,6 +109,62 @@ class PortalProgressHookTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "more than one"):
             portal_progress_hook.handle(self.root, self.event, "prompt")
 
+    def test_unlinked_original_handoff_is_recognized_without_creating_a_chat_link(self) -> None:
+        (self.folder / "chat-sessions.json").unlink()
+        trace = "a" * 32
+        portal_status.write_json(self.folder / "scenario-chat-started.json", {
+            "phase": "scenario", "traceId": trace,
+        })
+        self.report("blocked")
+        with patch.object(portal_progress_hook, "original_handoff", return_value=(self.slug, trace)):
+            self.assertIn("deployment", portal_progress_hook.handle(
+                self.root, self.event, "tool",
+            )["additionalContext"])
+        self.assertFalse((self.folder / "chat-sessions.json").exists())
+
+    def test_unlinked_handoff_must_match_current_trace_and_not_replace_existing_link(self) -> None:
+        trace = "a" * 32
+        portal_status.write_json(self.folder / "scenario-chat-started.json", {
+            "phase": "scenario", "traceId": trace,
+        })
+        self.report("blocked")
+        other_session = str(uuid.uuid4())
+        with patch.object(portal_progress_hook, "original_handoff", return_value=(self.slug, trace)):
+            self.assertEqual({}, portal_progress_hook.handle(
+                self.root, {**self.event, "sessionId": other_session}, "tool",
+            ))
+        (self.folder / "chat-sessions.json").unlink()
+        with patch.object(portal_progress_hook, "original_handoff", return_value=(self.slug, "b" * 32)):
+            self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "tool"))
+
+    def test_handoff_history_checks_session_and_first_user_message(self) -> None:
+        (self.folder / "chat-sessions.json").unlink()
+        portal_status.write_json(self.folder / "scenario-chat-started.json", {
+            "phase": "scenario", "traceId": "a" * 32,
+        })
+        self.report("blocked")
+        history = self.root / ".copilot" / "session-state" / self.session / "events.jsonl"
+        history.parent.mkdir(parents=True)
+        prompt = (
+            f"Follow the attached scenario handoff for {self.slug}. Report progress to portal_status.py. "
+            f"FBC Builder chat trace: {'a' * 32}."
+        )
+        events = [
+            {"type": "session.start", "data": {"sessionId": self.session}},
+            {"type": "user.message", "data": {"content": prompt}},
+        ]
+        history.write_text(
+            "".join(json.dumps(event) + "\n" for event in events) + "unread later content\n", encoding="utf-8",
+        )
+        with patch.object(portal_progress_hook.Path, "home", return_value=self.root):
+            self.assertEqual((self.slug, "a" * 32), portal_progress_hook.original_handoff(self.session))
+            self.assertIn("deployment", portal_progress_hook.handle(
+                self.root, self.event, "tool",
+            )["additionalContext"])
+            events[0]["data"]["sessionId"] = str(uuid.uuid4())
+            history.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+            self.assertIsNone(portal_progress_hook.original_handoff(self.session))
+
 
 if __name__ == "__main__":
     unittest.main()

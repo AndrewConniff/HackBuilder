@@ -413,10 +413,11 @@ Only the agent verifying actual evidence and user responses should reconcile rep
 other status writes. The helper warns about unresolved earlier reports when deployment is reported; the
 warning is not proof of completion or approval.
 
-For a scenario chat linked to its SDK session, agent-scoped hooks remind the agent to reconcile a blocked,
-failed or waiting report when work continues or the user replies. They request a report before the turn
-ends if it has not changed.
-They do not read or store the message, infer that a blocker was resolved, or grant approval.
+For a linked scenario chat, or one identified by its original trace-bound handoff, agent-scoped hooks remind
+the agent to reconcile a blocked, failed or waiting report when work continues or the user replies. They request
+a report before the turn ends if it has not changed. Handoff discovery reads session-start metadata and the
+original handoff message, not later conversation or tool output; it does not create an editor chat link.
+The hooks do not infer that a blocker was resolved or grant approval.
 Hooks require a trusted workspace and an editor that runs agent-scoped hooks; disabled or unsupported
 hooks cannot guarantee the reminder. Customization changes may require a new or reloaded agent session.
 
