@@ -554,7 +554,15 @@ decision to extend authoring support or revise/reapprove the scenario.
 
 ## Business-unit scope
 
-`businessUnits` is a multi-select array of stable IDs. Use these exact IDs:
+`businessUnits` is optional descriptive metadata, not a prerequisite for import,
+design, reuse or composition. A missing field, `null` or an empty array means
+units are unspecified; do not silently substitute Generic or ask for a selection
+unless a real business requirement needs clarification. Derive the workflow,
+personas and data from the supplied requirements and synthetic inputs.
+
+Preserve supplied business-unit labels as descriptive context, including labels not
+in the historical catalog. Existing structured metadata uses these stable IDs;
+never rename them in saved scenarios:
 
 | ID | Display name |
 | --- | --- |
@@ -573,15 +581,15 @@ decision to extend authoring support or revise/reapprove the scenario.
 
 Generic is exclusive: `["generic"]` means a typical workflow for the selected
 industry with no unit targeting. Never combine it with specific units or interpret
-it as every unit. For older intake without this field, make the Generic fallback
-visible; never infer a specific unit. Multiple specific units form one coherent
+it as every unit. Never infer a specific unit from a missing value.
+Multiple specific units form one coherent
 cross-unit scenario with explicit handoffs, not unrelated demos.
 
-Record exact IDs and business meaning in requirements, personas, scenario narrative,
-data ownership and access boundaries. Carry them into app pages/actions, seed data,
-agent grounding/tools, evaluation prompts, demo acceptance and, after approval,
-learner challenges and private coach notes. These business-unit choices are not
-Azure deployment or authorization scopes.
+Record supplied labels or IDs and relevant business context in requirements, personas, scenario
+narrative, data ownership and access boundaries. Carry the actual scope into app
+pages/actions, seed data, agent grounding/tools, evaluation prompts, demo acceptance
+and, after approval, learner challenges and private coach notes. Do not invent units
+when none were supplied. Business-unit choices are not Azure deployment or authorization scopes.
 
 ## Agentic business workflow
 
@@ -607,7 +615,7 @@ Each manifest uses this schema:
 | `id` | Scenario slug matching its folder |
 | `title`, `summary` | Curated business title and concise outcome summary |
 | `industry` | Exact intake catalog value; `null` for unclassified inferred metadata |
-| `businessUnits` | Array of stable IDs, respecting Generic exclusivity |
+| `businessUnits` | Optional: `null` or array of distinct nonempty labels; empty means unspecified, Generic is exclusive |
 | `services`, `domains` | Arrays of curated service and domain metadata |
 | `artifacts` | Relative paths to reference documents, infrastructure and application only |
 | `source` | `null` for an original; otherwise `{scenarioId, manifestDigest}` |
@@ -666,7 +674,7 @@ directly in the existing scenario agent. The portal shows the source brief for r
 normal scoping/brief confirmation. After confirmation, prepare the input-only target using the fingerprint-bound
 allowlisted source artifacts, then reconcile the copied files against the revised brief.
 Preserve fitting architecture and code; adapt the business application to the imported synthetic data, personas, grounding
-and tests for the target industry and units. A rename of source branding is not an adaptation.
+and tests for the target industry and supplied business scope. A rename of source branding is not an adaptation.
 The source remains read-only. Validate explicit keep/change/remove decisions against baseline hashes;
 do not rebuild every artifact or start a separate orchestration flow.
 Refresh current technical evidence and obtain a new design confirmation, validation
@@ -682,7 +690,7 @@ templates where available:
 - `00-region-availability.json`: dated subscription, feature, model and region evidence.
 - `01-requirements.md`: scenario story, business outcome, personas, scope,
   fictitious company provenance, learner/coach provisioning inventory, acceptance prompts and expected evidence.
-- `scenario-manifest.json`: curated catalog metadata, business units and optional
+- `scenario-manifest.json`: curated catalog metadata, optional business units and
   source provenance; it is not runtime validation or approval evidence.
 - `02-architecture-assessment.md`: complete reference architecture, SKUs,
   Foundry setup choice, identity/data paths, cost and trade-offs.

@@ -91,8 +91,8 @@ Run `python scripts\resource_policy.py <compiled-template.json>` before deployme
 Skillable delivery validation runs the same check automatically. Preserve historical evidence.
 
 Use the [workflow scope and catalog contract](.github/skills/hack-builder-workflow/SKILL.md)
-for business-unit IDs, Generic exclusivity, manifest metadata and adaptation rules.
-Carry the selected scope through personas, story, application/data, acceptance
+for optional business-unit metadata, Generic exclusivity, manifest metadata and adaptation rules.
+Carry supplied business scope through personas, story, application/data, acceptance
 tests and post-approval learner/coach materials. Generic means a typical industry
 workflow without unit targeting, not a selection of every unit.
 

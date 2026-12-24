@@ -60,11 +60,44 @@ class ScenarioCatalogTests(unittest.TestCase):
         for metadata in (
             {"businessUnits": ["generic", "finance"]}, {"services": ["unknown"]},
             {"title": ""}, {"subscriptionId": "not-portable"}, {"industry": "Unknown"},
-            {"businessUnits": []},
+            {"businessUnits": ["finance", "finance"]}, {"businessUnits": [" "]},
+            {"businessUnits": ["Generic", "finance"]}, {"businessUnits": "finance"},
         ):
             with self.subTest(metadata=metadata), self.assertRaises(ValueError):
                 catalog.refresh(self.source, metadata=metadata)
         self.assertFalse((self.source / catalog.MANIFEST).exists())
+
+    def test_unspecified_business_units_remain_unspecified_and_discoverable(self) -> None:
+        for supplied in (None, []):
+            with self.subTest(supplied=supplied):
+                value = catalog.refresh(self.source, request={**self.request, "businessUnits": supplied})
+                self.assertEqual(supplied, value["businessUnits"])
+                discovered = catalog.discover(self.root)
+                self.assertEqual([], discovered["errors"])
+                self.assertEqual(supplied, discovered["scenarios"][0]["businessUnits"])
+        value = catalog.refresh(self.source, request={key: value for key, value in self.request.items()
+                                                       if key != "businessUnits"},
+                                metadata={"businessUnits": None})
+        del value["businessUnits"]
+        catalog.write_json(self.source / catalog.MANIFEST, value)
+        discovered = catalog.discover(self.root)
+        self.assertEqual([], discovered["errors"])
+        self.assertIsNone(discovered["scenarios"][0]["businessUnits"])
+        self.assertIsNone(catalog.inferred(self.source)["businessUnits"])
+
+    def test_custom_business_context_is_preserved_in_metadata(self) -> None:
+        units = ["Store Support", "Field Service"]
+        value = catalog.refresh(self.source, request={**self.request, "businessUnits": units})
+        self.assertEqual(units, value["businessUnits"])
+        self.assertEqual(units, catalog.discover(self.root)["scenarios"][0]["businessUnits"])
+        for unspecified in (None, []):
+            with self.subTest(unspecified=unspecified):
+                refreshed = catalog.refresh(self.source, request={**self.request, "businessUnits": unspecified})
+                self.assertEqual(units, refreshed["businessUnits"])
+        with self.assertRaises(ValueError):
+            catalog.refresh(self.source, request={**self.request, "businessUnits": ""})
+        cleared = catalog.refresh(self.source, metadata={"businessUnits": []})
+        self.assertEqual([], cleared["businessUnits"])
 
     def test_legacy_industry_text_is_not_silently_mapped(self) -> None:
         requirements = self.source / "01-requirements.md"

@@ -111,13 +111,13 @@ During scoping, the only extra writes are candidate metadata and the review bind
 1. Validate the intake industry against repository `microsoft_industry_verticals.csv`.
    Record its exact value. Flag Skillable's separate six-slug limitation for later
    composition; do not substitute another industry.
-1. Read `businessUnits` using the workflow's exact stable IDs. Generic is exclusive
-   and means a typical industry workflow without unit targeting. Record the IDs,
-   selected personas, ownership, cross-unit handoffs and out-of-scope work.
-   A missing legacy value has a visible Generic fallback, not invented unit targeting.
+1. Read optional `businessUnits`, preserving supplied labels and historical stable IDs.
+   Generic is exclusive and means a typical industry workflow without unit targeting.
+   Missing, null or empty units are unspecified, not Generic; use the brief and data
+   to establish personas, ownership, handoffs and out-of-scope work without requiring a selection.
 1. If adapting a catalog source, read its architecture without modifying it.
    Record `{scenarioId, manifestDigest}` provenance, then redefine requirements,
-   app/data and acceptance for the target industry and units. Never inherit source
+   app/data and acceptance for the target industry and supplied business scope. Never inherit source
    deployment state, secrets, scopes, approvals, packages or runtime success.
 1. Apply the consolidated skill's supplied-identity and catalog provenance rules.
 1. Apply the [18-pattern selection guide](./references/agentic-patterns.md).
@@ -143,7 +143,7 @@ During scoping, the only extra writes are candidate metadata and the review bind
    Do not produce a hack plan or claim deployment readiness without live evidence.
 1. Maintain `scenario-manifest.json` through
    `python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata reviewed-metadata.json`.
-   Complete title, summary, industry, businessUnits, services, domains,
+   Complete title, summary, industry, optional businessUnits, services, domains,
    reference-only artifact paths and source provenance. Initial inferred entries
    remain visibly `needs-review` until curated. Discovery itself is read-only.
 

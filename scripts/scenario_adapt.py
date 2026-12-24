@@ -268,9 +268,7 @@ def prepare(root: Path, slug: str) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as stream:
             stream.write(content)
-    if request.get("inputPath") == "input" and (
-        request.get("industry") is None or request.get("businessUnits") is None
-    ):
+    if request.get("inputPath") == "input" and request.get("industry") is None:
         receipt["metadataStatus"] = "needs-confirmed-scope"
     else:
         scenario_catalog.refresh(target, request=request)

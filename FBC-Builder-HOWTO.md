@@ -486,7 +486,10 @@ On narrower screens, the left navigation becomes a compact menu.
 On **Create scenario**, browse to either an input folder or a ZIP archive. Its name must be a
 valid lowercase project slug of at most 40 characters. The input must contain
 `demo-deploy-intake/01-requirements.md`; a sibling `request.json` may provide metadata.
-The limit is 1,000 files and 25 MiB uncompressed. The portal copies the pack into
+Business units are optional: omit `businessUnits`, use `null` or `[]`, or provide descriptive labels.
+Supplied units shape the scenario, but no unit selection is required.
+The limit is 1,000 files; large inputs require sufficient browser and server memory. Import trusted files only,
+because expanding a large ZIP can exhaust memory or disk space. The portal copies the pack into
 `generated-scenarios\<slug>\input`, then opens the scenario agent in VS Code.
 
 To adapt an existing reference, select it and review its brief before importing.
@@ -1088,7 +1091,7 @@ For deeper or task-specific detail:
 - [ ] I prepared the documented toolchain and checked existing Azure CLI/azd sign-in.
 - [ ] I understand that browser reports are not live agent supervision.
 - [ ] I entered a business-focused brief with a valid unique slug and industry.
-- [ ] I checked the pattern, business units and optional architecture priorities.
+- [ ] I checked the pattern, any supplied business units and optional architecture priorities.
 - [ ] I continued in the real VS Code scenario chat.
 - [ ] I reviewed exact targets, operations, costs and security before authorizing cloud work.
 - [ ] I saw real runtime evidence and inspected the working application.

@@ -103,11 +103,13 @@ regions. The consolidated deployment review still includes targets and costs.
 Preserve synthetic supplied identities and data; use the repository
 catalogs only for additional identities. Follow the mandatory resource policy and preserve
 security requirements.
-If the imported request lacks an exact industry or business-unit scope, confirm it with
-the user before design and record reviewed values through `scenario_catalog.py refresh --metadata`.
+If the imported request lacks an exact industry, confirm it with the user before design
+and record reviewed values through `scenario_catalog.py refresh --metadata`. Business units
+are optional; use the brief and supplied data without demanding a unit selection.
 For an adaptation whose preparation reports `needs-confirmed-scope`, refresh that manifest
 with confirmed metadata without rewriting the original imported request.
-Apply the workflow's `businessUnits` contract; Generic is exclusive.
+Preserve supplied business scope and apply the workflow's `businessUnits` contract;
+Generic is exclusive and is not a fallback for an unspecified value.
 For adaptations, adapt the target business app to the imported data and preserve read-only source provenance,
 not source credentials, deployment state, approvals, runtime evidence or packages.
 Maintain `scenario-manifest.json` through `scripts\scenario_catalog.py refresh` with reviewed metadata.

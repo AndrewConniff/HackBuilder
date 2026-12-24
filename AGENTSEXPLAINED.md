@@ -121,7 +121,7 @@ It uses the supplied PDF as background and official Microsoft guidance for techn
 Requirements, architecture templates, app development, validation and demonstration reference the same contract.
 Post-approval composition preserves that behavior while keeping completed solution details private.
 
-Industry and exact business-unit scope drive pattern selection, tools, synthetic data and evidence.
+Industry and any supplied business scope drive pattern selection, tools, synthetic data and evidence.
 Single-agent designs remain valid; multi-agent coordination needs a business justification.
 The patterns describe the generated Foundry runtime, never implementation delegation or additional Copilot contexts.
 Existing scenarios, catalog schemas, approval fingerprints and deployment permissions are not automatically changed.
@@ -158,9 +158,10 @@ not an active workflow.
 
 ## Local portal and industry boundary
 
-Industry and `businessUnits` are independent intake dimensions. Use the exact
-[workflow unit IDs and Generic exclusivity](.github/skills/hack-builder-workflow/SKILL.md):
-Generic means an industry workflow without unit targeting. Scope flows into
+Industry and optional `businessUnits` are independent intake dimensions. Preserve
+supplied labels and historical IDs under the
+[workflow scope contract](.github/skills/hack-builder-workflow/SKILL.md):
+Generic means an industry workflow without unit targeting; missing units are not Generic. Scope flows into
 requirements, personas, business story, app/data, tests and learner/coach content.
 
 The portal's read-only catalog discovers

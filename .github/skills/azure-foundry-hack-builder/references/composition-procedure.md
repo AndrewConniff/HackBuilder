@@ -32,9 +32,9 @@ Read requirements, architecture, root IaC/application, region evidence,
 
 Reuse reference synthetic fixtures, catalog provenance, APIs and passing tests.
 Refresh evidence only when inputs or current service behavior require it.
-Carry the approved industry and exact `businessUnits` through scenario text,
+Carry the approved industry and any supplied `businessUnits` through scenario text,
 personas, starter fixtures, challenge evidence and private Finale guidance.
-Generic remains an industry workflow without unit targeting. An adaptation uses
+Unspecified units require no selection. Generic remains an industry workflow without unit targeting. An adaptation uses
 only its newly approved reference, never its source's packages or approval.
 
 Preserve the approved [agentic pattern contract](../../az-scenario-requirements/references/agentic-patterns.md).
@@ -57,7 +57,7 @@ Skillable inventory template. These are **post-approval** artifacts.
 The contract records:
 
 - The approved reference fingerprint, unchanged story, supported industry slug
-  and exact `businessUnits`, including selected personas and cross-unit handoffs.
+  and any supplied `businessUnits`, including personas and relevant handoffs.
 - Full coach solution and a **scenario-specific minimum** participant starter.
 - The confirmed [learner and coach provisioning inventory](
   ../../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory), reconciled to both package modes.

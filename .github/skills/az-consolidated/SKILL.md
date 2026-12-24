@@ -127,14 +127,15 @@ examples. Reuse valid identities only where the dataset's uniqueness rules allow
 
 ### Industry and business-unit scope
 
-The workflow owns the exact `businessUnits` IDs and Generic exclusivity.
-Record the selected industry, units, personas, outcomes and cross-unit handoffs
+The workflow owns optional `businessUnits` metadata and Generic exclusivity.
+Record the selected industry, any supplied units, personas, outcomes and relevant handoffs
 in requirements before generating the app, documents or data. Generic means a
-typical industry workflow without unit targeting, not all departments.
+typical industry workflow without unit targeting, not all departments. Unspecified
+units are not Generic and do not require a separate selection.
 
 Industry model examples are schema inspiration, not a required entity roster.
 Adapt entities, fields, relationships, documents and acceptance prompts to the
-selected units. Carry the same scope into the approved hack's learner and coach
+supplied business context. Carry the same scope into the approved hack's learner and coach
 content. Catalog adaptations treat source architecture as read-only guidance,
 adapt the app to the imported target data, refresh technical evidence and obtain new
 design confirmation, validation and approval; never inherit deployment state,

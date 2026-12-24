@@ -61,7 +61,7 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 ### Seed Data
 
 - Use supplied synthetic records and documents; derive actions from the requirements' industry,
-  `businessUnits`, personas and handoffs. Use the workflow's stable IDs; Generic
+  optional `businessUnits`, personas and handoffs. Preserve supplied labels; Generic
   is exclusive and means a typical industry workflow without unit targeting.
 - For catalog adaptations, adapt the target business app to the supplied data rather than
   relabeling source examples. Use source architecture as read-only guidance;

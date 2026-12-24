@@ -46,7 +46,8 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
   messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, recommendations = { matches: [], errors: [] },
   recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
-  saveFailure = null, testPreviewWait = null, testSavedPublication = null,
+  saveFailure = null, fileReadFailure = false, testPreviewWait = null, testSavedPublication = null,
+  scenarioLoad = {}, catalogFailure = false, catalogWait = null,
   testStatusWait = null, testPublicationFailure = false,
   testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
   clipboardFailure = false, testPreviewResult = {
@@ -58,6 +59,8 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     if (!elements.has(id)) {
       const element = new Element();
       if (id === "create" || id === "refine") element.disabled = true;
+      if (id === "active-project") element.disabled = true;
+      if (id === "scenarios-loading") element.hidden = false;
       if (id === "import-zip" || id === "import-folder") element.files = [];
       elements.set(id, element);
     }
@@ -83,6 +86,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   const requests = [];
   const warnings = [];
   const copied = [];
+  const intervals = [];
   const location = { hash };
   let systemReport = null;
   let systemIdentity = null;
@@ -103,7 +107,11 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     console: { warn: (...args) => warnings.push(args) },
     Option: function (name, value) { this.textContent = name; this.value = value; },
     FileReader: class {
-      readAsDataURL(file) { this.result = `data:application/octet-stream;base64,${file.content}`; this.onload(); }
+      readAsDataURL(file) {
+        if (fileReadFailure) { this.onerror(); return; }
+        this.result = `data:application/octet-stream;base64,${file.content}`;
+        this.onload();
+      }
     },
     URL,
     navigator: { clipboard: { writeText: async (value) => {
@@ -112,12 +120,22 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     } } },
     crypto: require("node:crypto").webcrypto,
     location,
-    setInterval: () => {},
+    setInterval: (callback) => { intervals.push(callback); },
     setTimeout: () => 1,
     clearTimeout: () => {},
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url === "/api/catalog") {
+        if (catalogWait) await catalogWait;
+        if (catalogFailure) return { ok: false, json: async () => ({ error: "Catalog unavailable." }) };
+      }
+      if (url === "/api/scenarios" && options.method !== "POST") {
+        if (scenarioLoad.wait) await scenarioLoad.wait;
+        if (scenarioLoad.failure) {
+          return { ok: false, json: async () => ({ error: "Scenarios unavailable." }) };
+        }
+      }
       if (url === "/api/test-preview") {
         if (testPreviewWait) await testPreviewWait;
         return { ok: true, json: async () => testPreviewResult };
@@ -242,7 +260,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     const input = group.find((entry) => entry.checked);
     if (input.listeners.change) input.listeners.change();
   };
-  return { get, storage, listeners, system, requests, warnings, copied, change, theme, choose, refresh, preview, render,
+  return { get, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     recoverScenario: () => vm.runInContext("recoverScenario()", context),
@@ -256,6 +274,85 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
 }
+
+test("Scenario loading is visible throughout startup and does not interrupt later polling", async () => {
+  assert.match(html, /id="scenarios-loading"[^>]*role="status"/);
+  assert.match(html, /class="loading-spinner" aria-hidden="true"/);
+  assert.match(css, /prefers-reduced-motion:[\s\S]*?\.loading-spinner \{ animation: none;/);
+  let releaseCatalog;
+  let releaseScenarios;
+  const catalogWait = new Promise((resolve) => { releaseCatalog = resolve; });
+  const scenarioLoad = { wait: new Promise((resolve) => { releaseScenarios = resolve; }) };
+  const ui = await portal({ catalogWait, scenarioLoad, items: [scenario("in_progress")] });
+  ui.navigate("build");
+  assert.equal(ui.get("scenarios-loading").hidden, false);
+  assert.equal(ui.get("active-project").disabled, true);
+  assert.equal(ui.get("board").hidden, true);
+  ui.navigate("hack");
+  assert.equal(ui.get("scenarios-loading").hidden, false);
+  assert.equal(ui.get("hack-empty").hidden, true);
+  assert.equal(ui.get("hack-board").hidden, true);
+
+  releaseCatalog();
+  await new Promise(setImmediate);
+  assert.equal(ui.get("scenarios-loading").hidden, false);
+  releaseScenarios();
+  await new Promise(setImmediate);
+  assert.equal(ui.get("scenarios-loading").hidden, true);
+  assert.equal(ui.get("active-project").disabled, false);
+  assert.equal(ui.get("hack-empty").hidden, false);
+  assert.equal(ui.get("hack-board").hidden, false);
+  ui.navigate("build");
+  assert.equal(ui.get("board").hidden, false);
+  assert.ok(ui.get("active-project").children.some((option) => option.value === "test-scenario"));
+
+  let releasePoll;
+  scenarioLoad.wait = new Promise((resolve) => { releasePoll = resolve; });
+  ui.intervals[0]();
+  assert.equal(ui.get("scenarios-loading").hidden, true);
+  assert.equal(ui.get("board").hidden, false);
+  releasePoll();
+  await new Promise(setImmediate);
+});
+
+test("Empty scenario results are distinguished from loading and errors", async () => {
+  const ui = await portal();
+  ui.navigate("hack");
+  assert.equal(ui.get("scenarios-loading").hidden, true);
+  assert.equal(ui.get("scenarios-unavailable").hidden, true);
+  assert.equal(ui.get("hack-empty").hidden, false);
+  assert.equal(ui.get("active-project").disabled, false);
+});
+
+test("Failed initial scenario loading reports an error and recovers on automatic retry", async () => {
+  const scenarioLoad = { failure: true };
+  const ui = await portal({ scenarioLoad, items: [scenario("in_progress")] });
+  ui.navigate("hack");
+  assert.equal(ui.get("scenarios-loading").hidden, true);
+  assert.equal(ui.get("scenarios-unavailable").hidden, false);
+  assert.equal(ui.get("error").hidden, false);
+  assert.match(ui.get("error").textContent, /Scenarios unavailable/);
+  assert.equal(ui.get("hack-empty").hidden, true);
+  assert.equal(ui.get("active-project").disabled, true);
+  assert.equal(ui.intervals.length, 1);
+  scenarioLoad.failure = false;
+  ui.intervals[0]();
+  await new Promise(setImmediate);
+  assert.equal(ui.get("scenarios-loading").hidden, true);
+  assert.equal(ui.get("scenarios-unavailable").hidden, true);
+  assert.equal(ui.get("error").hidden, true);
+  assert.equal(ui.get("active-project").disabled, false);
+  assert.equal(ui.get("hack-empty").hidden, false);
+});
+
+test("A startup failure before scenario loading stops the indicator", async () => {
+  const ui = await portal({ catalogFailure: true });
+  ui.navigate("build");
+  assert.equal(ui.get("scenarios-loading").hidden, true);
+  assert.equal(ui.get("scenarios-unavailable").hidden, false);
+  assert.equal(ui.get("board").hidden, true);
+  assert.match(ui.get("error").textContent, /Catalog unavailable/);
+});
 
 test("Skillable Deploy previews the test fixture and requires a separate publication review", async () => {
   const ui = await portal();
@@ -442,6 +539,34 @@ test("ZIP import sends the selected file and explicitly hands off the imported p
   assert.deepEqual(JSON.parse(imported.options.body), { kind: "zip", name: "import-test.zip", content: "YWJj" });
   const handoff = ui.requests.find((entry) => entry.url === "/api/handoff");
   assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "import-test", phase: "scenario" });
+});
+
+test("ZIP and folder imports accept files larger than the former 25 MiB limit", async () => {
+  for (const kind of ["zip", "folder"]) {
+    const ui = await portal();
+    const file = { name: kind === "zip" ? "import-test.zip" : "data.csv",
+      webkitRelativePath: "import-test/data.csv", size: 25 * 1024 * 1024 + 1, content: "YWJj" };
+    ui.get(`import-${kind}`).files = [file];
+    await ui.importInputs();
+    assert.equal(ui.requests.filter((entry) => entry.url === "/api/import").length, 1);
+  }
+});
+
+test("Folder imports still reject more than 1000 files", async () => {
+  const ui = await portal();
+  ui.get("import-folder").files = Array.from({ length: 1001 }, () => ({
+    name: "file.txt", webkitRelativePath: "import-test/file.txt", size: 0, content: "",
+  }));
+  await assert.rejects(ui.importInputs(), /1000-file limit/);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
+});
+
+test("A file read failure clears the in-progress import status", async () => {
+  const ui = await portal({ fileReadFailure: true });
+  ui.get("import-zip").files = [{ name: "import-test.zip", size: 1 }];
+  await assert.rejects(ui.importInputs(), /Cannot read import-test.zip/);
+  assert.match(ui.get("import-status").textContent, /could not be confirmed/);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
 });
 
 test("Folder import retains relative paths and requires a reviewed reuse source", async () => {

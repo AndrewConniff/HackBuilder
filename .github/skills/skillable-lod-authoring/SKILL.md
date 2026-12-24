@@ -24,7 +24,8 @@ Read the relevant sections of:
 - The approved scenario, its package contract, the confirmed challenger/coach
   provisioning inventory and `assets/industry-catalog.json`.
 
-Use the approved industry and exact `businessUnits`. Unsupported industry slugs
+Use the approved industry and any supplied `businessUnits`; unspecified units need no selection.
+Unsupported industry slugs
 block composition until the user explicitly extends support or revises and
 reapproves the scenario. Never silently map an industry to another slug.
 The broader intake catalog is `microsoft_industry_verticals.csv`.
