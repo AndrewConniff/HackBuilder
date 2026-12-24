@@ -26,6 +26,8 @@ Inspect existing implementation read-only where needed; reconcile material desig
    and use the workflow's `reference-deployment.json` descriptor instead of inventing azd wiring.
    Retain user changes and existing deployed resource names.
 1. Wire real project/model/app outputs, runtime fixture installation and hooks.
+   For Container Apps, export `AZURE_CONTAINER_REGISTRY_ENDPOINT` from
+   `registry.properties.loginServer`; the registry name is not its login endpoint.
    Use `az-webapp-development` directly for application integration.
    Apply [sample application accounts and Azure resource access](
    ../hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).

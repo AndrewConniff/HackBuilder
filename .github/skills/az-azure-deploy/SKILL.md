@@ -174,6 +174,21 @@ When infrastructure exists and you need to push application code:
 azd deploy
 ```
 
+For a Container Apps service, verify the registry endpoint from the scenario
+root with the intended azd environment selected before publishing:
+
+```powershell
+$registryEndpoint = azd env get-value AZURE_CONTAINER_REGISTRY_ENDPOINT
+az acr show --name <registry-name> --resource-group <resource-group> --query loginServer -o tsv
+```
+
+The values must match. If the azd value is missing or differs, inspect the
+`AZURE_CONTAINER_REGISTRY_ENDPOINT` Bicep output and the selected azd environment.
+Do not assume the registry name is a usable endpoint or rely on a one-off local
+environment edit as the only fix. If correcting the output requires provisioning,
+review the resulting changes and stay within existing authorization before retrying
+the application deployment.
+
 ### azure.yaml Structure
 
 The `azure.yaml` file must be in `generated-scenarios/{project}/` root:
