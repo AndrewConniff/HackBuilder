@@ -56,9 +56,9 @@ Naming and local configuration do not authorize Azure writes.
    module metadata, schemas and versions. Never invent policy/capacity evidence.
 1. Persist `04-implementation-plan.md`, then implement `infra/` and `azure.yaml`
    for new references with managed identity, least privilege, secure networking and documented
-   parameters/outputs. For an existing ARM-only reference, preserve its actual reviewed ARM deployment
-   and use the workflow's `reference-deployment.json` descriptor instead of inventing azd wiring.
-   Retain user changes and existing deployed resource names.
+   parameters/outputs. Follow the [reference deployment method](
+   ../hack-builder-workflow/SKILL.md#reference-deployment-method) for existing ARM-only references.
+   Retain historical evidence, user changes and existing deployed resource names.
 1. Wire real project/model/app outputs, runtime fixture installation and hooks.
    For Container Apps, export `AZURE_CONTAINER_REGISTRY_ENDPOINT` from
    `registry.properties.loginServer`; the registry name is not its login endpoint.
@@ -97,7 +97,7 @@ Naming and local configuration do not authorize Azure writes.
    Distinguish directory operations from ARM/Bicep what-if; plan their authorization and real ID capture
    without asking the user to supply IDs for objects that this solution is intended to create.
    Treat solution-created IDs, endpoints and installation receipts as deployment outputs, not user inputs.
-   Wire their producer/consumer ordering in the azd lifecycle or reviewed ARM installation process:
+   Wire their producer/consumer ordering in the azd lifecycle:
    authorized identity setup, output capture,
    dependent provisioning/configuration, then real authentication tests. Verify current supported resource
    providers/hooks before choosing the mechanism; ARM Bicep does not automatically manage Graph objects.
@@ -111,8 +111,7 @@ Naming and local configuration do not authorize Azure writes.
    a jump VM alone does not move local hooks into the VNet. Preserve private-only service settings.
    Include management infrastructure in what-if/cost review; do not add it as an unauthorized deployment repair.
 1. During local validation, use `az-azure-diagrams` to check the design diagrams against the implementation.
-1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is
-   available; for an ARM-only reference validate the actual deployment template and initialization scripts.
+1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is available.
    Before reporting Bicep or local validation complete, run the scenario-specific checks above against
    the final artifacts. A successful build, policy checker or what-if alone is not deployment readiness.
    Prepare what-if commands/targets; Azure execution needs its own authorization.

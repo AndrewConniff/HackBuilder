@@ -20,6 +20,9 @@ Deployment Summary Contents
 | **Deployment Method** | `azd up`                                                |
 | **Status**            | Succeeded / Partial / Failed / Dry Run Only |
 
+Record the actual provisioning, retry and application-publication commands and their results,
+including failures; distinguish read-only ARM what-if from deployment.
+
 ### What-If Summary
 
 | Change Type | Count   |

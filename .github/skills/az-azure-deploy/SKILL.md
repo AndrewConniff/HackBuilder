@@ -109,19 +109,25 @@ Do not reopen public service access or bypass a host denial to make deployment s
 
 ## 1. Deployment Strategy Selection
 
-Choose the deployment method based on available project artifacts:
+Use the workflow's [reference deployment method](
+../hack-builder-workflow/SKILL.md#reference-deployment-method): Bicep through `azd up` or `azd provision`
+for initial provisioning, retries and reconciliation in reference and event scope. `azd deploy` publishes application code;
+it does not replace infrastructure provisioning. Verify the selected azd environment and reviewed target
+before every attempt.
 
-| Method                   | When to Use                                  | Prerequisites                                       |
-| ------------------------ | -------------------------------------------- | --------------------------------------------------- |
-| **`azd up`** (preferred) | `azure.yaml` exists in `generated-scenarios/{project}/` | Azure Developer CLI installed, `az login` completed |
+Never bypass azd with `az deployment group create`, `az deployment sub create`,
+`New-AzResourceGroupDeployment`, other PowerShell template deployment cmdlets or equivalent REST/SDK writes,
+including in hooks. A compiled Bicep JSON template is not the Skillable export and is not a direct
+FBC deployment route. Never execute the Skillable export or its wrapper for an actual FBC deployment.
+Bicep build, policy checking, authorized `validate`, `what-if` and deployment
+operation reads remain valid. Approved non-template setup and image publication remain distinct.
+An ARM-only reference must follow the workflow's migration boundary; do not fabricate azd wiring.
 
-### Decision Tree
-
-```text
-azure.yaml exists?
-├── YES → Use azd up
-└── NO → Generate azure.yaml first, then use azd up
-```
+After a partial failure, inspect authorized deployment operations and resource state, retain the exact error,
+and repair Bicep, ordering or azd configuration within the reviewed scope. For a provider conflict, wait for
+the in-flight operation to settle before retrying through azd; if it persists, report the blocker.
+Preserve the reviewed target, environment and parameters, preview material changes, and do not duplicate
+resources or weaken security. Record actual commands and outcomes, including failures, in the deployment summary.
 
 ---
 

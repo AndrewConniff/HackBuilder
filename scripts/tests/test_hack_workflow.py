@@ -961,6 +961,43 @@ class CustomizationTests(unittest.TestCase):
         self.assertIn("Approve architecture & deploy", text)
         self.assertIn("Agent owns in-scope repairs", text)
 
+    def test_reference_reconciliation_uses_azd_not_direct_arm_deployment(self) -> None:
+        skills = ROOT / ".github" / "skills"
+        contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
+        deployment = (skills / "az-azure-deploy" / "SKILL.md").read_text(encoding="utf-8")
+        section = contract.split("### Reference deployment method", 1)[1].split(
+            "### Historical ARM reference evidence", 1,
+        )[0]
+        for requirement in (
+            "FBC reference and event infrastructure from Bicep through `azd up` or `azd provision`",
+            "`az deployment group create`",
+            "including from hooks",
+            "read-only validation or what-if",
+            "do not fabricate",
+            "An unresolved migration blocks that deployment",
+            "not an input for FBC's actual deployments",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, section)
+        for requirement in (
+            "#reference-deployment-method",
+            "`New-AzResourceGroupDeployment`",
+            "including in hooks",
+            "wait for",
+            "retrying through azd",
+            "Record actual commands and outcomes",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, deployment)
+        conductor = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
+        self.assertIn("Never use direct ARM template deployment", conductor)
+        event = (skills / "az-multi-team-deployment" / "SKILL.md").read_text(encoding="utf-8")
+        delivery = (skills / "skillable-lod-authoring" / "references" / "skillable-deployment-package.md").read_text(
+            encoding="utf-8",
+        )
+        self.assertIn("Do not run the Skillable ARM export or its deployment wrapper for event rollout", event)
+        self.assertIn("not the exported ARM template or wrapper", delivery)
+
     def test_both_agents_execute_without_delegation(self) -> None:
         for path in (ROOT / ".github" / "agents").glob("*.agent.md"):
             with self.subTest(agent=path.name):

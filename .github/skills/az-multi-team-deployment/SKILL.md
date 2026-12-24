@@ -98,7 +98,9 @@ in prose, and do not use this manifest to track challenge completion.
 
 Use one azd environment per team. Set `AZURE_RESOURCE_GROUP` to the exact
 manifest value before `azd up --no-prompt`. Never reuse the currently selected
-environment implicitly.
+environment implicitly. Coach and participant provisioning must use Bicep through azd, including retries.
+Do not run the Skillable ARM export or its deployment wrapper for event rollout.
+If a package lacks a validated Bicep/azd deployment path, report the blocker instead of deploying its ARM export.
 
 ## Idempotency
 

@@ -66,6 +66,10 @@ templates are independent, not modes of a shared template. Inline nested ARM
 templates are allowed; external template links are not. Check every resource,
 including conditional resources, against the selected policy and supplied ACP.
 Never silently weaken identity or security controls to make a deployment pass.
+These templates and their wrappers are Skillable delivery assets, not an execution path for FBC deployments.
+FBC reference testing, package acceptance and event rollout use Bicep through azd, never the exported ARM
+templates or `Deploy.ps1`; follow the [deployment method](
+../../hack-builder-workflow/SKILL.md#reference-deployment-method).
 
 Copy [the deployment wrapper][wrapper] as each audience's `Deploy.ps1`.
 It requires an explicit `-SubscriptionId` and `-ResourceGroup`, with no defaults,
@@ -120,8 +124,9 @@ explicitly and rebuild. The validator checks the required layout, manifests,
 wrapper, template scope and resource policy. It cannot prove an initializer
 actually publishes applications, retrieves keys safely, populates data or works
 in Skillable. Test each audience's scripts, failure paths and complete inventory
-locally with mocks; run real fresh-group deployments and acceptance tests only
-with separate Azure authorization. Record actual test commands and results.
+locally with mocks. Separately authorized live acceptance uses the corresponding Bicep/azd package,
+not the exported ARM template or wrapper; it does not prove a Skillable import or wrapper execution.
+Record actual test commands and results.
 Use `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`
 as the existing receipt check names for challenger ARM, coach ARM and repository
 validation respectively.

@@ -183,8 +183,8 @@ Missing or unverified user access blocks reference completion and suitability re
    managed-identity and Foundry acceptance.
    Verify Container Apps service discovery and first image/pull-identity ordering as described in
    `az-scenario-bicep` before deployment; preserve unverified live checks as pending.
-   Keep azd for new references; preserve an explicitly ARM-only existing reference and follow the workflow's
-   deployment descriptor and equivalent policy, evidence and approval checks.
+   Use Bicep and azd for reference deployment and reconciliation; follow the workflow's
+   migration boundary for existing ARM-only references and preserve historical evidence.
 1. Reuse configured Azure identity and prerequisite observations. Perform authorized readiness/what-if.
    Before requesting read-only authority, reconcile the user's actual earlier questions and responses in this
    scenario. Confirmation of a specific target readiness request authorizes its stated reads; a later what-if-only
@@ -208,8 +208,8 @@ Missing or unverified user access blocks reference completion and suitability re
    Trace restrictions to actual user responses, not agent-written summaries or derived receipts.
    Prepare local repairs, access-path recommendations and costs without a preliminary permission questionnaire.
    Defer unauthorized cloud checks, not independent local preparation; review only missing authority or new scope.
-1. Use existing azd hooks, or the reviewed ARM-only reference's deployment process, to deploy the approved scope.
-   Validate real runtime behavior.
+1. Use azd and its lifecycle hooks to deploy the approved scope. Never use direct ARM template deployment
+   writes as a retry or reconciliation fallback. Validate real runtime behavior.
    Diagnose and repair in-scope implementation errors without routine approval handoffs.
 1. Prepare the demo and fingerprinted review. Present the working scenario and stop for suitability approval.
 
