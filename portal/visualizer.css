@@ -142,6 +142,10 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history [data-status="waiting_for_user"] { border: 2px solid var(--accent); }
 .stage-history .milestone-action { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
 .stage-history .milestone-actions { grid-column: 2 / -1; }
+#deployment-summary { grid-column: 2 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+#deployment-summary .markdown { max-height: 520px; overflow: auto; }
+.stage-history #deployment-summary .markdown li { display: list-item; border: 0; padding: 0; background: transparent;
+  box-shadow: none; }
 .stage-history [data-status="blocked"],
 .stage-history [data-status="failed"] { border-color: var(--error); }
 .stage-history [data-status="blocked"] .milestone-status,

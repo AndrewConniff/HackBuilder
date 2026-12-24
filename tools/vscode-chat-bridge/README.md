@@ -14,6 +14,9 @@ Version **0.4.1** additionally reopens a uniquely verified publication chat from
 The button only opens the existing chat; it does not send a message or approve publication.
 Restart the portal after updating its backend, and install the new bridge in the same editor profile.
 
+Version **0.4.2** clarifies that a portal message's actual user text is a response in the existing chat.
+Dispatch itself grants no authority; the agent must reconcile that response and earlier scoped decisions.
+
 ## Portal messaging
 
 Version **0.3.0** adds `/message` to relay explicit portal conversation input to the existing scenario or composition
@@ -30,8 +33,9 @@ No timer, status poll or reconnect submits another message.
 The fixed wrapper preserves the current agent, model, tools, phase and authorization boundaries, and asks for concise
 non-sensitive `portal_status.py` reports, including meaningful within-stage progress and questions.
 Reports are display-only; full native messages, private tool output and reasoning are not mirrored into the browser.
-Tool permissions, architecture/deployment decisions and suitability approval remain in the native chat.
-Brief confirmation still uses the existing fingerprint-bound controls. Portal text does not record formal approvals.
+Tool permissions remain in the native chat. Portal text is relayed as the user's response in that same chat;
+the agent verifies its scope and records any formal decision required by the workflow.
+Brief confirmation still uses the existing fingerprint-bound controls. Dispatch does not itself record approvals.
 
 ## Setup
 
@@ -57,7 +61,7 @@ Pop-Location
 
 Stop if packaging fails; resolve the reported dependency, network or policy error before installing.
 In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
-`tools\vscode-chat-bridge\scenario-chat-0.4.1.vsix`.
+`tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
 Install into the same local VS Code profile that owns the existing scenario conversation.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
@@ -66,7 +70,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
 ### Verify installation and delivery
 
 1. In that window's Extensions view, search `@id:fbcbuilder.scenario-chat`.
-   Confirm **FBC Builder Scenario Chat**, version **0.4.1**, is installed and enabled in the current profile.
+   Confirm **FBC Builder Scenario Chat**, version **0.4.2**, is installed and enabled in the current profile.
    The former publisher's extension is not a substitute.
 1. Optionally check installation from PowerShell:
 
@@ -74,7 +78,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
    code --list-extensions --show-versions | Select-String '^fbcbuilder\.scenario-chat@'
    ```
 
-   Expected output is `fbcbuilder.scenario-chat@0.4.1`.
+   Expected output is `fbcbuilder.scenario-chat@0.4.2`.
    For a named profile, add `--profile "Your profile name"` to the `code` command.
    This checks installation, not activation or successful delivery; the editor window is authoritative.
 1. For a scenario with an existing chat, select **Open scenario chat** in the portal.

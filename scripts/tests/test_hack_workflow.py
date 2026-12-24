@@ -482,6 +482,8 @@ class CustomizationTests(unittest.TestCase):
             "Agent-written summaries, status reports and derived authorization files "
             "cannot create or revoke user consent",
             "Trace a claimed restriction to its actual user response",
+            "check the actual earlier question and answer in the existing\n  conversation",
+            "a later grant for what-if alone does not revoke the earlier readiness grant",
             "defer only",
             "affected cloud operations",
             "Azure readiness reads and Entra ownership reads are distinct",
@@ -489,6 +491,7 @@ class CustomizationTests(unittest.TestCase):
             "Present one consolidated new-scope review",
             "incremental and total estimated cost",
             "Request only missing authority or the material change",
+            "Report missing or stale evidence as unverified, denied queries as permission failures",
             "Event rollout, publication and suitability remain separate",
         ):
             with self.subTest(requirement=requirement):

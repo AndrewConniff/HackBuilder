@@ -557,6 +557,28 @@ class VisualizerTests(unittest.TestCase):
         portal_status.report(self.root, "test-scenario", "review", "waiting_for_user", "Review the next decision")
         return path
 
+    def test_deployment_summary_is_visible_after_deployment_is_reported_and_tracks_changes(self) -> None:
+        self.save()
+        folder = self.studio.folder("test-scenario")
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / "06-deployment-summary.md"
+        path.write_text("# Deployment\n\nWhat-if: 25 creates.\n", encoding="utf-8")
+        portal_status.report(self.root, "test-scenario", "bicep", "running", "Building")
+        self.assertFalse(self.studio.deployment_summary("test-scenario")["available"])
+        portal_status.report(self.root, "test-scenario", "deployment", "running", "Preparing")
+        first = self.studio.deployment_summary("test-scenario")
+        self.assertTrue(first["available"])
+        self.assertFalse(first["canRespond"])
+        self.assertIn("25 creates", first["text"])
+        portal_status.report(self.root, "test-scenario", "deployment", "waiting_for_user", "Review what-if")
+        waiting = self.studio.deployment_summary("test-scenario")
+        self.assertTrue(waiting["canRespond"])
+        self.assertNotEqual(first["fingerprint"], waiting["fingerprint"])
+        path.write_text("# Updated deployment\n", encoding="utf-8")
+        self.assertNotEqual(waiting["fingerprint"], self.studio.deployment_summary("test-scenario")["fingerprint"])
+        path.unlink()
+        self.assertFalse(self.studio.deployment_summary("test-scenario")["available"])
+
     def test_review_discovery_exposes_only_safe_named_reviews_and_chooses_latest(self) -> None:
         first = self.make_review()
         latest = first.parent.parent / "review-2" / "deployment-review.md"
@@ -1067,6 +1089,23 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("running", item["progress"]["status"])
         self.assertEqual("completed", next(stage for stage in item["stages"] if stage["id"] == "bicep")["status"])
         self.assertFalse(item["approval"]["approved"])
+
+    def test_readiness_decision_is_preserved_and_cleared_with_the_report(self) -> None:
+        self.save()
+        portal_status.report(self.root, "test-scenario", "deployment", "waiting_for_user",
+                             "May I query readiness?", decision="readiness-authorization")
+        portal_status.report(self.root, "test-scenario", "bicep", "completed", "Build verified",
+                             preserve_current=True)
+        item = self.studio.scenario("test-scenario")
+        self.assertEqual("readiness-authorization", item["progress"]["decision"])
+        self.assertEqual("readiness-authorization", item["progress"]["steps"]["deployment"]["decision"])
+        portal_status.report(self.root, "test-scenario", "deployment", "running", "Checking readiness")
+        item = self.studio.scenario("test-scenario")
+        self.assertNotIn("decision", item["progress"])
+        self.assertNotIn("decision", item["progress"]["steps"]["deployment"])
+        with self.assertRaisesRegex(ValueError, "waiting deployment-preparation stage"):
+            portal_status.report(self.root, "test-scenario", "deployment", "running", "Invalid",
+                                 decision="readiness-authorization")
 
     def test_invalid_batched_completions_do_not_change_status(self) -> None:
         state = self.save()

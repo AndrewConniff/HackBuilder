@@ -15,8 +15,10 @@ Pre-deployment and post-deployment validation gates that ensure Azure
 infrastructure is ready for deployment and correctly provisioned afterward.
 Executed directly by the scenario orchestrator as hard gates before deployment.
 Use the [workflow contract](../hack-builder-workflow/SKILL.md). Initial portal
-preparation is local-only by instruction: prepare Azure check/what-if commands
-without running them unless the job explicitly authorizes that scope.
+preparation grants no cloud authority. Before requesting it, reconcile actual earlier
+user responses in the existing scenario conversation and reuse matching scoped grants.
+Prepare Azure check/what-if commands without running them unless the user explicitly
+authorizes that scope; an actual local-only restriction remains binding.
 Missing consent in noninteractive mode means persist the blocker and stop.
 
 Use the [prerequisite guide](../../../PREREQUISITES.md) to prepare shared tools before workers start.
@@ -46,10 +48,16 @@ failure means the deployment cannot continue until the issue is resolved.
 > ../hack-builder-workflow/SKILL.md#authorization-continuity-and-consolidated-review).
 >
 > Reuse actual matching grants; a later read-only grant is not itself a revocation.
+> A user's confirmation of a specific readiness request covers its stated target and reads; a later what-if-only
+> grant does not revoke it. Do not infer consent for Entra operations, deployment writes or other targets.
 > Agent-written summaries and derived receipts are not user restrictions.
 > When missing authority, a material scope change or an observed external denial remains, present one focused
 > review with the exact failed operation, affected scope, proposed remediation and incremental/total cost.
 > Never offer to skip a required security or acceptance check, assume unknown availability, or bypass a denial.
+
+Perform authorized readiness and what-if checks before the deployment review where possible. If read authority
+is missing, request the remaining same-target Azure checks together; keep Entra and write operations separate.
+Report stale or unknown evidence, denied reads and actual Azure ineligibility distinctly.
 
 ### Gate Sequence
 

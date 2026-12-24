@@ -39,7 +39,8 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 31, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 35, review = { available: false },
+  deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
@@ -213,6 +214,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         : url === "/api/chat-open" ? { message: "Existing scenario chat reopened automatically." }
         : url === "/api/open-package-folder" ? { message: "Opened package folder." }
         : url.startsWith("/api/review?") ? review
+        : url.startsWith("/api/deployment-summary?") ? deploymentSummary
         : url.startsWith("/api/suitability-review?") ? suitability
         : url === "/api/scenarios" ? items : files;
       return { ok: true, json: async () => body, text: async () => fileText };
@@ -711,6 +713,129 @@ test("A deployment milestone links to its current review before preparing approv
   actions[0].listeners.click();
   assert.equal(ui.get("deployment-review").scrolled, true);
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+});
+
+test("Deployment summary appears in its milestone and prepares a scoped response for explicit sending", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review what-if" }];
+  const deploymentSummary = { available: true, canRespond: true, path: "06-deployment-summary.md",
+    fingerprint: "summary-fingerprint", text: "# What-if\n\n25 creates, no deletes." };
+  const ui = await portal({ items: [item], deploymentSummary });
+  ui.navigate("build");
+  await ui.choose();
+  const card = ui.get("stage-history").children[0];
+  assert.ok(card.children.includes(ui.get("deployment-summary")));
+  assert.equal(ui.get("deployment-summary").hidden, false);
+  assert.equal(ui.get("deployment-summary-content").children[0].tag, "h1");
+  assert.equal(ui.get("deployment-summary-path").textContent, "06-deployment-summary.md");
+  assert.equal(ui.get("deployment-summary-action").hidden, false);
+  ui.get("prepare-summary-response").listeners.click();
+  assert.match(ui.get("conversation-input").value, /approve the deployment summary/);
+  assert.match(ui.get("conversation-input").value, /only within my existing deployment authorization/);
+  assert.match(ui.get("conversation-input").value, /reuse any matching read-only readiness authorization/);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  await ui.sendMessage();
+  const send = ui.requests.find((request) => request.url === "/api/conversation/send");
+  assert.equal(JSON.parse(send.options.body).deploymentSummaryFingerprint, "summary-fingerprint");
+});
+
+test("A readiness request does not offer deployment approval despite existing review documents", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  item.progress.decision = "readiness-authorization";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user",
+    summary: "May I query the selected subscription for readiness?" }];
+  const deploymentSummary = { available: true, canRespond: false, path: "06-deployment-summary.md",
+    fingerprint: "summary", text: "# Summary" };
+  const review = { available: true, canApprove: false, path: "deployment-review.md", fingerprint: "review",
+    text: "# Deployment review" };
+  const ui = await portal({ items: [item], deploymentSummary, review });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("deployment-summary-action").hidden, true);
+  assert.equal(ui.get("deployment-approval-action").hidden, true);
+  assert.match(ui.get("next-action").textContent, /read-only readiness authorization, not deployment approval/);
+  const card = ui.get("stage-history").children[0];
+  const actions = card.children.find((child) => child.className === "actions milestone-actions").children;
+  assert.deepEqual(actions.map((button) => button.textContent),
+    ["Request review details", "Request changes", "Request stop"]);
+  actions[0].listeners.click();
+  assert.match(ui.get("conversation-input").value, /reconcile my prior responses/);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+});
+
+test("An older portal backend requires restart before a deployment response is prepared", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review" }];
+  const deploymentSummary = { available: true, canRespond: true, path: "06-deployment-summary.md",
+    fingerprint: "summary", text: "# Summary" };
+  const review = { available: true, path: "deployment-review.md", fingerprint: "review", text: "# Review" };
+  const ui = await portal({ items: [item], deploymentSummary, review, backendVersion: 34 });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("deployment-summary-action").hidden, true);
+  assert.equal(ui.get("deployment-approval-action").hidden, true);
+  assert.match(ui.get("next-action").textContent, /Restart the portal server/);
+});
+
+test("Deployment summary responses stop when the document or decision changes", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review" }];
+  const deploymentSummary = { available: true, canRespond: true, path: "06-deployment-summary.md",
+    fingerprint: "first", text: "# Review" };
+  const ui = await portal({ items: [item], deploymentSummary });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("prepare-summary-response").listeners.click();
+  deploymentSummary.fingerprint = "changed";
+  await ui.sendMessage();
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  assert.match(ui.get("conversation-error").textContent, /summary or pending decision changed/);
+});
+
+test("Deployment summary is read-only while running and defers approval to a separate formal review", async () => {
+  const item = scenario("running");
+  item.progress.stage = "deployment";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "running", summary: "Preparing" }];
+  const deploymentSummary = { available: true, canRespond: false, path: "06-deployment-summary.md",
+    fingerprint: "first", text: "# Review" };
+  const review = { available: false };
+  const ui = await portal({ items: [item], deploymentSummary, review });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("deployment-summary").hidden, false);
+  assert.equal(ui.get("deployment-summary-action").hidden, true);
+  item.progress.status = "waiting_for_user";
+  item.stages[0].status = "waiting_for_user";
+  deploymentSummary.canRespond = true;
+  Object.assign(review, { available: true, path: "deployment-review.md", fingerprint: "review", text: "# Scope" });
+  await ui.refresh();
+  assert.equal(ui.get("deployment-summary-action").hidden, true);
+  assert.equal(ui.get("deployment-review").hidden, false);
+  assert.equal(ui.get("deployment-approval-action").hidden, false);
+  item.progress.stage = "review";
+  await ui.refresh();
+  assert.equal(ui.get("deployment-approval-action").hidden, true);
+  assert.equal(ui.get("deployment-summary-action").hidden, false);
+});
+
+test("Missing or unsupported deployment summaries give an explicit explanation", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Waiting" }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.match(ui.get("deployment-summary-path").textContent, /not saved/);
+  assert.equal(ui.get("deployment-summary-action").hidden, true);
+  const old = await portal({ items: [item], backendVersion: 33 });
+  old.navigate("build");
+  await old.choose();
+  assert.match(old.get("deployment-summary-path").textContent, /Restart the portal server/);
+  assert.equal(old.requests.some((request) => request.url.startsWith("/api/deployment-summary?")), false);
 });
 
 test("Polling updates reported milestones and resolved decisions without user action", async () => {
@@ -1813,6 +1938,7 @@ test("Deployment approval is prepared for explicit chat submission and identifie
   ui.get("prepare-deployment-approval").listeners.click();
   assert.match(ui.get("conversation-input").value, /I approve the Azure deployment explicitly proposed/);
   assert.match(ui.get("conversation-input").value, /review fingerprint: review-fingerprint/);
+  assert.match(ui.get("conversation-input").value, /authorize the necessary read-only Azure readiness, quota and what-if/);
   assert.match(ui.get("conversation-input").value, /does not approve separate Entra directory operations/);
   assert.match(ui.get("deployment-approval-status").textContent, /not sent/);
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
@@ -1821,6 +1947,7 @@ test("Deployment approval is prepared for explicit chat submission and identifie
   const data = JSON.parse(send.options.body);
   assert.equal(data.projectSlug, "test-scenario");
   assert.equal(data.phase, "scenario");
+  assert.equal(data.deploymentReviewFingerprint, "review-fingerprint");
   assert.match(data.text, /review fingerprint: review-fingerprint/);
   assert.equal(ui.get("conversation-input").value, "");
   assert.match(ui.get("deployment-approval-status").textContent, /agent response is not yet confirmed/);

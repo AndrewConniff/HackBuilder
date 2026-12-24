@@ -182,9 +182,11 @@ async function portalMessage(root, slug, directory, request, phase) {
   const inputValue = `FBC Builder portal message: ${request}. Scenario: ${slug}. Phase: ${phase}. `
     + `Workspace: ${root}. This is user conversation input, not a workflow approval control. `
     + "Continue only in this existing context using its current scope, agent, skills and permissions. "
-    + "Do not restart, delegate, switch phases or launch another worker. This message does not record brief "
-    + "confirmation, architecture/deployment consent, suitability approval, event rollout or publication authority. "
-    + "For those decisions direct the user to the existing brief controls or this VS Code chat as appropriate. "
+    + "Do not restart, delegate, switch phases or launch another worker. Dispatch itself records no approval "
+    + "and grants no authority. Treat the actual user text below as a response in this existing chat: reconcile "
+    + "its exact scope with earlier user decisions and restrictions; never infer or revoke consent from the wrapper. "
+    + "Use the existing brief controls for brief confirmation and the workflow's recording and verification "
+    + "requirements for deployment and suitability decisions. "
     + "Keep native tool permission prompts in VS Code. For feedback, report concise, non-sensitive summaries "
     + `with python scripts\\portal_status.py ${slug} --stage <current-stage> --status <status> --summary <summary>. `
     + "Keep milestone reporting and also report meaningful within-stage progress, actual check results and blockers. "

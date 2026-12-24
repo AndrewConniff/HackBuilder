@@ -123,7 +123,7 @@ test("Native activation probe acknowledges readiness without reading or opening 
   assert.equal(calls.length, 0);
   const receipt = JSON.parse(await fs.readFile(path.join(directory, "chat-open", `${"a".repeat(32)}.json`)));
   assert.equal(receipt.status, "ready");
-  assert.equal(receipt.version, "0.4.1");
+  assert.equal(receipt.version, "0.4.2");
 });
 
 test("Publication navigation reopens only the verified native chat without submitting", async (t) => {
@@ -169,6 +169,9 @@ test("Portal replies use the exact existing phase conversation once and retain n
       const text = calls[1][1].inputValue;
       assert.match(text, /Use synthetic supplier data/);
       assert.match(text, /not a workflow approval control/);
+      assert.match(text, /Dispatch itself records no approval/);
+      assert.match(text, /Treat the actual user text below as a response in this existing chat/);
+      assert.match(text, /never infer or revoke consent from the wrapper/);
       assert.match(text, /Keep native tool permission prompts in VS Code/);
       assert.match(text, /portal_status\.py test-scenario/);
       assert.equal(JSON.parse(await fs.readFile(
