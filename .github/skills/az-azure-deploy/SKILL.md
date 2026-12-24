@@ -99,6 +99,8 @@ Do not reopen public service access or bypass a host denial to make deployment s
 >    or escalated to the user — never used as a reason to autonomously skip deployment.
 > 2. **Agent owns in-scope repairs**: Diagnose failures, correct generated configuration/code and retry
 >    within the reviewed installation scope. Retain errors and results; do not ask permission for each repair.
+>    A failed attempt does not itself revoke matching deployment authority. Reuse an existing explicit grant
+>    for an in-scope retry, while respecting actual user restrictions and host, tenant or Azure denials.
 >    Never delete unrelated resources, weaken security or expand permissions as a repair.
 > 3. **Escalate real blockers**: Stop only when existing authority cannot resolve the observed failure,
 >    or a material departure from the approved design needs a decision. Do not call a failed deployment successful.

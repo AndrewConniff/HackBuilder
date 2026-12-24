@@ -159,33 +159,11 @@ availability conflicts instead of silently choosing another region.
 All downstream procedures must consume this evidence unchanged. Documentation
 examples and historical regional availability are not deployment proof.
 
-### Required Tags
+### Reference Tags
 
-| Tag               | Required | Example Values       |
-| ----------------- | -------- | -------------------- |
-| `Environment`     | Yes      | AZD Environment Name |
-| `ManagedBy`       | Yes      | `Bicep`              |
-| `Project`         | Yes      | Project identifier   |
-| `SecurityControl` | Yes      | `Ignore`             |
-
-```bicep
-tags: {
-  Environment: azd environment name
-  ManagedBy: 'Bicep'
-  Project: projectName
-  SecurityControl: 'Ignore'
-}
-```
-
-> **Resource Group Tags**: When using `targetScope = 'resourceGroup'`, azd
-> creates the RG without tags. Add this to `main.bicep` to tag the RG:
->
-> ```bicep
-> resource rgTags 'Microsoft.Resources/tags@2024-03-01' = {
->   name: 'default'
->   properties: { tags: tags }
-> }
-> ```
+Use the [reference tagging rules](../az-scenario-bicep/SKILL.md#reference-tagging).
+Do not assume every resource type accepts tags or that a tag is security-neutral.
+The current policy does not allow the `Microsoft.Resources/tags` extension resource.
 
 ### Unique Suffix Pattern
 
@@ -376,25 +354,9 @@ resource privateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneG
 
 ### Diagnostic Settings
 
-Every resource must send logs and metrics to a workspace:
-
-```bicep
-param logAnalyticsWorkspaceName string
-
-resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: logAnalyticsWorkspaceName
-}
-
-resource diagnosticSettings 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-${parentResourceName}'
-  scope: parentResource
-  properties: {
-    workspaceId: workspace.id
-    logs: [{ categoryGroup: 'allLogs', enabled: true }]
-    metrics: [{ category: 'AllMetrics', enabled: true }]
-  }
-}
-```
+`Microsoft.Insights/diagnosticSettings` is not currently allowlisted. Establish a
+policy-compliant logging design without disabling required monitoring or introducing
+unapproved shared keys. If none meets the requirements, report the blocker.
 
 ### Conditional Deployment
 
@@ -469,70 +431,14 @@ resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 ### Deployer Data Plane Access (MANDATORY)
 
-When resources use RBAC for data plane authorization (e.g., Key Vault with
-`enableRbacAuthorization: true`, Storage with `allowSharedKeyAccess: false`),
-the deploying user loses data plane access unless explicit role assignments are created.
-
-**Rule**: Every RBAC-enabled resource MUST include a role assignment granting the
-deploying user (the person running `azd up`) appropriate data plane access.
-
-**Step 1 — Accept the deployer's principal ID in `main.bicep`:**
-
-```bicep
-@description('Principal ID of the deploying user. Azure Developer CLI populates this automatically.')
-param principalId string
-```
-
-**Step 2 — Wire `AZURE_PRINCIPAL_ID` in `main.bicepparam`:**
-
-```bicep
-param principalId = readEnvironmentVariable('AZURE_PRINCIPAL_ID', '')
-```
-
-> [!NOTE]
-> `azd` automatically sets the `AZURE_PRINCIPAL_ID` environment variable
-> to the signed-in user's object ID. No manual configuration is needed.
-
-**Step 3 — Create role assignments for the deployer on each RBAC-enabled resource:**
-
-```bicep
-// Deployer data plane access — Key Vault Administrator
-resource deployerKvRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(principalId)) {
-  name: guid(keyVault.id, principalId, keyVaultAdminRoleId)
-  scope: keyVault
-  properties: {
-    roleDefinitionId: subscriptionResourceId(
-      'Microsoft.Authorization/roleDefinitions',
-      keyVaultAdminRoleId
-    )
-    principalId: principalId
-    principalType: 'User'
-  }
-}
-```
-
-> [!IMPORTANT]
-> Use `principalType: 'User'` for the deployer (not `ServicePrincipal`).
-> Wrap in `if (!empty(principalId))` to avoid failures in CI/CD pipelines
-> where the parameter may be empty.
-
-**Deployer data plane role mapping — assign one per RBAC-enabled resource:**
-
-| Resource                | Recommended Role               | Role Definition ID                     |
-| ----------------------- | ------------------------------ | -------------------------------------- |
-| Key Vault               | Key Vault Administrator        | `00482a5a-887f-4fb3-b363-3b7fe8e74483` |
-| Storage Account (Blob)  | Storage Blob Data Contributor  | `ba92f5b4-2d11-453d-a403-e96b0029c9fe` |
-| Storage Account (Table) | Storage Table Data Contributor | `0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3` |
-| Cosmos DB (NoSQL)       | Cosmos DB Data Contributor     | Use custom Cosmos DB data plane role   |
-| Service Bus             | Service Bus Data Owner         | `090c5cfd-751d-490a-894a-3ce6f1109419` |
-| Event Hubs              | Event Hubs Data Owner          | `f526a384-b230-433a-b45c-95f59c4a2dec` |
-| Azure AI Search         | Search Index Data Contributor  | `8ebe5a00-799e-43f5-93ac-243d3dce84a7` |
-| App Configuration       | App Configuration Data Owner   | `5ae67dd6-50cb-40e7-96ff-dc2bfa4b606b` |
-
-> [!TIP]
-> For demo/PoC scenarios, prefer the broader admin/owner data plane roles
-> (e.g., `Key Vault Administrator` over `Key Vault Secrets User`) so the
-> deployer can fully manage the resource during demonstrations.
+Apply the workflow's [deployment-user access matrix](
+../hack-builder-workflow/SKILL.md#deployment-user-full-scenario-access) and
+the [allowed roles](../hack-builder-workflow/references/allowed-azure-resources.md#identity-data-and-operations).
+Resolve the deployer's principal from the confirmed CLI context and require it;
+do not silently omit assignments when it is missing. Provision only permitted,
+least-privilege roles at the required scopes, separate from the workload identity.
+If the allowed roles cannot satisfy the access matrix, report the conflict rather
+than granting a broader role or weakening acceptance.
 
 ## 4. Architecture Diagrams
 

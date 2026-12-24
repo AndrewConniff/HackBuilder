@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 POLICY_PATH = (
@@ -115,11 +116,46 @@ def check_fields(resource: dict, template: dict, rules: dict) -> None:
                         raise ValueError(f"{path}={value} exceeds its allowed policy bounds.")
 
 
-def validate_template(template: dict) -> None:
-    _validate_template(template, load_policy(), author_validation=False)
+def validate_template(template: dict, *, notices: list[str] | None = None) -> None:
+    _validate_template(template, load_policy(), author_validation=False, notices=notices)
 
 
-def _validate_template(template: dict, policy: dict, *, author_validation: bool) -> None:
+def reference_notices(resource: dict, resource_type: str) -> list[str]:
+    properties = resource.get("properties")
+    if not isinstance(properties, dict):
+        return []
+    notices = []
+    if resource_type == "microsoft.app/managedenvironments":
+        logging = properties.get("appLogsConfiguration")
+        analytics = logging.get("logAnalyticsConfiguration") if isinstance(logging, dict) else None
+        if isinstance(analytics, dict) and any(key.lower() == "sharedkey" for key in analytics):
+            notices.append(
+                "Container Apps environment declares a Log Analytics shared-key path. "
+                "Verify that the design explicitly permits this path before deployment; "
+                "a passed ARM check does not approve it."
+            )
+    if resource_type == "microsoft.app/containerapps":
+        template = properties.get("template")
+        if isinstance(template, dict):
+            for group in ("containers", "initContainers"):
+                containers = template.get(group)
+                if not isinstance(containers, list):
+                    continue
+                for container in containers:
+                    image = container.get("image") if isinstance(container, dict) else None
+                    if (isinstance(image, str) and
+                            image.lower().split("@", 1)[0].split(":", 1)[0] ==
+                            "mcr.microsoft.com/azuredocs/containerapps-helloworld"):
+                        notices.append(
+                            "Container App declares the Azure hello-world placeholder image. "
+                            "Verify the real image, publication order and pull identity before deployment."
+                        )
+                        return notices
+    return notices
+
+
+def _validate_template(template: dict, policy: dict, *, author_validation: bool,
+                       notices: list[str] | None = None) -> None:
     if "resources" not in template:
         raise ValueError("A compiled ARM template must declare resources, even when the array is empty.")
     allowed = {name.lower(): rules for name, rules in policy["resourceTypes"].items()}
@@ -159,6 +195,24 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool)
                 continue
             if resource_type not in allowed:
                 raise ValueError(f"Resource type is not allowed by repository policy: {resource_type}")
+            if not author_validation and notices is not None and resource_type == "microsoft.insights/components":
+                generated_types = (
+                    "Microsoft.AlertsManagement/smartDetectorAlertRules", "Microsoft.Insights/actionGroups",
+                )
+                unlisted = [item for item in generated_types if item.lower() not in allowed]
+                if unlisted:
+                    notice = (
+                        "Application Insights can automatically create a Failure Anomalies alert rule and "
+                        "create or use an associated action group outside the checked template. "
+                        f"Unlisted types: {', '.join(unlisted)}. Verify the actual provider-created resources and "
+                        "resolve the policy conflict before deployment; this ARM check cannot clear it."
+                    )
+                    if notice not in notices:
+                        notices.append(notice)
+            if not author_validation and notices is not None:
+                for notice in reference_notices(resource, resource_type):
+                    if notice not in notices:
+                        notices.append(notice)
             try:
                 check_fields(resource, document, allowed[resource_type])
                 regional = resource_type.count("/") == 1 and resource_type not in UNLOCATED_TYPES
@@ -342,10 +396,13 @@ def main() -> int:
         template = json.loads(args.template.read_text(encoding="utf-8-sig"))
         if not isinstance(template, dict):
             raise ValueError("The compiled ARM template must be an object.")
-        validate_template(template)
+        notices: list[str] = []
+        validate_template(template, notices=notices)
     except (OSError, ValueError, TypeError) as error:
         parser.exit(1, f"Resource policy blocked: {error}\n")
     print("Resource policy: passed for the checked ARM types, SKUs and configuration bounds.")
+    for notice in notices:
+        print(f"Resource policy warning: {notice}", file=sys.stderr)
     return 0
 
 
