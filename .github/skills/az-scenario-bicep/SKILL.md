@@ -13,6 +13,9 @@ across the entire compiled resource set, including AVM dependencies and child re
 Run `python scripts\resource_policy.py <compiled-template.json>` after build and before deployment/review.
 No prompt exception, safe parameter default or older example overrides the policy.
 
+Complete and report architecture and both design diagrams before creating or changing infrastructure.
+Inspect existing implementation read-only where needed; reconcile material design changes before implementing them.
+
 1. Read requirements, architecture, region evidence, Bicep/Foundry instructions,
    consolidated patterns and the applicable artifact templates.
 1. Discover governance only within authorized Azure scope. Verify current AVM
@@ -55,7 +58,7 @@ No prompt exception, safe parameter default or older example overrides the polic
    Wire the actual connected execution host into publishing/initialization/test automation and deployment ordering;
    a jump VM alone does not move local hooks into the VNet. Preserve private-only service settings.
    Include management infrastructure in what-if/cost review; do not add it as an unauthorized deployment repair.
-1. Use `az-azure-diagrams` for architecture and runtime diagrams in this context.
+1. During local validation, use `az-azure-diagrams` to check the design diagrams against the implementation.
 1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is
    available; for an ARM-only reference validate the actual deployment template and initialization scripts.
    Prepare what-if commands/targets; Azure execution needs its own authorization.

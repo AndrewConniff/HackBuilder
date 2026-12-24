@@ -29,6 +29,9 @@ never invoke a development agent. Follow the
 [workflow contract](../hack-builder-workflow/SKILL.md), and keep local-only
 portal preparation separate from authorized Azure deployment.
 
+Complete and report architecture and both design diagrams before creating or changing the application.
+Inspect existing application code read-only where needed; reconcile material design changes before implementing them.
+
 ## Business scope prerequisite
 
 Read the approved design's industry, `businessUnits`, personas and workflows from

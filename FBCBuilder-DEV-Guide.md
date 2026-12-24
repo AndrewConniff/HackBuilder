@@ -480,7 +480,8 @@ An input edit invalidates pending recommendation results.
 Suggestions start after at least 35 characters/six words and a 900 ms pause, or prompt blur.
 These thresholds reduce noise; they are not semantic acceptance criteria for a scenario brief.
 
-**Your scenario brief** renders expanded in a paper-style box only when notes exist.
+**Your scenario brief** appears only when notes exist. It starts expanded for review and collapses
+after the current confirmation is dispatched; users can reopen it without polling closing it again.
 Confirmation/revision display cues are bound to the matching response fingerprint.
 They must not hide newer failed/running/completed implementation reports.
 Milestone icons retain text labels; reduced-motion behavior disables spinner animation.

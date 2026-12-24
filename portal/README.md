@@ -18,18 +18,29 @@ see the [FBCBuilder DEV Guide](../FBCBuilder-DEV-Guide.md).
 
 ### Additive agent conversation
 
-**Build & validate** and **Create hack** include an **Agent conversation** pane for the selected scenario and phase.
-On screens at least 1200 pixels wide, it sits in a sticky right-hand column beside the scenario content.
+**Build & validate** and **Create hack** include a **Portal conversation** pane for the selected scenario and phase.
+On screens at least 1000 pixels wide, it sits in a sticky right-hand column beside the scenario content.
 On narrower screens, it stacks below the content; its history remains scrollable.
 The existing boards, milestone lists, latest status, timestamps, reported steps, files and exports remain unchanged.
 The pane adds a chronological view of your messages and concise agent reports, including intermediate reports from
 the same stage that the latest-status display would otherwise replace. It shows the latest 100 conversation entries;
 the milestone checklist still retains the latest report for every stage.
 Older stage summaries remain visible without rewriting historical evidence. Unreported activity is never inferred.
+Waiting milestones identify where a response is needed and can open the existing VS Code chat.
+Review milestones also offer actions to
+request details, changes or a stop: each prepares a draft in the portal conversation for you to review and send.
+An approval action is available only with the relevant current review. If the agent has not saved one, request
+the details or open VS Code chat; the portal cannot reconstruct the full request from a short status report.
+Earlier running reports are labelled as earlier reports while a later decision is pending; they do not prove
+the agent is still running or that the stage completed.
+The agent reconciles earlier reports as work advances; the portal refreshes them automatically.
+An earlier running report is shown as unconfirmed when newer activity exists, not as proof it is still running
+or completed. Pending reviews remain visible until the response is recorded. Polling does not infer approval
+or completion. A working-scenario suitability approval still requires its recorded fingerprint.
 
 The existing VS Code session is still the execution backend. **Send message** relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
-**Open existing agent chat** remains available for the full conversation and native permission prompts.
+**Open VS Code chat** remains available for the full conversation and native permission prompts.
 Above the selected scenario or hack, **Check VS Code permissions** explains that Manual permissions may pause
 tool/terminal work. **Open chat to review permissions** reopens only that phase's existing conversation,
 without sending a message, creating a session or changing permissions.
@@ -98,9 +109,10 @@ On smaller screens the left navigation becomes a compact two-column menu. Light/
 
 ### Scenario milestones
 
-When an agent-written scoping brief exists, **Your scenario brief** appears as an expanded, paper-style document
-with classic Courier typography above the milestone list. There is no disclosure arrow to find or open.
-A static review cue and highlighted border draw attention when a response or retry is needed.
+When an agent-written scoping brief exists, **Your scenario brief** appears above the milestone list.
+It starts expanded while review or a retry is needed, and collapses after the current brief is confirmed
+and its continuation is sent. Select the brief heading to open or close it; polling preserves your choice.
+A review cue and highlighted border draw attention when a response or retry is needed.
 The existing **Modify brief**, **Confirm brief**, status and error controls stay with the document.
 No document box appears until a brief is available. This visual treatment does not change confirmation or approval.
 
@@ -109,6 +121,15 @@ description, architecture, diagrams, Bicep, application, local tests, Azure depl
 and suitability approval. The four hack-authoring stages appear separately in **Create hack**:
 challenges, participant starter, private coach materials and package validation. Each list has its own completion count.
 Completed stages stay visible beside pending or blocked stages.
+The agent completes and reports architecture and design diagrams before changing infrastructure or application
+code. If implementation is reported while a design prerequisite remains incomplete, the portal shows the
+inconsistent reports and a notice; it does not hide work or schedule the agent. Diagrams are checked against
+implementation later during local validation.
+Running stages stand out with a purple accent rail, bold heading, filled **Running** badge and spinning icon.
+Unreported stages show **Pending** on muted, dashed-outline cards; completed stages keep a green check and badge.
+Waiting and blocked/failed stages retain explicit text badges, with errors highlighted in red.
+These styles apply to both milestone lists, support light/dark themes and respect reduced-motion preferences.
+The spinner reflects the latest running report, not independently verified agent activity.
 Each card shows the recorded summary and its timestamp when available; older reports retain their original summaries.
 New agent reports persist a timestamp for each stage, not just the latest overall update.
 When deployment still has a running report but later live validation confirms deployment in a current
@@ -354,6 +375,20 @@ The same folder contains the saved request and handoff text.
 The status contains `stage`, `status`, `summary`, `updatedAtUtc` and a `steps` map.
 It is display-only: no revisions, writer lease, timed receipt, authorization scope or agent scheduling.
 The UI polls every four seconds and shows the last report time. It is not a live process monitor.
+The agent updates resolved earlier reports without replacing the current deployment status, for example:
+
+```powershell
+python scripts\portal_status.py finance-example --stage bicep --status completed `
+  --summary "Bicep build and policy checks passed" --preserve-current
+```
+
+The current report may include verified completions, for example
+`--completed-stage "bicep=Bicep build and policy checks passed"`. The agent performs this reporting
+without asking the user.
+
+Only the agent verifying actual evidence and user responses should reconcile reports, sequentially with its
+other status writes. The helper warns about unresolved earlier reports when deployment is reported; the
+warning is not proof of completion or approval.
 
 The board uses these user-facing states:
 

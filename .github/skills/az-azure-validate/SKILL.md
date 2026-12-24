@@ -104,6 +104,10 @@ azd auth login --check-status
 
 ### Verify Correct Subscription
 
+Reuse a successful System identity report as the selected target. Compare it with the current Azure CLI/azd
+context and the authorized scenario target; do not ask for confirmation again when they match.
+The System report does not authorize Azure reads, changes or deployment.
+
 ```powershell
 # Show current subscription
 az account show --query "{Name:name, SubscriptionId:id, State:state}" -o table
@@ -112,15 +116,8 @@ az account show --query "{Name:name, SubscriptionId:id, State:state}" -o table
 az account list --query "[].{Name:name, SubscriptionId:id, IsDefault:isDefault}" -o table
 ```
 
-### Switch Subscription (If Needed)
-
-```powershell
-# By name
-az account set --subscription "Visual Studio Enterprise"
-
-# By ID
-az account set --subscription "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-```
+If the contexts conflict, report the mismatch and ask which target is intended. Never change shared CLI defaults
+automatically; use explicit scope for authorized operations after the mismatch is resolved.
 
 ### Validation Checks
 
@@ -131,8 +128,8 @@ az account set --subscription "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 | Subscription ID matches env | Compare `az account show --query "id"` with `azd env get-values` | Match                   |
 
 > [!IMPORTANT]
-> Always confirm the subscription before deploying. Deploying to the wrong subscription
-> is the most common and costly mistake in demo environments.
+> Verify the subscription before deploying, but do not repeat a matching target decision.
+> Missing or conflicting identity and missing deployment authorization remain blockers.
 
 ---
 

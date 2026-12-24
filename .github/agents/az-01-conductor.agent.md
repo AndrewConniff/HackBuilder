@@ -145,15 +145,24 @@ Design, provision and prove the deployment user's administrative control-plane a
 for every scenario component, including IoT device registry/twin access when applicable.
 Missing or unverified user access blocks reference completion and suitability review; app access alone is not proof.
 
-1. Build requirements, architecture, diagrams, infrastructure, application and tests.
+1. Complete and report requirements, then architecture, then both design diagrams. Verify the diagrams
+   against the documented architecture and report architecture and diagrams as completed before creating
+   or changing infrastructure or application code. A blocked or unverified design stage stops dependent
+   implementation, not independent analysis. Existing code may be inspected read-only for adaptations or
+   repairs. During later local validation, reconcile diagrams with implementation; update the design and
+   diagrams first when a material change is needed. Never infer completion from later work.
+1. Build infrastructure, application and tests.
    Keep azd for new references; preserve an explicitly ARM-only existing reference and follow the workflow's
    deployment descriptor and equivalent policy, evidence and approval checks.
 1. Reuse configured Azure identity and prerequisite observations. Perform authorized readiness/what-if.
    Do not repeat the entire machine audit or ask for already answered implementation choices.
+   Treat a successful System identity report as the user's selected account, tenant and subscription.
    Resolve account, tenant and subscription from the existing `az account show` context and verify
    `azd auth login --check-status` when using azd; use the shared `scripts/azure_context.py` helpers.
-   Do not ask the user to type IDs the authenticated CLIs already provide. Ask only on missing sign-in,
-   conflicting intended targets or an actual account mismatch; never change shared defaults automatically.
+   Do not ask the user to type IDs the authenticated CLIs already provide.
+   If the current CLI context matches the System report and authorized scenario target, proceed within existing
+   authorization without another subscription confirmation. The System report itself is not deployment consent.
+   Ask only on missing sign-in, conflicting intended targets or an actual mismatch; never change shared defaults.
 1. Present one architecture/deployment review in this chat: exact targets, what-if, costs,
    required directory operations and limitations. Reuse matching recorded approval, including retained
    same-scenario history across portal migrations; ask only for missing or materially changed scope.
@@ -198,9 +207,24 @@ At each stage start/end and a genuine review/blocker, write a short display-only
 python scripts\portal_status.py <projectSlug> --stage architecture --status running --summary "Designing the reference"
 ```
 
+For an architecture/deployment decision, save the review as `deployment-review.md` in the scenario root or
+`local-evidence\<record>\deployment-review.md`, then report `architecture` as `waiting_for_user`.
+Include the pending choice and available options in the concise report. Do not imply that missing what-if,
+cost, target or authorization evidence is complete. Portal responses are relayed to this same chat.
+
 Follow the workflow's status/stage list. Reporting does not grant permission, hand off execution or mark a scenario approved.
 Use `waiting_for_user` only when this chat genuinely needs a response, and explain the action plainly.
 Do not report old background-worker permission errors as current failures without observing them in this session.
+Before progressing to deployment, report each actually completed requirements, architecture, diagrams,
+Bicep, application and local-validation stage separately with its verified result.
+Without asking the user, reconcile earlier reports whenever a later stage starts or the status helper flags them.
+Verify the existing work and evidence first; do not infer completion from later activity or file presence.
+Use `--completed-stage "bicep=<verified result>"` with the current report for each verified earlier completion,
+or `--preserve-current` when updating an earlier stage on its own. Resolve an earlier review only after checking
+the actual user response; record its outcome without representing it as working-scenario suitability approval.
+After the user responds to an architecture/deployment review in this chat, update the corresponding waiting
+report as soon as the response has been verified. If work has moved to another stage, use `--preserve-current`.
+Do not mark suitability complete until the actual fingerprinted suitability approval has been recorded.
 
 Prove deployment, model inference, agent invocation, app chat, grounding/tools where required and a negative case.
 Persist actual results and `scenario-validation.json`; create the review snapshot with `hack_workflow.py snapshot`.

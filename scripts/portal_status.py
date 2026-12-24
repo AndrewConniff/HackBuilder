@@ -44,25 +44,48 @@ def write_json(path: Path, value: dict) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def report(root: Path, slug: str, stage: str, status: str, summary: str) -> dict:
+def report(root: Path, slug: str, stage: str, status: str, summary: str, *, preserve_current: bool = False,
+           completed_stages: dict[str, str] | None = None) -> dict:
     if stage not in STAGES or status not in STATUSES:
         raise ValueError("Use a known stage and display status.")
     if not isinstance(summary, str) or not summary.strip() or len(summary) > 1200:
         raise ValueError("Summary must be 1-1200 characters; include no secrets.")
+    completed_stages = completed_stages or {}
+    if preserve_current and completed_stages:
+        raise ValueError("Use either --preserve-current or --completed-stage, not both.")
+    for completed_stage, completed_summary in completed_stages.items():
+        if (completed_stage not in STAGES or completed_stage == stage or not isinstance(completed_summary, str)
+                or not completed_summary.strip() or len(completed_summary) > 1200):
+            raise ValueError("Each completed stage must be a different known stage with a 1-1200 character summary.")
     path = scenario_state(root, slug) / "status.json"
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if not isinstance(previous, dict):
+        raise ValueError("The existing status report must be a JSON object.")
+    if preserve_current:
+        if (previous.get("stage") not in STAGES or previous.get("status") not in STATUSES
+                or not isinstance(previous.get("summary"), str) or not previous["summary"].strip()
+                or not isinstance(previous.get("updatedAtUtc"), str) or not previous["updatedAtUtc"].strip()):
+            raise ValueError("A current status report is required before reconciling another stage.")
+        if previous["stage"] == stage:
+            raise ValueError("Use a normal report to update the current stage.")
     events = previous.get("events")
     if events is None:
         events = [{"id": uuid.uuid4().hex, "stage": key, **value}
                   for key, value in previous.get("steps", {}).items()]
     updated = datetime.now(timezone.utc).isoformat()
+    current = ({key: previous[key] for key in ("stage", "status", "summary", "updatedAtUtc")}
+               if preserve_current else {
+                   "stage": stage, "status": status, "summary": summary.strip(), "updatedAtUtc": updated,
+               })
+    completed = {name: {"status": "completed", "summary": text.strip(), "updatedAtUtc": updated}
+                 for name, text in completed_stages.items()}
     value = {
-        "schemaVersion": 1, "projectSlug": slug, "stage": stage, "status": status,
-        "summary": summary.strip(), "updatedAtUtc": updated,
-        "steps": {**previous.get("steps", {}), stage: {
+        "schemaVersion": 1, "projectSlug": slug, **current,
+        "steps": {**previous.get("steps", {}), **completed, stage: {
             "status": status, "summary": summary.strip(), "updatedAtUtc": updated,
         }},
-        "events": [*events, {
+        "events": [*events, *[{"id": uuid.uuid4().hex, "stage": name, **details}
+                              for name, details in completed.items()], {
             "id": uuid.uuid4().hex, "stage": stage, "status": status,
             "summary": summary.strip(), "updatedAtUtc": updated,
         }][-100:],
@@ -71,15 +94,64 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str) -> dict
     return value
 
 
+def reconciliation_notice(value: dict) -> str:
+    if value.get("stage") != "deployment" or value.get("status") not in {
+        "running", "waiting_for_user", "blocked", "failed", "completed",
+    }:
+        return ""
+    steps = value.get("steps", {})
+    earlier = [stage for stage in ("requirements", "architecture", "diagrams", "bicep", "application")
+               if steps.get(stage, {}).get("status") != "completed"]
+    if steps.get("review", {}).get("status") == "waiting_for_user":
+        earlier.append("review")
+    if not earlier:
+        return ""
+    return ("Earlier milestone reports need review: " + ", ".join(earlier)
+            + ". Without asking the user, verify actual evidence and user responses; "
+            "update genuinely resolved stages with --preserve-current. "
+            "Do not infer completion or approval from deployment activity.")
+
+
+def design_sequence_notice(value: dict) -> str:
+    if value.get("stage") not in {"bicep", "application"} or value.get("status") != "running":
+        return ""
+    steps = value.get("steps", {})
+    pending = [stage for stage in ("architecture", "diagrams")
+               if steps.get(stage, {}).get("status") != "completed"]
+    if not pending:
+        return ""
+    return ("Design stages need attention before infrastructure or application changes: " + ", ".join(pending)
+            + ". Pause dependent implementation, verify and report the completed architecture and design diagrams, "
+            "then resume. Do not infer completion from implementation or artifact presence.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project")
     parser.add_argument("--stage", choices=STAGES, required=True)
     parser.add_argument("--status", choices=STATUSES, required=True)
     parser.add_argument("--summary", required=True)
+    parser.add_argument("--preserve-current", action="store_true",
+                        help="Update an earlier stage without replacing the current progress report.")
+    parser.add_argument("--completed-stage", action="append", default=[], metavar="STAGE=SUMMARY",
+                        help="Also report a verified completed stage and its evidence summary; may be repeated.")
     args = parser.parse_args()
     try:
-        print(json.dumps(report(ROOT, args.project, args.stage, args.status, args.summary)))
+        completed_stages = {}
+        for item in args.completed_stage:
+            name, separator, summary = item.partition("=")
+            if not separator or name in completed_stages:
+                raise ValueError("Use --completed-stage STAGE=SUMMARY once per stage.")
+            completed_stages[name] = summary
+        value = report(ROOT, args.project, args.stage, args.status, args.summary,
+                       preserve_current=args.preserve_current, completed_stages=completed_stages)
+        print(json.dumps(value))
+        notice = reconciliation_notice(value)
+        if notice:
+            print(notice, file=sys.stderr)
+        notice = design_sequence_notice(value)
+        if notice:
+            print(notice, file=sys.stderr)
         return 0
     except (OSError, ValueError, TypeError) as error:
         print(f"Status report failed: {error}", file=sys.stderr)

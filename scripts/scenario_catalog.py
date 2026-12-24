@@ -16,7 +16,7 @@ MANIFEST = "scenario-manifest.json"
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REFERENCE_FILES = (
     "01-requirements.md", "02-architecture-assessment.md", "04-implementation-plan.md",
-    "03-architect-diagram.png", "04-runtime-diagram.png", "azure.yaml", "infra", "src",
+    "03-architect-diagram.png", "04-runtime-diagram.png", "azure.yaml", "infra", "scripts", "src",
 )
 BUSINESS_UNITS = (
     ("generic", "Generic"), ("executives", "Executives"), ("it", "IT"),

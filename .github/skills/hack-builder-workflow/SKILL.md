@@ -77,7 +77,13 @@ The normal user flow is:
    Never dispatch or retry automatically during polling.
    Missing bridge acknowledgement is an explicit continuation failure, not successful execution.
    It is not a fixed questionnaire, stage scheduler or another agent.
-1. The agent builds requirements, architecture, diagrams, Bicep, real app and tests.
+1. The agent completes requirements and architecture, then generates and verifies the architecture and
+   runtime diagrams against that design. Report architecture and diagrams completed before creating or
+   changing Bicep/ARM infrastructure or application code. Existing implementation may be inspected
+   read-only to reconcile an adaptation or repair. If either design stage is blocked, stop dependent
+   implementation until it is resolved; continue independent analysis and preparation.
+   Then implement infrastructure, the real app and tests. Verify diagrams against the resulting implementation
+   during local validation; if a material design change is needed, update architecture and diagrams first.
    The allowed-resource policy is the sole resource
    allowlist; retain applicable security requirements, deployment cost review and technical guidance.
    Before architecture, apply the same adaptive gap review to normal build requests; reuse answers,
@@ -147,6 +153,13 @@ The helper writes `.fbcbuilder-portal\scenarios\<projectSlug>\status.json` atomi
 Write truthful summaries without secrets. A completed step is not completion of the entire scenario.
 The portal shows the reported step and timestamp, not an inferred live process state.
 Validated package receipts establish package completion; a handoff alone never means an agent started.
+Before reporting deployment, report each verified earlier reference stage. Without asking the user,
+reconcile earlier reports when work advances or the status helper flags them. Inspect actual evidence;
+use `--completed-stage "bicep=<verified result>"` on the current report or `--preserve-current` on a
+separate report. Never infer completion from a later stage or artifacts alone.
+Close an earlier review report only after checking the actual response; it is not suitability approval.
+Once a user responds to an architecture/deployment review, update its waiting report promptly, preserving
+any newer active stage. A suitability review is completed only after its fingerprinted approval is recorded.
 
 The retired CLI runner has been removed. Its saved state and diagnostics remain historical,
 not current instructions or a reason to reproduce background-worker errors.
@@ -158,6 +171,8 @@ Reuse the user's configured CLI identity, azd identity when applicable, and exis
 Do not ask each scenario to configure credentials or repeat the whole machine audit.
 Resolve tenant/subscription/account from `az account show` and, for azd, verify `azd auth login --check-status`,
 using `scripts/azure_context.py` helpers. Do not request manual IDs available from the authenticated CLIs.
+Treat a successful System identity report as the user's selected target. If the current CLI context and the
+authorized scenario target still match it, proceed without asking for subscription confirmation again.
 Ask only for missing authentication, conflicting intended targets or an actual sign-in mismatch.
 The System panel's sign-in metadata is an observation, not permission for cloud resource queries or writes.
 Recheck affected tools after actual failure, changed environment or newly required capabilities.
@@ -200,9 +215,7 @@ Complete local implementation and authorized preparation, then obtain a concise 
 This checkpoint is not deployed-scenario suitability approval. Reuse answered choices and
 continue backend implementation without unnecessary handoffs. Required service substitution,
 material security exceptions or unresolved business requirements need explicit structured decisions.
-
-Perform authorized readiness/what-if in the real VS Code session; the portal does not authorize commands.
-Architecture approval includes deployment consent after actual what-if, estimated cost and target review.
+Architecture approval includes deployment consent.
 Present one coherent end-to-end deployment scope, including necessary directory installation and cost.
 Use azd lifecycle hooks, or the reviewed ARM-only reference's installation process, for dependency ordering;
 do not turn foundation, image publication,
@@ -441,6 +454,13 @@ post-deployment task for the user.
   For IoT Hub, prove device listing and a disposable device/twin management operation. Preserve business data.
   Record principal, scope, operations, exact results and any cleanup in the deployment summary.
   Allow bounded RBAC propagation retries; any denied, unverified or incomplete access blocks completion.
+
+> [!NOTE]
+> For ACR image artifacts, the [resource policy](references/allowed-azure-resources.md) permits `AcrPull` for apps
+> and `AcrPush` for builders/CI, but not `AcrDelete`. Do not require an image-delete probe or block an otherwise
+> compliant deployment because the deployment user cannot delete registry images. Verify the user's allowed
+> registry administration and `AcrPush` publishing path, and verify workload `AcrPull` separately. Do not add
+> roles or bypass Azure authorization denials.
 
 ### Scenario-owned application identity setup
 

@@ -623,11 +623,141 @@ test("Conversation feedback adds a history without replacing milestones, summari
 
 test("Conversation is a responsive right-hand aside outside the main scenario content", () => {
   assert.match(html, /<\/main>\s*<aside id="conversation"/);
-  assert.match(css, /@media \(min-width: 1200px\)/);
+  assert.match(html, /<div id="export-actions"[^>]*>[\s\S]*?id="coach-zip"[^>]*>[^<]*<\/a>\s*<\/div>/);
+  assert.match(html, /id="package-folder-status"[^>]*><\/p>\s*<\/div>\s*<\/section>\s*<\/section>/);
+  assert.match(css, /@media \(min-width: 1000px\)/);
   assert.match(css, /\.workspace:has\(#conversation:not\(\[hidden\]\)\)/);
-  assert.match(css, /grid-template-columns: 200px minmax\(0, 1fr\) minmax\(320px, 380px\)/);
-  assert.match(css, /#conversation \{ grid-column: 3; position: sticky; top: 20px/);
+  assert.match(css, /grid-template-columns: minmax\(155px, 200px\) minmax\(0, 1fr\) minmax\(290px, 380px\)/);
+  assert.match(css, /#conversation \{ grid-column: 3; grid-row: 1; position: sticky; top: 20px/);
   assert.match(css, /max-height: calc\(100dvh - 40px\)/);
+});
+
+test("A reported decision is prominent and its milestone opens the existing chat without sending a response", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "review";
+  item.progress.summary = "Review the proposed deployment scope.";
+  item.stages = [{ id: "review", label: "Agent review and decision", status: "waiting_for_user",
+    summary: item.progress.summary }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.doesNotMatch(html, /id="waiting-notice"/);
+  const button = ui.get("stage-history").children[0].children[4];
+  assert.equal(button.textContent, "Open VS Code chat");
+  assert.match(button["aria-label"], /Agent review and decision/);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  await button.listeners.click();
+  const request = ui.requests.find((entry) => entry.url === "/api/chat-open");
+  assert.deepEqual(JSON.parse(request.options.body), { projectSlug: "test-scenario", phase: "scenario" });
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  item.progress.status = "running";
+  item.stages[0].status = "running";
+  await ui.refresh();
+  assert.equal(ui.get("stage-history").children[0].children.length, 4);
+});
+
+test("A pending review offers explicit portal drafts and distinguishes earlier running reports", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "review";
+  item.stages = [
+    { id: "bicep", label: "Bicep", status: "running", summary: "Generating",
+      updatedAtUtc: "2026-12-23T12:00:00Z" },
+    { id: "review", label: "Agent review and decision", status: "waiting_for_user", summary: "Review scope",
+      updatedAtUtc: "2026-12-23T12:01:00Z" },
+  ];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const [earlier, review] = ui.get("stage-history").children;
+  assert.equal(earlier.dataset.earlier, "true");
+  assert.equal(earlier.children[2].textContent, "Earlier report: running");
+  assert.equal(ui.get("suitability-unavailable").hidden, true);
+  const actions = review.children.find((child) => child.className === "actions milestone-actions").children;
+  assert.deepEqual(actions.map((button) => button.textContent),
+    ["Approve (review required)", "Request review details", "Request changes", "Request stop"]);
+  assert.equal(actions[0].disabled, true);
+  actions[1].listeners.click();
+  assert.match(ui.get("conversation-input").value, /pending decision and its options/);
+  assert.match(ui.get("conversation-input").value, /Do not deploy/);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  actions[2].listeners.click();
+  assert.match(ui.get("conversation-error").textContent, /Send or clear/);
+  ui.get("conversation-input").value = "";
+  ui.get("conversation-input").listeners.input();
+  actions[2].listeners.click();
+  assert.match(ui.get("conversation-input").value, /My requested changes:/);
+  ui.get("conversation-input").value = "";
+  ui.get("conversation-input").listeners.input();
+  actions[3].listeners.click();
+  assert.match(ui.get("conversation-input").value, /stop work on this scenario/);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  await ui.sendMessage();
+  assert.match(JSON.parse(ui.requests.find((request) => request.url === "/api/conversation/send").options.body).text,
+    /stop work on this scenario/);
+});
+
+test("A deployment milestone links to its current review before preparing approval", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "architecture";
+  item.stages = [{ id: "architecture", label: "Architecture", status: "waiting_for_user", summary: "Review scope" }];
+  const review = { available: true, path: "deployment-review.md", fingerprint: "current", text: "# Review" };
+  const ui = await portal({ items: [item], review });
+  ui.navigate("build");
+  await ui.choose();
+  const card = ui.get("stage-history").children[0];
+  const actions = card.children.find((child) => child.className === "actions milestone-actions").children;
+  assert.equal(actions[0].textContent, "Review deployment approval");
+  assert.equal(actions[0].disabled, false);
+  actions[0].listeners.click();
+  assert.equal(ui.get("deployment-review").scrolled, true);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+});
+
+test("Polling updates reported milestones and resolved decisions without user action", async () => {
+  const item = scenario("running");
+  item.progress.stage = "deployment";
+  item.stages = [
+    { id: "bicep", label: "Bicep", status: "unconfirmed", summary: "Earlier running report" },
+    { id: "review", label: "Agent review and decision", status: "waiting_for_user", summary: "Review scope" },
+    { id: "deployment", label: "Deployment", status: "running", updatedAtUtc: "2026-12-23T12:02:00Z" },
+  ];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("stage-history").children[0].children[2].textContent, "Status unconfirmed");
+  item.stages[0].status = "completed";
+  item.stages[1].status = "completed";
+  await ui.refresh();
+  assert.equal(ui.get("stage-history").children[0].children[2].textContent, "Completed");
+  assert.equal(ui.get("stage-history").children[1].children[2].textContent, "Completed");
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+  assert.doesNotMatch(html, /Request milestone status update/);
+});
+
+test("Implementation milestones surface incomplete design without changing reported status", async () => {
+  const item = scenario("running");
+  item.progress.stage = "bicep";
+  item.stages = [
+    { id: "architecture", label: "Architecture", status: "running", summary: "Designing" },
+    { id: "diagrams", label: "Diagrams", status: "blocked", summary: "Needs design review" },
+    { id: "bicep", label: "Bicep", status: "running", summary: "Implementation reported" },
+    { id: "application", label: "Application", status: "running", summary: "Implementation reported" },
+  ];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  for (const card of ui.get("stage-history").children.slice(2)) {
+    assert.equal(card.children[2].textContent, "Running");
+    assert.match(card.children.at(-1).textContent, /Architecture and diagrams must be completed/);
+  }
+  item.stages[0].status = "completed";
+  item.stages[1].status = "completed";
+  await ui.refresh();
+  for (const card of ui.get("stage-history").children.slice(2)) {
+    assert.equal(card.children[2].textContent, "Running");
+    assert.equal(card.children.at(-1).textContent, "Implementation reported");
+  }
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
 });
 
 test("The VS Code permission reminder follows the selected workflow without dispatching work", async () => {
@@ -1054,12 +1184,12 @@ test("Create hack offers ZIP exports and native package browsing instead of deta
   assert.equal(ui.get("preview").hidden, true);
 });
 
-test("Portal uses editor-neutral actions and explicit light/dark styling", () => {
+test("Portal distinguishes its conversation from VS Code and supports light/dark styling", () => {
   assert.match(html, /id="import-submit" type="submit">Import and open scenario chat</);
   assert.match(html, /id="open-agent" type="button" hidden>Open scenario chat</);
   assert.match(html, /Create hack materials/);
-  const outsidePermissionGuidance = html.replace(/<section id="editor-permissions"[\s\S]*?<\/section>/, "");
-  assert.doesNotMatch(outsidePermissionGuidance, /VS\s*Code/i);
+  assert.match(html, /id="conversation-title">Portal conversation</);
+  assert.match(html, /id="conversation-open"[^>]*>Open VS Code chat</);
   for (const value of ["system", "light", "dark"]) assert.match(html, new RegExp(`value="${value}"`));
   assert.match(css, /:root\[data-theme="dark"\]/);
   assert.match(css, /:root:not\(\[data-theme="light"\]\)/);
@@ -1091,7 +1221,8 @@ test("Milestone checklist visibly preserves completion, pending work, timestamps
   const hackRows = ui.get("hack-stage-history").children;
   assert.equal(hackRows.length, 1);
   assert.equal(hackRows[0].children[1].textContent, "Hack challenges");
-  assert.equal(hackRows[0].children[2].textContent, "Not started / unreported");
+  assert.equal(hackRows[0].children[2].textContent, "Pending");
+  assert.equal(hackRows[0].children[2].title, "Not started / unreported");
   assert.equal(hackRows[0].dataset.status, "not_reported");
   assert.equal(ui.get("hack-stage-count").textContent, "0 of 1 milestones completed");
   ui.navigate("hack");
@@ -1100,8 +1231,8 @@ test("Milestone checklist visibly preserves completion, pending work, timestamps
   assert.equal(ui.get("stage-history").children.length, 3);
   assert.equal(ui.get("hack-stage-history").children.length, 1);
   const section = html.slice(html.indexOf('aria-labelledby="stage-history-title"'), html.indexOf('id="next-action"'));
-  assert.match(section, /id="stage-history"/);
-  assert.doesNotMatch(section, /<details| hidden/);
+  assert.match(section, /<ol id="stage-history" class="stage-history"><\/ol>/);
+  assert.doesNotMatch(section, /<details/);
 });
 
 test("Agent-reported steps follow the reference workflow order", async () => {
@@ -1147,6 +1278,8 @@ test("Milestone status icons retain text labels and respect reduced motion", asy
   await ui.choose();
   const rows = ui.get("stage-history").children;
   assert.equal(rows[0].children[2].textContent, "Running");
+  assert.equal(rows[0].children[2].className, "tag milestone-status");
+  assert.equal(rows[1].children[2].textContent, "Pending");
   assert.equal(rows[1].children[0].textContent, "");
   assert.equal(rows[2].children[0].textContent, "!");
   assert.equal(rows[3].children[2].textContent, "Failed");
@@ -1157,6 +1290,11 @@ test("Milestone status icons retain text labels and respect reduced motion", asy
   assert.match(css, /data-status="completed"\] \.milestone-icon\s*\{[^}]*background:\s*#217346/);
   assert.match(css, /\.stage-history\s*\{[^}]*list-style:\s*none/);
   assert.doesNotMatch(css, /\.stage-history\s*\{[^}]*grid-template-columns/);
+  assert.match(css, /data-status="running"\]\s*\{[^}]*box-shadow:\s*inset 4px 0 var\(--accent\)/);
+  assert.match(css, /data-status="running"\] strong\s*\{[^}]*font-weight:\s*800/);
+  assert.match(css, /data-status="running"\] \.milestone-status\s*\{[^}]*background:\s*var\(--accent\)/);
+  assert.match(css, /data-status="not_reported"\]\s*\{[^}]*color:\s*var\(--muted\)/);
+  assert.match(css, /data-status="not_reported"\] strong\s*\{[^}]*font-weight:\s*500/);
 });
 
 test("System follows OS changes until an explicit choice and can be restored", async () => {
@@ -1252,13 +1390,14 @@ function scopedScenario() {
   return item;
 }
 
-test("Available briefs are expanded document boxes with a review cue and unchanged confirmation controls", async () => {
+test("A brief awaiting confirmation is expanded with its review controls", async () => {
   const ui = await portal({ items: [scopedScenario()] });
   await ui.choose();
-  assert.match(html, /<section id="scoping-notes" class="brief-document" hidden aria-labelledby="brief-document-title">/);
-  assert.doesNotMatch(html, /<details id="scoping-notes"/);
+  assert.match(html, /<details id="scoping-notes" class="brief-document" hidden open>/);
+  assert.match(html, /<summary class="brief-document-heading">/);
   assert.match(css, /font-family: "Courier New", Courier, monospace/);
   assert.equal(ui.get("scoping-notes").hidden, false);
+  assert.equal(ui.get("scoping-notes").open, true);
   assert.equal(ui.get("scoping-notes").dataset.attention, "true");
   assert.match(ui.get("brief-review-cue").textContent, /Ready for your review/);
   assert.equal(ui.get("scoping-response").hidden, false);
@@ -1266,7 +1405,45 @@ test("Available briefs are expanded document boxes with a review cue and unchang
   assert.equal(ui.requests.filter((entry) => entry.url === "/api/scoping-response").length, 0);
   await ui.get("scoping-confirm").listeners.click();
   assert.equal(ui.get("scoping-notes").dataset.attention, "false");
+  assert.equal(ui.get("scoping-notes").open, false);
   assert.match(ui.get("brief-review-cue").textContent, /Brief confirmed/);
+});
+
+test("A confirmed brief stays retrievable and a revised brief opens for review", async () => {
+  const item = scopedScenario();
+  item.scoping.canRespond = false;
+  item.scoping.responseCurrent = true;
+  item.scoping.response = { decision: "confirmed", continuation: { status: "dispatched" } };
+  const ui = await portal({ items: [item] });
+  await ui.choose();
+  assert.equal(ui.get("scoping-notes").hidden, false);
+  assert.equal(ui.get("scoping-notes").open, false);
+  ui.get("scoping-notes").open = true;
+  await ui.refresh();
+  assert.equal(ui.get("scoping-notes").open, true);
+  ui.get("scoping-notes").open = false;
+  await ui.refresh();
+  assert.equal(ui.get("scoping-notes").open, false);
+  item.scoping.fingerprint = "revised-version";
+  item.scoping.responseCurrent = false;
+  item.scoping.canRespond = true;
+  await ui.refresh();
+  assert.equal(ui.get("scoping-notes").open, true);
+  assert.equal(ui.get("scoping-confirm").disabled, false);
+});
+
+test("A confirmation update does not collapse an in-progress brief edit", async () => {
+  const item = scopedScenario();
+  const ui = await portal({ items: [item] });
+  await ui.choose();
+  ui.get("scoping-modify").listeners.click();
+  ui.get("scoping-changes").value = "Keep this draft.";
+  ui.get("scoping-changes").listeners.input();
+  item.scoping.responseCurrent = true;
+  item.scoping.response = { decision: "confirmed", continuation: { status: "dispatched" } };
+  await ui.refresh();
+  assert.equal(ui.get("scoping-notes").open, true);
+  assert.equal(ui.get("scoping-changes").value, "Keep this draft.");
 });
 
 test("Saved reference briefs stay visible without asking for confirmation again", async () => {
@@ -1350,6 +1527,7 @@ test("Failed continuation keeps Confirm brief enabled for an explicit retry, nev
   assert.equal(ui.get("scoping-confirm").disabled, false);
   assert.match(ui.get("scoping-response-status").textContent, /Select Confirm brief to retry/);
   assert.equal(ui.get("scoping-notes").hidden, false);
+  assert.equal(ui.get("scoping-notes").open, true);
   assert.equal(ui.get("scoping-notes").dataset.attention, "true");
   assert.match(ui.get("brief-review-cue").textContent, /Action needed/);
   assert.equal(ui.get("scenario-status").textContent, "Needs attention");
@@ -1777,7 +1955,7 @@ test("Unconfirmed deployment completion is visible without a running spinner", a
   await ui.choose();
   const card = ui.get("stage-history").children[0];
   assert.equal(card.dataset.status, "unconfirmed");
-  assert.equal(card.children[2].textContent, "Completion unconfirmed");
+  assert.equal(card.children[2].textContent, "Status unconfirmed");
 });
 
 test("Listed Markdown gets a formatted preview while HTML remains inert text", async () => {

@@ -191,12 +191,12 @@
       <p id="recovery-help" class="muted" hidden>Ask the existing scenario agent to inspect the blocker and resume
         from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
       <p id="recovery-status" role="status" hidden></p>
-      <section id="scoping-notes" class="brief-document" hidden aria-labelledby="brief-document-title">
-        <div class="brief-document-heading">
-          <p class="brief-document-label">From the agent's typewriter</p>
-          <h3 id="brief-document-title">Your scenario brief</h3>
-          <p id="brief-review-cue" class="brief-review-cue" role="status"></p>
-        </div>
+      <details id="scoping-notes" class="brief-document" hidden open>
+        <summary class="brief-document-heading">
+          <span class="brief-document-label">From the agent's typewriter</span>
+          <span id="brief-document-title">Your scenario brief</span>
+          <span id="brief-review-cue" class="brief-review-cue" role="status"></span>
+        </summary>
         <p class="muted">Agent-written interpretation, answers, assumptions and open points.
           Review and respond below. These notes are not deployment or working-scenario suitability approval.</p>
         <article id="scoping-content" class="markdown"></article>
@@ -208,7 +208,7 @@
             <button id="brief-reuse-clear" type="button" class="secondary" hidden>Build fresh instead</button>
           </div>
           <div id="brief-reuse-cards" class="reuse-match-list"></div>
-        </section>
+        </details>
         <section id="scoping-response" hidden aria-labelledby="scoping-response-title">
           <h3 id="scoping-response-title">Review this brief</h3>
           <div class="actions">
@@ -241,7 +241,8 @@
         <p>Follow the scenario from imported requirements through architecture, infrastructure,
           application and data, validation, deployment and suitability review.</p>
         <p class="muted">Completed stages remain visible as work continues. Artifact availability is not a passed test.
-          Suitability approval is separate from architecture or deployment consent.</p>
+          Earlier running reports may no longer reflect current activity. Suitability approval is separate
+          from architecture or deployment consent.</p>
         <ol id="stage-history" class="stage-history"></ol>
       </section>
       <p id="next-action" role="status"></p>
@@ -311,7 +312,7 @@
       <div id="export-actions" class="actions" hidden>
         <a id="learner-zip" class="button" href="#" hidden>Export learner ZIP</a>
         <a id="coach-zip" class="button secondary" href="#" hidden>Export private coach ZIP</a>
-      </section>
+      </div>
       <p id="export-help" class="muted" hidden>Learner and coach exports are separate.
         Never distribute private coach materials to learners.</p>
       <div id="package-folder-actions" hidden>
@@ -321,7 +322,7 @@
           distribute only the learner ZIP to participants.</p>
         <p id="package-folder-status" role="status"></p>
       </div>
-      </div>
+      </section>
     </section>
       <section id="preview" class="panel" hidden>
         <h3 id="preview-title"></h3><article id="preview-markdown" class="markdown" hidden></article>
@@ -330,13 +331,13 @@
   </main>
       <aside id="conversation" class="panel" hidden aria-labelledby="conversation-title">
         <div class="section-heading">
-          <h2 id="conversation-title">Agent conversation</h2>
-          <button id="conversation-open" class="secondary" type="button">Open existing agent chat</button>
+          <h2 id="conversation-title">Portal conversation</h2>
+          <button id="conversation-open" class="secondary" type="button">Open VS Code chat</button>
         </div>
         <p id="conversation-context" class="muted"></p>
-        <p class="muted">Concise agent-reported feedback and your messages, not a full transcript.
-          The editor must stay open. Tool permissions and formal architecture, deployment and suitability decisions
-          remain in agent chat; use the existing brief controls for brief confirmation. Do not send secrets.</p>
+        <p class="muted">Messages sent here go to the existing VS Code chat. This pane shows your messages and
+          concise agent reports, not the full VS Code transcript. Keep the editor open; native tool permissions
+          require VS Code. Use the brief and review controls for their respective decisions. Do not send secrets.</p>
         <ol id="conversation-messages" class="conversation-messages" aria-label="Conversation history"></ol>
         <p id="conversation-status" role="status"></p>
         <p id="conversation-error" role="alert" hidden></p>

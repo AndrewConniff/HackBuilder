@@ -543,6 +543,14 @@ class Studio:
             result["summary"] += f" Current validation evidence could not confirm completion: {error}"
         return result
 
+    def earlier_than_current_report(self, step: dict, progress: dict) -> bool:
+        try:
+            earlier = datetime.fromisoformat(step["updatedAtUtc"].replace("Z", "+00:00"))
+            current = datetime.fromisoformat(progress["updatedAtUtc"].replace("Z", "+00:00"))
+            return earlier.utcoffset() is not None and current.utcoffset() is not None and earlier < current
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return False
+
     def stage_history(self, folder: Path, progress: dict, approval: dict, package: dict,
                       deployment_evidence: dict | None = None, superseded_hack_reports: bool = False) -> list[dict]:
         steps = progress.get("steps", {})
@@ -560,6 +568,15 @@ class Studio:
             if step:
                 value.update(status=step["status"], summary=step["summary"],
                              updatedAtUtc=step.get("updatedAtUtc"), source="agent-report")
+                deployment = steps.get("deployment", {})
+                if (stage in {"requirements", "architecture", "diagrams", "bicep", "application", "local-validation"}
+                        and step["status"] == "running" and deployment.get("status") in {
+                            "running", "waiting_for_user", "blocked", "failed", "completed",
+                        } and self.earlier_than_current_report(step, deployment)):
+                    value.update(status="unconfirmed", summary=(
+                        "This earlier running report may not reflect current activity. "
+                        f"Last agent report: {step['summary']}"
+                    ))
             elif stage == "bicep" and (
                 (folder / hack_workflow.ARM_REFERENCE_FILE).exists()
                 or (folder / hack_workflow.ARM_REFERENCE_FILE).is_symlink()
@@ -586,14 +603,17 @@ class Studio:
                     "A later package validation receipt is current, but this stage has no completion report. "
                     f"Last agent report: {step['summary']}"
                 ), source="package-receipt")
-            if stage == "review" and (step or (folder / hack_workflow.STATE_FILE).is_file()):
+            if stage == "review" and step and not (folder / hack_workflow.STATE_FILE).is_file():
+                value["label"] = "Agent review and decision"
+            if stage == "review" and (folder / hack_workflow.STATE_FILE).is_file():
                 review_summary = ("Working scenario suitability approved for the current reference."
                                   if approval["approved"] else approval["reason"])
                 if step and not approval["approved"]:
                     review_summary += f" {step['summary']}"
                 value.update(status="completed" if approval["approved"] else "waiting_for_user",
                              summary=review_summary,
-                             updatedAtUtc=approval.get("recordedAtUtc"), source="approval-record")
+                             updatedAtUtc=approval.get("recordedAtUtc") or (step or {}).get("updatedAtUtc"),
+                             source="approval-record")
             if (stage == "hack-validation" and package["status"] in {"packages_validated", "stale"}
                     and (package["status"] == "stale" or not step or step["status"] == "completed"
                          or self.package_after_report(package, step))):
@@ -1000,6 +1020,8 @@ class Studio:
             return {"available": False}
         status_bytes = status_path.read_bytes()
         status = json.loads(status_bytes)
+        if status.get("status") == "completed":
+            status = self.scenario(slug)["progress"]
         if status.get("status") != "waiting_for_user" or status.get("stage") not in {
             "architecture", "local-validation", "deployment", "review",
         }:
@@ -1018,6 +1040,8 @@ class Studio:
         if not status_path.is_file():
             return {"available": False, "reason": "No scenario review has been reported."}
         status = scenario_catalog.read_json(status_path)
+        if status.get("status") == "completed":
+            status = self.scenario(slug)["progress"]
         if status.get("status") != "waiting_for_user" or status.get("stage") != "review":
             return {"available": False, "reason": "The scenario agent is not awaiting a suitability decision."}
         folder = self.folder(slug)
@@ -1270,7 +1294,13 @@ class Studio:
             "summaries, not the private tool transcript. Include actionable non-sensitive questions in a "
             "waiting_for_user summary so the user can reply through the portal to this same conversation. "
             "Also report meaningful within-stage progress, completed checks and concrete blockers, not just stage "
-            "transitions. Keep existing milestone reporting; never invent activity, percentages or test success. "
+            "transitions. At every stage change, reconcile earlier verified stages and actual review responses "
+            "without asking the user. Use --completed-stage STAGE=SUMMARY with the current status report "
+            "or --preserve-current for a separate update. Never infer completion or user approval. "
+            "Complete and report architecture and design diagrams before creating or changing infrastructure "
+            "or application code. If either is blocked, stop dependent implementation; verify diagrams "
+            "against actual implementation later during local validation. "
+            "Keep existing milestone reporting; never invent activity, percentages or test success. "
             "Use the existing brief controls for brief confirmation; keep tool permissions, formal architecture/"
             "deployment decisions and suitability approval in this VS Code chat. "
             + (
@@ -1282,6 +1312,9 @@ class Studio:
                 "assuming access or blocking all local work. Present one consolidated review of only missing "
                 "authority or material new scope, identifying existing approval, exact targets, operations, "
                 "security impact, cost and limitations. This handoff grants no new cloud authority. "
+                "Reuse a successful attached System identity report as the selected Azure target. Verify it "
+                "matches the current CLI context and authorized scenario scope; do not ask for the same "
+                "subscription confirmation again when they match. The System report is not deployment consent. "
                 if phase not in {"composition", "scoping"} else ""
             )
             + phase_instruction

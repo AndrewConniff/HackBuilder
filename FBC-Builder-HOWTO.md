@@ -624,6 +624,9 @@ Copilot can repair or revisit earlier work without opening a new implementation 
 
 ### Read confirmed and revised brief states
 
+**Your scenario brief** is expanded when review is needed and collapses after confirmation is sent.
+Select its heading to reopen it. A changed brief opens for a fresh review.
+
 For the currently confirmed scoping brief, **Scenario description** can display **Brief confirmed**
 instead of the superseded input wait.
 After a change request, it can show **Changes saved - revision pending**.

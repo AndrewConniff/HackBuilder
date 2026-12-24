@@ -14,6 +14,7 @@ let suitabilitySupported = false;
 const suitabilityRequests = new Map();
 let scopingDraftSlug = "";
 let scopingPendingSlug = "";
+let briefDisplayKey = "";
 let systemBusy = false;
 let systemReport = null;
 let systemIdentity = null;
@@ -186,6 +187,13 @@ function renderScopingResponse(item) {
   const dispatched = Boolean(item.scoping?.responseCurrent && response?.continuation?.status === "dispatched");
   const confirmationSent = confirmed && dispatched && !draft;
   const needsReview = Boolean(canRespond && !dispatched);
+  const confirmedForDisplay = Boolean(item.scoping?.responseCurrent && response?.decision === "confirmed"
+    && dispatched && item.scoping?.canConfirm !== false);
+  const displayKey = JSON.stringify([item.projectSlug, item.scoping?.fingerprint, confirmedForDisplay]);
+  if (displayKey !== briefDisplayKey) {
+    briefDisplayKey = displayKey;
+    $("scoping-notes").open = !confirmedForDisplay || editing || Boolean(draft);
+  }
   $("scoping-notes").dataset.attention = String(needsReview);
   $("brief-review-cue").textContent = !canRespond ? "Saved brief / reference copy"
     : scopingPendingSlug === selected ? "Sending your brief response..."
@@ -253,7 +261,7 @@ function renderScopingResponse(item) {
         : "Requested changes saved. The existing scenario agent will revise the brief after the continuation is dispatched.",
       updatedAtUtc: response.recordedAtUtc };
   });
-  renderMilestones(stages, "stage-history", "stage-count");
+  renderMilestones(stages, "stage-history", "stage-count", item);
 }
 function hackEligible(item) {
   if (item.approval?.approved !== true) return false;
@@ -680,12 +688,49 @@ async function select(slug) {
   drawBoard();
   await detail();
 }
-function renderMilestones(stages, listId, countId) {
+function prepareScenarioDraft(scope, text) {
+  const error = $("conversation-error");
+  if (!conversations.get(scope.key)?.canSend) {
+    error.textContent = "Open the existing VS Code scenario chat before sending from the portal conversation.";
+    error.hidden = false;
+    return;
+  }
+  if ($("conversation-input").value.trim()) {
+    error.textContent = "Send or clear your existing portal conversation draft before choosing another response.";
+    error.hidden = false;
+    return;
+  }
+  conversationDrafts.set(scope.key, { text });
+  $("conversation-input").value = text;
+  error.hidden = true;
+  renderConversation();
+  $("conversation-input").focus();
+  $("conversation-input").scrollIntoView({ block: "nearest" });
+}
+function prepareReviewReply(kind, stageId) {
+  const scope = conversationScope();
+  const item = scenarios.find((entry) => entry.projectSlug === selected);
+  if (!scope || scope.phase !== "scenario" || item?.progress.status !== "waiting_for_user"
+      || item.progress.stage !== stageId) return;
+  const messages = {
+    details: "Please describe the pending decision and its options in a portal status report. If this is an "
+      + "architecture/deployment decision, save the full proposed scope in deployment-review.md and report "
+      + "architecture as waiting for my review. Do not deploy or make cloud changes while I review it.",
+    revise: "Please revise the proposal described in your pending request; do not deploy or make cloud changes. "
+      + "My requested changes: ",
+    stop: "Please stop work on this scenario. Do not deploy, make further cloud changes, start hack composition "
+      + "or publish. Confirm when you have stopped.",
+  };
+  const text = messages[kind];
+  if (!text) return;
+  prepareScenarioDraft(scope, text);
+}
+function renderMilestones(stages, listId, countId, item = null) {
   const statuses = { completed: "Completed", running: "Running", waiting_for_user: "Waiting for your input",
     blocked: "Blocked", failed: "Failed", handed_off: "Handed off", available: "Artifacts available",
-    unconfirmed: "Completion unconfirmed",
+    unconfirmed: "Status unconfirmed",
     brief_confirmed: "Brief confirmed", changes_requested: "Changes saved - revision pending",
-    not_reported: "Not started / unreported" };
+    not_reported: "Pending" };
   $(countId).textContent = stages.length
     ? `${stages.filter((stage) => stage.status === "completed").length} of ${stages.length} milestones completed`
     : "No stage history available";
@@ -699,8 +744,15 @@ function renderMilestones(stages, listId, countId) {
     const heading = document.createElement("strong");
     heading.textContent = stage.label;
     const status = document.createElement("span");
-    status.className = "tag";
-    status.textContent = statuses[stage.status] || stage.status;
+    status.className = "tag milestone-status";
+    const waiting = item?.progress.status === "waiting_for_user"
+      ? stages.find((entry) => entry.id === item.progress.stage && entry.status === "waiting_for_user") : null;
+    const earlierRunning = stage.status === "running" && waiting?.updatedAtUtc && stage.updatedAtUtc
+      && Date.parse(stage.updatedAtUtc) <= Date.parse(waiting.updatedAtUtc);
+    if (earlierRunning) li.dataset.earlier = "true";
+    status.textContent = earlierRunning ? "Earlier report: running" : statuses[stage.status] || stage.status;
+    if (earlierRunning) status.title = "Reported before the current decision; current activity is unknown.";
+    if (stage.status === "not_reported") status.title = "Not started / unreported";
     const summary = document.createElement("p");
     summary.textContent = stage.summary;
     li.append(icon, heading, status, summary);
@@ -709,6 +761,61 @@ function renderMilestones(stages, listId, countId) {
       time.className = "muted";
       time.textContent = `Reported: ${new Date(stage.updatedAtUtc).toLocaleString()}`;
       li.append(time);
+    }
+    if (listId === "stage-history" && ["bicep", "application"].includes(stage.id) && stage.status === "running"
+        && ["architecture", "diagrams"].some((id) =>
+          stages.find((entry) => entry.id === id)?.status !== "completed")) {
+      const notice = document.createElement("p");
+      notice.className = "milestone-prerequisite";
+      notice.textContent = "Architecture and diagrams must be completed before implementation continues.";
+      li.append(notice);
+    }
+    if (stage.status === "waiting_for_user") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary milestone-action";
+      button.textContent = "Open VS Code chat";
+      button.setAttribute("aria-label", `Open VS Code chat to respond to ${stage.label}`);
+      button.addEventListener("click", () => action(async () => {
+        await reopenChat(stage.id.startsWith("hack-") ? "composition" : "scenario");
+      }));
+      li.append(button);
+      if (item?.progress.stage === stage.id && !stage.id.startsWith("hack-")
+          && ["architecture", "local-validation", "deployment", "review"].includes(stage.id)) {
+        const actions = document.createElement("div");
+        actions.className = "actions milestone-actions";
+        const deploymentReady = reviewContext?.slug === item.projectSlug
+          && ["architecture", "local-validation", "deployment"].includes(stage.id);
+        const suitabilityReady = stage.id === "review" && suitabilityContext?.slug === item.projectSlug;
+        const approval = document.createElement("button");
+        approval.type = "button";
+        approval.textContent = suitabilityReady ? "Review scenario approval"
+          : deploymentReady ? "Review deployment approval" : "Approve (review required)";
+        approval.disabled = !deploymentReady && !suitabilityReady;
+        approval.addEventListener("click", () => {
+          $(suitabilityReady ? "suitability-review" : "deployment-review").scrollIntoView({ block: "start" });
+        });
+        actions.append(approval);
+        for (const [kind, label] of [
+          ...(!deploymentReady && !suitabilityReady ? [["details", "Request review details"]] : []),
+          ["revise", "Request changes"], ["stop", "Request stop"],
+        ]) {
+          const choice = document.createElement("button");
+          choice.type = "button";
+          choice.className = "secondary";
+          choice.textContent = label;
+          choice.addEventListener("click", () => prepareReviewReply(kind, stage.id));
+          actions.append(choice);
+        }
+        const help = document.createElement("p");
+        help.textContent = "Request details, changes or a stop to prepare a draft in the portal conversation; "
+          + "review and send it there. "
+          + (!deploymentReady && !suitabilityReady
+            ? "Approval requires the full current review. The portal cannot see all options in VS Code chat."
+            : "Review the full scope before approving.")
+          + " A stop request does not interrupt a running tool.";
+        li.append(actions, help);
+      }
     }
     return li;
   }));
@@ -803,6 +910,7 @@ async function detail() {
   if (version !== selectionVersion) return;
   await showDeploymentReview(item, slug, version);
   if (version !== selectionVersion) return;
+  renderScopingResponse(item);
   const files = await api(`/api/files?project=${encodeURIComponent(slug)}`);
   if (version !== selectionVersion) return;
   let hasExport = false;
@@ -853,7 +961,7 @@ async function showSuitabilityReview(item, slug, version) {
   if (!review.available) {
     suitabilityContext = null;
     $("suitability-review").hidden = true;
-    $("suitability-unavailable").hidden = false;
+    $("suitability-unavailable").hidden = item.stages?.find((stage) => stage.id === "review")?.source !== "approval-record";
     $("suitability-unavailable").textContent = `Scenario approval unavailable: ${review.reason || "No current review."}`;
     return;
   }
@@ -953,7 +1061,8 @@ async function showDeploymentReview(item, slug, version) {
   $("deployment-review").hidden = !review.available;
   if (!review.available) {
     reviewSignature = "";
-    if (["architecture", "local-validation", "deployment"].includes(item.progress.stage)) {
+    if (!suitabilityContext
+        && ["architecture", "local-validation", "deployment", "review"].includes(item.progress.stage)) {
       $("next-action").textContent = "If deployment approval is requested, ask the scenario agent to save a "
         + "deployment-review.md with the proposed scope, then refresh to review it and prepare your response.";
     }
