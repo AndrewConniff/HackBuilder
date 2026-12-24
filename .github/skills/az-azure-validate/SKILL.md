@@ -57,7 +57,7 @@ failure means the deployment cannot continue until the issue is resolved.
 Gate 1: Authentication    → az login / azd auth status
 Gate 2: Subscription      → correct subscription selected
 Gate 3: Template          → az bicep build + az bicep lint pass
-Gate 4: Parameters        → required params have values
+Gate 4: Parameters        → required params resolve to concrete values
 Gate 5: Resource Providers → all needed providers registered
 Gate 6: What-If           → no unexpected destructive changes
 ```
@@ -221,6 +221,29 @@ Get-Content generated-scenarios/{project}/infra/main.bicepparam | Select-Object 
 | Invalid allowed value      | `Not in allowed values list`        | Check `@allowed()` decorator           |
 | Secure param in plain text | Lint error                          | Use Key Vault reference or `@secure()` |
 
+### Resolve Deployment Parameters Before Azure Calls
+
+Inspect the compiled template and the exact parameter source used by the planned command.
+Resolve every required parameter, including environment-variable references and placeholders
+in JSON parameter files, before running ARM validation or what-if. Raw `az deployment` commands
+do not expand azd substitutions such as `${AZURE_PRINCIPAL_ID}`. Do not pass unresolved,
+empty, placeholder, or invented values and do not claim a dependent check passed.
+
+For a `principalId` parameter used to grant the signed-in deployment user access, confirm the
+Azure CLI and azd identities match the authorized target, then resolve that user's Entra object
+ID through an already-authorized read-only identity lookup (for example,
+`az ad signed-in-user show --query id --output tsv`). This directory read is separate from ARM
+what-if authorization. If it is not authorized or is denied, keep only the dependent exact-template
+what-if pending and request the narrowly scoped read permission in the consolidated review; never
+ask the user to copy an ID the authenticated tooling can resolve. Do not use the workload identity
+or a service principal as a substitute for the intended human administrator.
+
+Before Gate 6, verify that each required value is concretely supplied to the exact ARM command
+or generated parameter file, and that its subscription, resource group, region, template and
+principal match the reviewed scenario target. Use azd only when its selected environment actually
+provides the needed values; an absent environment or unresolved parameter file is not a successful
+preflight. Stop before the cloud call if any required input remains unresolved.
+
 ---
 
 ## 6. Gate 5 — Resource Provider Registration
@@ -289,6 +312,10 @@ $providers | ForEach-Object {
 ## 7. Gate 6 — What-If Analysis
 
 ### Run What-If
+
+Run Gate 6 only after Gate 4 has verified concrete parameter values for this exact
+template invocation. A successful local build or a parameter file containing environment
+variable placeholders does not prove ARM received valid values.
 
 ```powershell
 # Resource group scoped

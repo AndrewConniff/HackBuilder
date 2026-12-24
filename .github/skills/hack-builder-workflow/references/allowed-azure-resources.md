@@ -246,7 +246,7 @@ a human reviews it, then an explicitly authorized workflow publishes an agent ve
 The workbook's direct-runbook alternative is only for a deliberately selected no-version-control flow;
 it never authorizes autonomous publication.
 
-Verify current prices, grants, technical support, model versions, regional availability and quota
+Verify model versions, regional availability and quota
 before deployment, including the planned scale of up to 300 learners.
 Workbook estimates and dates are planning inputs, not verified present-day service facts.
 Keep teardown explicit and scoped to a confirmed disposable lab; never purge automatically.
