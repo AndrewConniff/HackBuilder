@@ -206,8 +206,8 @@ Missing or unverified user access blocks reference completion and suitability re
    Diagnose and repair in-scope implementation errors without routine approval handoffs.
 1. Prepare the demo and fingerprinted review. Present the working scenario and stop for suitability approval.
 
-Handle decisions and tool permission prompts in this VS Code session.
-The portal adds no preflight/target/installer/build approval cards, no setup-retry loop and no timed readiness receipts.
+The portal relays explicit milestone decisions to this VS Code session; handle native tool permission prompts here.
+It adds no setup-retry loop or timed readiness receipts.
 Its optional System checks are shared, read-only machine diagnostics, not another scenario-stage pipeline.
 Reuse their recorded observations and recheck only affected dependencies after changes or actual failure.
 Service selections and CLI flags do not authorize deployment; preserve explicit scope restrictions.
@@ -244,7 +244,8 @@ Include the pending choice and available options in the concise report. Do not i
 cost, target or authorization evidence is complete. Portal responses are relayed to this same chat.
 For a genuinely missing read-only readiness authorization, use `--decision readiness-authorization` with a
 `waiting_for_user` report at the active architecture, local-validation or deployment stage. State the exact target,
-remaining reads and exclusions in the summary. This is display-only, not an authorization; once answered, report
+remaining reads and exclusions in the summary and in a `## Read-only readiness authorization` section of
+`deployment-review.md`. This enables the portal's scoped read-only action. This report is display-only, not an authorization; once answered, report
 the actual next status without that flag. Do not tag a deployment approval or an unknown check as this decision.
 
 Follow the workflow's status/stage list. Reporting does not grant permission, hand off execution or mark a scenario approved.

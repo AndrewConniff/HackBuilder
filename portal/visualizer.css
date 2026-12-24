@@ -119,7 +119,7 @@ summary { cursor: pointer; font-weight: 600; }
 .card small { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .card[aria-pressed="true"] { border: 2px solid var(--accent); }
 .stage-history { list-style: none; padding: 0; margin: 16px 0 24px; display: grid; gap: 12px; }
-.stage-history li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 12px;
+.stage-history > li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 12px;
   align-content: start; align-items: center; border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); padding: 14px; overflow-wrap: anywhere; }
 .stage-history strong { min-width: 0; }
@@ -145,10 +145,10 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history [data-status="waiting_for_user"] { border: 2px solid var(--accent); }
 .stage-history .milestone-action { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
 .stage-history .milestone-actions { grid-column: 2 / -1; }
-#deployment-summary { grid-column: 2 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
-#deployment-summary .markdown { max-height: 520px; overflow: auto; }
-.stage-history #deployment-summary .markdown li { display: list-item; border: 0; padding: 0; background: transparent;
-  box-shadow: none; }
+.stage-history #brief-panel, .stage-history #deployment-review, .stage-history #deployment-summary,
+.stage-history #suitability-review, .stage-history #suitability-unavailable {
+  grid-column: 2 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.stage-history .markdown { max-height: 520px; overflow: auto; }
 .stage-history [data-status="blocked"],
 .stage-history [data-status="failed"] { border-color: var(--error); }
 .stage-history [data-status="blocked"] .milestone-status,

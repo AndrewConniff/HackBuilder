@@ -1013,7 +1013,7 @@ class CustomizationTests(unittest.TestCase):
         for phrase in (
             "directly in this VS Code context",
             "portal_status.py",
-            "Handle decisions and tool permission prompts in this VS Code session",
+            "portal relays explicit milestone decisions to this VS Code session",
             "Do not approve",
             "composition automatically",
             "projectSlug",

@@ -31,8 +31,10 @@ the same stage that the latest-status display would otherwise replace. It shows 
 the milestone checklist still retains the latest report for every stage.
 Older stage summaries remain visible without rewriting historical evidence. Unreported activity is never inferred.
 Waiting milestones identify where a response is needed and can open the existing VS Code chat.
-Review milestones also offer actions to
-request details, changes or a stop: each prepares a draft in the portal conversation for you to review and send.
+Brief, deployment and suitability reviews appear beside their corresponding milestones.
+Request details and stop send directly; request changes opens an editable draft.
+**Continue within existing approvals** asks the agent to proceed only within previously granted authority.
+It grants nothing new.
 An approval action is available only with the relevant current review. If the agent has not saved one, request
 the details or open VS Code chat; the portal cannot reconstruct the full request from a short status report.
 Earlier running reports are labelled as earlier reports while a later decision is pending; they do not prove
@@ -42,8 +44,9 @@ An earlier running report is shown as unconfirmed when newer activity exists, no
 or completed. Pending reviews remain visible until the response is recorded. Polling does not infer approval
 or completion. A working-scenario suitability approval still requires its recorded fingerprint.
 
-The existing VS Code session is still the execution backend. **Send message** relays your explicit text to that
+The existing VS Code session is still the execution backend. **Send message** or Enter relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
+Shift+Enter adds a new line.
 **Open VS Code chat** remains available for the full conversation and native permission prompts.
 Above the selected scenario or hack, **Check VS Code permissions** explains that Manual permissions may pause
 tool/terminal work. **Open chat to review permissions** reopens only that phase's existing conversation,
@@ -61,9 +64,10 @@ blockers and actionable questions, not just milestone transitions. This is agent
 tool transcript, private reasoning stream, process monitor or guarantee that every operation is reported.
 The portal does not read conversation text from editor history to populate this pane.
 
-Brief confirmation still uses the existing fingerprint-bound controls. Formal architecture/deployment and suitability
-decisions and native tool permissions remain in VS Code. Sending text does not record these approvals, start composition,
-deploy an event or publish. The existing agent must apply its normal workflow and permission boundaries.
+Brief confirmation and reviewed architecture/deployment and suitability decisions use fingerprint-bound controls.
+The decisions are relayed to the existing VS Code conversation; native tool permissions remain there.
+Dispatch does not itself record approval, start composition, deploy an event or publish.
+The existing agent must apply its normal workflow and permission boundaries.
 No new cloud authority is inferred from message dispatch.
 
 Messaging requires [FBC Builder Scenario Chat](../tools/vscode-chat-bridge/README.md) **0.3.0 or later**.
@@ -130,16 +134,17 @@ challenges, participant starter, private coach materials and package validation.
 Completed stages stay visible beside pending or blocked stages.
 Once Azure deployment is reported, its milestone shows the current `06-deployment-summary.md` inline when available.
 Review the what-if results and stated limitations there; the summary is not proof of deployment or authorization.
-When the deployment stage is waiting for your input and no separate deployment review is available, the button below
-the summary prepares a response in the existing portal conversation. Review and send it explicitly. It approves the
-reviewed summary and continuation only within existing authorization, not additional Azure or directory scope.
-If the summary or pending status changes before sending, review the updated document and prepare a new response.
-When a separate deployment review exists, use its existing approval control instead. Its prepared approval also
+When the deployment stage is waiting for your input and no separate deployment review is available, review and
+confirm the summary, then select its approval button. It sends a response directly to the existing agent,
+approving continuation only within existing authorization, not additional Azure or directory scope.
+If the summary or pending status changes, review the updated document again.
+When a separate deployment review exists, use its approval control instead. Its approval also
 authorizes necessary read-only Azure readiness, quota and what-if checks for the reviewed targets, subject to your
 explicit restrictions. It does not authorize separate Entra operations or role assignments or privilege changes
 beyond the reviewed scope.
 When the agent reports a genuinely missing read-only readiness decision with
-`--decision readiness-authorization`, the portal shows that request instead of a deployment approval action.
+`--decision readiness-authorization`, the portal shows a separate read-only action instead of deployment approval
+when the review has a populated `## Read-only readiness authorization` section.
 The agent must first reconcile prior user responses and reuse matching permission; the tag itself grants nothing.
 Existing reports without a decision tag retain their previous display until the agent updates them.
 The agent completes and reports architecture and design diagrams before changing infrastructure or application
@@ -230,7 +235,7 @@ See [the prerequisite guide](../PREREQUISITES.md).
 1. The agent implements requirements, architecture, diagrams, Bicep, app and tests through its existing skills.
    Normal build requests also get a bounded gap review before architecture, without repeating answered questions
    or forcing an interview when the brief is sufficient. Scoping confirmation is not deployment/suitability approval.
-1. Approve the architecture/deployment in that VS Code chat. The agent deploys and proves the reference.
+1. Review and approve architecture/deployment at the milestone or in that VS Code chat. The agent deploys and proves the reference.
 1. Approve the working scenario's suitability in chat and record the fingerprinted approval.
    Open `HackCreator Agent` as a separate VS Code context to derive and validate the hack.
 1. Browse scenario/learner/private coach files and download separate learner/coach ZIP exports.
@@ -360,14 +365,14 @@ The most recently modified safe review is shown with its source path; arbitrary 
 Other listed Markdown files also have formatted previews. Raw HTML is displayed as text, never executed;
 relative/unsafe links remain inert. No remote scripts, styles or Markdown packages are loaded.
 
-At an architecture, local-validation or deployment decision, **Prepare Azure deployment approval**
-fills a message in the existing scenario conversation without sending it. Review the exact targets, operations,
-costs and limitations first, then inspect and send the message to express your decision in chat.
+At an architecture, local-validation or deployment decision, review the exact targets, operations,
+costs and limitations, check the review confirmation and select **Approve reviewed Azure deployment**.
+The portal sends your explicit decision directly to the existing scenario conversation.
 It also authorizes the necessary read-only Azure readiness, quota and what-if checks for those reviewed targets,
 subject to explicit restrictions. It does not approve separate Entra operations, role assignments or privilege
 changes beyond the reviewed scope, event deployment or scenario suitability.
-The portal checks the displayed review fingerprint again before sending a prepared message; if the review or
-reported status changes, clear the draft and review the current plan. The agent must also confirm it remains current.
+The portal checks the displayed review fingerprint before dispatch; if the review or
+reported status changes, review the current plan again. The agent must also confirm it remains current.
 The fingerprint is a stale-display guard, not an authorization receipt. Open the scenario chat for other decisions.
 
 For the same scenario, handoffs include actual authorization and answered-decision history from **both**

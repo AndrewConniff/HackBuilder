@@ -39,7 +39,7 @@ import scenario_match
 import skillable_test_preview
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 35
+VERSION = 36
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -691,10 +691,15 @@ class Studio:
                         "summary": "Working scenario approved; ready to create hack materials."}
         building = active or newer_activity or progress.get("status") in {"running", "in_progress", "handed_off"}
         packages_ready = package["status"] == "packages_validated" and not building
+        pending_fingerprint = None
+        if progress.get("status") == "waiting_for_user":
+            pending = {key: progress.get(key) for key in ("stage", "status", "summary", "updatedAtUtc", "decision")}
+            pending_fingerprint = scenario_catalog.digest(pending)
         return {
             "projectSlug": slug, "title": manifest.get("title", slug),
             "industry": request.get("industry") or manifest.get("industry"),
             "progress": progress, "composition": package, "hasBrief": bool(request),
+            "pendingFingerprint": pending_fingerprint,
             "intakeMode": request.get("intakeMode", "build"), "scoping": self.scoping_notes(slug),
             "reuseSource": request.get("reuseSource"),
             "approval": approval,
@@ -968,6 +973,19 @@ class Studio:
             if (phase != "scenario" or not review["available"] or not review["canApprove"]
                     or data["deploymentReviewFingerprint"] != review["fingerprint"]):
                 raise ValueError("The deployment review or pending decision changed. Review it again.")
+        if "readinessReviewFingerprint" in data:
+            review = self.deployment_review(slug)
+            if (phase != "scenario" or not review["available"] or not review["canAuthorizeReadiness"]
+                    or data["readinessReviewFingerprint"] != review["fingerprint"]):
+                raise ValueError("The readiness review or pending decision changed. Review it again.")
+        if "pendingStageFingerprint" in data:
+            item = self.scenario(slug)
+            stage = item["progress"].get("stage", "")
+            if (item["progress"].get("status") != "waiting_for_user"
+                    or (stage.startswith("hack-")) != (phase == "composition")
+                    or data.get("pendingStage") != stage
+                    or data["pendingStageFingerprint"] != item["pendingFingerprint"]):
+                raise ValueError("The pending stage changed. Review its current request before continuing.")
         saved = scenario_state(self.root, slug)
         old = self.state / "projects" / f"{slug}.json"
         if old.exists() and scenario_catalog.read_json(old).get("writer"):
@@ -1063,10 +1081,17 @@ class Studio:
         path = max(candidates, key=lambda item: (item.stat().st_mtime_ns, str(item)))
         relative = path.relative_to(self.folder(slug)).as_posix()
         content = self.file(slug, relative).read_bytes()
+        text = content.decode("utf-8-sig")
+        readiness_section = re.search(
+            r"(?ims)^#{1,4}\s+Read-only readiness authorization\s*$\s*(.*?)(?=^#{1,4}\s|\Z)", text)
+        readiness_described = bool(readiness_section and readiness_section.group(1).strip())
         fingerprint = hashlib.sha256(relative.encode("utf-8") + b"\0" + status_bytes + b"\0" + content).hexdigest()
-        return {"available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint,
+        return {"available": True, "path": relative, "text": text, "fingerprint": fingerprint,
                 "canApprove": (status.get("stage") in {"architecture", "local-validation", "deployment"}
-                               and status.get("decision") != "readiness-authorization")}
+                               and status.get("decision") != "readiness-authorization"),
+                "canAuthorizeReadiness": (readiness_described
+                                          and status.get("stage") in {"architecture", "local-validation", "deployment"}
+                                          and status.get("decision") == "readiness-authorization")}
 
     def suitability_review(self, slug: str) -> dict:
         status_path = scenario_state(self.root, slug) / "status.json"
@@ -1328,6 +1353,12 @@ class Studio:
             "Status is display-only, never authorization. The portal conversation pane displays these concise "
             "summaries, not the private tool transcript. Include actionable non-sensitive questions in a "
             "waiting_for_user summary so the user can reply through the portal to this same conversation. "
+            "For a genuinely missing readiness authorization, save the exact targets, proposed read-only checks "
+            "and exclusions in a '## Read-only readiness authorization' section of deployment-review.md "
+            "before reporting the readiness decision. "
+            "For deployment approval, save the exact proposed scope and restrictions in the same review. "
+            "The portal presents reviewed actions beside the milestone and relays explicit responses here. "
+            "Do not require the user to open VS Code for a business decision. "
             "Also report meaningful within-stage progress, completed checks and concrete blockers, not just stage "
             "transitions. At every stage change, reconcile earlier verified stages and actual review responses "
             "without asking the user. Use --completed-stage STAGE=SUMMARY with the current status report "

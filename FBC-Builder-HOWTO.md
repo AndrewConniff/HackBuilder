@@ -72,7 +72,7 @@ not additional Copilot sessions building it.
 1. Copilot reads the handoff and existing scenario evidence, then works in that VS Code context.
 1. At stage boundaries, Copilot writes short JSON progress reports.
 1. The browser polls for those reports, normally every four seconds, and refreshes the dashboard.
-1. When a decision is needed, you respond in the existing VS Code chat.
+1. When a decision is needed, review the relevant milestone and respond in the portal or existing VS Code chat.
 1. After the working reference is approved, you explicitly open a separate composition context.
 
 The active browser workflow does **not** launch background Copilot CLI workers, schedule implementation stages,
@@ -695,9 +695,9 @@ To use it:
 1. Select the scenario in the correct phase.
 1. Confirm the pane identifies the expected project and **Scenario** or **Hack composition**.
 1. Enter a question, answer or correction without secrets; messages accept up to 8,000 characters.
-1. Select **Send message** once.
+1. Press Enter or select **Send message** once. Use Shift+Enter for a new line.
 1. Read the dispatch status and wait for an agent report or inspect the existing native chat.
-1. Use **Open existing agent chat** for full context, native permissions and formal decisions.
+1. Use **Open existing agent chat** for full context and native permissions.
 
 Messages go to that phase's **existing** linked conversation.
 The pane cannot create a replacement chat or start composition before approval.
@@ -713,8 +713,8 @@ Only a proven pre-dispatch failure is safely eligible for explicit retry.
 Do not delete delivery records to force a resend.
 If the bridge is out of date, upgrade it, restart its extension host, restart the portal and reload the page.
 
-Use the dedicated **Confirm brief** and **Save changes** controls for brief responses.
-Keep formal architecture/deployment and suitability approvals, and tool permission prompts, in VS Code.
+Use the dedicated milestone controls for brief, reviewed deployment and suitability responses.
+They relay your decision to the existing VS Code conversation; native tool permission prompts remain there.
 A message receipt itself records none of those approvals and does not authorize an event rollout or publication.
 
 ## Step 4: review and authorize Azure work
@@ -723,7 +723,7 @@ Local preparation can produce code, diagrams, tests, a target proposal and a cos
 The agent must not treat selected services or editor tool permissions as cloud consent.
 Readiness reads, what-if and writes must each stay within your actual authorization.
 
-When requested, use **Open scenario chat** to review:
+When requested, review the deployment milestone or use **Open scenario chat** to see:
 
 - The exact account, tenant, subscription, region, resource groups and environment targets.
 - The architecture and security/access paths, including how private resources will be managed and tested.
@@ -733,9 +733,9 @@ When requested, use **Open scenario chat** to review:
 - What was already authorized and what additional scope, if any, needs your decision.
 
 The browser can show a formatted **Deployment review and next decision** when a suitable review file is available.
-After reviewing it, **Prepare Azure deployment approval** fills an approval message in the existing scenario
-conversation. Inspect and send that message to express your decision in chat; preparing it is not approval.
-If the review or reported status changes, clear the draft and review the current plan before preparing it again.
+After reviewing it, check the review confirmation and select **Approve reviewed Azure deployment**.
+The decision is sent directly to the existing scenario conversation.
+If the review or reported status changes, review the current plan again.
 Separate directory permissions and scenario suitability are not included.
 If the review panel is unavailable, ask the scenario agent to save a `deployment-review.md` with the proposed
 scope and refresh the portal. You can also review and respond directly in the existing chat.
@@ -746,7 +746,7 @@ scope and refresh the portal. You can also review and respond directly in the ex
 
 In this screenshot, implementation and local tests are complete, but deployment and live validation have not run.
 The stated cost ceiling and authority requirements belong to that example only.
-First resolve the deployment review in chat; do not approve suitability just because local tests passed.
+First resolve the deployment review; do not approve suitability just because local tests passed.
 
 You can authorize the exact reviewed operations, request a design change or stop.
 For example:

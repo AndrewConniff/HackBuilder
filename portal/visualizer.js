@@ -15,9 +15,11 @@ let deploymentSummaryContext = null;
 let deploymentSummarySignature = "";
 let deploymentSummarySupported = false;
 let readinessDecisionSupported = false;
+let milestoneActionsSupported = false;
 let suitabilityContext = null;
 let suitabilitySupported = false;
 const suitabilityRequests = new Map();
+const milestoneRequests = new Map();
 let scopingDraftSlug = "";
 let scopingPendingSlug = "";
 let briefDisplayKey = "";
@@ -759,7 +761,7 @@ function prepareScenarioDraft(scope, text) {
   $("conversation-input").focus();
   $("conversation-input").scrollIntoView({ block: "nearest" });
 }
-function prepareReviewReply(kind, stageId) {
+function prepareReviewReply(kind, stageId, status) {
   const scope = conversationScope();
   const item = scenarios.find((entry) => entry.projectSlug === selected);
   if (!scope || scope.phase !== "scenario" || item?.progress.status !== "waiting_for_user"
@@ -779,6 +781,10 @@ function prepareReviewReply(kind, stageId) {
   };
   const text = messages[kind];
   if (!text) return;
+  if (kind !== "revise" && milestoneActionsSupported && item.pendingFingerprint) {
+    void sendMilestoneDecision(kind, stageId, status);
+    return;
+  }
   prepareScenarioDraft(scope, text);
 }
 function renderMilestones(stages, listId, countId, item = null) {
@@ -790,6 +796,10 @@ function renderMilestones(stages, listId, countId, item = null) {
   $(countId).textContent = stages.length
     ? `${stages.filter((stage) => stage.status === "completed").length} of ${stages.length} milestones completed`
     : "No stage history available";
+  if (listId === "stage-history") {
+    for (const id of ["brief-panel", "deployment-review", "deployment-summary", "suitability-review",
+      "suitability-unavailable"]) $("milestone-panels").append($(id));
+  }
   $(listId).replaceChildren(...stages.map((stage) => {
     const li = document.createElement("li");
     li.dataset.status = stage.status;
@@ -827,6 +837,24 @@ function renderMilestones(stages, listId, countId, item = null) {
       li.append(notice);
     }
     if (stage.status === "waiting_for_user") {
+      if (item?.progress.stage === stage.id && item.pendingFingerprint && milestoneActionsSupported) {
+        const resume = document.createElement("button");
+        const result = document.createElement("p");
+        result.setAttribute("role", "status");
+        resume.type = "button";
+        resume.className = "secondary milestone-action";
+        resume.textContent = "Continue within existing approvals";
+        resume.addEventListener("click", () => { void sendMilestoneDecision("continue", stage.id, result, resume); });
+        const previous = milestoneRequest("continue", item, stage.id);
+        if (previous && previous.status !== "failed") {
+          resume.disabled = true;
+          result.textContent = decisionStatus(previous.status);
+        }
+        li.append(resume, result);
+        const explanation = document.createElement("p");
+        explanation.textContent = "This requests progress only where already authorized; it does not grant new permissions.";
+        li.append(explanation);
+      }
       const button = document.createElement("button");
       button.type = "button";
       button.className = "secondary milestone-action";
@@ -846,17 +874,8 @@ function renderMilestones(stages, listId, countId, item = null) {
         const suitabilityReady = stage.id === "review" && suitabilityContext?.slug === item.projectSlug;
         const summaryReady = stage.id === "deployment" && deploymentSummaryContext?.slug === item.projectSlug
           && deploymentSummaryContext.canRespond;
-        if ((!summaryReady || deploymentReady) && item.progress.decision !== "readiness-authorization") {
-          const approval = document.createElement("button");
-          approval.type = "button";
-          approval.textContent = suitabilityReady ? "Review scenario approval"
-            : deploymentReady ? "Review deployment approval" : "Approve (review required)";
-          approval.disabled = !deploymentReady && !suitabilityReady;
-          approval.addEventListener("click", () => {
-            $(suitabilityReady ? "suitability-review" : "deployment-review").scrollIntoView({ block: "start" });
-          });
-          actions.append(approval);
-        }
+        const replyStatus = document.createElement("p");
+        replyStatus.setAttribute("role", "status");
         for (const [kind, label] of [
           ...(!deploymentReady && !suitabilityReady && !summaryReady ? [["details", "Request review details"]] : []),
           ["revise", "Request changes"], ["stop", "Request stop"],
@@ -865,22 +884,31 @@ function renderMilestones(stages, listId, countId, item = null) {
           choice.type = "button";
           choice.className = "secondary";
           choice.textContent = label;
-          choice.addEventListener("click", () => prepareReviewReply(kind, stage.id));
+          choice.addEventListener("click", () => prepareReviewReply(kind, stage.id, replyStatus));
           actions.append(choice);
         }
         const help = document.createElement("p");
-        help.textContent = "Request details, changes or a stop to prepare a draft in the portal conversation; "
-          + "review and send it there. "
+        help.textContent = "Request details or a stop directly. Request changes opens a draft for your edits. "
           + (item.progress.decision === "readiness-authorization"
-            ? "Read the agent's readiness request and respond in the portal conversation."
+            ? "Review the read-only request in this milestone; ask for details if the scope is incomplete."
             : !deploymentReady && !suitabilityReady && !summaryReady
             ? "Approval requires the full current review. The portal cannot see all options in VS Code chat."
             : "Review the document and its limitations before responding.")
           + " A stop request does not interrupt a running tool.";
-        li.append(actions, help);
+        li.append(actions, replyStatus, help);
       }
     }
-    if (listId === "stage-history" && stage.id === "deployment") li.append($("deployment-summary"));
+    if (listId === "stage-history") {
+      if (stage.id === "requirements" && (item?.scoping?.available || item?.scoping?.canRespond)) {
+        li.append($("brief-panel"));
+      }
+      if (stage.id === item?.progress.stage && !$("deployment-review").hidden) li.append($("deployment-review"));
+      if (stage.id === "deployment" && !$("deployment-summary").hidden) li.append($("deployment-summary"));
+      if (stage.id === "review") {
+        if (!$("suitability-unavailable").hidden) li.append($("suitability-unavailable"));
+        if (!$("suitability-review").hidden) li.append($("suitability-review"));
+      }
+    }
     return li;
   }));
 }
@@ -909,7 +937,7 @@ async function detail() {
     scopingDraftSlug = selected;
   }
   $("scoping-response").hidden = !item.scoping?.canRespond;
-  renderMilestones(stages.filter((stage) => stage.id.startsWith("hack-")), "hack-stage-history", "hack-stage-count");
+  renderMilestones(stages.filter((stage) => stage.id.startsWith("hack-")), "hack-stage-history", "hack-stage-count", item);
   $("steps").replaceChildren(...Object.entries(item.progress.steps || {})
     .filter(([stage]) => !stage.startsWith("hack-"))
     .sort(([left], [right]) => {
@@ -955,7 +983,7 @@ async function detail() {
       running: "Building was reported in progress. Check VS Code for pending tool approvals if updates pause.",
       in_progress: "The latest step is complete, but the scenario is still being built. Check VS Code if updates pause.",
       handed_off: "Your brief was sent. Check VS Code for pending tool approvals while waiting for the first report.",
-      waiting_for_user: "Your response is needed in the existing agent chat. Follow the request above.",
+      waiting_for_user: "Your response is needed. Review the highlighted milestone and its available actions.",
       saved: "Your brief is saved but building has not started. Select Start scenario chat to begin.",
       unknown: "No current progress is available. Check the existing agent chat before opening another one.",
       blocked: "Building needs attention. Review the issue above in the existing agent chat.",
@@ -976,6 +1004,7 @@ async function detail() {
   if (version !== selectionVersion) return;
   await showDeploymentSummary(item, slug, version);
   if (version !== selectionVersion) return;
+  updateMilestoneControls();
   renderScopingResponse(item);
   const files = await api(`/api/files?project=${encodeURIComponent(slug)}`);
   if (version !== selectionVersion) return;
@@ -1004,7 +1033,7 @@ function renderSuitabilityControls() {
   const request = context && suitabilityRequests.get(`${context.slug}:${context.fingerprint}`);
   $("suitability-approve").disabled = !context || !scope || scope.phase !== "scenario" || scope.slug !== context.slug
     || !conversations.get(scope.key)?.canSend || busy || Boolean(conversationSending)
-    || !$("suitability-confirm").checked || request?.status === "dispatched";
+    || !$("suitability-confirm").checked || Boolean(request && request.status !== "failed");
   $("suitability-help").textContent = !scope || !conversations.get(scope.key)?.canSend
     ? "Open the existing scenario chat before sending approval." : "";
 }
@@ -1066,8 +1095,9 @@ async function approveSuitability() {
       || !conversations.get(scope.key)?.canSend || !$("suitability-confirm").checked) return;
   const key = `${context.slug}:${context.fingerprint}`;
   const previous = suitabilityRequests.get(key);
-  if (previous?.status === "dispatched") return;
+  if (previous && previous.status !== "failed") return;
   const request = previous || { requestId: crypto.randomUUID().replaceAll("-", "") };
+  request.status = "dispatching";
   suitabilityRequests.set(key, request);
   conversationSending = scope.key;
   $("suitability-status").textContent = "Sending your approval to the existing scenario agent...";
@@ -1086,6 +1116,7 @@ async function approveSuitability() {
       $("suitability-status").textContent = "Approval sent to the editor. Waiting for the agent to verify and record it.";
     }
   } catch (value) {
+    if (request.status === "dispatching") request.status = "unknown";
     if (suitabilityContext?.slug === context.slug && suitabilityContext.fingerprint === context.fingerprint) {
       $("suitability-status").textContent = `Approval not confirmed: ${value.message}`;
     }
@@ -1141,20 +1172,27 @@ async function showDeploymentReview(item, slug, version) {
     renderMarkdown($("review-content"), review.text);
     $("review-path").textContent = review.path;
     $("deployment-approval-status").textContent = "";
+    $("readiness-approval-status").textContent = "";
+    $("deployment-confirm").checked = false;
+    $("readiness-confirm").checked = false;
     reviewSignature = review.fingerprint;
   }
   const canApprove = readinessDecisionSupported && review.canApprove !== false
     && item.progress.decision !== "readiness-authorization";
-  reviewContext = { slug, fingerprint: review.fingerprint, path: review.path, canApprove };
+  const canAuthorizeReadiness = milestoneActionsSupported && review.canAuthorizeReadiness === true;
+  reviewContext = { slug, fingerprint: review.fingerprint, path: review.path, canApprove, canAuthorizeReadiness };
   const deploymentDecision = ["architecture", "local-validation", "deployment"].includes(item.progress.stage);
   $("deployment-approval-action").hidden = !deploymentDecision || !canApprove;
+  $("readiness-approval-action").hidden = !deploymentDecision || !canAuthorizeReadiness;
   $("next-action").textContent = deploymentDecision
     ? !readinessDecisionSupported
       ? "Restart the portal server and reload before preparing a deployment approval."
       : !canApprove
       ? "The agent is requesting read-only readiness authorization, not deployment approval. "
-        + "Review the request and respond in the portal conversation."
-      : "Read the review below, then prepare an Azure deployment approval or respond in the existing conversation. "
+        + (canAuthorizeReadiness ? "Review the exact checks in this milestone before deciding."
+          : "Request review details: the review must describe the exact targets and checks under "
+            + "'Read-only readiness authorization' before the portal can offer this action.")
+      : "Read the review in this milestone, then decide. "
       + "Matching prior consent is reused; only unresolved scope needs a response."
     : "Read the review below, then respond in the existing scenario conversation.";
 }
@@ -1186,6 +1224,7 @@ async function showDeploymentSummary(item, slug, version) {
     renderMarkdown($("deployment-summary-content"), summary.text);
     $("deployment-summary-path").textContent = summary.path;
     $("deployment-summary-status").textContent = "";
+    $("summary-confirm").checked = false;
     deploymentSummarySignature = summary.fingerprint;
   }
   const canRespond = readinessDecisionSupported && summary.canRespond
@@ -1197,73 +1236,128 @@ async function showDeploymentSummary(item, slug, version) {
     $("next-action").textContent = "Restart the portal server and reload before preparing a deployment response.";
   } else if (canRespond && !formalApprovalAvailable) {
     $("next-action").textContent = "Review the deployment summary in the Azure deployment milestone. "
-      + "You can prepare a response there, or respond in the existing conversation.";
+      + "You can approve continuation within existing authorization there.";
   }
 }
-function prepareSummaryResponse() {
-  const scope = conversationScope();
-  const summary = deploymentSummaryContext;
-  const status = $("deployment-summary-status");
-  if ($("deployment-summary-action").hidden || !scope || scope.phase !== "scenario" || scope.slug !== summary?.slug) {
-    status.textContent = "Select the scenario and review the current deployment summary before responding.";
-    return;
+function milestoneDecision(kind, item, stage) {
+  const context = kind === "summary" ? deploymentSummaryContext : reviewContext;
+  if (["continue", "details", "stop"].includes(kind)) {
+    if (!item?.pendingFingerprint || item.progress.stage !== stage) return null;
+    const messages = {
+      continue: "Reconcile my actual prior responses and reuse matching authority. This grants no new Azure, directory, "
+        + "deployment, suitability, event or publication authorization. If authority is missing or materially changed, "
+        + "report the exact outstanding decision and options in the portal and wait.",
+      details: "Describe the pending decision and its exact options and targets in a portal status report. "
+        + "For readiness, list exact targets, checks and exclusions under '## Read-only readiness authorization' "
+        + "in deployment-review.md; for deployment, save the full scope there. "
+        + "Do not perform operations beyond my existing authorization.",
+      stop: "Stop work on this scenario. Do not deploy, make further cloud changes, start hack composition or publish. "
+        + "Confirm when you have stopped.",
+    };
+    return { fingerprint: item.pendingFingerprint, phase: stage.startsWith("hack-") ? "composition" : "scenario",
+      payload: { pendingStageFingerprint: item.pendingFingerprint, pendingStage: stage },
+      text: `For the ${stage} pending report ${item.pendingFingerprint}: ${messages[kind]}` };
   }
-  if (!conversations.get(scope.key)?.canSend) {
-    status.textContent = "Open the existing scenario chat before preparing a response.";
-    return;
+  if (!context || context.slug !== item?.projectSlug) return null;
+  const prefix = `(review fingerprint: ${context.fingerprint})`;
+  if (kind === "readiness" && context.canAuthorizeReadiness) {
+    return { ...context, phase: "scenario", payload: { readinessReviewFingerprint: context.fingerprint },
+      text: `I authorize only the read-only readiness checks and targets described in ${context.path} ${prefix}, `
+        + "subject to my existing restrictions. This does not authorize deployment, writes, directory changes, "
+        + "new permissions, scenario suitability, event deployment or publication. Verify the review is current "
+        + "and ask before any operation outside that scope." };
   }
-  if (busy || conversationSending) return;
-  if ($("conversation-input").value.trim()) {
-    status.textContent = "Send or clear your existing chat draft before preparing a response.";
-    return;
+  if (kind === "deployment" && context.canApprove) {
+    return { ...context, phase: "scenario", payload: { deploymentReviewFingerprint: context.fingerprint },
+      text: `I approve the Azure deployment explicitly proposed in ${context.path} ${prefix}, `
+        + "within its stated targets, operations, costs and limitations. I also authorize the necessary read-only "
+        + "Azure readiness, quota and what-if checks for those reviewed targets, subject to my explicit restrictions. "
+        + "This does not approve separate directory operations, role assignments or privilege changes beyond the "
+        + "reviewed scope, event deployment, publication or scenario suitability. Verify the review is current "
+        + "and obtain any other required approvals before proceeding." };
   }
-  const text = `I reviewed and approve the deployment summary in ${summary.path} `
-    + `(review fingerprint: ${summary.fingerprint}), including any recorded what-if results and limitations. `
-    + "Please proceed only within my existing deployment authorization. This does not approve additional scope, "
-    + "directory operations, permissions, scenario suitability, event deployment or publication. "
-    + "Reconcile my actual prior responses and reuse any matching read-only readiness authorization; "
-    + "this response does not revoke it. "
-    + "If further authorization is needed, explain the exact pending decision before proceeding.";
-  conversationDrafts.set(scope.key, { text, deploymentSummary: summary.fingerprint });
-  $("conversation-input").value = text;
-  $("conversation-error").hidden = true;
-  status.textContent = "Response prepared, not sent. Review it and select Send message in the scenario conversation.";
-  renderConversation();
-  $("conversation-input").focus();
-  $("conversation-input").scrollIntoView({ block: "nearest" });
+  if (kind === "summary" && context.canRespond) {
+    return { ...context, phase: "scenario", payload: { deploymentSummaryFingerprint: context.fingerprint },
+      text: `I reviewed and approve the deployment summary in ${context.path} ${prefix}, `
+        + "including any recorded what-if results and limitations. Proceed only within my existing deployment "
+        + "authorization. This does not approve additional scope, directory operations, permissions, scenario "
+        + "suitability, event deployment or publication. Reconcile my actual prior responses and reuse matching "
+        + "read-only authorization. If further authorization is needed, explain the exact pending decision." };
+  }
+  return null;
 }
-function prepareDeploymentApproval() {
+function milestoneRequest(kind, item, stage) {
+  const decision = milestoneDecision(kind, item, stage);
+  if (!decision) return null;
+  const key = `${item.projectSlug}:${kind}:${decision.fingerprint}`;
+  if (!milestoneRequests.has(key)) {
+    const sent = conversations.get(`${item.projectSlug}:${decision.phase}`)?.messages?.find((message) =>
+      message.role === "user" && message.text === decision.text);
+    if (sent) milestoneRequests.set(key, { requestId: sent.id, status: sent.status });
+  }
+  return milestoneRequests.get(key);
+}
+function decisionStatus(status) {
+  return status === "dispatched" ? "Sent to the existing agent. Waiting for its response."
+    : status === "failed" ? "Not sent. You can retry after resolving the reported issue."
+    : "Delivery is uncertain or in progress. Check the existing chat before retrying.";
+}
+function updateMilestoneControls() {
+  const item = scenarios.find((entry) => entry.projectSlug === selected);
   const scope = conversationScope();
-  const review = reviewContext;
-  const status = $("deployment-approval-status");
-  if ($("deployment-approval-action").hidden || !scope || scope.phase !== "scenario" || scope.slug !== review?.slug) {
-    status.textContent = "Select the scenario and review the current deployment plan before preparing approval.";
+  for (const [kind, button, check, status] of [
+    ["readiness", "approve-readiness", "readiness-confirm", "readiness-approval-status"],
+    ["deployment", "prepare-deployment-approval", "deployment-confirm", "deployment-approval-status"],
+    ["summary", "prepare-summary-response", "summary-confirm", "deployment-summary-status"],
+  ]) {
+    const decision = milestoneDecision(kind, item);
+    const request = milestoneRequest(kind, item);
+    $(button).disabled = !decision || !$(check).checked || !scope || scope.slug !== item?.projectSlug
+      || scope.phase !== decision.phase || !conversations.get(scope.key)?.canSend || busy || Boolean(conversationSending)
+      || Boolean(request && request.status !== "failed");
+    if (request) $(status).textContent = decisionStatus(request.status);
+  }
+}
+async function sendMilestoneDecision(kind, stage, statusElement, actionButton) {
+  const item = scenarios.find((entry) => entry.projectSlug === selected);
+  const decision = milestoneDecision(kind, item, stage);
+  const scope = conversationScope();
+  const ids = { readiness: ["readiness-confirm", "readiness-approval-status"],
+    deployment: ["deployment-confirm", "deployment-approval-status"],
+    summary: ["summary-confirm", "deployment-summary-status"] };
+  const status = statusElement || $(ids[kind][1]);
+  if (!decision || !scope || scope.slug !== item?.projectSlug || scope.phase !== decision.phase
+      || !conversations.get(scope.key)?.canSend || busy || conversationSending
+      || (ids[kind] && !$(ids[kind][0]).checked)) {
+    status.textContent = "Review the current request and open its existing conversation before responding.";
     return;
   }
-  if (!conversations.get(scope.key)?.canSend) {
-    status.textContent = "Open the existing scenario chat before preparing an approval message.";
-    return;
+  const key = `${item.projectSlug}:${kind}:${decision.fingerprint}`;
+  const previous = milestoneRequest(kind, item, stage);
+  if (previous && previous.status !== "failed") return;
+  const request = previous || { requestId: crypto.randomUUID().replaceAll("-", "") };
+  request.status = "dispatching";
+  milestoneRequests.set(key, request);
+  conversationSending = scope.key;
+  if (actionButton) actionButton.disabled = true;
+  status.textContent = "Sending your response to the existing agent...";
+  updateMilestoneControls();
+  try {
+    const result = await api("/api/conversation/send", { projectSlug: scope.slug, phase: decision.phase,
+      text: decision.text, requestId: request.requestId, ...decision.payload });
+    request.status = result.status;
+    status.textContent = result.status === "failed" ? `Not sent: ${result.error || "Retry after resolving the issue."}`
+      : decisionStatus(result.status);
+  } catch (value) {
+    request.status = "unknown";
+    status.textContent = `Delivery not confirmed: ${value.message}. Check the existing chat before retrying.`;
+  } finally {
+    conversationSending = "";
+    if (actionButton) actionButton.disabled = request.status !== "failed";
+    await loadConversation();
+    renderConversation();
+    updateMilestoneControls();
   }
-  if (busy || conversationSending) return;
-  if ($("conversation-input").value.trim()) {
-    status.textContent = "Send or clear your existing chat draft before preparing an approval message.";
-    return;
-  }
-  const text = `I approve the Azure deployment explicitly proposed in ${review.path} `
-    + `(review fingerprint: ${review.fingerprint}), within its stated targets, operations, costs and limitations. `
-    + "I also authorize the necessary read-only Azure readiness, quota and what-if checks for those reviewed targets, "
-    + "subject to my explicit restrictions. "
-    + "This does not approve separate Entra directory operations, role assignments or privilege changes beyond "
-    + "the reviewed scope, event deployment, "
-    + "publication or scenario suitability. Confirm that this exact review is still current and obtain any other "
-    + "required approvals before proceeding.";
-  conversationDrafts.set(scope.key, { text, deploymentReview: review.fingerprint });
-  $("conversation-input").value = text;
-  $("conversation-error").hidden = true;
-  status.textContent = "Approval prepared, not sent. Review the message and select Send message in the scenario conversation.";
-  renderConversation();
-  $("conversation-input").focus();
-  $("conversation-input").scrollIntoView({ block: "nearest" });
 }
 async function preview(slug, path) {
   const version = selectionVersion, view = viewVersion;
@@ -1862,6 +1956,7 @@ async function initialize() {
   testPublicationChatSupported = catalog.backendEngineVersion >= 32;
   deploymentSummarySupported = catalog.backendEngineVersion >= 34;
   readinessDecisionSupported = catalog.backendEngineVersion >= 35;
+  milestoneActionsSupported = catalog.backendEngineVersion >= 36;
   if (!testSupported) $("test-status").textContent = "Restart the portal runtime to enable Skillable Deploy.";
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";
@@ -1955,8 +2050,12 @@ async function initialize() {
   $("delete-cancel").addEventListener("click", () => $("delete-dialog").close());
   $("suitability-confirm").addEventListener("change", renderSuitabilityControls);
   $("suitability-approve").addEventListener("click", () => { void approveSuitability(); });
-  $("prepare-deployment-approval").addEventListener("click", prepareDeploymentApproval);
-  $("prepare-summary-response").addEventListener("click", prepareSummaryResponse);
+  for (const id of ["readiness-confirm", "deployment-confirm", "summary-confirm"]) {
+    $(id).addEventListener("change", updateMilestoneControls);
+  }
+  $("approve-readiness").addEventListener("click", () => { void sendMilestoneDecision("readiness"); });
+  $("prepare-deployment-approval").addEventListener("click", () => { void sendMilestoneDecision("deployment"); });
+  $("prepare-summary-response").addEventListener("click", () => { void sendMilestoneDecision("summary"); });
   $("conversation-input").addEventListener("input", () => {
     const scope = conversationScope();
     if (!scope) return;
@@ -1966,6 +2065,11 @@ async function initialize() {
       : { text, ...(text.trim() && previous?.deploymentReview ? { deploymentReview: previous.deploymentReview } : {}),
         ...(text.trim() && previous?.deploymentSummary ? { deploymentSummary: previous.deploymentSummary } : {}) });
     renderConversation();
+  });
+  $("conversation-input").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!$("conversation-send").disabled) void sendConversationMessage();
   });
   $("conversation-form").addEventListener("submit", (event) => {
     event.preventDefault();
