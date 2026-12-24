@@ -725,11 +725,13 @@ Do not mark all stages complete just to move a card between boards.
 [hack_workflow.py][guard] validates required artifacts and real app source before a review snapshot.
 Required reference files include region evidence, requirements, architecture, both diagrams,
 deployment summary, runtime evidence and demo guide. New references also require azd wiring and main Bicep.
-An explicitly ARM-only existing reference instead uses the workflow's `reference-deployment.json` descriptor,
-pointing to the actual resource-group ARM template inside the workspace. The guard validates the template against
+For historical evidence, an ARM-only existing reference can use the workflow's `reference-deployment.json`
+descriptor, pointing to the actual resource-group ARM template inside the workspace. The guard validates it against
 the current Skillable schema and resource policy and fingerprints both files; it rejects invalid descriptors,
 external links and excluded paths rather than falling back to azd. This static check does not verify deployment
-parameters, installation scripts, deployed behavior or historical evidence. All other review and approval gates apply.
+parameters, installation scripts, deployed behavior or historical evidence. The descriptor does not authorize
+direct ARM deployment: reference deployment and retries require Bicep and azd. An ARM-only reference needs
+a validated migration first. All other review and approval gates apply.
 
 Normal `scenario-validation.json` must have:
 

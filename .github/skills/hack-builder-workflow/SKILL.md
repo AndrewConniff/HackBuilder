@@ -252,8 +252,7 @@ continue backend implementation without unnecessary handoffs. Required service s
 material security exceptions or unresolved business requirements need explicit structured decisions.
 Architecture approval includes deployment consent.
 Present one coherent end-to-end deployment scope, including necessary directory installation and cost.
-Use azd lifecycle hooks, or the reviewed ARM-only reference's installation process, for dependency ordering;
-do not turn foundation, image publication,
+Use azd lifecycle hooks for dependency ordering; do not turn foundation, image publication,
 agent initialization and app rollout into separate routine user approvals.
 Further consent is needed only for permissions or material scope/cost changes outside the approved design,
 not each command or an in-scope corrective retry. Technical bugs are agent-owned work, not user decisions.
@@ -539,8 +538,7 @@ Resolve them during architecture and carry one identity installation plan throug
   may be permitted by tenant policy; creation, API permission consent, role assignment and assignment policy
   have distinct requirements. Verify the current identity's applicable capabilities within authorized scope.
   Never elevate roles, weaken tenant policy or grant broad Graph/admin consent to avoid a blocker.
-- Execute approved setup through the current authorized identity and azd lifecycle wiring when supported,
-  or the reviewed ARM-only installation process.
+- Execute approved setup through the current authorized identity and azd lifecycle wiring when supported.
   Capture real outputs automatically; do not ask the user to copy client IDs that the tooling can retrieve.
   Keep local builds/tests running with explicit test configuration while live IDs are unresolved;
   never invent production IDs or present placeholder-dependent what-if/runtime checks as passed.
@@ -717,14 +715,37 @@ templates where available:
   source provenance; it is not runtime validation or approval evidence.
 - `02-architecture-assessment.md`: complete reference architecture, SKUs,
   Foundry setup choice, identity/data paths, cost and trade-offs.
-- For new references: `infra/`, `azure.yaml`, `src/`, runtime data and installation scripts.
+- For deployable references: `infra/`, `azure.yaml`, `src/`, runtime data and installation scripts.
 - `03-architect-diagram.png` and `04-runtime-diagram.png`.
 - `06-deployment-summary.md`: commands, targets, real results and limitations.
 - `demoguide/demoguide.md`: a usable walkthrough of the deployed story,
   with live app evidence and a documented screenshot fallback if needed.
 
-For an existing reference explicitly maintained as ARM-only, preserve its reviewed ARM deployment
-instead of fabricating `azure.yaml`. Put this descriptor at the reference root:
+### Reference deployment method
+
+Deploy, retry and reconcile FBC reference and event infrastructure from Bicep through `azd up` or `azd provision`.
+Do not invoke direct template-deployment writes such as `az deployment group create`,
+`az deployment sub create`, PowerShell deployment cmdlets or equivalent REST/SDK calls, including from hooks.
+Do not substitute direct resource writes for Bicep-managed resources to bypass an azd or provider failure.
+Approved non-template operations such as image publication, directory setup and runtime initialization remain
+separate where the design requires them; use the approved lifecycle and scope.
+
+Bicep compiles to ARM for Azure Resource Manager. Compiled JSON is valid for local policy checks and authorized
+read-only validation or what-if, but is not a separate reference deployment route.
+Skillable's portable ARM delivery templates are a separate export, not an input for FBC's actual deployments,
+including reference tests, package acceptance or event rollout. Do not execute the export's deployment wrapper
+for those deployments. Local export validation and authorized read-only what-if remain separate from deployment.
+Preserve historical evidence and deployed resources. If an existing reference has only ARM, do not fabricate
+azd wiring or deploy it directly: prepare and validate a Bicep/azd migration, review material scope changes
+and obtain any missing authorization before deployment. An unresolved migration blocks that deployment.
+The review guard selects its ARM descriptor branch whenever `reference-deployment.json` is present,
+even if Bicep and azd files also exist. After migration, preserve the historical descriptor and approval
+evidence outside the active descriptor path, then create a fresh review snapshot and obtain new suitability
+approval; do not overwrite historical evidence or carry forward the old fingerprint as current approval.
+
+### Historical ARM reference evidence
+
+The existing review guard also supports a descriptor for an already reviewed ARM-only reference:
 
 ```json
 {
@@ -741,7 +762,7 @@ both the descriptor and template. An invalid descriptor cannot fall back to azd.
 template, parameters, initialization scripts or deployed runtime match: inspect and validate those separately.
 Retain all other evidence, access, security, acceptance, review and suitability-approval requirements.
 Existing private author-test evidence does not establish that a different portable template was deployed.
-This option neither imports source approvals nor authorizes deployment or composition.
+This evidence compatibility does not authorize an ARM deployment, import source approvals or authorize composition.
 
 For Foundry hacks, implement the real application and agent invocation path.
 Choose the simplest supported architecture that meets the story and security

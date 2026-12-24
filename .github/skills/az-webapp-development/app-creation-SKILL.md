@@ -44,8 +44,8 @@ resources, creates the Microsoft Foundry resource and project, deploys the
 model, configures only the runtime roles required by the design, and connects the
 business application to the Foundry entry agent/workflow through its real invocation path.
 
-The generated solution must be deployable through `azd up` or equivalent Azure
-CLI deployment commands. Do not stop after creating generic Azure
+The generated reference must deploy through Bicep and `azd up`, with `azd provision`
+and `azd deploy` available for their respective phases. Do not stop after creating generic Azure
 infrastructure. A successful output must include Foundry-specific
 infrastructure, configuration outputs, and application settings needed by the
 web app.
