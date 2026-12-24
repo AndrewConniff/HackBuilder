@@ -1147,7 +1147,8 @@ Existing decisions, manifests and approval evidence must not be silently rewritt
 1. Preserve extension publisher/name, URI scheme and command IDs.
 1. Update validation/dispatch behavior and bridge mock tests together.
 1. Bump extension version and, if required, portal running-version checks.
-1. Package a VSIX, install it into the target local profile and restart the extension host.
+1. Rebuild and commit the VSIX after bridge changes; install it in the target profile and restart the extension host.
+1. Run `python -m unittest discover -s scripts\tests -p "test_vscode_bridge_package.py"` to verify the package.
 1. Manually prove retained-session targeting and non-replay on the supported editor version.
 1. Record the editor version and limitations without copying private session transcripts.
 

@@ -374,24 +374,14 @@ Messaging was introduced in 0.3.0, but this checkout uses the new extension iden
 an older installed publisher is not a compatible replacement.
 Neither portal startup nor the system-tools installer installs this extension.
 A passing System check does not prove that the bridge is installed or running.
-Packaging requires Node.js/npm/npx and network access.
-From the repository root:
-
-```powershell
-Push-Location .\tools\vscode-chat-bridge
-npx --yes @vscode/vsce package --no-dependencies --skip-license
-Pop-Location
-```
-
-Packaging fetches the packaging tool on request; it is not part of portal startup and may need network access.
-Follow organization policy for local extensions.
-Stop if packaging fails. In the repository's local VS Code window, run **Extensions: Install from VSIX**
+The repository includes the ready-to-install VSIX. In the repository's local VS Code window,
+run **Extensions: Install from VSIX**
 and select `tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
 Use the same VS Code profile that owns the existing scenario chat.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the intended repository open and trusted.
 Review any extension-URI permission prompt yourself.
-Do not distribute the locally built VSIX as part of a source-only share unless that is explicitly intended.
+Maintainers rebuilding the bridge after source changes can use the packaging steps in the [bridge reference][bridge-setup].
 
 In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.2**
 is installed and enabled. Then use **Open scenario chat** on an existing scenario and check that its

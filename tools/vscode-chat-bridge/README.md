@@ -39,14 +39,23 @@ Brief confirmation still uses the existing fingerprint-bound controls. Dispatch 
 
 ## Setup
 
-The bridge is repository-local source, not an automatically installed Marketplace dependency.
+The repository includes `scenario-chat-0.4.2.vsix` alongside the bridge source.
+It is not an automatically installed Marketplace dependency.
 Cloning the repository, starting the portal, accepting recommended extensions or running the system-tools
 installer does **not** install it. A passing System tool check does not verify bridge installation or activation.
 Initial `code chat` handoff can work without it; existing-chat navigation, brief confirmation,
 saved brief changes and portal messages require it.
 
-Use VS Code **1.143+**, a trusted local Windows workspace and Node.js/npm/npx available in your terminal.
+Use VS Code **1.143+** and a trusted local Windows workspace.
 The documented path is not a WSL, Remote SSH, container or browser-only editor setup.
+In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
+`tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
+Install into the same local VS Code profile that owns the existing scenario conversation.
+Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
+Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
+The portal does not approve these prompts or treat a missing acknowledgement as a successful reopen.
+
+Maintainers rebuilding the VSIX after changing bridge source need Node.js/npm/npx.
 Packaging downloads the packaging tool and needs network access; follow organization policy for local extensions.
 From the repository root in PowerShell:
 
@@ -59,13 +68,7 @@ npx --yes @vscode/vsce package --no-dependencies --skip-license
 Pop-Location
 ```
 
-Stop if packaging fails; resolve the reported dependency, network or policy error before installing.
-In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
-`tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
-Install into the same local VS Code profile that owns the existing scenario conversation.
-Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
-Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
-The portal does not approve these prompts or treat a missing acknowledgement as a successful reopen.
+Stop if packaging fails; resolve the reported dependency, network or policy error before installing a rebuilt package.
 
 ### Verify installation and delivery
 
@@ -89,7 +92,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
 
 | Symptom | Check or action |
 | --- | --- |
-| Extension absent or URI handler unavailable | Build/install the VSIX in the intended local editor and profile. |
+| Extension absent or URI handler unavailable | Install the included VSIX in the intended local editor and profile. |
 | VSIX rejected as incompatible | Check `code --version` and the target window's version; use VS Code 1.143+. |
 | Installed, but acknowledgement times out | Enable it, restart the extension host, and review URI permission prompts. |
 | Wrong editor/window receives the URI | Check the Windows `vscode://` handler and open the trusted repository there. |
