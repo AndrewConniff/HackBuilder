@@ -10,7 +10,7 @@
 </head>
 <body>
   <header>
-    <div><h1>FBC Builder</h1><p>Describe. Build. Explore your hack.</p></div>
+    <div><h1>FBC Builder <span class="brand-label">Scenario studio</span></h1><p>From an idea to an approved, reusable hack.</p></div>
     <label class="appearance">Appearance
       <select id="theme" aria-describedby="theme-notice">
         <option value="system">System</option>
@@ -153,6 +153,20 @@
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import a folder or ZIP containing the intake requirements and synthetic sample data.
         Scoping questions and approvals happen in the scenario's agent chat.</p>
+      <section class="flow-overview" aria-labelledby="flow-title">
+        <div><p class="flow-eyebrow">Your project at a glance</p><h3 id="flow-title">A clear path from brief to hack</h3>
+          <p>Work through the reference first; hack creation begins only after suitability approval.</p></div>
+        <ol class="flow-steps">
+          <li><span>01</span><strong>Import</strong><small>Bring your brief and sample data.</small></li>
+          <li><span>02</span><strong>Build &amp; prove</strong><small>Review the design, deployment and live results.</small></li>
+          <li><span>03</span><strong>Approve</strong><small>Decide if the working scenario fits your hack.</small></li>
+          <li><span>04</span><strong>Compose</strong><small>Create and validate learner and coach materials.</small></li>
+          <li><span>05</span><strong>Publish</strong><small>Optionally review a Skillable repository.</small></li>
+        </ol>
+        <p class="flow-note">Skillable Deploy can also review an existing repository independently. Event rollout
+          and System checks are optional. Permissions are handled in VS Code; portal review controls send decisions
+          to the existing agent.</p>
+      </section>
       <form id="import-form">
         <label>Choose a ZIP archive
           <input id="import-zip" type="file" accept=".zip,application/zip">

@@ -209,3 +209,46 @@ img { max-width: 100%; }
   .workflow-nav a { padding: 10px; gap: 8px; font-size: 13px; }
   .workflow-nav small { display: none; }
 }
+
+/* Scenario studio: a calm, editorial workspace with a persistent workflow rail. */
+:root { --bg: #f3f5fa; --panel: #fff; --text: #17213a; --muted: #53617a;
+  --accent: #4348a7; --line: #d7ddec; --surface: #eef0fb; --error: #b4233b; }
+:root[data-theme="dark"] { --bg: #101725; --panel: #1b2537; --text: #f3f5ff; --muted: #c2cce0;
+  --accent: #b9c3ff; --line: #4a5872; --surface: #29364e; --error: #ff9bad; }
+body { font-family: "Segoe UI", system-ui, sans-serif; }
+header, .workspace { max-width: 1600px; }
+header { padding-top: 25px; padding-bottom: 25px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+header h1 { font-size: 23px; letter-spacing: -.04em; }
+header p { color: var(--muted); font-size: 13px; margin: 0; }
+.brand-label { display: inline-block; margin-left: 8px; padding: 4px 9px; border-radius: 6px;
+  background: var(--surface); color: var(--accent); font-size: 11px; letter-spacing: .04em;
+  text-transform: uppercase; vertical-align: middle; }
+.workspace { grid-template-columns: 248px minmax(0, 1fr); gap: 30px; }
+.workflow-nav { gap: 6px; }
+.workflow-nav a { border-color: transparent; background: transparent; border-radius: 10px; }
+.workflow-nav a:hover { background: var(--surface); }
+.workflow-nav a[aria-current="page"] { border-color: var(--line); box-shadow: inset 3px 0 var(--accent); }
+.workflow-nav a[aria-current="page"] .nav-step { background: var(--accent); color: var(--panel); }
+.panel { border-radius: 16px; padding: clamp(20px, 3vw, 32px); box-shadow: 0 12px 32px #17213a0a; }
+main > section > h2 { font-size: 26px; letter-spacing: -.035em; }
+.flow-overview { margin: 24px 0; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line);
+  border-radius: 14px; background: var(--surface); }
+.flow-overview h3 { font-size: 20px; letter-spacing: -.025em; }
+.flow-overview p { color: var(--muted); }
+.flow-eyebrow { color: var(--accent) !important; font-size: 11px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; }
+.flow-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px;
+  list-style: none; padding: 0; margin: 20px 0; }
+.flow-steps li { min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); }
+.flow-steps span, .flow-steps strong, .flow-steps small { display: block; }
+.flow-steps span { color: var(--accent); font-size: 12px; font-weight: 700; margin-bottom: 16px; }
+.flow-steps strong { margin-bottom: 5px; }
+.flow-steps small { color: var(--muted); line-height: 1.45; }
+.flow-note { margin: 0; font-size: 12px; }
+#import-form { max-width: 720px; }
+input, select, textarea, button, .button { border-radius: 8px; }
+button:not(:disabled):hover, .button:hover { filter: brightness(.94); }
+@media (max-width: 850px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
