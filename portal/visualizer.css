@@ -290,7 +290,7 @@ main > section > h2, #view-system h2 { font-size: clamp(26px, 3vw, 36px); letter
   line-height: 1.08; letter-spacing: -.05em; }
 .flow-overview p, .flow-note { color: #eeeaff; }
 .flow-overview .flow-eyebrow { color: #d8ccff !important; }
-.flow-steps { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 9px; }
+.flow-steps { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 9px; }
 .flow-steps li { border: 0; border-top: 4px solid #aa91ff; background: #fff; color: #1d2446;
   box-shadow: 0 8px 20px #1213492b; }
 .flow-steps li:nth-child(2) { border-top-color: #65d8e6; }
