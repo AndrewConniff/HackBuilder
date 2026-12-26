@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FBC Builder</title>
+  <title>Scenario Studio | FBC Builder</title>
   <link rel="stylesheet" href="/visualizer.css">
   <script src="/markdown.js" defer></script>
   <script src="/visualizer.js" defer></script>
@@ -60,9 +60,13 @@
         VS Code permission guidance</a>
     </section>
     <section id="view-test" class="panel" hidden aria-labelledby="test-title">
+      <p class="view-eyebrow">Delivery / Independent tool</p>
       <h2 id="test-title" tabindex="-1">Skillable Deploy</h2>
       <p>Preview and publish an existing Skillable repository, including one built by someone else.
         Publication does not deploy the application or certify its behavior or Skillable import.</p>
+      <div class="page-guide" aria-label="Publication workflow">
+        <span><b>01</b> Choose a source</span><span><b>02</b> Review checks</span><span><b>03</b> Confirm in chat</span>
+      </div>
       <label>Package source
         <select id="test-kind">
           <option value="https">Public GitHub repository or HTTPS ZIP</option>
@@ -126,6 +130,7 @@
       <a id="test-publication-url" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub repository</a>
     </section>
     <section id="view-system" class="panel" hidden aria-labelledby="system-title">
+      <p class="view-eyebrow">Workspace / Read-only diagnostics</p>
       <div class="section-heading"><h2 id="system-title" tabindex="-1">System prerequisites</h2>
         <span id="system-status" class="tag" role="status">Not checked</span></div>
       <p>Prepare this workspace once for all supported scenarios: shared tools, a running Docker Linux engine,
@@ -150,11 +155,12 @@
       </details>
     </section>
     <section id="view-create" class="panel" aria-labelledby="intake-title">
+      <p class="view-eyebrow">Start here / Scenario studio</p>
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import a folder or ZIP containing the intake requirements and synthetic sample data.
         Scoping questions and approvals happen in the scenario's agent chat.</p>
       <section class="flow-overview" aria-labelledby="flow-title">
-        <div><p class="flow-eyebrow">Your project at a glance</p><h3 id="flow-title">A clear path from brief to hack</h3>
+        <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">Make the idea real.<br>Then make it a hack.</h3>
           <p>Work through the reference first; hack creation begins only after suitability approval.</p></div>
         <ol class="flow-steps">
           <li><span>01</span><strong>Import</strong><small>Bring your brief and sample data.</small></li>
@@ -168,6 +174,9 @@
           to the existing agent.</p>
       </section>
       <form id="import-form">
+        <div class="import-heading"><p class="view-eyebrow">Your starting point</p>
+          <h3>Bring your scenario to life</h3>
+          <p>Choose your input pack to begin in the existing VS Code agent.</p></div>
         <label>Choose a ZIP archive
           <input id="import-zip" type="file" accept=".zip,application/zip">
         </label>
@@ -187,8 +196,13 @@
       </form>
     </section>
     <section id="view-build" hidden aria-labelledby="build-title">
+      <p class="view-eyebrow">Reference / Build and validate</p>
       <h2 id="build-title" tabindex="-1">Build &amp; validate</h2>
       <p class="muted">Select a scenario to see its progress, review decisions and browse reference files.</p>
+      <div class="page-guide" aria-label="Reference workflow">
+        <span><b>01</b> Review the design</span><span><b>02</b> Validate the real solution</span>
+        <span><b>03</b> Decide suitability</span>
+      </div>
     <section aria-labelledby="scenarios-title">
       <div class="section-heading"><h3 id="scenarios-title">Scenarios</h3>
         <button id="refresh" type="button" class="secondary">Refresh</button></div>
@@ -331,8 +345,13 @@
     </section>
     </section>
     <section id="view-hack" hidden aria-labelledby="hack-title-heading">
+      <p class="view-eyebrow">Composition / After suitability approval</p>
       <h2 id="hack-title-heading" tabindex="-1">Create hack</h2>
       <p>Turn an approved, working reference into learner challenges, a minimum starter and private coach materials.</p>
+      <div class="page-guide" aria-label="Hack creation workflow">
+        <span><b>01</b> Choose an approved scenario</span><span><b>02</b> Compose and validate</span>
+        <span><b>03</b> Export materials</span>
+      </div>
       <p class="muted">Approved, completed references move here from Build &amp; validate.
         Follow hack authoring, validation and export readiness below.</p>
       <section aria-labelledby="hack-scenarios-title">
