@@ -21,16 +21,21 @@
   </header>
   <div class="workspace">
   <nav class="workflow-nav" aria-label="Workflow">
-    <a id="nav-create" href="#create" aria-current="page"><span class="nav-step">1</span>
-      <span><strong>Create scenario</strong></span></a>
-    <a id="nav-build" href="#build"><span class="nav-step">2</span>
-      <span><strong>Build &amp; validate</strong></span></a>
-    <a id="nav-hack" href="#hack"><span class="nav-step">3</span>
-      <span><strong>Create hack</strong></span></a>
-    <a id="nav-test" href="#test"><span class="nav-step">4</span>
-      <span><strong>Skillable Deploy</strong></span></a>
-    <a id="nav-system" href="#system"><span class="nav-step">5</span>
-      <span><strong>System</strong><small id="system-nav-status">Not checked</small></span></a>
+    <a id="nav-create" href="#create" aria-label="1 Create scenario" aria-current="page">
+      <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z M14 3v5h5 M12 11v6 M9 14h6"/></svg><span class="nav-index">1</span></span>
+      <span class="nav-label"><strong>Create scenario</strong></span></a>
+    <a id="nav-build" href="#build" aria-label="2 Build and validate">
+      <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4a5 5 0 0 0-5.8 6.3L3 15.5 8.5 21l5.2-5.2A5 5 0 0 0 20 10l-3 3-3-3 3-3z"/></svg><span class="nav-index">2</span></span>
+      <span class="nav-label"><strong>Build &amp; validate</strong></span></a>
+    <a id="nav-hack" href="#hack" aria-label="3 Create hack">
+      <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 10-10 4 4L7 21z M12 8l4 4 M17 3v3 M15.5 4.5h3 M20 12v3 M18.5 13.5h3"/></svg><span class="nav-index">3</span></span>
+      <span class="nav-label"><strong>Create hack</strong></span></a>
+    <a id="nav-test" href="#test" aria-label="4 Skillable Deploy">
+      <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4 M8 8l4-4 4 4 M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="nav-index">4</span></span>
+      <span class="nav-label"><strong>Skillable Deploy</strong></span></a>
+    <a id="nav-system" href="#system" aria-label="5 System" aria-describedby="system-nav-status">
+      <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h10 M18 7h2 M4 17h2 M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="nav-index">5</span></span>
+      <span class="nav-label"><strong>System</strong><small id="system-nav-status">Not checked</small></span></a>
   </nav>
   <main>
     <p id="theme-notice" class="muted" role="status" hidden></p>
@@ -45,19 +50,18 @@
       <button id="open-agent" type="button" hidden>Open scenario chat</button>
       <p id="scenario-chat-link-status" class="muted"></p>
     </div>
-    <section id="editor-permissions" class="editor-notice" hidden aria-labelledby="editor-permissions-title">
-      <h2 id="editor-permissions-title">Check VS Code permissions</h2>
-      <p>The agent may need permission in VS Code. A handoff or running milestone does not prove active work.</p>
+    <details id="editor-permissions" class="permissions-reminder" hidden>
+      <summary>VS Code permissions <span class="muted">Check in chat</span></summary>
+      <p>The portal cannot check permission settings or pending prompts for this scenario.
+        A handoff or running milestone does not prove active work.</p>
+      <p>With manual permissions, the agent may pause until you allow an action in chat. Choose your review
+        level under your organization's policy. <strong>Allow all</strong> can permit destructive actions
+        without ordinary confirmation and is not required. Tool permissions do not authorize Azure deployment
+        or scenario approval.</p>
       <button id="permissions-open-chat" type="button" class="secondary">Open chat to review permissions</button>
-      <details class="help-details"><summary>About permissions</summary>
-        <p>With manual permissions, the agent may pause until you allow an action in chat. The portal cannot see
-          your permission level or pending prompts. Choose your review level under your organization's policy.
-          <strong>Allow all</strong> can permit destructive actions without ordinary confirmation and is not required.
-          Tool permissions do not authorize Azure deployment or scenario approval.</p>
-        <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
-          VS Code permission guidance</a>
-      </details>
-    </section>
+      <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
+        VS Code permission guidance</a>
+    </details>
     <section id="view-test" class="panel" hidden aria-labelledby="test-title">
       <h2 id="test-title" tabindex="-1">Skillable Deploy</h2>
       <p>Preview and publish an existing Skillable repository, including one built by someone else.
@@ -152,11 +156,11 @@
         <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>
           <p>Approve the working reference before creating the hack.</p></div>
         <ol class="flow-steps">
-          <li><span>01</span><strong>Import</strong></li>
-          <li><span>02</span><strong>Build &amp; prove</strong></li>
-          <li><span>03</span><strong>Approve</strong></li>
-          <li><span>04</span><strong>Compose</strong></li>
-          <li><span>05</span><strong>Publish</strong></li>
+          <li><a id="flow-create" href="#create"><span>01</span><strong>Create scenario</strong></a></li>
+          <li><a id="flow-build" href="#build"><span>02</span><strong>Build &amp; validate</strong></a></li>
+          <li><a id="flow-hack" href="#hack"><span>03</span><strong>Create hack</strong></a></li>
+          <li><a id="flow-test" href="#test"><span>04</span><strong>Skillable Deploy</strong></a></li>
+          <li><a id="flow-system" href="#system"><span>05</span><strong>System</strong></a></li>
         </ol>
         <details class="flow-help"><summary>How the workflow fits together</summary>
           <p>Import a brief and data, review the design and live results, then decide if the working scenario fits.
@@ -166,7 +170,7 @@
         </details>
       </section>
       <form id="import-form">
-        <div class="import-heading"><h3>Choose an input pack</h3></div>
+        <div class="import-heading"><h3 id="import-heading" tabindex="-1">Choose an input pack</h3></div>
         <label>Choose a ZIP archive
           <input id="import-zip" type="file" accept=".zip,application/zip">
         </label>

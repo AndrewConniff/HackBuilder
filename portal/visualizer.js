@@ -89,6 +89,11 @@ function initializeNavigation() {
       event.preventDefault();
       navigate(view);
     });
+    $(`flow-${view}`).addEventListener("click", (event) => {
+      event.preventDefault();
+      if (view === "create") $("import-heading").focus();
+      else navigate(view);
+    });
   }
   addEventListener("hashchange", () => {
     const view = location.hash.slice(1);
@@ -314,6 +319,7 @@ function renderConversation() {
   const current = conversations.get(scope.key);
   const draft = conversationDrafts.get(scope.key);
   if (conversationKey !== scope.key) {
+    $("editor-permissions").open = false;
     $("conversation-input").value = draft?.text || "";
     $("conversation-error").hidden = true;
     conversationKey = scope.key;
