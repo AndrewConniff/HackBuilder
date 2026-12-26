@@ -766,7 +766,7 @@ test("Conversation is a responsive right-hand aside outside the main scenario co
   assert.match(html, /id="package-folder-status"[^>]*><\/p>\s*<\/div>\s*<\/section>\s*<\/section>/);
   assert.match(css, /@media \(min-width: 1000px\)/);
   assert.match(css, /\.workspace:has\(#conversation:not\(\[hidden\]\)\)/);
-  assert.match(css, /grid-template-columns: minmax\(155px, 200px\) minmax\(0, 1fr\) minmax\(290px, 380px\)/);
+  assert.match(css, /grid-template-columns: 76px minmax\(0, 1fr\) minmax\(290px, 380px\)/);
   assert.match(css, /#conversation \{ grid-column: 3; grid-row: 1; position: sticky; top: 20px/);
   assert.match(css, /max-height: calc\(100dvh - 40px\)/);
 });
@@ -1120,15 +1120,24 @@ test("Implementation milestones surface incomplete design without changing repor
 });
 
 test("The VS Code permission reminder follows the selected workflow without dispatching work", async () => {
-  const ui = await portal({ items: [scenario("handed_off")] });
+  const second = { ...scenario("handed_off"), projectSlug: "other-scenario" };
+  const ui = await portal({ items: [scenario("handed_off"), second] });
+  assert.match(html, /<details id="editor-permissions"[^>]*hidden>/);
+  assert.match(html, /cannot check permission settings or pending prompts/);
   assert.equal(ui.get("editor-permissions").hidden, true);
   ui.navigate("build");
   assert.equal(ui.get("editor-permissions").hidden, true);
   await ui.choose();
   assert.equal(ui.get("editor-permissions").hidden, false);
+  assert.equal(ui.get("editor-permissions").open, false);
   assert.match(ui.get("next-action").textContent, /pending tool approvals/);
+  ui.get("editor-permissions").open = true;
   await ui.refresh();
   assert.equal(ui.get("editor-permissions").hidden, false);
+  assert.equal(ui.get("editor-permissions").open, true);
+  ui.get("active-project").value = "other-scenario";
+  await ui.get("active-project").listeners.change();
+  assert.equal(ui.get("editor-permissions").open, false);
   for (const view of ["system", "create", "hack"]) {
     ui.navigate(view);
     assert.equal(ui.get("editor-permissions").hidden, true, view);
@@ -1452,6 +1461,24 @@ test("A chat deletion request opens the same confirmation without messaging the 
     || request.url === "/api/scenarios/delete"), false);
   ui.get("delete-cancel").listeners.click();
   assert.equal(ui.get("delete-dialog").open, false);
+});
+
+test("Homepage cards navigate to workspace views without dispatching work", async () => {
+  const ui = await portal();
+  const routes = ["create", "build", "hack", "test", "system"];
+  const requestCount = ui.requests.length;
+  for (const route of routes) {
+    assert.match(html, new RegExp(`<a id="flow-${route}" href="#${route}">`));
+    ui.navigate("create");
+    let prevented = false;
+    ui.get(`flow-${route}`).listeners.click({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(ui.get(`view-${route}`).hidden, false);
+    assert.equal(ui.get(`nav-${route}`)["aria-current"], "page");
+    assert.equal(ui.location.hash, `#${route}`);
+    if (route === "create") assert.equal(ui.get("import-heading").focused, true);
+  }
+  assert.equal(ui.requests.length, requestCount);
 });
 
 test("Four workflow views preserve the upload and selection without triggering execution", async () => {
