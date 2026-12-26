@@ -10,7 +10,7 @@
 </head>
 <body>
   <header>
-    <div><h1>FBC Builder <span class="brand-label">Scenario studio</span></h1><p>From an idea to an approved, reusable hack.</p></div>
+    <div><h1>FBC Builder <span class="brand-label">Scenario studio</span></h1></div>
     <label class="appearance">Appearance
       <select id="theme" aria-describedby="theme-notice">
         <option value="system">System</option>
@@ -22,13 +22,13 @@
   <div class="workspace">
   <nav class="workflow-nav" aria-label="Workflow">
     <a id="nav-create" href="#create" aria-current="page"><span class="nav-step">1</span>
-      <span><strong>Create scenario</strong><small>Shape the customer story</small></span></a>
+      <span><strong>Create scenario</strong></span></a>
     <a id="nav-build" href="#build"><span class="nav-step">2</span>
-      <span><strong>Build &amp; validate</strong><small>Follow progress and review</small></span></a>
+      <span><strong>Build &amp; validate</strong></span></a>
     <a id="nav-hack" href="#hack"><span class="nav-step">3</span>
-      <span><strong>Create hack</strong><small>Compose and export materials</small></span></a>
+      <span><strong>Create hack</strong></span></a>
     <a id="nav-test" href="#test"><span class="nav-step">4</span>
-      <span><strong>Skillable Deploy</strong><small>Review and publish a repository</small></span></a>
+      <span><strong>Skillable Deploy</strong></span></a>
     <a id="nav-system" href="#system"><span class="nav-step">5</span>
       <span><strong>System</strong><small id="system-nav-status">Not checked</small></span></a>
   </nav>
@@ -47,26 +47,21 @@
     </div>
     <section id="editor-permissions" class="editor-notice" hidden aria-labelledby="editor-permissions-title">
       <h2 id="editor-permissions-title">Check VS Code permissions</h2>
-      <p>The agent works in VS Code. With <strong>Manual permissions</strong>, it may pause until you
-        review and allow a tool or terminal action in that chat. Check there after starting a scenario
-        or hack, and whenever progress appears to stop.</p>
-      <p>Use the chat's permissions picker to choose your review level, subject to your organization's policy.
-        <strong>Allow all</strong> also allows potentially destructive actions without ordinary confirmation;
-        it is not required. Tool permissions do not authorize Azure deployment or scenario approval.</p>
-      <p class="muted">The portal cannot see your permission level or pending native approval prompts.
-        A handoff or a running milestone does not prove that the agent is actively working.</p>
+      <p>The agent may need permission in VS Code. A handoff or running milestone does not prove active work.</p>
       <button id="permissions-open-chat" type="button" class="secondary">Open chat to review permissions</button>
-      <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
-        VS Code permission guidance</a>
+      <details class="help-details"><summary>About permissions</summary>
+        <p>With manual permissions, the agent may pause until you allow an action in chat. The portal cannot see
+          your permission level or pending prompts. Choose your review level under your organization's policy.
+          <strong>Allow all</strong> can permit destructive actions without ordinary confirmation and is not required.
+          Tool permissions do not authorize Azure deployment or scenario approval.</p>
+        <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
+          VS Code permission guidance</a>
+      </details>
     </section>
     <section id="view-test" class="panel" hidden aria-labelledby="test-title">
-      <p class="view-eyebrow">Delivery / Independent tool</p>
       <h2 id="test-title" tabindex="-1">Skillable Deploy</h2>
       <p>Preview and publish an existing Skillable repository, including one built by someone else.
         Publication does not deploy the application or certify its behavior or Skillable import.</p>
-      <div class="page-guide" aria-label="Publication workflow">
-        <span><b>01</b> Choose a source</span><span><b>02</b> Review checks</span><span><b>03</b> Confirm in chat</span>
-      </div>
       <label>Package source
         <select id="test-kind">
           <option value="https">Public GitHub repository or HTTPS ZIP</option>
@@ -124,23 +119,19 @@
         <p id="test-device-copy-status" role="status"></p>
       </section>
       <button id="test-publication-chat" type="button" class="secondary" hidden>Open chat to review and approve</button>
-      <p class="muted">After reviewing the destination and changes, approve publication in the existing chat.
-        Opening the chat does not approve or publish anything.</p>
       <p id="test-publication-chat-status" role="status"></p>
       <a id="test-publication-url" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub repository</a>
     </section>
     <section id="view-system" class="panel" hidden aria-labelledby="system-title">
-      <p class="view-eyebrow">Workspace / Read-only diagnostics</p>
       <div class="section-heading"><h2 id="system-title" tabindex="-1">System prerequisites</h2>
         <span id="system-status" class="tag" role="status">Not checked</span></div>
-      <p>Prepare this workspace once for all supported scenarios: shared tools, a running Docker Linux engine,
-        Azure CLI and azd, and matching Azure sign-in. No scenario selection is needed.</p>
-      <p>Checks never install or update software, start Docker, sign you in or change Azure defaults.
-        Resolve reported gaps once, then recheck. Ready requires both tools and Azure authentication to pass.</p>
+      <p>Check shared tools and existing Azure sign-in. Checks are read-only and never change your setup.</p>
       <details id="system-details">
         <summary>Check tools and existing Azure sign-in</summary>
         <p>The shared checklist covers all catalog services, local container builds, Azure Functions Core Tools
           and k6 load testing. Scenario-specific packages and deployment checks remain with the scenario agent.</p>
+        <p>Checks never install or update software, start Docker, sign you in or change Azure defaults.
+          Ready requires both tools and Azure authentication to pass.</p>
         <label><input id="system-consent" type="checkbox">Allow read-only local diagnostics, package-feed HTTPS
           checks and existing CLI sign-in verification. No installation or Azure resource operations.</label>
         <div class="actions">
@@ -155,28 +146,27 @@
       </details>
     </section>
     <section id="view-create" class="panel" aria-labelledby="intake-title">
-      <p class="view-eyebrow">Start here / Scenario studio</p>
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
-      <p>Import a folder or ZIP containing the intake requirements and synthetic sample data.
-        Scoping questions and approvals happen in the scenario's agent chat.</p>
+      <p>Import your requirements and sample data to start in VS Code.</p>
       <section class="flow-overview" aria-labelledby="flow-title">
-        <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">Make the idea real.<br>Then make it a hack.</h3>
-          <p>Work through the reference first; hack creation begins only after suitability approval.</p></div>
+        <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>
+          <p>Approve the working reference before creating the hack.</p></div>
         <ol class="flow-steps">
-          <li><span>01</span><strong>Import</strong><small>Bring your brief and sample data.</small></li>
-          <li><span>02</span><strong>Build &amp; prove</strong><small>Review the design, deployment and live results.</small></li>
-          <li><span>03</span><strong>Approve</strong><small>Decide if the working scenario fits your hack.</small></li>
-          <li><span>04</span><strong>Compose</strong><small>Create and validate learner and coach materials.</small></li>
-          <li><span>05</span><strong>Publish</strong><small>Optionally review a Skillable repository.</small></li>
+          <li><span>01</span><strong>Import</strong></li>
+          <li><span>02</span><strong>Build &amp; prove</strong></li>
+          <li><span>03</span><strong>Approve</strong></li>
+          <li><span>04</span><strong>Compose</strong></li>
+          <li><span>05</span><strong>Publish</strong></li>
         </ol>
-        <p class="flow-note">Skillable Deploy can also review an existing repository independently. Event rollout
-          and System checks are optional. Permissions are handled in VS Code; portal review controls send decisions
-          to the existing agent.</p>
+        <details class="flow-help"><summary>How the workflow fits together</summary>
+          <p>Import a brief and data, review the design and live results, then decide if the working scenario fits.
+            After approval, compose and validate learner and coach materials. Skillable publication, event rollout
+            and System checks are optional; Skillable Deploy also works with an existing repository.</p>
+          <p>Permissions are handled in VS Code. Portal review controls send decisions to the existing agent.</p>
+        </details>
       </section>
       <form id="import-form">
-        <div class="import-heading"><p class="view-eyebrow">Your starting point</p>
-          <h3>Bring your scenario to life</h3>
-          <p>Choose your input pack to begin in the existing VS Code agent.</p></div>
+        <div class="import-heading"><h3>Choose an input pack</h3></div>
         <label>Choose a ZIP archive
           <input id="import-zip" type="file" accept=".zip,application/zip">
         </label>
@@ -185,28 +175,25 @@
         </label>
         <p class="muted">The folder or ZIP name becomes the project slug. It must contain
           demo-deploy-intake/01-requirements.md. Maximum 1,000 files.</p>
-        <label>Existing scenario to adapt (optional)
-          <select id="import-source"><option value="">Build fresh</option></select>
-        </label>
-        <button id="import-preview" type="button" class="secondary">Review selected source</button>
+        <details class="help-details"><summary>Adapt an existing scenario (optional)</summary>
+          <label>Existing scenario
+            <select id="import-source"><option value="">Build fresh</option></select>
+          </label>
+          <button id="import-preview" type="button" class="secondary">Review selected source</button>
+          <article id="import-source-brief" class="markdown"></article>
+        </details>
         <p id="import-source-status" role="status"></p>
-        <article id="import-source-brief" class="markdown"></article>
         <div class="actions"><button id="import-submit" type="submit">Import and open scenario chat</button></div>
         <p id="import-status" role="status"></p>
       </form>
     </section>
     <section id="view-build" hidden aria-labelledby="build-title">
-      <p class="view-eyebrow">Reference / Build and validate</p>
       <h2 id="build-title" tabindex="-1">Build &amp; validate</h2>
       <p class="muted">Select a scenario to see its progress, review decisions and browse reference files.</p>
-      <div class="page-guide" aria-label="Reference workflow">
-        <span><b>01</b> Review the design</span><span><b>02</b> Validate the real solution</span>
-        <span><b>03</b> Decide suitability</span>
-      </div>
     <section aria-labelledby="scenarios-title">
       <div class="section-heading"><h3 id="scenarios-title">Scenarios</h3>
         <button id="refresh" type="button" class="secondary">Refresh</button></div>
-      <p class="muted">Status comes from the agent's JSON reports. The portal does not run or supervise agents.</p>
+      <p class="muted">Agent-reported status; not a live activity indicator.</p>
       <div id="board" class="board" hidden></div>
     </section>
     <section id="scenario" class="panel" hidden aria-labelledby="scenario-title">
@@ -272,11 +259,7 @@
       <section aria-labelledby="stage-history-title">
         <div class="section-heading"><h3 id="stage-history-title">Scenario milestones</h3>
           <span id="stage-count" class="tag"></span></div>
-        <p>Follow the scenario from imported requirements through architecture, infrastructure,
-          application and data, validation, deployment and suitability review.</p>
-        <p class="muted">Completed stages remain visible as work continues. Artifact availability is not a passed test.
-          Earlier running reports may no longer reflect current activity. Suitability approval is separate
-          from architecture or deployment consent.</p>
+        <p class="muted">Reports may be outdated; artifacts are not proof of a passed test.</p>
         <ol id="stage-history" class="stage-history"></ol>
         <section id="deployment-summary" hidden aria-labelledby="deployment-summary-title">
           <h3 id="deployment-summary-title">Azure deployment summary</h3>
@@ -345,19 +328,12 @@
     </section>
     </section>
     <section id="view-hack" hidden aria-labelledby="hack-title-heading">
-      <p class="view-eyebrow">Composition / After suitability approval</p>
       <h2 id="hack-title-heading" tabindex="-1">Create hack</h2>
       <p>Turn an approved, working reference into learner challenges, a minimum starter and private coach materials.</p>
-      <div class="page-guide" aria-label="Hack creation workflow">
-        <span><b>01</b> Choose an approved scenario</span><span><b>02</b> Compose and validate</span>
-        <span><b>03</b> Export materials</span>
-      </div>
-      <p class="muted">Approved, completed references move here from Build &amp; validate.
-        Follow hack authoring, validation and export readiness below.</p>
       <section aria-labelledby="hack-scenarios-title">
         <div class="section-heading"><h3 id="hack-scenarios-title">Scenarios</h3>
           <button id="refresh-hack" type="button" class="secondary">Refresh</button></div>
-        <p class="muted">Status uses agent reports and current validation evidence; it does not indicate agent liveness.</p>
+        <p class="muted">Status reflects reports and validation, not live activity.</p>
         <div id="hack-board" class="board" hidden></div>
         <p id="hack-empty" hidden>No eligible scenarios yet. Complete the reference and obtain current suitability approval in
           <a href="#build">Build &amp; validate</a>.</p>
@@ -401,9 +377,11 @@
           <button id="conversation-open" class="secondary" type="button">Open VS Code chat</button>
         </div>
         <p id="conversation-context" class="muted"></p>
-        <p class="muted">Messages sent here go to the existing VS Code chat. This pane shows your messages and
-          concise agent reports, not the full VS Code transcript. Keep the editor open; native tool permissions
-          require VS Code. Use the brief and review controls for their respective decisions. Do not send secrets.</p>
+        <p class="muted">Messages go to VS Code. Do not send secrets.</p>
+        <details class="help-details"><summary>About this conversation</summary>
+          <p>This pane shows your messages and concise agent reports, not the full VS Code transcript.
+            Keep the editor open for tool permissions. Use the brief and review controls for decisions.</p>
+        </details>
         <ol id="conversation-messages" class="conversation-messages" aria-label="Conversation history"></ol>
         <p id="conversation-status" role="status"></p>
         <p id="conversation-error" role="alert" hidden></p>
