@@ -12,6 +12,9 @@ Enforce the [mandatory resource policy](../hack-builder-workflow/references/allo
 across the entire compiled resource set, including AVM dependencies and child resources.
 Run `python scripts\resource_policy.py <compiled-template.json>` after build and before deployment/review.
 No prompt exception, safe parameter default or older example overrides the policy.
+Apply the [documented AVM-first fallback](../az-consolidated/SKILL.md#avm-first-policy):
+record the actual conflict before using a direct declaration for a permitted resource,
+and validate the complete compiled output without relaxing policy or security.
 
 Application Insights can automatically create a Failure Anomalies alert rule and an associated action group
 outside the compiled template. The central December 24, 2026 policy permits only the

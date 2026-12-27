@@ -110,6 +110,143 @@ class ResourcePolicyTests(unittest.TestCase):
                 "type": "Microsoft.Resources/deployments", "properties": {"templateLink": {"uri": "elsewhere"}},
             }]})
 
+    def test_nested_inner_scope_resolves_caller_values_without_trusting_child_defaults(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {
+                    "parameters": {"location": {"defaultValue": "westus"}},
+                    "resources": [nested_storage],
+                },
+            },
+        }
+        template = {
+            "parameters": {"region": {"allowedValues": ["eastus"]}},
+            "resources": [nested],
+        }
+        policy.validate_template(template)
+        template["parameters"]["region"]["allowedValues"] = ["outside"]
+        with self.assertRaisesRegex(ValueError, "outside the approved region"):
+            policy.validate_template(template)
+        template["parameters"]["region"] = {"defaultValue": "eastus"}
+        nested["properties"]["template"]["parameters"]["location"]["allowedValues"] = ["eastus"]
+        with self.assertRaisesRegex(ValueError, "bounded allowedValues"):
+            policy.validate_template(template)
+        nested["properties"]["parameters"]["location"] = {"reference": {"keyVault": {"id": "ignored"}}}
+        with self.assertRaisesRegex(ValueError, "explicit value"):
+            policy.validate_template(template)
+
+    def test_nested_outer_scope_uses_parent_and_never_ignores_forbidden_resources(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {"template": {
+                "parameters": {"location": {"allowedValues": ["eastus"]}},
+                "resources": [nested_storage],
+            }},
+        }
+        template = {"parameters": {"location": {"allowedValues": ["outside"]}}, "resources": [nested]}
+        with self.assertRaisesRegex(ValueError, "outside the approved region"):
+            policy.validate_template(template)
+        template["parameters"]["location"]["allowedValues"] = ["eastus"]
+        policy.validate_template(template)
+        nested["properties"]["template"]["resources"].append({
+            "type": "Microsoft.Authorization/locks", "condition": False,
+        })
+        with self.assertRaisesRegex(ValueError, "not allowed"):
+            policy.validate_template(template)
+
+    def test_language_version_two_defaults_to_inner_and_disallows_outer(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [nested_storage]},
+            },
+        }
+        template = {
+            "languageVersion": "2.0",
+            "parameters": {"region": {"allowedValues": ["eastus"]}},
+            "resources": [nested],
+        }
+        policy.validate_template(template)
+        nested["properties"]["expressionEvaluationOptions"] = {"scope": "outer"}
+        with self.assertRaisesRegex(ValueError, "does not permit outer"):
+            policy.validate_template(template)
+
+    def test_nested_bindings_cannot_hide_disallowed_replica_caps(self) -> None:
+        nested_app = app()
+        nested_app["properties"]["template"]["scale"]["maxReplicas"] = "[parameters('replicas')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"replicas": {"value": "[parameters('cap')]"}},
+                "template": {
+                    "parameters": {"replicas": {"allowedValues": [3]}},
+                    "resources": [nested_app],
+                },
+            },
+        }
+        template = {"parameters": {"cap": {"allowedValues": [3]}}, "resources": [nested]}
+        policy.validate_template(template)
+        template["parameters"]["cap"]["allowedValues"].append(4)
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            policy.validate_template(template)
+
+    def test_nested_child_resources_keep_the_caller_parameter_context(self) -> None:
+        resource = storage()
+        resource["resources"] = [{
+            "type": "queueServices", "resources": [{"type": "queues", "location": "[parameters('location')]"}],
+        }]
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [resource]},
+            },
+        }
+        template = {"parameters": {"region": {"allowedValues": ["eastus"]}}, "resources": [nested]}
+        policy.validate_template(template)
+        template["parameters"]["region"]["allowedValues"] = ["outside"]
+        with self.assertRaisesRegex(ValueError, "outside the approved region"):
+            policy.validate_template(template)
+
+    def test_nested_bindings_forward_across_levels_and_reject_scoped_object_expressions(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        inner = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('location')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [nested_storage]},
+            },
+        }
+        outer = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [inner]},
+            },
+        }
+        template = {"parameters": {"region": {"allowedValues": ["eastus"]}}, "resources": [outer]}
+        policy.validate_template(template)
+        nested_storage["sku"] = "[parameters('sku')]"
+        inner["properties"]["parameters"]["sku"] = {"value": {"name": "[parameters('tier')]"}}
+        inner["properties"]["template"]["parameters"]["sku"] = {}
+        with self.assertRaisesRegex(ValueError, "nested expressions"):
+            policy.validate_template(template)
+
     def test_bicep_json_decimal_literals_keep_cpu_pairs_and_replica_caps(self) -> None:
         resource = app()
         resources = resource["properties"]["template"]["containers"][0]["resources"]

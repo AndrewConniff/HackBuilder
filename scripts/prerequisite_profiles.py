@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-VERSION = 3
+VERSION = 4
 # Historical diagnostics still need profiles for services no longer allowed in new hacks.
 SERVICE_REQUIREMENTS = {
     "foundry": "Foundry agents use the repository .NET application baseline.",
@@ -35,10 +35,11 @@ STAGE_REQUIREMENTS = {
         "python", "venv", "python-package:diagrams", "python-package:matplotlib",
         "python-package:pillow", "pip-health", "graphviz", "diagram-render",
     ],
-    "bicep": ["azure-cli", "bicep", "python-package:checkov", "pip-health"],
+    "bicep": ["python", "venv", "azure-cli", "bicep", "python-package:checkov", "checkov-cli", "pip-health"],
     "application": ["dotnet"],
     "local-validation": [
-        "git", "powershell", "dotnet", "azure-cli", "bicep", "python-package:checkov", "pip-health", "nuget-https",
+        "git", "powershell", "dotnet", "python", "venv", "azure-cli", "bicep",
+        "python-package:checkov", "checkov-cli", "pip-health", "nuget-https",
     ],
     "deployment": ["azure-cli", "azd", "powershell"],
 }

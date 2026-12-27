@@ -51,14 +51,15 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 36, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 39, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
   messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, recommendations = { matches: [], errors: [] },
   recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
-  saveFailure = null, fileReadFailure = false, testPreviewWait = null, testSavedPublication = null,
+  saveFailure = null, fileReadFailure = false, importFailure = null, testPreviewWait = null, testSavedPublication = null,
+  savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
   testStatusWait = null, testPublicationFailure = false,
   testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
@@ -93,6 +94,8 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   };
   const storage = new Map(saved === null ? [] : [["fbcbuilder-theme", saved]]);
   if (testSavedPublication) storage.set("fbcbuilder-test-publication", testSavedPublication);
+  if (savedView) storage.set("fbcbuilder-active-view", savedView);
+  if (testPublicationPending) storage.set("fbcbuilder-test-publication-pending", "true");
   const listeners = {};
   const system = { matches: dark, addEventListener(name, handler) { this[name] = handler; } };
   const requests = [];
@@ -132,6 +135,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     } } },
     crypto: require("node:crypto").webcrypto,
     location,
+    history: { state: null, replaceState(_state, _unused, hash) { location.hash = hash; } },
     setInterval: (callback) => { intervals.push(callback); },
     setTimeout: () => 1,
     clearTimeout: () => {},
@@ -168,7 +172,11 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         if (index >= 0) items.splice(index, 1);
         return { ok: true, json: async () => ({ status: "deleted" }) };
       }
+      if (url === "/api/scenarios/delete-orphan") {
+        return { ok: true, json: async () => ({ status: "deleted" }) };
+      }
       if (url === "/api/import") {
+        if (importFailure) return { ok: false, status: 409, json: async () => importFailure };
         return { ok: true, json: async () => ({
           projectSlug: "import-test", intakeMode: data.reuseSource ? "scope" : "build",
         }) };
@@ -274,6 +282,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   };
   return { get, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
+    setNow: (value) => vm.runInContext(`Date.now = () => ${value}`, context),
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     recoverScenario: () => vm.runInContext("recoverScenario()", context),
     legacyRecoveryText: () => vm.runInContext("recoveryText", context),
@@ -408,10 +417,80 @@ test("An active publication review restores the test view after a portal reload"
     testSavedPublication: "d".repeat(32),
     hash: "#build",
   });
-  assert.equal(ui.location.hash, "#test");
+  assert.equal(ui.location.hash, "#deploy");
   assert.equal(ui.get("test-publication-active").hidden, false);
+  assert.equal(ui.get("test-publication-details").open, true);
   assert.match(ui.get("test-publication-active").textContent, /Restored publication review/);
   assert.match(ui.get("test-publication-status").textContent, /Waiting for a report/);
+});
+
+test("Restored completed publication reports identify their source and start collapsed", async () => {
+  for (const [source, label] of [
+    [{ kind: "scenario", projectSlug: "my-scenario" }, "Scenario: my-scenario"],
+    [{ kind: "fixture" }, "Test data"],
+    [undefined, "Source not recorded"],
+  ]) {
+    const ui = await portal({ hash: "#deploy", testSavedPublication: "d".repeat(32),
+      testPublicationStatus: { status: "completed", summary: "Verified.", publicationSource: source,
+        url: "https://github.com/example/lab" } });
+    assert.equal(ui.get("test-publication-details").hidden, false);
+    assert.equal(ui.get("test-publication-details").open, false);
+    assert.match(ui.get("test-publication-heading").textContent, new RegExp(label));
+    assert.match(ui.get("test-publication-active").textContent, /completed/);
+    assert.equal(ui.get("test-publication-url").href, "https://github.com/example/lab");
+  }
+});
+
+test("A restored active publication stays open when it later completes", async () => {
+  const status = { status: "running", summary: "Reviewing.", publicationSource: { kind: "fixture" } };
+  const ui = await portal({ hash: "#deploy", testSavedPublication: "d".repeat(32), testPublicationStatus: status });
+  assert.equal(ui.get("test-publication-details").open, true);
+  status.status = "completed";
+  status.summary = "Verified.";
+  await ui.refreshTestPublication();
+  assert.equal(ui.get("test-publication-details").open, true);
+  assert.match(ui.get("test-publication-heading").textContent, /Test data/);
+});
+
+test("A launcher homepage keeps saved publication state without redirecting", async () => {
+  const createSection = html.split('<section id="view-create"')[1].split('<section id="view-build"')[0];
+  assert.doesNotMatch(createSection, /Skillable publication handoff or review was saved/);
+  for (const options of [
+    { savedView: "test" },
+    { savedView: "test", testPublicationPending: true },
+    { savedView: "test", testSavedPublication: "d".repeat(32) },
+  ]) {
+    const ui = await portal({ hash: "#create", ...options });
+    assert.equal(ui.location.hash, "#create");
+    assert.equal(ui.get("view-create").hidden, false);
+    if (options.testSavedPublication) {
+      assert.equal(ui.storage.get("fbcbuilder-test-publication"), options.testSavedPublication);
+      assert.ok(ui.requests.some((request) => request.url.startsWith("/api/test-publication-status?")));
+    }
+    if (options.testPublicationPending) {
+      assert.equal(ui.storage.get("fbcbuilder-test-publication-pending"), "true");
+    }
+    if (options.testSavedPublication || options.testPublicationPending) {
+      ui.navigate("test");
+      assert.equal(ui.get("test-publication-active").hidden, false);
+      assert.match(ui.get("test-publication-active").textContent, /Restored/);
+    }
+  }
+});
+
+test("Deploy links use the canonical route and preserve legacy links", async () => {
+  for (const hash of ["#deploy", "#test"]) {
+    const ui = await portal({ hash, savedView: "build" });
+    assert.equal(ui.location.hash, "#deploy");
+    assert.equal(ui.get("view-test").hidden, false);
+    assert.equal(ui.get("nav-test")["aria-current"], "page");
+  }
+  const ui = await portal({ hash: "#build" });
+  ui.location.hash = "#test";
+  ui.listeners.hashchange();
+  assert.equal(ui.location.hash, "#deploy");
+  assert.equal(ui.get("view-test").hidden, false);
+  assert.equal(ui.storage.get("fbcbuilder-active-view"), "test");
 });
 
 test("Publication chat button only requests reopening the existing chat", async () => {
@@ -551,6 +630,43 @@ test("ZIP import sends the selected file and explicitly hands off the imported p
   assert.deepEqual(JSON.parse(imported.options.body), { kind: "zip", name: "import-test.zip", content: "YWJj" });
   const handoff = ui.requests.find((entry) => entry.url === "/api/handoff");
   assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "import-test", phase: "scenario" });
+});
+
+test("Import errors stay in Create and orphan cleanup requires a separate confirmation", async () => {
+  const section = html.split('<section id="view-create"')[1].split('<section id="view-build"')[0];
+  assert.match(section, /id="import-error"/);
+  const ui = await portal({ hash: "#create", importFailure: {
+    error: "Unlinked workspace exists.",
+    orphanWorkspace: { projectSlug: "import-test", path: "C:\\azd-projects\\import-test", identity: "1:2:3" },
+  } });
+  ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-form").listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.match(ui.get("import-error").textContent, /Unlinked workspace/);
+  assert.equal(ui.get("import-error").hidden, false);
+  assert.equal(ui.get("error").hidden, true);
+  ui.navigate("build");
+  assert.equal(ui.get("view-create").hidden, true);
+  assert.equal(ui.get("error").hidden, true);
+  ui.navigate("create");
+  ui.get("import-orphan-review").listeners.click();
+  assert.equal(ui.get("orphan-path").textContent, "C:\\azd-projects\\import-test");
+  assert.equal(ui.get("orphan-confirm").disabled, true);
+  ui.get("orphan-confirmation").value = "import-test";
+  ui.get("orphan-reviewed").checked = true;
+  ui.get("orphan-confirmation").listeners.input();
+  assert.equal(ui.get("orphan-confirm").disabled, true);
+  ui.get("orphan-stopped").checked = true;
+  ui.get("orphan-stopped").listeners.change();
+  assert.equal(ui.get("orphan-confirm").disabled, false);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/scenarios/delete-orphan"), false);
+  ui.get("orphan-confirm").listeners.click();
+  await new Promise(setImmediate);
+  const request = ui.requests.find((entry) => entry.url === "/api/scenarios/delete-orphan");
+  assert.deepEqual(JSON.parse(request.options.body), { projectSlug: "import-test", confirmation: "import-test",
+    expectedIdentity: "1:2:3", reviewedFolder: true, workStopped: true });
+  assert.equal(ui.get("import-error").hidden, true);
+  assert.match(ui.get("import-status").textContent, /retry the import/);
 });
 
 test("ZIP and folder imports accept files larger than the former 25 MiB limit", async () => {
@@ -1146,6 +1262,46 @@ test("The VS Code permission reminder follows the selected workflow without disp
     .includes(entry.url)), false);
 });
 
+test("A new scenario opens the permission reminder without overriding the user's choice on refresh", async () => {
+  const item = scenario("handed_off");
+  item.stages = ["requirements", "architecture", "diagrams", "bicep", "application", "local-validation",
+    "deployment", "live-validation", "review", "hack-content"]
+    .map((id) => ({ id, label: id, status: "not_reported", summary: "No report." }));
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("editor-permissions").hidden, false);
+  assert.equal(ui.get("editor-permissions").open, true);
+  ui.get("editor-permissions").open = false;
+  await ui.refresh();
+  assert.equal(ui.get("editor-permissions").open, false);
+  ui.get("editor-permissions").open = true;
+  item.stages[0].status = "running";
+  await ui.refresh();
+  assert.equal(ui.get("editor-permissions").open, true);
+  const returning = await portal({ items: [item] });
+  returning.navigate("build");
+  await returning.choose();
+  assert.equal(returning.get("editor-permissions").hidden, false);
+  assert.equal(returning.get("editor-permissions").open, false);
+});
+
+test("Reported activity, existing artifacts and incomplete milestone data do not auto-open permissions", async () => {
+  for (const activity of ["running", "completed", "available", "blocked", "progress", "missing"]) {
+    const item = scenario("handed_off");
+    item.stages = ["requirements", "architecture", "diagrams", "bicep", "application", "local-validation",
+      "deployment", "live-validation", "review"]
+      .map((id) => ({ id, label: id, status: "not_reported", summary: "No report." }));
+    if (activity === "progress") item.progress.stage = "architecture";
+    else if (activity === "missing") item.stages.pop();
+    else item.stages[1].status = activity;
+    const ui = await portal({ items: [item] });
+    ui.navigate("build");
+    await ui.choose();
+    assert.equal(ui.get("editor-permissions").open, false, activity);
+  }
+});
+
 test("Review permissions opens only the existing scenario or composition chat without sending a message", async () => {
   for (const phase of ["scenario", "composition"]) {
     const item = phase === "scenario" ? scenario("running") : scenario("approved", { canCompose: true });
@@ -1187,6 +1343,205 @@ async function confirmRecovery(ui) {
   assert.equal(ui.get("recovery-confirm").disabled, false);
   await ui.recoverScenario();
 }
+
+test("A stop signal offers confirmed recovery without claiming live inactivity", async () => {
+  const item = scenario("running");
+  item.progress.updatedAtUtc = "2026-01-01T10:00:00Z";
+  item.reportedProgress = { ...item.progress };
+  item.chatActivity = { status: "unknown", lastSignal: "stop", observedAtUtc: "2026-01-01T10:01:00Z" };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.match(ui.get("updated").textContent, /Last reported stage/);
+  assert.match(ui.get("chat-activity").textContent, /current state unknown.*turn stop requested/);
+  assert.equal(ui.get("recover-scenario").textContent, "Check / resume in existing chat");
+  assert.equal(ui.get("recover-scenario").hidden, false);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 0);
+  await confirmRecovery(ui);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+});
+
+test("Recovery is invalidated if the observed chat signal changes", async () => {
+  const item = scenario("running");
+  item.progress.updatedAtUtc = "2026-01-01T10:00:00Z";
+  item.chatActivity = { status: "unknown", lastSignal: "stop", observedAtUtc: "2026-01-01T10:01:00Z" };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("recover-scenario").listeners.click();
+  ui.get("recovery-confirmation").value = "test-scenario";
+  item.chatActivity = { status: "unknown", lastSignal: "tool", observedAtUtc: "2026-01-01T10:02:00Z" };
+  await ui.refresh();
+  await ui.recoverScenario();
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  assert.equal(ui.get("recovery-confirm").disabled, true);
+});
+
+test("Old or ambiguous chat signals never imply stopped work or hide blockers", async () => {
+  const item = scenario("running");
+  const now = Date.now();
+  item.progress.updatedAtUtc = new Date(now).toISOString();
+  item.chatActivity = { status: "unknown", lastSignal: "stop", observedAtUtc: new Date(now - 1000).toISOString() };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Building");
+  assert.equal(ui.get("recover-scenario").hidden, false);
+  for (const signal of ["tool", "prompt", "stop-blocked"]) {
+    item.chatActivity = { status: "unknown", lastSignal: signal, observedAtUtc: new Date(now).toISOString() };
+    await ui.refresh();
+    assert.equal(ui.get("scenario-status").textContent, "Building", signal);
+    assert.match(ui.get("chat-activity").textContent, /current state unknown/);
+  }
+  item.progress.status = "waiting_for_user";
+  item.chatActivity.lastSignal = "stop";
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Waiting for you");
+  assert.equal(ui.get("recover-scenario").hidden, true);
+  item.progress.status = "blocked";
+  await ui.refresh();
+  assert.equal(ui.get("recover-scenario").textContent, "Recover scenario");
+  assert.equal(ui.get("recover-scenario").hidden, false);
+});
+
+test("A two-minute-old signal flags unverified activity without automatically dispatching work", async () => {
+  const now = Date.parse("2026-12-27T04:40:00Z");
+  const item = scenario("running");
+  item.progress.updatedAtUtc = new Date(now - 300000).toISOString();
+  item.chatActivity = { status: "unknown", lastSignal: "tool", observedAtUtc: new Date(now - 119999).toISOString() };
+  const ui = await portal({ items: [item] });
+  ui.setNow(now);
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Building");
+  assert.equal(ui.get("recover-scenario").hidden, false);
+  ui.setNow(now + 1);
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+  assert.match(ui.get("recovery-help").textContent, /at least 2 minutes.*activity is unknown.*may still be working/);
+  assert.match(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
+  assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff"].includes(entry.url)), false);
+  item.progress.status = "waiting_for_user";
+  item.progress.nextAction = "Respond in the existing chat.";
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Waiting for you");
+  assert.match(ui.get("agent-next-action").textContent, /Respond in the existing chat/);
+  assert.equal(ui.get("recover-scenario").hidden, true);
+  item.progress.status = "blocked";
+  await ui.refresh();
+  assert.equal(ui.get("recover-scenario").textContent, "Recover scenario");
+  assert.match(ui.get("agent-next-action").textContent, /Respond in the existing chat/);
+});
+
+test("Missing chat signals still offer explicit, guarded recovery without a new chat", async () => {
+  for (const dated of [true, false]) {
+    const item = scenario("running");
+    item.chatLinks = { scenario: true };
+    if (dated) item.progress.updatedAtUtc = "2026-12-27T04:37:00Z";
+    const ui = await portal({ items: [item], messageStatus: "unknown" });
+    ui.setNow(Date.parse("2026-12-27T04:40:00Z"));
+    ui.navigate("build");
+    await ui.choose();
+    assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+    assert.match(ui.get("recovery-help").textContent, dated ? /at least 2 minutes/ : /No dated progress report/);
+    await ui.refresh();
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+    await confirmRecovery(ui);
+    const sends = ui.requests.filter((entry) => entry.url === "/api/conversation/send");
+    assert.equal(sends.length, 1);
+    const body = JSON.parse(sends[0].options.body);
+    assert.equal(body.phase, "scenario");
+    assert.match(body.text, /user typed the exact scenario name test-scenario/);
+    assert.equal(ui.get("recover-scenario").disabled, true);
+    await ui.refresh();
+    await ui.recoverScenario();
+    assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
+  }
+});
+
+test("A new signal, report or decision cancels a stale-activity recovery confirmation", async () => {
+  for (const change of ["signal", "reported", "decision"]) {
+    const now = Date.parse("2026-12-27T04:40:00Z");
+    const item = scenario("running");
+    item.progress.updatedAtUtc = new Date(now - 180000).toISOString();
+    item.reportedProgress = { ...item.progress };
+    const ui = await portal({ items: [item] });
+    ui.setNow(now);
+    ui.navigate("build");
+    await ui.choose();
+    ui.get("recover-scenario").listeners.click();
+    ui.get("recovery-confirmation").value = "test-scenario";
+    ui.get("recovery-confirmation").listeners.input();
+    if (change === "signal") {
+      item.chatActivity = { status: "unknown", lastSignal: "tool", observedAtUtc: new Date(now).toISOString() };
+    } else if (change === "reported") {
+      item.reportedProgress.updatedAtUtc = new Date(now).toISOString();
+    } else {
+      item.progress.status = "waiting_for_user";
+    }
+    await ui.refresh();
+    assert.equal(ui.get("recovery-confirm").disabled, true, change);
+    await ui.recoverScenario();
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false, change);
+  }
+});
+
+test("A scoping decision or continuation failure takes precedence over old activity", async () => {
+  const item = scenario("running");
+  item.progress.stage = "requirements";
+  item.progress.updatedAtUtc = "2026-12-27T04:37:00Z";
+  item.scoping = { canRespond: true, responseCurrent: true,
+    response: { continuation: { status: "failed" } } };
+  const ui = await portal({ items: [item] });
+  ui.setNow(Date.parse("2026-12-27T04:40:00Z"));
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+  assert.equal(ui.get("recover-scenario").textContent, "Recover scenario");
+  assert.doesNotMatch(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
+  item.scoping.response = { decision: "confirmed" };
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Ready to start");
+  assert.equal(ui.get("recover-scenario").hidden, true);
+  assert.doesNotMatch(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
+});
+
+test("An older portal backend explains why chat signals are unavailable", async () => {
+  const ui = await portal({ items: [scenario("running")], backendVersion: 37 });
+  ui.navigate("build");
+  await ui.choose();
+  assert.match(ui.get("chat-activity").textContent, /restart the portal and reload/);
+});
+
+test("An older portal backend explains why blocker details may be unavailable", async () => {
+  const ui = await portal({ items: [scenario("blocked")], backendVersion: 38 });
+  ui.navigate("build");
+  await ui.choose();
+  assert.match(ui.get("agent-next-action").textContent, /Restart the portal when safe/);
+});
+
+test("Blocker actions are attributed to the agent and status check only opens the existing chat", async () => {
+  const item = scenario("blocked");
+  item.progress.nextAction = "Maintainer: inspect policy validation.";
+  item.progress.independentWork = "Agent: continue local tests.";
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("agent-next-action").textContent,
+    "Agent-reported next action: Maintainer: inspect policy validation.");
+  assert.equal(ui.get("independent-work").textContent, "Agent-reported independent work: Agent: continue local tests.");
+  await ui.get("check-chat-status").listeners.click();
+  await new Promise(setImmediate);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/chat-open").length, 1);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
+  delete item.progress.nextAction;
+  delete item.progress.independentWork;
+  await ui.refresh();
+  assert.match(ui.get("agent-next-action").textContent, /No next action was recorded/);
+  assert.equal(ui.get("independent-work").hidden, true);
+});
 
 test("Recovery explicitly requests diagnosis in the existing chat without overwriting a draft", async () => {
   const item = scenario("blocked");
@@ -1288,19 +1643,19 @@ test("A portal chat recovery request opens confirmation and clears the command o
   assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
 });
 
-test("Recovery appears beside delete only for scenarios needing attention", async () => {
+test("Recovery appears beside delete for building scenarios and those needing attention", async () => {
   const item = scenario("running");
   const ui = await portal({ items: [item] });
   ui.navigate("build");
   await ui.choose();
-  for (const status of ["running", "in_progress", "waiting_for_user", "saved", "completed"]) {
+  for (const status of ["waiting_for_user", "saved", "completed"]) {
     item.progress.status = status;
     await ui.refresh();
     assert.equal(ui.get("recover-scenario").hidden, true, status);
     assert.equal(ui.get("recovery-help").hidden, true, status);
     assert.equal(ui.get("recovery-status").hidden, true, status);
   }
-  for (const status of ["blocked", "failed"]) {
+  for (const status of ["running", "in_progress", "blocked", "failed"]) {
     item.progress.status = status;
     await ui.refresh();
     assert.equal(ui.get("recover-scenario").hidden, false, status);
@@ -1468,14 +1823,15 @@ test("Homepage cards navigate to workspace views without dispatching work", asyn
   const routes = ["create", "build", "hack", "test", "system"];
   const requestCount = ui.requests.length;
   for (const route of routes) {
-    assert.match(html, new RegExp(`<a id="flow-${route}" href="#${route}">`));
+    const fragment = route === "test" ? "deploy" : route;
+    assert.match(html, new RegExp(`<a id="flow-${route}" href="#${fragment}">`));
     ui.navigate("create");
     let prevented = false;
     ui.get(`flow-${route}`).listeners.click({ preventDefault() { prevented = true; } });
     assert.equal(prevented, true);
     assert.equal(ui.get(`view-${route}`).hidden, false);
     assert.equal(ui.get(`nav-${route}`)["aria-current"], "page");
-    assert.equal(ui.location.hash, `#${route}`);
+    assert.equal(ui.location.hash, `#${fragment}`);
     if (route === "create") assert.equal(ui.get("import-heading").focused, true);
   }
   assert.equal(ui.requests.length, requestCount);
@@ -2131,6 +2487,32 @@ test("System prerequisite failures show remedies, and command failures never loo
       assert.match(ui.get("system-checks").children[0].children[2].textContent, /Install SDK/);
     } else assert.match(ui.get("system-summary").textContent, /timed out/);
   }
+});
+
+test("System offers user-run setup without dispatching installation or changing diagnostics", async () => {
+  const ui = await portal({ systemReady: false });
+  ui.get("system-consent").checked = true;
+  await ui.get("system-check").listeners.click();
+  const setup = html.match(/<details id="system-setup">([\s\S]*?)<\/details>/)[1];
+  const steps = [
+    "python scripts\\start_portal.py --stop",
+    ".\\system-tools\\Install-SystemTools.ps1 -Install -WhatIf",
+    ".\\system-tools\\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose",
+    ".\\system-tools\\Install-SystemTools.ps1 -Mode Check",
+    "python scripts\\start_portal.py</code>",
+  ];
+  let position = -1;
+  for (const step of steps) {
+    const next = setup.indexOf(step, position + 1);
+    assert.ok(next > position, `Missing or misordered setup step: ${step}`);
+    position = next;
+  }
+  assert.match(setup, /Docker installation requires separate license acceptance/);
+  assert.match(setup, /even if a check remains unmet/);
+  assert.match(setup, /re-run the affected diagnostics/);
+  assert.doesNotMatch(setup, /<button|on(?:click|submit)=/i);
+  assert.equal(ui.get("system-status").textContent, "Needs attention");
+  assert.equal(ui.requests.some((item) => /install|setup|restart/.test(item.url)), false);
 });
 
 test("System sign-in check displays CLI-derived IDs without creating a deployment approval", async () => {

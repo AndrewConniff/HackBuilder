@@ -269,6 +269,19 @@ class PortalStartupTests(unittest.TestCase):
                 )
                 process.wait(timeout=10)
 
+    def test_launcher_opens_homepage(self) -> None:
+        with (
+            patch("sys.argv", ["start_portal.py"]),
+            patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+            patch.object(launcher, "environment_notice", return_value=None),
+            patch.object(launcher, "ensure_portal", return_value=self.config),
+            patch.object(launcher.webbrowser, "open", return_value=True) as browser,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(0, launcher.main())
+        browser.assert_called_once_with("http://127.0.0.1:8765/#create")
+        self.assertIn("http://127.0.0.1:8765/#create", output.getvalue())
+
     def test_restart_stops_first_and_never_starts_if_stop_fails(self) -> None:
         with (
             patch("sys.argv", ["start_portal.py", "--restart"]),
@@ -298,7 +311,7 @@ class PortalStartupTests(unittest.TestCase):
         ):
             self.assertEqual(0, launcher.main())
         self.assertEqual(["stop", "start"], operations)
-        browser.assert_called_once_with("http://127.0.0.1:8765/")
+        browser.assert_called_once_with("http://127.0.0.1:8765/#create")
 
     def test_stop_does_not_open_a_browser_or_start_a_server(self) -> None:
         with (
@@ -550,7 +563,7 @@ assert title.value == "FBC Builder - Browser App Runtime"
             contextlib.redirect_stdout(output),
         ):
             self.assertEqual(0, launcher.main())
-        browser.assert_called_once_with("http://127.0.0.1:8765/")
+        browser.assert_called_once_with("http://127.0.0.1:8765/#create")
         self.assertEqual({}, json.loads(output.getvalue()))
         self.assertNotIn("#token=", output.getvalue())
 

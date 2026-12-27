@@ -33,6 +33,45 @@ def local_parent(root: Path, *parts: str) -> Path:
     return path
 
 
+def orphan_workspace(root: Path, slug: str) -> Path:
+    if not valid_slug(slug):
+        raise ValueError("Invalid scenario name.")
+    root = root.resolve()
+    workspace = local_parent(root, "generated-scenarios") / slug
+    for name in (".fbcbuilder-portal", ".hackbuilder-portal"):
+        if (present(local_parent(root, name, "scenarios") / slug)
+                or present(local_parent(root, name, "projects") / f"{slug}.json")):
+            raise ValueError("Scenario state or history still exists; inspect it before removing this folder.")
+    if present(workspace):
+        raise ValueError("A scenario workspace still exists; use the normal scenario deletion instead.")
+    parent = root.parent / "azd-projects"
+    if parent.resolve() != parent:
+        raise ValueError("The adjacent azd-projects directory is redirected; no files were deleted.")
+    external = parent / slug
+    if redirected(external) or not external.is_dir() or external.resolve() != external:
+        raise ValueError("The adjacent workspace is not an unlinked regular directory.")
+    return external
+
+
+def orphan_identity(path: Path) -> str:
+    info = path.stat()
+    return f"{info.st_dev}:{info.st_ino}:{info.st_mtime_ns}"
+
+
+def delete_orphan(root: Path, slug: str, confirmation: str, expected_identity: str) -> dict:
+    if not valid_slug(slug) or confirmation != slug:
+        raise ValueError("Type the exact scenario name to confirm deletion.")
+    external = orphan_workspace(root, slug)
+    if not isinstance(expected_identity, str) or orphan_identity(external) != expected_identity:
+        raise ValueError("The folder changed since it was presented. Retry the import and review it again.")
+    try:
+        shutil.rmtree(external)
+    except OSError as error:
+        raise RuntimeError(f"Folder deletion did not complete; some files may already have been removed: {error}") from error
+    return {"projectSlug": slug, "status": "deleted",
+            "message": "Unlinked local workspace deleted. Azure resources and editor chats were not changed."}
+
+
 def delete(root: Path, slug: str, confirmation: str) -> dict:
     if not valid_slug(slug) or confirmation != slug:
         raise ValueError("Type the exact scenario name to confirm deletion.")
@@ -49,6 +88,11 @@ def delete(root: Path, slug: str, confirmation: str) -> dict:
             raise ValueError("The scenario link does not target its expected adjacent project folder.")
     elif present(workspace) and (not workspace.is_dir() or workspace.resolve() != workspace):
         raise ValueError("The scenario workspace is not a regular local directory.")
+    if not linked and present(external):
+        raise ValueError(
+            f"An unlinked folder also exists at {external}. Inspect it before deleting this scenario; "
+            "no files were deleted."
+        )
 
     states = []
     records = []

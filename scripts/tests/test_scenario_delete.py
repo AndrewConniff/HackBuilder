@@ -91,6 +91,60 @@ class ScenarioDeletionTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             scenario_delete.delete(self.root, "test-scenario", "test-scenario")
 
+    def test_unlinked_adjacent_folder_blocks_normal_deletion_without_removing_anything(self) -> None:
+        self.workspace.mkdir()
+        external = self.base / "azd-projects" / "test-scenario"
+        external.mkdir(parents=True)
+        (external / "keep.txt").write_text("keep", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unlinked folder"):
+            scenario_delete.delete(self.root, "test-scenario", "test-scenario")
+        self.assertTrue(self.workspace.exists())
+        self.assertTrue(self.state.exists())
+        self.assertTrue((external / "keep.txt").exists())
+
+    def test_orphan_removal_requires_confirmation_and_unchanged_unlinked_folder(self) -> None:
+        external = self.base / "azd-projects" / "test-scenario"
+        external.mkdir(parents=True)
+        (external / "data.txt").write_text("data", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "state or history"):
+            scenario_delete.orphan_workspace(self.root, "test-scenario")
+        (self.state / "request.json").unlink()
+        self.state.rmdir()
+        identity = scenario_delete.orphan_identity(external)
+        with self.assertRaisesRegex(ValueError, "exact scenario name"):
+            scenario_delete.delete_orphan(self.root, "test-scenario", "wrong", identity)
+        with self.assertRaisesRegex(ValueError, "changed"):
+            scenario_delete.delete_orphan(self.root, "test-scenario", "test-scenario", "stale")
+        self.workspace.mkdir()
+        with self.assertRaisesRegex(ValueError, "workspace still exists"):
+            scenario_delete.delete_orphan(self.root, "test-scenario", "test-scenario", identity)
+        self.workspace.rmdir()
+        record = self.root / ".hackbuilder-portal" / "projects" / "test-scenario.json"
+        record.parent.mkdir(parents=True)
+        record.write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "state or history"):
+            scenario_delete.delete_orphan(self.root, "test-scenario", "test-scenario", identity)
+        record.unlink()
+        self.assertTrue((external / "data.txt").exists())
+        scenario_delete.delete_orphan(self.root, "test-scenario", "test-scenario", identity)
+        self.assertFalse(external.exists())
+        self.assertTrue((self.neighbor / "keep.txt").exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction")
+    def test_orphan_removal_refuses_redirected_adjacent_folder(self) -> None:
+        (self.state / "request.json").unlink()
+        self.state.rmdir()
+        external = self.base / "azd-projects" / "test-scenario"
+        external.parent.mkdir()
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "New-Item -ItemType Junction -Path $env:TEST_LINK -Target $env:TEST_TARGET | Out-Null"],
+                       env={**os.environ, "TEST_LINK": str(external), "TEST_TARGET": str(self.neighbor)},
+                       check=True, capture_output=True)
+        self.addCleanup(os.rmdir, external)
+        with self.assertRaisesRegex(ValueError, "not an unlinked regular directory"):
+            scenario_delete.orphan_workspace(self.root, "test-scenario")
+        self.assertTrue((self.neighbor / "keep.txt").exists())
+
     def test_partial_failure_is_reported_explicitly(self) -> None:
         self.workspace.mkdir()
         with patch.object(scenario_delete.shutil, "rmtree", side_effect=PermissionError("access denied")):

@@ -3,23 +3,24 @@
   "scenarios": [
     {
       "schemaVersion": 1,
-      "id": "2nd-lamna-healthcare",
-      "title": "Lamna Healthcare Appointment Reminders",
-      "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",
-      "industry": "Healthcare / Life Sciences",
+      "id": "2nd-contoso-fbc",
+      "title": "Contoso Claims First Review",
+      "summary": "Processes synthetic home, motor and travel claim packets into cited handler recommendations with human-controlled payouts and versioned storm rules.",
+      "industry": "Financial Services",
       "services": [
         "foundry",
         "storage",
         "container-apps",
         "container-registry",
-        "monitor",
-        "managed-identity"
+        "managed-identity",
+        "monitor"
       ],
       "domains": [
         "identity",
         "data-protection",
         "observability",
-        "safe-delivery"
+        "safe-delivery",
+        "cost-controls"
       ],
       "artifacts": [
         "01-requirements.md",
@@ -27,52 +28,40 @@
         "04-implementation-plan.md",
         "03-architect-diagram.png",
         "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
+        "infra"
       ],
       "source": null,
       "metadataStatus": "curated",
       "businessUnits": [
-        "patient access",
+        "claims",
         "operations"
       ],
-      "manifestDigest": "1d74fbf09c6c5a905a214ba9f43f459e8546373d8e00ce3030f80e25773dbdc7"
+      "manifestDigest": "3cb7aa37a0c7f31127e957af043ad1601ec19b3806b2e6ee3ab3843fd7cf1929"
     },
     {
       "schemaVersion": 1,
       "id": "2nd-proseware",
       "title": "Proseware Schedule Variance Analysis",
-      "summary": "Deterministic synthetic staffing variance analysis with grounded AI interpretation and human review.",
+      "summary": "Deterministic theme-park schedule comparison with grounded Foundry interpretation and named human review",
       "industry": "Media & Communications",
-      "services": [
-        "foundry",
-        "container-apps",
-        "storage",
-        "cosmos-db"
-      ],
-      "domains": [
-        "observability",
-        "data-protection",
-        "identity"
-      ],
+      "services": [],
+      "domains": [],
       "artifacts": [
         "01-requirements.md",
         "02-architecture-assessment.md",
         "04-implementation-plan.md",
         "03-architect-diagram.png",
         "04-runtime-diagram.png",
-        "azure.yaml",
         "infra",
         "src"
       ],
       "source": null,
-      "metadataStatus": "curated",
+      "metadataStatus": "needs-review",
       "businessUnits": [
         "operations",
         "workforce management"
       ],
-      "manifestDigest": "00b1190ac9acc6daf3703a8824767f698345f5f0947d97f7d4847e5048c8cb90"
+      "manifestDigest": "176b85358c75887d7040e7cfaf412379215aca03a7f003ef55018d26f895a8e1"
     },
     {
       "schemaVersion": 1,
@@ -115,6 +104,44 @@
         "operational-excellence"
       ],
       "manifestDigest": "2404df3cd681195fbe4faedc7772ba30a9ecc9a130bec55c182150a08db7c500"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "2nd-lamna-healthcare",
+      "title": "Lamna Healthcare Appointment Reminders",
+      "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",
+      "industry": "Healthcare / Life Sciences",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "container-registry",
+        "monitor",
+        "managed-identity"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability",
+        "safe-delivery"
+      ],
+      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
+        "infra",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "patient access",
+        "operations"
+      ],
+      "manifestDigest": "1d74fbf09c6c5a905a214ba9f43f459e8546373d8e00ce3030f80e25773dbdc7"
     },
     {
       "schemaVersion": 1,

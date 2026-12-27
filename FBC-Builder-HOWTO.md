@@ -97,11 +97,24 @@ Deletion permanently removes the local scenario folder, packages, approval evide
 including its catalog entry. It does not delete Azure resources or editor chat history; Azure resources may
 continue to incur charges. The standard adjacent `azd-projects` junction is supported. A link to another
 location is refused rather than deleted. Export or back up anything you need first.
+If an unlinked same-name folder exists, deletion stops without changing either folder. Inspect it before proceeding.
+If a later import finds an unlinked adjacent folder with no scenario or history, use **Review unlinked workspace**
+to inspect the path and explicitly confirm deletion, or preserve the folder and choose another input name.
+The portal does not assume the folder belongs to the deleted scenario.
 
 ### Recover a scenario
 
 For a scenario in **Needs attention**, select it in **Build & validate** and choose **Recover scenario**
-next to **Delete scenario**. For other situations, request recovery in its existing scenario chat.
+next to **Delete scenario**. For reported running work, **Check / resume in existing chat** is available even
+without a stop signal. After two minutes without a progress report or linked chat signal, the board marks
+activity as unverified under **Needs attention**; linked scenarios without timestamps are also unverified.
+This does not mean work has stopped: a long-running operation may be silent. The last reported stage and
+last chat signal are separate; neither proves current activity.
+An older portal runtime may not expose chat signals; restart it when active work has safely stopped.
+Check the existing chat and background work before requesting a resume.
+Choose **Check status in VS Code** to reopen the same chat without sending a message. The native session
+indicator can show its current state, but it does not verify background processes. The portal shows a blocker,
+the reported next action and independent-work details when the agent supplies them; older reports may not.
 Type the exact scenario name in the confirmation dialog, or in a new chat response when requested.
 The agent inspects the blocker and existing evidence, then resumes verified work within existing permissions.
 This does not reset milestones or grant deployment approval.
@@ -210,7 +223,16 @@ Preview installation without downloading or installing anything:
 .\system-tools\Install-SystemTools.ps1 -Install -WhatIf
 ```
 
-To download and install missing tools, finish scenario work, close the portal,
+The System page's **Set up missing prerequisites on Windows** action also presents these user-run steps.
+Continue independent scenario analysis while setup is pending. Before installation, finish in-flight portal
+requests and active work using shared tools or the workspace, including legacy workers. Stop the verified portal:
+
+```powershell
+python scripts\start_portal.py --stop
+```
+
+If stopping fails, resolve the reported issue; do not bypass the installer's idle checks.
+To download and install missing tools,
 review vendor agreements and explicitly select `-Install`:
 
 ```powershell
@@ -251,7 +273,9 @@ Setup does not install Copilot extensions or sign you in.
 See the [setup reference](system-tools/README.md) for reports and exit codes.
 
 After setup, open a fresh terminal/VS Code, complete Copilot and Azure sign-in yourself,
-start Docker's Linux engine, rerun **Check**, and rerun both diagnostics in the portal's System page.
+start Docker's Linux engine as needed, and rerun **Check**. Restart the portal with
+`python scripts\start_portal.py` even if checks remain unmet, then rerun affected diagnostics in System.
+Keep dependent work blocked until its actual required checks pass; independent work may continue.
 The installer does not update the portal's saved diagnostic results or grant Azure deployment permission.
 
 ### Manual tool inventory and official downloads
@@ -409,7 +433,9 @@ python scripts\start_portal.py
 ```
 
 The launcher starts a local server or reuses a healthy, compatible server for this workspace,
-then opens its loopback address in your browser.
+then opens the Create scenario homepage at its loopback address.
+Saved publication reviews remain available in Skillable Deploy.
+Restored completed reviews are collapsed and show their recorded source; older reviews may not have source details.
 Use the address the launcher opens; do not expose the portal on a public interface.
 The normal server uses port 8765.
 
@@ -555,6 +581,8 @@ In VS Code:
 1. Keep this conversation as the place to request changes and authorize scenario work.
 
 The portal shows **Check VS Code permissions** above the selected scenario or hack.
+It opens the reminder for a scenario with no reported milestones or detected milestone artifacts;
+otherwise it starts collapsed. You can open or close it yourself.
 Use **Open chat to review permissions** if work appears idle: **Manual permissions** can pause tool or
 terminal actions until you approve them in VS Code. Manual mode does not mean that every action needs approval.
 The reminder is guidance, not detection: the portal cannot see the selected permission level or native prompts.

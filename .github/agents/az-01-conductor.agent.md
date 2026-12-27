@@ -222,6 +222,11 @@ Actual host/tenant/Azure denials remain blockers. Do not bypass them or invent u
 Resolve generated script bugs and configuration conflicts yourself within existing authority.
 Escalate only an observed external blocker or material change outside the approved design.
 Do not install shared tools or change shared Azure defaults as a workaround.
+For missing tools, offer the explicit user-run setup and safe portal stop/restart sequence in the workflow's
+[service-aware prerequisites](../skills/hack-builder-workflow/SKILL.md#service-aware-prerequisites).
+Continue independent work while setup is pending; verify affected tools and actual validation afterward.
+Before claiming Python or Checkov is missing, check the selected environment and its CLI using that contract;
+an inactive global interpreter is not evidence that the FBC Builder environment is absent.
 
 For private workloads, design [management access](../skills/hack-builder-workflow/SKILL.md#private-workload-management-access)
 before provisioning, including the actual host that runs publishing, initialization and tests.
@@ -245,6 +250,14 @@ python scripts\portal_status.py <projectSlug> --stage architecture --status runn
 
 After a user replies to a blocker, failure or pending decision, promptly report the verified current state,
 even when it remains blocked. Do not wait for the user to request a portal refresh.
+When the user asks for status during unfinished work, answer briefly and continue independent work already
+authorized in this conversation. Stop or wait when the user requests it, a real blocker prevents that work,
+or an approval or permission boundary requires a response; do not treat a status question as a new authorization.
+For a blocker or failure, identify the affected operation, observed error, next action and its owner. Report
+independent work still possible, or why none can continue, using `--next-action` and `--independent-work`.
+These fields describe progress only; they do not grant permission or prove completion.
+The stop hook may ask once per turn to check for unfinished independent work. Honor an explicit user stop
+immediately, and never cross an approval, scoping or permission boundary in response to that check.
 For an architecture/deployment decision, save the review as `deployment-review.md` in the scenario root or
 `local-evidence\<record>\deployment-review.md`, then report `architecture` as `waiting_for_user`.
 Include the pending choice and available options in the concise report. Do not imply that missing what-if,

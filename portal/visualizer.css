@@ -193,7 +193,7 @@ summary { cursor: pointer; font-weight: 600; }
 pre { max-height: 550px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   padding: 16px; background: var(--surface); }
 img { max-width: 100%; }
-#error, #scoping-response-error { padding: 12px; border: 2px solid #ae3250; border-radius: 6px; }
+#error, #import-error, #scoping-response-error { padding: 12px; border: 2px solid #ae3250; border-radius: 6px; }
 .actions { margin: 14px 0; }
 .actions.scenario-controls { margin: 0; }
 .markdown { overflow-wrap: anywhere; }
@@ -276,9 +276,15 @@ header .appearance select { color: #fff; background: #091f2c; border-color: #c5b
 .workflow-nav a, .workflow-nav a:hover { color: #fff; }
 .workflow-nav small { color: #e8e6df; }
 .workflow-nav a:hover { background: #ffffff19; }
-.workflow-nav a[aria-current="page"] { background: #8661c5; border-color: #c5b4e3; box-shadow: none; }
+#nav-create, .flow-steps li:nth-child(1) { --step-color: #c5b4e3; }
+#nav-build, .flow-steps li:nth-child(2) { --step-color: #49c5b1; }
+#nav-hack, .flow-steps li:nth-child(3) { --step-color: #0078d4; }
+#nav-test, .flow-steps li:nth-child(4) { --step-color: #c03bc4; }
+#nav-system, .flow-steps li:nth-child(5) { --step-color: #389a91; }
+.workflow-nav a { border: 2px solid var(--step-color); }
+.workflow-nav a[aria-current="page"] { background: var(--step-color); border-color: var(--step-color); box-shadow: none; }
 .workflow-nav .nav-step { background: #ffffff1c; color: #fff; }
-.workflow-nav a[aria-current="page"] .nav-step { background: #fff; color: #8661c5; }
+.workflow-nav a[aria-current="page"] .nav-step { background: #fff; color: #091f2c; }
 .panel { box-shadow: 0 18px 44px #091f2c12; }
 main > section > h2, #view-system h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.045em; }
 .flow-overview { position: relative; overflow: hidden; margin: 24px 0; padding: clamp(20px, 3vw, 30px);
@@ -292,12 +298,8 @@ main > section > h2, #view-system h2 { font-size: clamp(26px, 3vw, 36px); letter
 .flow-overview p { color: #fff; }
 .flow-overview .flow-eyebrow { color: #fff !important; }
 .flow-steps { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 9px; }
-.flow-steps a { border: 0; border-top: 4px solid #c5b4e3; background: #fff; color: #091f2c;
+.flow-steps a { border: 0; border-top: 4px solid var(--step-color); background: #fff; color: #091f2c;
   box-shadow: 0 8px 20px #091f2c2b; }
-.flow-steps li:nth-child(2) a { border-top-color: #49c5b1; }
-.flow-steps li:nth-child(3) a { border-top-color: #0078d4; }
-.flow-steps li:nth-child(4) a { border-top-color: #c03bc4; }
-.flow-steps li:nth-child(5) a { border-top-color: #389a91; }
 .flow-steps span { color: #8661c5; }
 .flow-help { margin-bottom: 0; font-size: 13px; }
 .flow-help p:first-of-type, .help-details p:first-of-type { margin-top: 10px; }

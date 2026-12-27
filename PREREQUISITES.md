@@ -30,6 +30,13 @@ Unchecked items are **Not checked**, never assumed ready. Authorize read-only di
 and any required running engine.
 Green checked indicators mean the check passed at the displayed time, not merely that a file exists.
 Failures show the command result, affected stages and a corrective action.
+Select **Set up missing prerequisites on Windows** for the explicit manual or opt-in installer route,
+including the verified portal stop, setup preview, agreement choices, fresh checks and portal restart.
+The portal does not run those commands. Continue independent scenario analysis while setup is pending;
+finish active work using shared tools or the workspace and in-flight portal requests before installation.
+If the portal cannot be safely stopped, resolve that error rather than bypassing the installer idle checks.
+Restart the portal even when setup leaves an unmet check, then explicitly recheck affected dependencies.
+Keep dependent operations blocked until their own required validation succeeds.
 For **Docker installed, engine unavailable**, start Docker Desktop's Linux engine and wait until it is ready;
 do not reinstall Docker merely because its named pipe is unavailable. The audit never starts Docker for you.
 
@@ -86,6 +93,29 @@ For a focused stage result, use the same standalone diagnostic:
 python scripts\check_prerequisites.py --services foundry --stage requirements --json
 python scripts\check_prerequisites.py --services foundry --stage local-validation --json
 ```
+
+The checker selects the same FBC Builder environment and child PATH as System, even if the `python` used to
+start it is global. Its `pythonExecutable`, environment, Checkov package and Checkov CLI results identify what
+was actually checked. A missing package in the global interpreter does not establish that the selected
+environment is missing. A broken selected environment or CLI remains a failure, not a reason to fall back.
+After a checker/profile update, finish in-flight portal requests and restart the portal before a fresh authorized
+System check. Old saved results are not silently upgraded.
+
+For Checkov commands in a Windows PowerShell session, use the selected environment and verify the resolved CLI:
+
+```powershell
+$environmentPath = python -B scripts\check_prerequisites.py --environment-path
+if ($LASTEXITCODE -ne 0) { throw 'Could not select the Python environment.' }
+$env:PATH = "$environmentPath\Scripts;$env:PATH"
+$checkov = Get-Command checkov -CommandType Application -ErrorAction Stop
+if ((Split-Path $checkov.Source) -ne "$environmentPath\Scripts") {
+    throw 'Checkov did not resolve from the selected FBC Builder environment.'
+}
+& $checkov.Source --version
+```
+
+Changing this terminal's PATH does not change machine defaults. Run the required actual security scan separately;
+the version check is not scan evidence. The checker does not alter the VS Code agent's terminal PATH.
 
 The checker prints observations; it does not issue worker receipts, leases or execution permission.
 Early-stage commands can succeed while reporting future failures. Resolve required dependencies

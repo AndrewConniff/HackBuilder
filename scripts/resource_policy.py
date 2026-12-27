@@ -32,6 +32,44 @@ GLOBAL_TYPES = {
 UNLOCATED_TYPES = {"microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions"}
 
 
+class TemplateContext(dict):
+    """Keep nested deployment bindings separate from untrusted template contents."""
+
+    def __init__(self, document: dict, bindings: dict | None = None, parent: dict | None = None):
+        super().__init__(document)
+        self.bindings = bindings or {}
+        self.parent = parent
+
+
+def has_nested_expression(value: object) -> bool:
+    if isinstance(value, dict):
+        return any(has_nested_expression(item) for item in value.values())
+    if isinstance(value, list):
+        return any(has_nested_expression(item) for item in value)
+    return isinstance(value, str) and value.startswith("[")
+
+
+def nested_context(document: dict, parent: dict, properties: dict) -> TemplateContext:
+    options = properties.get("expressionEvaluationOptions", {})
+    if not isinstance(options, dict):
+        raise ValueError("Nested deployment expression evaluation options must be an object.")
+    language_v2 = str(parent.get("languageVersion", "")).startswith("2.")
+    scope = options.get("scope", "inner" if language_v2 else "outer")
+    if not isinstance(scope, str) or scope.lower() not in {"inner", "outer"}:
+        raise ValueError("Nested deployment expression scope must be inner or outer.")
+    if scope.lower() == "outer":
+        if language_v2:
+            raise ValueError("Language version 2.0 does not permit outer nested expression scope.")
+        effective = {**document, "parameters": parent.get("parameters", {}), "variables": parent.get("variables", {})}
+        if isinstance(parent, TemplateContext):
+            return TemplateContext(effective, parent.bindings, parent.parent)
+        return TemplateContext(effective)
+    bindings = properties.get("parameters", {})
+    if not isinstance(bindings, dict):
+        raise ValueError("Nested deployment parameters must be an object.")
+    return TemplateContext(document, bindings, parent)
+
+
 def load_policy() -> dict:
     policy = json.loads(POLICY_PATH.read_text(encoding="utf-8-sig"))
     if not isinstance(policy, dict) or policy.get("schemaVersion") != 1:
@@ -72,6 +110,15 @@ def values(value: object, template: dict, seen: tuple[str, ...] = ()) -> list:
             raise ValueError(f"Missing constrained ARM variable: {name}")
         return values(template["variables"][name], template, (*seen, key))
     parameter = template.get("parameters", {}).get(name)
+    if isinstance(template, TemplateContext) and name in template.bindings:
+        binding = template.bindings[name]
+        if (not isinstance(parameter, dict) or not isinstance(binding, dict)
+                or set(binding) != {"value"} or template.parent is None):
+            raise ValueError(f"Nested parameter {name} needs a declared parameter and explicit value binding.")
+        resolved = values(binding["value"], template.parent)
+        if any(isinstance(item, (dict, list)) and has_nested_expression(item) for item in resolved):
+            raise ValueError(f"Nested parameter {name} contains nested expressions that cannot be proven safe.")
+        return resolved
     if not isinstance(parameter, dict) or not parameter.get("allowedValues"):
         raise ValueError(f"Constrained parameter {name} needs bounded allowedValues, not just a default.")
     result = []
@@ -193,7 +240,7 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                     or any(key in resource for key in ("scope", "subscriptionId", "resourceGroup"))
                 ):
                     raise ValueError("Policy checking requires same-scope inline deployments, not external templates.")
-                inspect(properties["template"])
+                inspect(nested_context(properties["template"], document, properties))
                 continue
             if resource_type not in allowed:
                 raise ValueError(f"Resource type is not allowed by repository policy: {resource_type}")
@@ -300,7 +347,10 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                                 raise ValueError("Container job concurrent replica count must not exceed 3.")
             except ValueError as error:
                 raise ValueError(f"{resource_type}: {error}") from error
-            inspect({**document, "resources": resource.get("resources", [])}, resource_type)
+            children = {**document, "resources": resource.get("resources", [])}
+            if isinstance(document, TemplateContext):
+                children = TemplateContext(children, document.bindings, document.parent)
+            inspect(children, resource_type)
 
     inspect(template)
 
