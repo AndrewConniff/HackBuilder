@@ -159,6 +159,26 @@ class SkillableDeliveryTests(unittest.TestCase):
                 template["resources"].pop()
                 path.write_text(json.dumps(template), encoding="utf-8")
 
+    def test_delivery_rejects_subscription_wrappers_and_resource_group_creation(self) -> None:
+        for audience in delivery.AUDIENCES:
+            path = self.assets(audience) / delivery.TEMPLATE_NAME
+            original = delivery.read_object(path)
+            for change in ("subscription-schema", "resource-group"):
+                template = copy.deepcopy(original)
+                if change == "subscription-schema":
+                    template["$schema"] = (
+                        "https://schema.management.azure.com/schemas/2018-05-01/"
+                        "subscriptionDeploymentTemplate.json#"
+                    )
+                else:
+                    template["resources"].append({
+                        "type": "Microsoft.Resources/resourceGroups", "name": "unapproved", "location": "westus3",
+                    })
+                path.write_text(json.dumps(template), encoding="utf-8")
+                with self.subTest(audience=audience, change=change), self.assertRaises(ValueError):
+                    delivery.build_delivery(self.packages)
+            path.write_text(json.dumps(original), encoding="utf-8")
+
     def test_rejects_external_templates_and_insecure_defaults(self) -> None:
         path = self.assets("coach") / delivery.TEMPLATE_NAME
         template = delivery.read_object(path)

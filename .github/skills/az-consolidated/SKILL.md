@@ -363,9 +363,15 @@ resource privateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneG
 
 ### Diagnostic Settings
 
-`Microsoft.Insights/diagnosticSettings` is not currently allowlisted. Establish a
-policy-compliant logging design without disabling required monitoring or introducing
-unapproved shared keys. If none meets the requirements, report the blocker.
+The central policy permits one explicit `Microsoft.Insights/diagnosticSettings` declaration per scenario
+for a scenario-owned Container Apps managed environment, sending both enabled console/system log categories
+to its same-group Log Analytics workspace with Dedicated tables and optional AllMetrics.
+Use direct same-group `resourceId(type, name)` expressions for scope and destination and apply the
+[complete diagnostic-settings bounds](
+../hack-builder-workflow/references/allowed-azure-resources.md#container-apps-diagnostic-settings).
+Configure the environment's log destination as `azure-monitor`; no shared keys or other destinations are permitted.
+Other diagnostic settings remain denied. This policy allowance grants no deployment authority, and actual
+resource ownership and ingestion must be verified after an authorized deployment.
 
 ### Conditional Deployment
 

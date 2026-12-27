@@ -760,19 +760,30 @@ When requested, review the deployment milestone or use **Open scenario chat** to
 - Expected cost, assumptions, ongoing charges and limitations.
 - What was already authorized and what additional scope, if any, needs your decision.
 
-The current milestone shows one authorization panel before its secondary chat and change controls.
-Review the scope below the button, check its review confirmation, then select the action that matches the request:
+The deployment milestone shows the review and the next action before secondary chat and change controls:
 
-- **Authorize reviewed read-only checks and continue** permits only the described readiness checks, not deployment.
-- **Authorize reviewed Azure deployment and continue** permits the reviewed deployment and necessary readiness checks.
+1. If the decision is unclear, select **Ask agent to prepare readiness checks**. This asks the agent to clarify
+   the request and reuse prior consent; it does not authorize Azure checks or deployment.
+1. If read-only authorization is needed, review the exact targets and select
+   **Authorize reviewed read-only checks and continue**. This does not authorize deployment.
+1. Once the agent reports all required pre-deployment checks passed and local work completed, review the results
+   and scope. If deployment authorization is still needed, select **Authorize reviewed Azure deployment and continue**.
 
-That single action sends your decision to the existing scenario conversation and requests continuation.
+The agent reports actual results and limitations; the portal does not independently verify them.
+Failed, unknown or deferred checks are not passes. The shared System results do not prove this scenario's
+target, access, policy, quota or what-if readiness. Existing matching consent is not routinely requested again.
+If an older report needs reconciliation, **Ask agent to update readiness results** requests an update without
+granting Azure permissions. The deployment report appears after an agent-reported completed or failed attempt.
+Each authorization action sends your decision to the existing scenario conversation and requests continuation.
 You do not also need to select **Continue within existing approvals** or **Open VS Code chat**.
+Continue within existing approvals grants no new deployment authority; details, changes and stop remain available
+under **Other actions**.
 Native VS Code tool-permission prompts, if any, remain separate.
 If the reviewed scope changes, review the current plan again; a display-only progress update does not invalidate it.
 Separate directory permissions and scenario suitability are not included.
 If the review panel is unavailable, ask the scenario agent to save a `deployment-review.md` with the proposed
 scope and refresh the portal. You can also review and respond directly in the existing chat.
+If the portal asks for a restart, first finish or stop active work safely; then restart it and reload the page.
 
 ![Local checks completed with Azure deployment and live runtime validation blocked pending authorization][screen-09]
 
@@ -795,6 +806,8 @@ The builder resolves a planned resource-group name from saved targets, local azd
 You do not need to invent one. Its exact proposal belongs in the review before authorization.
 A group that does not yet exist is a deployment dependency, not a missing business answer;
 read-only permission does not allow its creation merely to run what-if.
+Depending on the azd version and template, `azd provision --preview` may offer to create that group first.
+The agent must obtain any missing scoped write authorization before allowing it.
 Real host, tenant, policy or RBAC denials remain blockers, not something permissive tool settings can bypass.
 
 After authorization, the conductor deploys, repairs in-scope implementation issues and validates real runtime behavior.

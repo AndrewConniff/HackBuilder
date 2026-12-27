@@ -87,8 +87,9 @@ Every reference, adaptation and hack must follow the [allowed Azure resource pol
 Hack prompts cannot amend it; policy changes require explicit agentic-solution maintenance.
 Its resource/SKU limits override older skill examples, never stronger security requirements.
 Unlisted supporting resources and unresolved limits block affected work, not permission to improvise.
-Run `python scripts\resource_policy.py <compiled-template.json>` before deployment and composition.
-Skillable delivery validation runs the same check automatically. Preserve historical evidence.
+Run `python scripts\resource_policy.py <compiled-reference.json> --reference` for references and the
+default command without `--reference` for delivery templates before deployment and composition.
+Skillable delivery validation runs the default check automatically. Preserve historical evidence.
 
 Use the [workflow scope and catalog contract](.github/skills/hack-builder-workflow/SKILL.md)
 for optional business-unit metadata, Generic exclusivity, manifest metadata and adaptation rules.

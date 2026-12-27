@@ -39,7 +39,7 @@ import scenario_match
 import skillable_test_preview
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 39
+VERSION = 43
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -708,7 +708,14 @@ class Studio:
                       and not (stage == "review" and approval["approved"])]
         if unresolved and package["status"] == "not_recorded":
             priority = {"failed": 0, "blocked": 1, "waiting_for_user": 2}
-            stage, step = min(unresolved, key=lambda entry: priority[entry[1]["status"]])
+            current_deployment_decision = (progress.get("stage") == "deployment"
+                                           and progress.get("status") == "waiting_for_user"
+                                           and progress.get("decision") in {
+                                               "readiness-authorization", "deployment-authorization",
+                                               "deployment-ready-authorization",
+                                           })
+            stage, step = min(unresolved, key=lambda entry: (
+                priority[entry[1]["status"]], not (current_deployment_decision and entry[0] == "deployment")))
             progress = {**progress, "status": step["status"], "stage": stage, "summary": step["summary"],
                         "decision": step.get("decision"), "nextAction": step.get("nextAction"),
                         "independentWork": step.get("independentWork")}
@@ -1099,7 +1106,10 @@ class Studio:
         return {
             "available": True, "path": relative, "text": content.decode("utf-8-sig"), "fingerprint": fingerprint,
             "canRespond": (status.get("stage") == "deployment" and status.get("status") == "waiting_for_user"
-                           and status.get("decision") != "readiness-authorization"),
+                           and status.get("decision") not in {
+                               "readiness-authorization", "deployment-authorization",
+                               "deployment-ready-authorization",
+                           }),
         }
 
     def deployment_review(self, slug: str) -> dict:
@@ -1108,8 +1118,9 @@ class Studio:
             return {"available": False}
         status_bytes = status_path.read_bytes()
         status = json.loads(status_bytes)
+        current = self.scenario(slug)["progress"]
         if status.get("status") == "completed":
-            status = self.scenario(slug)["progress"]
+            status = current
         if status.get("status") != "waiting_for_user" or status.get("stage") not in {
             "architecture", "local-validation", "deployment", "review",
         }:
@@ -1122,13 +1133,24 @@ class Studio:
         content = self.file(slug, relative).read_bytes()
         text = content.decode("utf-8-sig")
         readiness_section = re.search(
-            r"(?ims)^#{1,4}\s+Read-only readiness authorization\s*$\s*(.*?)(?=^#{1,4}\s|\Z)", text)
-        readiness_described = bool(readiness_section and readiness_section.group(1).strip())
+            r"(?im)^(#{1,4})[ \t]+Read-only readiness authorization[ \t]*\r?$", text)
+        readiness_described = False
+        if readiness_section:
+            section = text[readiness_section.end():]
+            next_heading = re.search(rf"(?m)^#{{1,{len(readiness_section.group(1))}}}[ \t]+", section)
+            if next_heading:
+                section = section[:next_heading.start()]
+            readiness_described = bool(re.sub(r"(?m)^#{1,6}[ \t]+[^\r\n]*\r?$", "", section).strip())
         fingerprint = hashlib.sha256(content).hexdigest()
+        current_decision = (current.get("status") == "waiting_for_user"
+                            and current.get("stage") == status.get("stage")
+                            and current.get("decision") == status.get("decision"))
         return {"available": True, "path": relative, "text": text, "fingerprint": fingerprint,
-                "canApprove": (status.get("stage") in {"architecture", "local-validation", "deployment"}
-                               and status.get("decision") != "readiness-authorization"),
-                "canAuthorizeReadiness": (readiness_described
+                "canApprove": (current_decision and status.get("stage") == "deployment"
+                               and status.get("decision") == "deployment-ready-authorization"
+                               and all(status.get("steps", {}).get(stage, {}).get("status") == "completed"
+                                       for stage in ("bicep", "application", "local-validation"))),
+                "canAuthorizeReadiness": (current_decision and readiness_described
                                           and status.get("stage") in {"architecture", "local-validation", "deployment"}
                                           and status.get("decision") == "readiness-authorization")}
 
@@ -1419,8 +1441,12 @@ class Studio:
             "waiting_for_user summary so the user can reply through the portal to this same conversation. "
             "For a genuinely missing readiness authorization, save the exact targets, proposed read-only checks "
             "and exclusions in a '## Read-only readiness authorization' section of deployment-review.md "
-            "before reporting the readiness decision. "
-            "For deployment approval, save the exact proposed scope and restrictions in the same review. "
+            "before reporting deployment waiting_for_user with --decision readiness-authorization. "
+            "After authorized checks, document actual results and outstanding dependencies in the review. "
+            "For a genuinely missing deployment approval, save the exact proposed scope and restrictions there "
+            "and report the deployment stage waiting_for_user with --decision deployment-ready-authorization "
+            "only after every required readiness check and local validation has passed. Report failed, unknown "
+            "or deferred checks as blocked, never as passed. Preserve matching existing deployment authority. "
             "The portal presents reviewed actions beside the milestone and relays explicit responses here. "
             "Do not require the user to open VS Code for a business decision. "
             "Also report meaningful within-stage progress, completed checks and concrete blockers, not just stage "
@@ -1440,7 +1466,7 @@ class Studio:
                 "A later grant for what-if alone does not revoke earlier matching readiness consent. "
                 "Run matching authorized checks without asking again; preserve explicit restrictions. "
                 "If read-only readiness authority is genuinely missing, group the necessary same-target Azure "
-                "checks into one clear request and report it with --decision readiness-authorization. "
+                "checks into one clear request and report it under deployment with --decision readiness-authorization. "
                 "Distinguish unknown or denied evidence from an observed Azure eligibility failure. "
                 "Continue independent local preparation without a preliminary permission questionnaire: prepare "
                 "repair proposals, a preferred private execution path, execution wiring and incremental/total cost. "

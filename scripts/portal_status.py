@@ -17,7 +17,7 @@ STAGES = (
     "deployment", "live-validation", "review", "hack-content", "hack-starter", "hack-coach", "hack-validation",
 )
 STATUSES = ("running", "waiting_for_user", "blocked", "completed", "failed", "handed_off")
-DECISIONS = ("readiness-authorization",)
+DECISIONS = ("readiness-authorization", "deployment-authorization", "deployment-ready-authorization")
 
 
 def state_directory(root: Path) -> Path:
@@ -59,7 +59,9 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
                if text is not None}
     if decision is not None and (decision not in DECISIONS or status != "waiting_for_user"
                                  or stage not in {"architecture", "local-validation", "deployment"}):
-        raise ValueError("A readiness authorization decision requires a waiting deployment-preparation stage.")
+        raise ValueError("An authorization decision requires a waiting deployment-preparation stage.")
+    if decision:
+        stage = "deployment"
     completed_stages = completed_stages or {}
     if preserve_current and completed_stages:
         raise ValueError("Use either --preserve-current or --completed-stage, not both.")
@@ -150,7 +152,7 @@ def main() -> int:
     parser.add_argument("--status", choices=STATUSES, required=True)
     parser.add_argument("--summary", required=True)
     parser.add_argument("--decision", choices=DECISIONS,
-                        help="Identify an actual pending read-only readiness authorization request.")
+                        help="Identify an actual pending readiness or deployment authorization request.")
     parser.add_argument("--next-action", help="Describe the next action and who owns it; include no secrets.")
     parser.add_argument("--independent-work", help="Describe remaining independent work or why none can continue.")
     parser.add_argument("--preserve-current", action="store_true",
@@ -169,6 +171,8 @@ def main() -> int:
                        preserve_current=args.preserve_current, completed_stages=completed_stages,
                        decision=args.decision, next_action=args.next_action, independent_work=args.independent_work)
         print(json.dumps(value))
+        if args.decision and args.stage != "deployment":
+            print("Authorization decisions are reported under Azure deployment.", file=sys.stderr)
         notice = reconciliation_notice(value)
         if notice:
             print(notice, file=sys.stderr)

@@ -10,7 +10,7 @@ description: >
 
 Enforce the [mandatory resource policy](../hack-builder-workflow/references/allowed-azure-resources.md)
 across the entire compiled resource set, including AVM dependencies and child resources.
-Run `python scripts\resource_policy.py <compiled-template.json>` after build and before deployment/review.
+Run `python scripts\resource_policy.py <compiled-reference.json> --reference` after build and before deployment/review.
 No prompt exception, safe parameter default or older example overrides the policy.
 Apply the [documented AVM-first fallback](../az-consolidated/SKILL.md#avm-first-policy):
 record the actual conflict before using a direct declaration for a permitted resource,
@@ -28,13 +28,21 @@ Unexpected types/configurations or missing verification block completion, not a 
 See [Microsoft's alert-creation documentation](
 https://learn.microsoft.com/azure/azure-monitor/alerts/proactive-failure-diagnostics).
 
+For Container Apps platform logs, the December 27, 2026 central policy permits one explicit environment
+diagnostic setting to the scenario's same-group Log Analytics workspace. Follow the
+[bounded diagnostic-settings contract](
+../hack-builder-workflow/references/allowed-azure-resources.md#container-apps-diagnostic-settings).
+Configure `azure-monitor`, both console/system log categories and Dedicated tables without shared keys.
+Unlike the Application Insights defaults, declare this setting in the reviewed IaC and validate its compiled
+scope and destination. Do not assume automatic creation or live ingestion; other diagnostics remain denied.
+
 ## Reference tagging
 
 The user confirmed that `SecurityControl: 'Ignore'` could be required for certain test scenarios in their environment. It is OK to add this tag for the specific test scenarios where it is needed. To make the tagging work, it should be added to both Resource Group and all resources within that group.
 Tagging should only be used in the bicep templates for the specific test scenarios where it is required. Do not apply this to the ARM export in the Skillable delivery templates.
 
-The current resource policy does not allow `Microsoft.Resources/tags`. Do not add that
-extension or silently change existing resource-group tags to satisfy this request.
+The current resource policy does not allow `Microsoft.Resources/tags` or tags on the reference group wrapper.
+Do not add that extension or silently change existing resource-group tags to satisfy this request.
 The resource-group portion is unresolved until a policy-compliant, authorized approach is established.
 The separate Skillable challenger and coach ARM delivery templates must omit this reference-only tag.
 ARM compiled from the reference Bicep is still the reference deployment, not that portable export;
@@ -51,7 +59,13 @@ Apply [builder-owned resource-group targets](
 Resolve the exact group locally instead of requiring a user-supplied name; preserve an existing reviewed target.
 Keep the group name and environment consistent in IaC, azd configuration, review and what-if commands.
 For new azd references, wire the planned group's creation into the reviewed deployment lifecycle.
-Naming and local configuration do not authorize Azure writes.
+Use a subscription-scoped entrypoint with one group and one inline, group-scoped workload module as
+bounded by the [reference exception](
+../hack-builder-workflow/references/allowed-azure-resources.md#reference-validation-resource-group).
+Keep the reviewed group name, workload module target, azd environment and deployment parameters consistent.
+Use the resource-group scope within the workload for resource names and scoped roles. Preserve existing
+group-scoped references unless the user reviews a material change. Naming and local configuration do not
+authorize Azure writes. The separate Skillable ARM export remains group-scoped and never creates a group.
 
 1. Read requirements, architecture, region evidence, Bicep/Foundry instructions,
    consolidated patterns and the applicable artifact templates.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "FBC workbook 2026-11-10; owner policy edits through 2026-12-24",
+  "source": "FBC workbook 2026-11-10; owner policy edits through 2026-12-27",
   "approvedRegions": ["westus3"],
   "cosmosAutoscaleMaxThroughput": null,
   "models": {
@@ -13,6 +13,11 @@
   "maxModelTpm": 50000,
   "modelCapacityTpm": {
     "gpt-5-mini/2025-08-07": 1000
+  },
+  "referenceDeployment": {
+    "subscriptionSchema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+    "resourceGroupType": "Microsoft.Resources/resourceGroups",
+    "maximumResourceGroups": 1
   },
   "serviceIds": [
     "foundry", "cosmos-db", "ai-search", "storage", "container-apps", "functions",
@@ -41,6 +46,12 @@
         "properties.enabled": {"in": [true]}
       }
     }
+  },
+  "diagnosticSettings": {
+    "maximumDeclarations": 1,
+    "allowedScopeTypes": ["Microsoft.App/managedEnvironments"],
+    "allowedLogCategories": ["ContainerAppConsoleLogs", "ContainerAppSystemLogs"],
+    "allowedMetricCategories": ["AllMetrics"]
   },
   "authorValidation": {
     "purpose": "author-validation",
@@ -179,6 +190,13 @@
     },
     "Microsoft.Insights/components": {
       "properties.WorkspaceResourceId": {"nonempty": true}
+    },
+    "Microsoft.Insights/diagnosticSettings": {
+      "properties.workspaceId": {"nonempty": true},
+      "properties.logAnalyticsDestinationType": {"in": ["Dedicated"]},
+      "properties.logs": {"length": 2},
+      "properties.logs.*.enabled": {"in": [true]},
+      "properties.logs.*.category": {"in": ["ContainerAppConsoleLogs", "ContainerAppSystemLogs"]}
     },
     "Microsoft.Communication/communicationServices": {},
     "Microsoft.Communication/emailServices": {},

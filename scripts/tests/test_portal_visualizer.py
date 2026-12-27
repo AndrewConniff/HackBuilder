@@ -1373,6 +1373,52 @@ class VisualizerTests(unittest.TestCase):
             portal_status.report(self.root, "test-scenario", "deployment", "running", "Invalid",
                                  decision="readiness-authorization")
 
+    def test_deployment_decision_is_display_only_and_requires_a_preparation_stage(self) -> None:
+        self.save()
+        portal_status.report(self.root, "test-scenario", "deployment", "waiting_for_user",
+                             "Review deployment", decision="deployment-authorization")
+        item = self.studio.scenario("test-scenario")
+        self.assertEqual("deployment-authorization", item["progress"]["decision"])
+        self.assertFalse(item["approval"]["approved"])
+        with self.assertRaisesRegex(ValueError, "waiting deployment-preparation stage"):
+            portal_status.report(self.root, "test-scenario", "review", "waiting_for_user", "Invalid",
+                                 decision="deployment-authorization")
+
+    def test_legacy_readiness_report_stays_with_deployment_and_preserves_architecture(self) -> None:
+        self.save()
+        portal_status.report(self.root, "test-scenario", "architecture", "completed", "Design verified")
+        for stage in ("architecture", "local-validation"):
+            result = portal_status.report(self.root, "test-scenario", stage, "waiting_for_user",
+                                          "Authorize reads", decision="readiness-authorization")
+            self.assertEqual("deployment", result["stage"])
+            self.assertEqual("completed", result["steps"]["architecture"]["status"])
+            self.assertEqual("readiness-authorization", result["steps"]["deployment"]["decision"])
+            self.assertEqual("deployment", result["events"][-1]["stage"])
+
+    def test_current_deployment_decision_wins_tied_older_review_without_erasing_it(self) -> None:
+        state = self.save()
+        portal_status.report(self.root, "test-scenario", "review", "waiting_for_user", "Prior review")
+        portal_status.report(self.root, "test-scenario", "deployment", "waiting_for_user",
+                             "Review deployment", decision="deployment-authorization")
+        before = (state / "status.json").read_bytes()
+        item = self.studio.scenario("test-scenario")
+        self.assertEqual("deployment", item["progress"]["stage"])
+        self.assertEqual("deployment-authorization", item["progress"]["decision"])
+        self.assertEqual("waiting_for_user", next(stage for stage in item["stages"]
+                                                   if stage["id"] == "review")["status"])
+        self.assertEqual(before, (state / "status.json").read_bytes())
+        portal_status.report(self.root, "test-scenario", "bicep", "blocked", "Actual blocker",
+                             preserve_current=True)
+        self.assertEqual("bicep", self.studio.scenario("test-scenario")["progress"]["stage"])
+
+    def test_unrelated_equal_priority_reports_keep_existing_order(self) -> None:
+        self.save()
+        portal_status.report(self.root, "test-scenario", "bicep", "blocked", "First blocker")
+        portal_status.report(self.root, "test-scenario", "application", "blocked", "Second blocker")
+        item = self.studio.scenario("test-scenario")
+        self.assertEqual("bicep", item["progress"]["stage"])
+        self.assertEqual("First blocker", item["progress"]["summary"])
+
     def test_invalid_batched_completions_do_not_change_status(self) -> None:
         state = self.save()
         portal_status.report(self.root, "test-scenario", "deployment", "running", "Deploying")

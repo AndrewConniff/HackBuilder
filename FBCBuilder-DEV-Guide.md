@@ -16,8 +16,10 @@ The portal records its selected profile as `resourceRestrictionProfile`; `fbc` i
 and is the default for new and legacy intake. It applies across all phases and package audiences.
 Only explicit agentic-solution policy maintenance may change its JSON constraints and governance document;
 scenario prompts, saved manifests and deployment approvals cannot override it.
-Run `python scripts\resource_policy.py <compiled-template.json>` for compiled reference/starter/coach IaC.
-Skillable delivery build/validation runs the same checker automatically.
+Run `python scripts\resource_policy.py <compiled-reference.json> --reference` for reference IaC and the
+default command without `--reference` for starter/coach IaC. Skillable delivery uses the default checker.
+Only reference validation permits the bounded subscription-scoped wrapper for one reviewed resource group;
+Skillable templates must continue to target an existing group.
 Assembly validates source instructions once and each audience's assets once before copying instructions,
 then checks the assembled repository for unsafe content and instruction parity.
 Standalone validation and package receipt recording still run fresh checks; no cross-request cache is used.
@@ -26,7 +28,8 @@ model versions and provisioned Cosmos caps remain explicit blockers.
 The December 24, 2026 policy permits only Application Insights' provider-managed default Failure Anomalies rule
 and associated default action group, not standalone alert declarations.
 Do not block provisioning solely on these expected defaults. After authorized provisioning, collect actual
-component/rule/group records and run `resource_policy.py --application-insights-inventory` with the compiled template.
+component/rule/group records and run `resource_policy.py --reference --application-insights-inventory`
+with the compiled reference template.
 The check constrains IDs, associations, counts, detector and default ARM-role recipients; it does not collect
 Azure evidence or authorize resource/notification changes. Unexpected or unverified footprints block completion.
 
@@ -344,12 +347,19 @@ exact identity and targets, operations, authorized what-if/readiness, costs, acc
 The portal displays this review at the relevant milestone and relays the user's explicit decision directly.
 For missing read-only readiness authority, the agent adds a populated `## Read-only readiness authorization`
 section to `deployment-review.md` and reports the typed readiness decision.
+After all required pre-deployment checks pass, the agent documents actual results and limitations and reports
+`--decision deployment-ready-authorization` if deployment authority is genuinely missing.
+The Bicep, application and local-validation milestones must also be reported complete.
+The portal does not verify the agent's readiness evidence or turn System observations into scenario readiness.
+An untyped pending report offers a fingerprint-bound clarification request that grants no cloud authority.
+Backend version 43 or later is required for the deployment-authorization control; an older runtime must be
+restarted only after active work is safely stopped. Existing matching user consent remains valid.
 The current review's authorization control appears before the full document and secondary chat/change actions.
 **Authorize reviewed read-only checks and continue** grants only the described reads;
 **Authorize reviewed Azure deployment and continue** grants the reviewed deployment scope and necessary reads.
 Each sends one explicit response to the existing agent. Neither requires a separate generic Continue action.
-The generic continuation is omitted for a reviewed authorization/summary response and for pending readiness requests,
-including incomplete ones that must first be clarified. Native tool permissions remain separate host controls.
+The generic continuation is omitted for a pending deployment review or summary response. Secondary deployment
+actions remain under **Other actions**. Native tool permissions remain separate host controls.
 
 Deployment and readiness review fingerprints are SHA-256 hashes of the reviewed file's raw bytes,
 verifiable in VS Code with `Get-FileHash -Algorithm SHA256`. Display-only status reports and timestamps
@@ -367,6 +377,8 @@ Record the exact proposal before readiness review and keep deployment wiring con
 A nonexistent planned group may defer group-scoped what-if; never create it under read-only authority
 or silently widen the preview scope. Disclose that installation dependency in the consolidated review
 instead of requesting a name or fabricating a passing preview.
+The installed azd version's preview initialization may offer to create the group before running what-if;
+verify its behavior and require matching group-write authorization before allowing creation.
 After authorization it deploys and repairs in-scope issues, proves runtime behavior and operator access,
 then prepares a review snapshot and demonstration.
 It stops for explicit suitability approval.

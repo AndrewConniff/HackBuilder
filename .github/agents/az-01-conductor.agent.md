@@ -258,15 +258,31 @@ independent work still possible, or why none can continue, using `--next-action`
 These fields describe progress only; they do not grant permission or prove completion.
 The stop hook may ask once per turn to check for unfinished independent work. Honor an explicit user stop
 immediately, and never cross an approval, scoping or permission boundary in response to that check.
-For an architecture/deployment decision, save the review as `deployment-review.md` in the scenario root or
-`local-evidence\<record>\deployment-review.md`, then report `architecture` as `waiting_for_user`.
-Include the pending choice and available options in the concise report. Do not imply that missing what-if,
-cost, target or authorization evidence is complete. Portal responses are relayed to this same chat.
 For a genuinely missing read-only readiness authorization, use `--decision readiness-authorization` with a
-`waiting_for_user` report at the active architecture, local-validation or deployment stage. State the exact target,
+`waiting_for_user` report at the `deployment` stage. State the exact target,
 remaining reads and exclusions in the summary and in a `## Read-only readiness authorization` section of
 `deployment-review.md`. This enables the portal's scoped read-only action. This report is display-only, not an authorization; once answered, report
 the actual next status without that flag. Do not tag a deployment approval or an unknown check as this decision.
+For a genuinely missing deployment approval, save `deployment-review.md` in the scenario root or
+`local-evidence\<record>\deployment-review.md` with proposed resources, targets, costs, local build outcomes,
+and current readiness results and limitations. Reconcile results recorded in an earlier deployment summary;
+do not leave the review describing checks as unperformed after they have run.
+Report verified Bicep, application and local-validation completion. Only after every required pre-deployment
+check has passed, report `deployment` as `waiting_for_user` with `--decision deployment-ready-authorization`.
+If a required check is failed, unknown or dependency-deferred, explain the blocker and next action instead;
+do not report the ready decision. A group-scoped what-if against a missing group remains pending.
+The azd preview may create a missing group during initialization; do not run it under read-only authority
+unless the actual version, scope and behavior have been verified safe. Reuse any existing matching write
+authority, or request only the necessary separate scope in chat. Checks inherently requiring deployed
+resources are post-deployment checks, not fabricated pre-deployment passes.
+The portal displays agent reports, not independent proof of readiness. Reuse actual matching prior consent;
+neither the marker nor portal controls create or revoke authorization.
+Record actual deployment attempts and outcomes in `06-deployment-summary.md`, distinguishing no deployment,
+partial failure and success. Report deployment completed only after verified successful deployment; then
+continue to live validation. Do not describe planned resources as deployed.
+Report deployment preparation, readiness checks, their blockers, deployment authorization and deployment work
+under `deployment`, not `architecture` or `review`. Keep genuinely completed architecture and local-validation
+reports intact; reconcile old review reports only after verifying the actual user response.
 
 Follow the workflow's status/stage list. Reporting does not grant permission, hand off execution or mark a scenario approved.
 Use `waiting_for_user` only when this chat genuinely needs a response, and explain the action plainly.
