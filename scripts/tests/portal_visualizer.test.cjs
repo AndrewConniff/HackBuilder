@@ -51,7 +51,7 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 43, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 44, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
@@ -1083,6 +1083,23 @@ test("An older server cannot expose deployment authorization even if it reports 
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
 });
 
+test("A server without milestone consistency checks requires a safe restart before approval", async () => {
+  const item = scenario("waiting_for_user");
+  item.progress.stage = "deployment";
+  item.progress.decision = "deployment-ready-authorization";
+  item.pendingFingerprint = "pending";
+  item.stages = [{ id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review" }];
+  const review = { available: true, canApprove: true, path: "deployment-review.md", fingerprint: "review",
+    text: "# Review" };
+  const ui = await portal({ items: [item], review, backendVersion: 43 });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("deployment-approval-action").hidden, true);
+  assert.match(ui.get("stage-count").textContent, /milestone consistency unavailable/i);
+  assert.match(ui.get("next-action").textContent, /restart the portal server/i);
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+});
+
 test("Deployment panel labels shared System observations without claiming scenario readiness", async () => {
   const item = scenario("waiting_for_user");
   item.progress.stage = "deployment";
@@ -1412,6 +1429,42 @@ test("Polling updates reported milestones and resolved decisions without user ac
   assert.equal(ui.get("stage-history").children[1].children[2].textContent, "Completed");
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
   assert.doesNotMatch(html, /Request milestone status update/);
+});
+
+test("Conflicting deployment reports stay visible without claiming prerequisites passed", async () => {
+  const item = scenario("running");
+  item.progress.stage = "deployment";
+  item.stages = [
+    { id: "application", label: "Application", status: "blocked", summary: "Application incomplete" },
+    { id: "local-validation", label: "Local validation", status: "failed", summary: "Tests failed" },
+    { id: "deployment", label: "Azure deployment", status: "running", summary: "Deployment started",
+      prerequisiteConflicts: [
+        { stage: "application", label: "Application", status: "blocked" },
+        { stage: "local-validation", label: "Local validation", status: "failed" },
+      ] },
+  ];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const cards = ui.get("stage-history").children;
+  assert.equal(cards[0].children[2].textContent, "Blocked");
+  assert.equal(cards[1].children[2].textContent, "Failed");
+  assert.equal(cards[2].children[2].textContent, "Needs reconciliation");
+  assert.equal(cards[2].dataset.status, "unconfirmed");
+  assert.match(cards[2].children[4].textContent, /Agent reported Running.*Application \(Blocked\).*Local validation \(Failed\)/);
+  assert.match(cards[2].children[3].textContent, /Deployment started/);
+  item.stages[2].status = "completed";
+  await ui.refresh();
+  assert.equal(ui.get("stage-history").children[2].children[2].textContent, "Needs reconciliation");
+  assert.equal(ui.get("stage-count").textContent, "0 of 3 milestones completed");
+  assert.match(ui.get("stage-history").children[2].children[4].textContent, /Agent reported Completed/);
+  item.stages[2].status = "running";
+  item.stages[0].status = "completed";
+  item.stages[1].status = "completed";
+  delete item.stages[2].prerequisiteConflicts;
+  await ui.refresh();
+  assert.equal(ui.get("stage-history").children[2].children[2].textContent, "Running");
+  assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
 });
 
 test("Implementation milestones surface incomplete design without changing reported status", async () => {
@@ -1804,6 +1857,27 @@ test("Blocker actions are attributed to the agent and status check only opens th
   await ui.refresh();
   assert.match(ui.get("agent-next-action").textContent, /No next action was recorded/);
   assert.equal(ui.get("independent-work").hidden, true);
+});
+
+test("Work tracking is displayed as an advisory report and never dispatches work", async () => {
+  const item = scenario("running");
+  item.workTracking = { items: [
+    { id: "local-tests", summary: "Run local tests", state: "pending", scope: "local",
+      dependsOn: ["design"], reportedReady: true },
+    { id: "azure-check", summary: "Azure check", state: "blocked", scope: "azure-read",
+      nextAction: "User: review access." },
+  ] };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("work-tracking").hidden, false);
+  assert.match(ui.get("work-items").children[0].textContent, /reported dependencies complete/);
+  assert.match(ui.get("work-items").children[0].textContent, /Dependencies: design/);
+  assert.match(ui.get("work-items").children[1].textContent, /User: review access/);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+  item.workTracking = { items: [], error: "Invalid work record" };
+  await ui.refresh();
+  assert.match(ui.get("work-tracking-error").textContent, /Invalid work record/);
 });
 
 test("Recovery explicitly requests diagnosis in the existing chat without overwriting a draft", async () => {
@@ -2950,6 +3024,9 @@ test("Deployment review highlights incomplete preparation without repeating comp
   item.progress.stage = "deployment";
   item.progress.decision = "deployment-authorization";
   item.stages = [
+    { id: "requirements", label: "Scenario description", status: "completed", summary: "Requirements complete" },
+    { id: "architecture", label: "Architecture", status: "completed", summary: "Design complete" },
+    { id: "diagrams", label: "Diagrams", status: "completed", summary: "Diagrams complete" },
     { id: "bicep", label: "Bicep infrastructure", status: "completed", summary: "Build passed" },
     { id: "application", label: "Application", status: "failed", summary: "Build failed" },
     { id: "deployment", label: "Azure deployment", status: "waiting_for_user", summary: "Review" },
@@ -2965,7 +3042,7 @@ test("Deployment review highlights incomplete preparation without repeating comp
   assert.equal(ui.get("prepare-readiness-action").hidden, true);
   assert.equal(ui.get("deployment-approval-action").hidden, true);
   assert.match(ui.get("next-action").textContent, /all required checks passed/);
-  item.stages[1].status = "completed";
+  item.stages.find((stage) => stage.id === "application").status = "completed";
   item.stages.push({ id: "local-validation", label: "Local validation", status: "completed", summary: "Passed" });
   await ui.refresh();
   assert.equal(ui.get("deployment-preparation-attention").hidden, true);

@@ -18,6 +18,18 @@ STAGES = (
 )
 STATUSES = ("running", "waiting_for_user", "blocked", "completed", "failed", "handed_off")
 DECISIONS = ("readiness-authorization", "deployment-authorization", "deployment-ready-authorization")
+STAGE_PREREQUISITES = {
+    "architecture": ("requirements",),
+    "diagrams": ("requirements", "architecture"),
+    "bicep": ("requirements", "architecture", "diagrams"),
+    "application": ("requirements", "architecture", "diagrams"),
+    "local-validation": ("requirements", "architecture", "diagrams", "bicep", "application"),
+    "deployment": ("requirements", "architecture", "diagrams", "bicep", "application", "local-validation"),
+    "live-validation": (
+        "requirements", "architecture", "diagrams", "bicep", "application", "local-validation", "deployment",
+    ),
+    "hack-validation": ("hack-content", "hack-starter", "hack-coach"),
+}
 
 
 def state_directory(root: Path) -> Path:
@@ -114,22 +126,35 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
     return value
 
 
-def reconciliation_notice(value: dict) -> str:
-    if value.get("stage") != "deployment" or value.get("status") not in {
-        "running", "waiting_for_user", "blocked", "failed", "completed",
-    }:
-        return ""
+def prerequisite_conflicts(value: dict, stage: str, status: str) -> list[dict]:
+    if status not in {"running", "completed"}:
+        return []
     steps = value.get("steps", {})
-    earlier = [stage for stage in ("requirements", "architecture", "diagrams", "bicep", "application")
-               if steps.get(stage, {}).get("status") != "completed"]
-    if steps.get("review", {}).get("status") == "waiting_for_user":
-        earlier.append("review")
+    return [
+        {"stage": earlier, "status": steps.get(earlier, {}).get("status", "not_reported")}
+        for earlier in STAGE_PREREQUISITES.get(stage, ())
+        if steps.get(earlier, {}).get("status") != "completed"
+    ]
+
+
+def reconciliation_notice(value: dict) -> str:
+    stage = value.get("stage")
+    status = value.get("status")
+    earlier = [item["stage"] for item in prerequisite_conflicts(value, stage, status)]
+    steps = value.get("steps", {})
+    if stage == "deployment" and status in {"running", "waiting_for_user", "blocked", "failed", "completed"}:
+        if status not in {"running", "completed"}:
+            earlier = [name for name in STAGE_PREREQUISITES["deployment"]
+                       if steps.get(name, {}).get("status") != "completed"]
+        if steps.get("review", {}).get("status") == "waiting_for_user":
+            earlier.append("review")
     if not earlier:
         return ""
     return ("Earlier milestone reports need review: " + ", ".join(earlier)
             + ". Without asking the user, verify actual evidence and user responses; "
             "update genuinely resolved stages with --preserve-current. "
-            "Do not infer completion or approval from deployment activity.")
+            "Do not infer completion or approval from later activity. Do not start dependent work "
+            "until its prerequisites are verified; report any operation already in progress truthfully.")
 
 
 def design_sequence_notice(value: dict) -> str:

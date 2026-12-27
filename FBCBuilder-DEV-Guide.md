@@ -97,6 +97,14 @@ The generated business application may itself use one or several Foundry agents.
 That runtime architecture is independent of the two Copilot implementation contexts.
 Selecting an agentic pattern does not request additional Copilot build agents.
 
+Scenario work reports are stored separately from milestones in the local portal state by
+[`scenario_work.py`](scripts/scenario_work.py). The portal displays them read-only and the bounded scenario
+stop hook can include reported dependency-ready candidates in its existing one-time check. Dependencies,
+completion evidence and scope labels are agent claims, not proof or cloud authority. The latest user request,
+pause, scoping and approval boundaries take precedence. There is no scheduler or automatic retry.
+An active reference-stage prompt can receive the same advisory context, with local candidates prioritized.
+Reload the customization and restart the portal when safe to use updated instructions and server code.
+
 ## 2. Repository map and ownership
 
 The repository is Windows-first for the documented end-to-end local experience.

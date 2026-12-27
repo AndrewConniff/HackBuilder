@@ -242,6 +242,13 @@ Do not assume directory administrator capability or grant broad consent to avoid
 
 ## Report status, prove and stop
 
+For normal reference preparation, maintain the workflow's small `scripts\scenario_work.py` list of remaining
+threads and actual dependencies. Reconcile it with the latest user request and evidence before continuing;
+record observed completion evidence and the action and owner for blocked items. Work reports and computed
+readiness are advisory, not authority or proof. Do not prepare composition plans before suitability approval.
+Continue independent authorized work rather than treating a blocked thread or intermediate milestone as a reason
+to end the turn. Respect an explicit pause and stop at actual approval or permission boundaries.
+
 At each stage start/end and a genuine review/blocker, write a short display-only report:
 
 ```powershell

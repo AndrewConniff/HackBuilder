@@ -147,7 +147,8 @@ class ConversationTests(unittest.TestCase):
         portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review deployment",
                              decision="deployment-ready-authorization",
                              completed_stages={stage: "Verified" for stage in (
-                                 "bicep", "application", "local-validation")})
+                                 "requirements", "architecture", "diagrams", "bicep", "application",
+                                 "local-validation")})
         data = {**self.data, "deploymentReviewFingerprint": self.studio.deployment_review(self.slug)["fingerprint"]}
         with (patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),
               patch.object(self.studio, "chat_bridge", side_effect=self.bridge),
@@ -189,7 +190,13 @@ class ConversationTests(unittest.TestCase):
                              decision="deployment-ready-authorization")
         self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
         portal_status.report(self.root, self.slug, "application", "completed", "Build verified", preserve_current=True)
+        self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
+        for stage in ("requirements", "architecture", "diagrams"):
+            portal_status.report(self.root, self.slug, stage, "completed", "Verified", preserve_current=True)
         self.assertTrue(self.studio.deployment_review(self.slug)["canApprove"])
+        portal_status.report(self.root, self.slug, "architecture", "running", "Design updated", preserve_current=True)
+        self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
+        portal_status.report(self.root, self.slug, "architecture", "completed", "Verified", preserve_current=True)
         portal_status.report(self.root, self.slug, "requirements", "blocked", "Resolve blocker", preserve_current=True)
         self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
 
@@ -209,7 +216,9 @@ class ConversationTests(unittest.TestCase):
                             "deployment": "deployment-ready-authorization"}.get(kind)
                 portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review target",
                                      decision=decision, completed_stages=(
-                                         {stage: "Verified" for stage in ("bicep", "application", "local-validation")}
+                                         {stage: "Verified" for stage in (
+                                             "requirements", "architecture", "diagrams", "bicep",
+                                             "application", "local-validation")}
                                          if kind == "deployment" else None))
                 review = read_review(self.slug)
                 self.assertEqual(hashlib.sha256(content).hexdigest(), review["fingerprint"])

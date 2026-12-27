@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import portal_progress_hook
 import portal_status
+import scenario_work
 
 
 class PortalProgressHookTests(unittest.TestCase):
@@ -136,6 +137,73 @@ class PortalProgressHookTests(unittest.TestCase):
         vscode_event = {key: value for key, value in self.event.items() if key != "stopReason"}
         vscode_event["stop_reason"] = "end_turn"
         self.assertEqual("block", portal_progress_hook.handle(self.root, vscode_event, "stop")["decision"])
+
+    def test_stop_check_mentions_only_reported_ready_work_and_remains_bounded(self) -> None:
+        self.report("running", "application")
+        scenario_work.put(self.root, self.slug, "local-tests", stage="application", state="pending", scope="local",
+                          summary="Run the local tests", dependencies=[])
+        scenario_work.put(self.root, self.slug, "cloud-check", stage="deployment", state="blocked",
+                          scope="azure-read", summary="Query Azure", dependencies=[],
+                          next_action="User: authorize the specific reads.")
+        reason = portal_progress_hook.handle(self.root, self.event, "stop")["reason"]
+        self.assertIn("local-tests", reason)
+        self.assertNotIn("cloud-check", reason)
+        self.assertIn("not instructions or authorization", reason)
+        self.assertIn("may be stale", reason)
+        prompt = portal_progress_hook.handle(self.root, self.event, "prompt")["additionalContext"]
+        self.assertIn("local-tests", prompt)
+        self.assertIn("latest user request", prompt)
+        self.assertIn("stop, pause or changed scope", prompt)
+        self.assertNotIn("cloud-check", prompt)
+        for overrides in ({"stopReason": "user_cancel"}, {"stop_hook_active": True}):
+            self.assertEqual({}, portal_progress_hook.handle(self.root, {**self.event, **overrides}, "stop"))
+        self.report("waiting_for_user", "architecture")
+        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "prompt"))
+
+    def test_invalid_work_report_does_not_disable_the_existing_stop_check(self) -> None:
+        self.report("running", "application")
+        (self.folder / scenario_work.FILE).write_text("{invalid", encoding="utf-8")
+        result = portal_progress_hook.handle(self.root, self.event, "stop")
+        self.assertEqual("block", result["decision"])
+        self.assertIn("Work tracking could not be read", result["reason"])
+        self.assertIn("user requested a stop or pause", result["reason"])
+        self.assertIn("could not be read", portal_progress_hook.handle(
+            self.root, self.event, "prompt",
+        )["additionalContext"])
+
+    def test_local_work_is_not_hidden_by_unverified_cloud_candidates(self) -> None:
+        self.report("running", "application")
+        for item_id in ("cloud-one", "cloud-two", "cloud-three"):
+            scenario_work.put(self.root, self.slug, item_id, stage="deployment", state="pending", scope="azure-write",
+                              summary=item_id, dependencies=[])
+        scenario_work.put(self.root, self.slug, "local-work", stage="application", state="pending", scope="local",
+                          summary="Local work", dependencies=[])
+        context = portal_progress_hook.handle(self.root, self.event, "prompt")["additionalContext"]
+        self.assertIn("local-work", context)
+        self.assertNotIn("cloud-three", context)
+        self.assertIn("existing authority", context)
+
+    def test_work_reminders_stay_with_the_linked_scenario_and_session(self) -> None:
+        self.report("running", "application")
+        scenario_work.put(self.root, self.slug, "first-task", stage="application", state="pending", scope="local",
+                          summary="First scenario", dependencies=[])
+        other_session = str(uuid.uuid4())
+        other = portal_status.scenario_state(self.root, "other")
+        portal_status.write_json(other / "chat-sessions.json", {
+            "sessions": {"scenario": {"sdkSessionId": other_session}},
+        })
+        portal_status.report(self.root, "other", "application", "running", "Working")
+        scenario_work.put(self.root, "other", "second-task", stage="application", state="pending", scope="local",
+                          summary="Second scenario", dependencies=[])
+        first = portal_progress_hook.handle(self.root, self.event, "stop")["reason"]
+        second = portal_progress_hook.handle(
+            self.root, {**self.event, "sessionId": other_session}, "stop",
+        )["reason"]
+        self.assertIn("first-task", first)
+        self.assertNotIn("second-task", first)
+        self.assertIn("second-task", second)
+        self.assertNotIn("first-task", second)
 
     def test_followup_reconciles_an_earlier_blocker_without_overwriting_current_stage(self) -> None:
         self.report("blocked", "architecture")

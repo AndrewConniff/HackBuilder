@@ -36,10 +36,11 @@ import scenario_catalog
 import scenario_chat
 import scenario_delete
 import scenario_match
+import scenario_work
 import skillable_test_preview
-from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
+from portal_status import ROOT, STAGES, prerequisite_conflicts, scenario_state, state_directory, write_json
 
-VERSION = 43
+VERSION = 44
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -644,6 +645,12 @@ class Studio:
                 value.update(status="completed" if package["status"] == "packages_validated" else "blocked",
                              summary=("Packages validated; event not deployed." if package["status"] == "packages_validated"
                                       else package["reason"]), source="package-receipt")
+            conflicts = prerequisite_conflicts(progress, stage, value["status"])
+            if conflicts:
+                labels = dict(zip(STAGES, STAGE_LABELS))
+                value["prerequisiteConflicts"] = [
+                    {**conflict, "label": labels[conflict["stage"]]} for conflict in conflicts
+                ]
             result.append(value)
         return result
 
@@ -728,10 +735,19 @@ class Studio:
         if progress.get("status") == "waiting_for_user":
             pending = {key: progress.get(key) for key in ("stage", "status", "summary", "updatedAtUtc", "decision")}
             pending_fingerprint = scenario_catalog.digest(pending)
+        try:
+            work = scenario_work.read(saved, slug)
+            ready = {item["id"] for item in scenario_work.ready_items(work)}
+            work_tracking = {"items": [{"id": item_id, **item, "reportedReady": item_id in ready}
+                                       for item_id, item in work["items"].items()]}
+        except (OSError, ValueError, TypeError) as error:
+            LOG.warning("Scenario work tracking unavailable for %s: %s", slug, error)
+            work_tracking = {"items": [], "error": str(error)}
         return {
             "projectSlug": slug, "title": manifest.get("title", slug),
             "industry": request.get("industry") or manifest.get("industry"),
             "progress": progress, "reportedProgress": reported_progress,
+            "workTracking": work_tracking,
             "chatActivity": self.chat_activity(slug), "composition": package, "hasBrief": bool(request),
             "pendingFingerprint": pending_fingerprint,
             "intakeMode": request.get("intakeMode", "build"), "scoping": self.scoping_notes(slug),
@@ -1148,8 +1164,7 @@ class Studio:
         return {"available": True, "path": relative, "text": text, "fingerprint": fingerprint,
                 "canApprove": (current_decision and status.get("stage") == "deployment"
                                and status.get("decision") == "deployment-ready-authorization"
-                               and all(status.get("steps", {}).get(stage, {}).get("status") == "completed"
-                                       for stage in ("bicep", "application", "local-validation"))),
+                               and not prerequisite_conflicts(status, "deployment", "running")),
                 "canAuthorizeReadiness": (current_decision and readiness_described
                                           and status.get("stage") in {"architecture", "local-validation", "deployment"}
                                           and status.get("decision") == "readiness-authorization")}
@@ -1453,6 +1468,9 @@ class Studio:
             "transitions. At every stage change, reconcile earlier verified stages and actual review responses "
             "without asking the user. Use --completed-stage STAGE=SUMMARY with the current status report "
             "or --preserve-current for a separate update. Never infer completion or user approval. "
+            "Do not start dependent work before its required previous stages are verified and reported complete. "
+            "In particular, deployment requires verified Bicep, application and local-validation completion. "
+            "Report any operation already running truthfully; never mark unresolved blockers as completed. "
             "Complete and report architecture and design diagrams before creating or changing infrastructure "
             "or application code. If either is blocked, stop dependent implementation; verify diagrams "
             "against actual implementation later during local validation. "

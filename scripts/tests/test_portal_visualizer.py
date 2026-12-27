@@ -22,6 +22,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import portal_status
 import portal_visualizer as portal
+import scenario_work
 
 
 class VisualizerTests(unittest.TestCase):
@@ -86,6 +87,21 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual("Agent: finish application tests.", item["reportedProgress"]["nextAction"])
         with self.assertRaisesRegex(ValueError, "Next action"):
             portal_status.report(self.root, "test-scenario", "bicep", "failed", "Failed", next_action=" ")
+
+    def test_work_tracking_is_read_only_scoped_and_invalid_reports_are_visible(self) -> None:
+        folder = self.save()
+        scenario_work.put(self.root, "test-scenario", "tests", stage="application", state="pending",
+                          scope="local", summary="Run tests", dependencies=[])
+        path = folder / scenario_work.FILE
+        before = path.read_bytes()
+        item = self.studio.scenario("test-scenario")
+        self.assertEqual("tests", item["workTracking"]["items"][0]["id"])
+        self.assertTrue(item["workTracking"]["items"][0]["reportedReady"])
+        self.assertEqual(before, path.read_bytes())
+        path.write_text("{invalid", encoding="utf-8")
+        item = self.studio.scenario("test-scenario")
+        self.assertIn("error", item["workTracking"])
+        self.assertEqual([], item["workTracking"]["items"])
 
     def test_status_cli_accepts_structured_blocker_details(self) -> None:
         self.save()
@@ -1455,10 +1471,56 @@ class VisualizerTests(unittest.TestCase):
         self.assertIn("review", notice)
         self.assertIn("Without asking the user, verify actual evidence and user responses", notice)
         self.assertIn("Do not infer completion or approval", notice)
-        for stage in ("requirements", "architecture", "diagrams", "bicep", "application", "review"):
+        for stage in ("requirements", "architecture", "diagrams", "bicep", "application", "local-validation", "review"):
             value = portal_status.report(self.root, "test-scenario", stage, "completed", "Verified",
                                          preserve_current=True)
         self.assertEqual("", portal_status.reconciliation_notice(value))
+
+    def test_reference_milestone_conflicts_require_verified_prerequisites_without_rewriting_reports(self) -> None:
+        state = self.save()
+        for stage in ("requirements", "architecture", "diagrams", "bicep"):
+            portal_status.report(self.root, "test-scenario", stage, "completed", f"{stage} verified")
+        portal_status.report(self.root, "test-scenario", "application", "blocked", "Application incomplete")
+        portal_status.report(self.root, "test-scenario", "local-validation", "failed", "Tests failed")
+        portal_status.report(self.root, "test-scenario", "deployment", "running", "Deployment started")
+        path = state / "status.json"
+        before = path.read_bytes()
+        item = self.studio.scenario("test-scenario")
+        stages = {stage["id"]: stage for stage in item["stages"]}
+        self.assertEqual("blocked", stages["application"]["status"])
+        self.assertEqual("failed", stages["local-validation"]["status"])
+        self.assertEqual("running", stages["deployment"]["status"])
+        self.assertEqual([
+            {"stage": "application", "status": "blocked", "label": "Application and sample data"},
+            {"stage": "local-validation", "status": "failed", "label": "Local validation"},
+        ], stages["deployment"]["prerequisiteConflicts"])
+        self.assertEqual(before, path.read_bytes())
+        self.assertIn("local-validation", portal_status.reconciliation_notice(item["reportedProgress"]))
+        for stage in ("application", "local-validation"):
+            portal_status.report(self.root, "test-scenario", stage, "completed", f"{stage} verified",
+                                 preserve_current=True)
+        item = self.studio.scenario("test-scenario")
+        deployment = next(stage for stage in item["stages"] if stage["id"] == "deployment")
+        self.assertEqual("running", deployment["status"])
+        self.assertNotIn("prerequisiteConflicts", deployment)
+
+    def test_prerequisite_conflicts_cover_unresolved_states_and_actual_dependencies(self) -> None:
+        for status in ("running", "blocked", "failed", "waiting_for_user", "not_reported"):
+            value = {"steps": {"application": {"status": status}}}
+            for later_status in ("running", "completed"):
+                with self.subTest(status=status, later_status=later_status):
+                    conflicts = portal_status.prerequisite_conflicts(value, "deployment", later_status)
+                    self.assertIn({"stage": "application", "status": status}, conflicts)
+            self.assertEqual([], portal_status.prerequisite_conflicts(value, "deployment", "blocked"))
+        value = {"steps": {stage: {"status": "completed"} for stage in (
+            "requirements", "architecture", "diagrams")}}
+        value["steps"]["bicep"] = {"status": "blocked"}
+        self.assertEqual([], portal_status.prerequisite_conflicts(value, "application", "running"))
+        self.assertIn({"stage": "bicep", "status": "blocked"},
+                      portal_status.prerequisite_conflicts(value, "local-validation", "completed"))
+        value = {"steps": {"hack-content": {"status": "completed"}, "hack-starter": {"status": "failed"}}}
+        self.assertIn({"stage": "hack-starter", "status": "failed"},
+                      portal_status.prerequisite_conflicts(value, "hack-validation", "completed"))
 
     def test_implementation_reports_warn_if_design_is_incomplete_without_hiding_actual_activity(self) -> None:
         self.save()

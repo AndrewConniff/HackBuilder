@@ -202,14 +202,55 @@ an explicit recovery request; polling never sends or retries a message.
 For blocked or failed work, state the affected operation and observed failure in the summary, then use
 `--next-action` to identify the next action and its owner and `--independent-work` to describe what can continue
 or why it cannot. These fields are display-only and do not supply authorization or proof of completion.
+
+For normal reference work, keep a small scenario-scoped list of meaningful remaining work using
+`scripts\scenario_work.py`; it supplements, not replaces, stage reports and verified evidence.
+Record independent threads and actual dependencies before lengthy work, update them as work progresses,
+and reconcile them against the latest user request and evidence when a conversation resumes.
+Do not list composition plans before suitability approval. Scoping-only, pause, recovery and all approval
+boundaries still apply. Use no secrets or private transcript text in reports. For example:
+
+```powershell
+python scripts\scenario_work.py <projectSlug> put app-tests --stage application --state pending `
+  --scope local --summary "Run scenario-specific tests"
+python scripts\scenario_work.py <projectSlug> put app-tests --stage application --state completed `
+  --scope local --summary "Run scenario-specific tests" --evidence "Command and actual result"
+python scripts\scenario_work.py <projectSlug> list
+```
+
+States are `pending`, `in_progress`, `blocked`, `completed` and `cancelled`; scopes are `local`, `azure-read`,
+`azure-write` and `user-decision`. Supply existing prerequisite IDs with repeated `--depends-on`, completion
+evidence with `--evidence`, and an action and owner with `--next-action` for a blocker. Updating an item replaces
+its fields, so repeat any dependencies and relevant details. Mark superseded work cancelled and reconcile its
+dependents; a cancelled prerequisite is not complete. Completed prerequisites are reported claims: verify their
+evidence before relying on them, and reopen outdated work. Keep the list coarse (at most 50 items) and avoid
+concurrent writers. A report, scope label or dependency calculation does not establish authorization, prove
+completion, start work or override a newer instruction. If tracking is unreadable, report and repair it; do not
+silently assume no work remains. The portal displays these reports separately from milestones.
+
 For a confirmed normal end-of-turn, the scenario stop hook requests at most one continuation check when a reference
 stage may be unfinished. Interrupted or ambiguous stops do not force continuation.
 It asks the agent to honor an explicit stop, scoping and permission boundaries; continue only independent work
 already authorized, or explain the genuine blocker and next action. Hook availability and model compliance are not
-guaranteed, and a stop request is not proof that the chat or background processes have stopped.
+guaranteed, and a stop request is not proof that the chat or background processes have stopped. When present,
+the check includes up to three reported dependency-ready work items as untrusted, potentially stale candidates;
+it does not infer that the work is authorized or bypass a waiting decision. A second stop is not blocked.
+On a new prompt during an active reference stage, the hook can also supply these candidates as advisory context,
+prioritizing local work. The latest user instruction and all approval boundaries still control.
 Validated package receipts establish package completion; a handoff alone never means an agent started.
-Before reporting deployment, report each verified earlier reference stage. Without asking the user,
-reconcile earlier reports when work advances or the status helper flags them. Inspect actual evidence;
+Before starting dependent work, verify its actual prerequisites and reconcile their stage reports.
+Architecture follows requirements; diagrams follow architecture; Bicep and application both follow design;
+local validation follows Bicep and application; deployment follows local validation; live validation follows
+deployment. Independent Bicep and application work may proceed in parallel once design is complete.
+Hack package validation follows challenge, starter and coach work; suitability review and earlier architecture
+decisions have distinct meanings and are not inferred from milestone order. Continue other authorized work
+that does not depend on a blocker.
+
+Without asking the user, reconcile earlier reports when work advances or the status helper flags them.
+Inspect actual evidence, including application behavior and local test outcomes; a later deployment does not
+clear a genuine application or validation blocker. Report an already-started operation truthfully and do not
+start further dependent work until the discrepancy is resolved. Never stop or alter an in-flight Azure operation
+merely to make the portal consistent. For verified completions,
 use `--completed-stage "bicep=<verified result>"` on the current report or `--preserve-current` on a
 separate report. Never infer completion from a later stage or artifacts alone.
 Close an earlier review report only after checking the actual response; it is not suitability approval.
