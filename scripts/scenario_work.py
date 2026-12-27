@@ -100,6 +100,25 @@ def ready_items(value: dict) -> list[dict]:
     ]
 
 
+def describe(value: dict) -> dict:
+    completed = completed_items(value)
+    ready = {item["id"] for item in ready_items(value)}
+    items = [
+        {"id": item_id, **item, "reportedReady": item_id in ready, "reportedCompleted": item_id in completed,
+         "blockedBy": [dep for dep in item["dependsOn"] if dep not in completed]}
+        for item_id, item in value["items"].items()
+    ]
+    remaining = [item for item in items if item["state"] != "cancelled" and not item["reportedCompleted"]]
+    return {
+        "items": items,
+        "summary": {
+            "completed": len(completed), "remaining": len(remaining),
+            "readyLocal": sum(item["reportedReady"] and item["scope"] == "local" for item in remaining),
+            "blocked": sum(item["state"] == "blocked" or bool(item["blockedBy"]) for item in remaining),
+        },
+    }
+
+
 def put(root: Path, slug: str, item_id: str, *, stage: str, state: str, scope: str, summary: str,
         dependencies: list[str], evidence: str | None = None, next_action: str | None = None) -> dict:
     folder = scenario_state(root, slug)

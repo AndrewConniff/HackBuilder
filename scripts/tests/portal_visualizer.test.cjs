@@ -51,7 +51,7 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 44, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 45, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
@@ -1878,6 +1878,56 @@ test("Work tracking is displayed as an advisory report and never dispatches work
   item.workTracking = { items: [], error: "Invalid work record" };
   await ui.refresh();
   assert.match(ui.get("work-tracking-error").textContent, /Invalid work record/);
+  assert.equal(ui.get("work-summary").hidden, false);
+  assert.match(ui.get("work-summary").textContent, /Invalid work record/);
+});
+
+test("Pending work shows the next owner and a dependency-aware queue without dispatching", async () => {
+  const item = scenario("pending");
+  item.progress.stage = "bicep";
+  item.progress.nextAction = "Agent: finish local integration.";
+  item.progress.independentWork = "Agent: run independent tests.";
+  item.workTracking = { summary: { completed: 0, remaining: 2, readyLocal: 1, blocked: 1 }, items: [
+    { id: "integration", summary: "Integrate", state: "completed", scope: "local",
+      dependsOn: ["design"], blockedBy: ["design"], reportedCompleted: false, reportedReady: false },
+    { id: "design", summary: "Reconcile design", state: "pending", scope: "local",
+      dependsOn: [], blockedBy: [], reportedCompleted: false, reportedReady: true },
+  ] };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Work pending");
+  assert.match(ui.get("next-action").textContent, /Unfinished work is pending/);
+  assert.equal(ui.get("agent-next-action").hidden, false);
+  assert.match(ui.get("agent-next-action").textContent, /Agent: finish local integration/);
+  assert.equal(ui.get("independent-work").hidden, false);
+  assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("work-summary").hidden, false);
+  assert.match(ui.get("work-summary").textContent, /0 completed; 2 remaining; 1 local candidates; 1 blocked/);
+  assert.match(ui.get("work-items").children[0].textContent, /^design:/);
+  assert.match(ui.get("work-items").children[1].textContent, /Unresolved prerequisites: design/);
+  assert.match(ui.get("work-items").children[1].textContent, /Completion needs reconciliation/);
+  await ui.refresh();
+  assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff"].includes(entry.url)), false);
+});
+
+test("A partial-stage handoff is pending work, not a new brief dispatch", async () => {
+  const item = scenario("handed_off");
+  item.progress.stage = "bicep";
+  item.progress.nextAction = "Agent: finish the remaining integration.";
+  item.stages = [{ id: "bicep", label: "Infrastructure", status: "handed_off", summary: "Partial foundation" }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Work pending");
+  assert.match(ui.get("next-action").textContent, /Partial-stage work remains pending/);
+  assert.doesNotMatch(ui.get("next-action").textContent, /brief was sent|first report/);
+  assert.equal(ui.get("handoff-heading").hidden, true);
+  assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("agent-next-action").hidden, false);
+  assert.match(ui.get("stage-history").children[0].children[2].textContent,
+    /handoff does not prove completion/);
+  assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff"].includes(entry.url)), false);
 });
 
 test("Recovery explicitly requests diagnosis in the existing chat without overwriting a draft", async () => {

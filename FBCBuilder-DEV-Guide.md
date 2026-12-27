@@ -102,7 +102,9 @@ Scenario work reports are stored separately from milestones in the local portal 
 stop hook can include reported dependency-ready candidates in its existing one-time check. Dependencies,
 completion evidence and scope labels are agent claims, not proof or cloud authority. The latest user request,
 pause, scoping and approval boundaries take precedence. There is no scheduler or automatic retry.
-An active reference-stage prompt can receive the same advisory context, with local candidates prioritized.
+An unfinished reference-stage prompt can receive the same advisory context, with local candidates prioritized.
+Pending work and partial-stage handoff reports also receive the bounded stop check; actual initial dispatch
+and completed suitability review do not. A bounded maintenance request does not resume an older build queue.
 Reload the customization and restart the portal when safe to use updated instructions and server code.
 
 ## 2. Repository map and ownership
@@ -727,8 +729,10 @@ hack-content -> hack-starter -> hack-coach -> hack-validation
 ```
 
 This is display order, not an executable dependency scheduler.
-The report helper accepts running, completed, waiting_for_user, blocked, failed and handed_off.
-Agents normally use the first five for actual phase work.
+For reference work, the report helper accepts running, pending, completed, waiting_for_user, blocked and failed.
+`pending` requires `--next-action` identifying the operation and owner. It reports inactive unfinished work,
+not live activity or a request for another routine user continuation.
+Reference stage reports reject `handed_off`; actual chat-launch receipts remain separate.
 
 ```powershell
 python scripts\portal_status.py example --stage architecture --status running `
@@ -739,6 +743,13 @@ Per-stage artifacts without a report are **available**, never automatically comp
 Outstanding failed/blocked/waiting steps can override an unrelated latest completion.
 Review completion derives from current approval, and package validation from current receipts.
 Do not mark all stages complete just to move a card between boards.
+The board labels inactive unfinished stages **Work pending**, not **Starting**.
+Next actions and independent work remain visible for these stages.
+The task queue summarizes reported completion, remaining work, local candidates and dependency blockers;
+reopened prerequisites invalidate reported descendant completion without rewriting the original report.
+Queue counts never prove runtime results or authorize Azure operations. Refresh never dispatches tasks.
+After a verified subtask, the agent reconciles the next dependency-ready task and continues in the same
+context within the latest request and existing authority; questions, pauses and real approval boundaries remain intact.
 
 ### Reference review guard
 

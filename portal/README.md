@@ -14,6 +14,11 @@ Imports have a 1,000-file limit but no fixed size limit; large inputs require su
 Import trusted files only: expanding a large ZIP can exhaust available memory or disk space.
 After a handoff, the selected scenario highlights that it is waiting for the agent's first report.
 The handoff does not prove the agent started; use **Check status in VS Code** if no update appears.
+An already-reported unfinished stage is **Work pending**, not **Starting**.
+Its next action and owner remain visible, along with any independent work.
+The agent-reported task queue shows completed and remaining items, local candidates and dependency blockers;
+reopened prerequisites require descendant completion to be reconciled. These counts may be stale and do not
+prove activity, establish authority or dispatch work. Refresh remains read-only.
 
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).

@@ -16,7 +16,7 @@ STAGES = (
     "requirements", "architecture", "diagrams", "bicep", "application", "local-validation",
     "deployment", "live-validation", "review", "hack-content", "hack-starter", "hack-coach", "hack-validation",
 )
-STATUSES = ("running", "waiting_for_user", "blocked", "completed", "failed", "handed_off")
+STATUSES = ("running", "pending", "waiting_for_user", "blocked", "completed", "failed", "handed_off")
 DECISIONS = ("readiness-authorization", "deployment-authorization", "deployment-ready-authorization")
 STAGE_PREREQUISITES = {
     "architecture": ("requirements",),
@@ -62,11 +62,15 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
            next_action: str | None = None, independent_work: str | None = None) -> dict:
     if stage not in STAGES or status not in STATUSES:
         raise ValueError("Use a known stage and display status.")
+    if status == "handed_off" and not stage.startswith("hack-"):
+        raise ValueError("Use pending for unfinished reference work; handed_off is reserved for chat launches.")
     if not isinstance(summary, str) or not summary.strip() or len(summary) > 1200:
         raise ValueError("Summary must be 1-1200 characters; include no secrets.")
     for label, text in (("Next action", next_action), ("Independent work", independent_work)):
         if text is not None and (not isinstance(text, str) or not text.strip() or len(text) > 600):
             raise ValueError(f"{label} must be 1-600 characters; include no secrets.")
+    if status == "pending" and next_action is None:
+        raise ValueError("Pending work requires a next action and its owner.")
     details = {key: text.strip() for key, text in (("nextAction", next_action), ("independentWork", independent_work))
                if text is not None}
     if decision is not None and (decision not in DECISIONS or status != "waiting_for_user"
@@ -137,6 +141,14 @@ def prerequisite_conflicts(value: dict, stage: str, status: str) -> list[dict]:
     ]
 
 
+def needs_continuation(value: dict) -> bool:
+    stage = value.get("stage")
+    status = value.get("status")
+    return (stage in STAGES and not stage.startswith("hack-")
+            and (status in {"running", "pending", "handed_off", "blocked", "failed"}
+                 or (status == "completed" and stage != "review")))
+
+
 def reconciliation_notice(value: dict) -> str:
     stage = value.get("stage")
     status = value.get("status")
@@ -204,6 +216,11 @@ def main() -> int:
         notice = design_sequence_notice(value)
         if notice:
             print(notice, file=sys.stderr)
+        if value.get("status") == "pending" and needs_continuation(value):
+            print("Work remains pending; reporting is not a handoff. Reconcile the latest user request, "
+                  "then continue dependency-ready work within existing authority. If the request is complete "
+                  "or a genuine boundary prevents continuation, explain the next action and its owner.",
+                  file=sys.stderr)
         return 0
     except (OSError, ValueError, TypeError) as error:
         print(f"Status report failed: {error}", file=sys.stderr)

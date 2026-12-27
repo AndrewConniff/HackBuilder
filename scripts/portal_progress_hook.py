@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
+from portal_status import ROOT, STAGES, needs_continuation, scenario_state, state_directory, write_json
 from scenario_catalog import valid_slug
 from scenario_chat import HANDOFF
 import scenario_work
@@ -121,7 +121,7 @@ def handle(root: Path, event: dict, kind: str) -> dict:
     if kind == "prompt" and (folder / scenario_work.FILE).is_file() and (folder / "status.json").is_file():
         status = json.loads((folder / "status.json").read_text(encoding="utf-8"))
         stage = status.get("stage")
-        if stage in STAGES and not stage.startswith("hack-") and status.get("status") in {"running", "blocked", "failed"}:
+        if needs_continuation(status):
             try:
                 candidates = work_candidates(folder, stage)
                 if candidates:
@@ -139,14 +139,15 @@ def handle(root: Path, event: dict, kind: str) -> dict:
         if status_path.is_file():
             status = json.loads(status_path.read_text(encoding="utf-8"))
             stage = status.get("stage")
-            state = status.get("status")
-            if (stage in STAGES and not stage.startswith("hack-")
-                    and (state in {"running", "blocked", "failed"}
-                         or (state == "completed" and stage != "review"))):
+            if needs_continuation(status):
                 check = (
                     "Before ending, check the actual user request, authorization, remaining work and current evidence. "
                     "If the user requested a stop or pause, honor it immediately; do not resume work. "
                     "Respect scoping-only, permission and approval boundaries and do not infer consent. "
+                    "A completed subtask or a pending/handed_off label is not completion of the user's request. "
+                    "Verify the next task's dependencies and continue in this same context; do not launch a worker. "
+                    "If the latest request was only a question or a bounded maintenance task that is now complete, "
+                    "answer it without treating an older scenario queue as a new request. "
                     "Otherwise continue genuinely independent, unfinished work already authorized in this chat. "
                     "If there is no such work, or a genuine blocker or decision prevents it, finish with a concise "
                     "report of what is blocked, the next action and its owner; update the portal truthfully. "

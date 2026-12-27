@@ -139,6 +139,8 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
    the final artifacts. A successful build, policy checker or what-if alone is not deployment readiness.
    Prepare what-if commands/targets; Azure execution needs its own authorization.
    Record exact results and blockers before proceeding.
+   Follow the workflow's [task-continuity contract](../hack-builder-workflow/SKILL.md#display-only-progress)
+   after partial infrastructure checkpoints; a passing foundation is not a completed reference or a task handoff.
 
 The [preserved infrastructure procedure](./references/historical-bicep.md)
 retains governance and implementation detail. Historical roles, tool declarations
