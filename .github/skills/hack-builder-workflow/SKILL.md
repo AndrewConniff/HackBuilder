@@ -35,6 +35,10 @@ suitability review and composition. Inspect initialization scripts and identity/
 requirements separately; a static ARM check cannot prove those behaviors.
 Skillable delivery build/validation applies the same checker automatically, including conditional resources.
 Unresolved policy fields are blockers, not inferred permissions. Preserve historical evidence unchanged.
+Reference validation requires the `SecurityControl: Ignore` tag on the group and taggable resources;
+portable ARM delivery must omit it. The default delivery checker rejects this reference-only tag.
+The tag distinction does not expand the resource or SKU allowlist. The existing limits continue to apply
+to references unless changed through explicit policy maintenance.
 
 ## Intake and local portal
 

@@ -247,7 +247,7 @@ def validate_reference_template(template: dict, *, notices: list[str] | None = N
     if schema != configuration["subscriptionSchema"]:
         if schema not in (None, "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"):
             raise ValueError("Reference deployment requires a resource-group or subscription ARM template.")
-        _validate_template(template, policy, author_validation=False, notices=notices)
+        _validate_template(template, policy, author_validation=False, reference_validation=True, notices=notices)
         return
     resources = template.get("resources")
     if not isinstance(resources, list) or not all(isinstance(item, dict) for item in resources):
@@ -258,8 +258,18 @@ def validate_reference_template(template: dict, *, notices: list[str] | None = N
     if len(groups) != configuration["maximumResourceGroups"] or len(deployments) != 1 or len(resources) != 2:
         raise ValueError("A subscription reference requires exactly one resource group and one workload module.")
     group, deployment = groups[0], deployments[0]
-    if set(group) - {"type", "apiVersion", "name", "location"}:
-        raise ValueError("The reference resource group cannot include tags, conditions or extra properties.")
+    if set(group) - {"type", "apiVersion", "name", "location", "tags"}:
+        raise ValueError("The reference resource group cannot include conditions or extra properties.")
+    tags = group.get("tags")
+    if (not isinstance(tags, dict) or any(
+        not isinstance(key, str) or not isinstance(value, str) or key.startswith("[") or value.startswith("[")
+        for key, value in tags.items()
+    )):
+        raise ValueError("Reference resource-group tags must be literal and preserve reviewed existing tags.")
+    if any(tags.get(key) != value for key, value in configuration["requiredGroupTags"].items()):
+        raise ValueError("The reference resource group requires the configured validation tags.")
+    if len({key.casefold() for key in tags}) != len(tags):
+        raise ValueError("Reference resource-group tags cannot have duplicate case-insensitive names.")
     name = group.get("name")
     if not isinstance(name, str) or not name:
         raise ValueError("The reference resource group requires a name.")
@@ -366,6 +376,15 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
             if parent_type and "." not in resource_type.split("/")[0]:
                 resource_type = f"{parent_type}/{resource_type}"
             resource_type = resource_type.lower()
+            if not reference_validation and not author_validation and "tags" in resource:
+                for tags in values(resource["tags"], document):
+                    if not isinstance(tags, dict) or any(
+                        not isinstance(key, str) or key.startswith("[") for key in tags
+                    ):
+                        raise ValueError("Delivery resource tags must have provable literal names.")
+                    forbidden = {name.casefold() for name in policy["deliveryForbiddenTagNames"]}
+                    if any(key.casefold() in forbidden for key in tags):
+                        raise ValueError("Delivery templates cannot include reference-only SecurityControl tags.")
             if (reference_validation and resource_type == "microsoft.resources/resourcegroups"
                     and document is not template):
                 raise ValueError("Only the single root reference resource group may be declared.")
