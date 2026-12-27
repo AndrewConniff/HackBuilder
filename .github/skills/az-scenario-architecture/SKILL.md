@@ -36,6 +36,10 @@ description: >
    design meeting business, identity, networking, residency and security requirements.
    Explain requested services that are unnecessary or unavailable; do not silently
    substitute them. Distinguish Basic/Standard requirements explicitly.
+   Treat the application as a hackathon proof of concept: design only the workflows,
+   components, initialization and operational behavior needed for confirmed acceptance.
+   Do not add production-scale architecture or generic frameworks by default. Keep all required
+   security, permissions, data isolation, recoverability and approval boundaries.
 1. Review the selected [agentic pattern](../az-scenario-requirements/references/agentic-patterns.md)
    against the industry/unit outcome and simpler alternative. Define runtime roles,
    typed handoffs/state, permission boundaries, deterministic policies, human checkpoints,

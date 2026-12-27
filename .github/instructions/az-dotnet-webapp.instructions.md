@@ -1,17 +1,24 @@
 ---
-description: ".NET 10 C# coding standards, project structure, and sample data patterns for demo web applications"
+description: ".NET C# coding standards, project structure, and sample data patterns for demo web applications"
 applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 ---
 
-# .NET 10 Web Application Instructions
+# .NET Web Application Instructions
 
 ## Framework Requirements
 
-- **Target framework**: `net10.0` — always use the latest .NET 10
+- **Target framework**: Default to supported, serviced `net10.0`. `net11.0` is permitted when the SDK, host,
+  runtime image and selected packages support the scenario. Verify current support and explicitly select
+  the target when scaffolding; keep the app, tests, images and deployment configuration consistent.
 - **Project type**: ASP.NET Core Razor Pages (`dotnet new webapp`)
-- **Data strategy**: Use the Azure data service (Storage Table, SQL, Cosmos DB, etc.) when the architecture includes one. Fall back to local JSON seed files only when no data endpoint is specified.
+- **Scope**: Build the smallest complete proof of concept for the confirmed business workflow, not an
+  enterprise platform. Preserve the security, data-boundary and acceptance requirements in the workflow.
+- **Data strategy**: Use the Azure data backend designated for the workflow; use local JSON only when the
+  architecture permits it. Do not select a service solely because it exists elsewhere in the architecture.
 
 ## Project Structure
+
+This is a starting point, not a required entity or CRUD inventory:
 
 ```text
 {ProjectName}.Web/
@@ -19,9 +26,9 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 ├── Program.cs
 ├── appsettings.json
 ├── Models/           → Domain entity classes
-├── Services/         → SampleDataService (in-memory JSON loader)
-├── SeedData/         → JSON files with sample records
-├── Pages/            → Razor Pages (Index + per-entity CRUD)
+├── Services/         → Workflow and selected data services
+├── SeedData/         → Required, publishable sample files when applicable
+├── Pages/            → Razor Pages for required workflows
 └── wwwroot/          → Static assets (CSS, JS)
 ```
 
@@ -37,24 +44,24 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 
 ### Models
 
-- Every model has an `int Id` property
+- Use identifiers and field types that preserve the supplied data and the business workflow
 - Use C# records for immutable data if appropriate
 - Keep models flat — no deep object graphs
-- Include 2-4 entities per industry domain
+- Include only entities needed for the confirmed scenario
 
 ### Services
 
-- When an Azure data service is present: register the appropriate data service (e.g., `TableStorageDataService`) as singleton
-- When no data endpoint: register `SampleDataService` as singleton
+- Register the designated data service with a lifetime appropriate to its dependencies
+- Use `SampleDataService` only when the design permits local JSON data
 - Use `System.Text.Json` for deserialization (not Newtonsoft)
 - Use `Azure.Identity` (`DefaultAzureCredential`) for authenticating to Azure services
 - Load seed data lazily on first access
-- Handle missing files gracefully (return empty list)
+- Report missing or malformed required files explicitly; do not turn missing data into a successful empty result
 
 ### Razor Pages
 
 - One page model per `.cshtml.cs` file
-- Use constructor injection for `SampleDataService`
+- Use constructor injection for the services each page actually needs
 - Keep page models thin — delegate to service
 - Use tag helpers for forms and links
 
@@ -70,7 +77,7 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 - Preserve supplied identity provenance and exact recorded identities across
   seeds, app displays, grounding, evaluations and learner/coach fixtures.
 - Use supplied fixture formats and records; do not generate replacement datasets.
-- Use PascalCase property names in JSON (match C# models)
+- Preserve supplied fixture formats and property names; map them to C# models as needed
 - Include varied data (different statuses, dates, amounts)
 - No real personal information — use fictional names and addresses
 
@@ -84,15 +91,16 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="SeedData\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="SeedData\**\*.json" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 ```
 
 > [!IMPORTANT]
-> The `<Content Include="SeedData\...">` entry ensures JSON seed files are
-> included in the published output. Without this, `azd deploy` will fail
-> to include the data files.
+> The Web SDK includes JSON content by default. Update its metadata rather than duplicating
+> an implicit item. Verify the actual build and publish output; never publish protected fixtures.
+> Use `net11.0` above only when the target selection requirements are met.
 
 ## Dockerfile Requirements (Container Targets)
 
@@ -102,7 +110,7 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
   `UseAppHost=false` does not require a target-architecture SDK. For RID-specific/native output,
   align restore/publish runtime arguments and lock files explicitly; preserve locked restore.
   Diagnose generated Dockerfile platform selection before requesting shared Docker/emulator repair.
-- Base images: `mcr.microsoft.com/dotnet/sdk:10.0` and `mcr.microsoft.com/dotnet/aspnet:10.0`
+- Match SDK and ASP.NET runtime base-image versions to the selected supported .NET target
 - Expose port 8080 (ASP.NET Core default in containers)
 - Set `ASPNETCORE_URLS=http://+:8080`
 - Use `/p:UseAppHost=false` in publish for smaller images
@@ -124,12 +132,11 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 ## Anti-Patterns to Avoid
 
 - ❌ Do not use Entity Framework or any ORM — use native SDKs (`Azure.Data.Tables`, `Microsoft.Azure.Cosmos`, `Microsoft.Data.SqlClient`)
-- ❌ Do not use local JSON seed data when an Azure data service exists in the architecture
+- ❌ Do not substitute local JSON for the Azure backend required by the workflow
 - ❌ Do not use consent-dependent Entra sign-in, anonymous bypasses or hard-coded shared demo passwords
-- ❌ Do not use `HttpClient` to fetch external data
-- ❌ Do not add Swagger/OpenAPI (this is a Razor Pages app, not an API)
+- ❌ Do not add external calls or Swagger/OpenAPI without a confirmed scenario need
 - ❌ Do not use `IConfiguration` for seed data paths — use `IWebHostEnvironment.ContentRootPath`
-- ❌ Do not add health check endpoints (keep the app minimal)
+- ❌ Do not add health check endpoints unless the selected hosting or scenario requires them
 - ❌ Do not store secrets in appsettings.json — use environment variables or managed identity
 
 ## Sample authentication and Azure access
