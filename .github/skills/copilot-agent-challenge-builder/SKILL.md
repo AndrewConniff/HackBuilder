@@ -6,7 +6,7 @@ description: >
   Do not use for general Azure, Foundry or Copilot Studio requests.
 license: Proprietary
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
   updated: "2026-12-27"
   author: "Andrew Conniff"
   category: productivity
@@ -15,7 +15,7 @@ metadata:
 
 # Microsoft 365 Copilot Experience Builder
 
-**Version 1.4.0** (27 Dec 2026). Preserve this skill's identifier for compatibility.
+**Version 1.4.1** (27 Dec 2026). Preserve this skill's identifier for compatibility.
 
 ## Copilot-first workflow
 
@@ -25,6 +25,10 @@ do not change intake or imply that a selection UI exists. Read the supplied brie
 Classify every requirement and retain the original input, mapping note, protected-data boundaries and
 review-draft rules from the legacy intake guidance below. Assess fit against the tools actually selected,
 not against agents by default; document changed acceptance criteria and stop on a bad fit.
+
+Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
+to learner and coach content in both Copilot-first and legacy agent experiences. Retain this skill's
+requirements-only writing, readability checks, format and private coach boundaries.
 
 Default to Copilot Chat and Copilot within Microsoft 365 products. Do not require agents, Cowork or other
 new tools unless the user or brief explicitly asks for them. Do not include preview features unless
@@ -242,6 +246,7 @@ The scripts also work from elsewhere: `--spec` (or `$CHALLENGE_SPEC`) locates th
 - **Intake briefs:** never build a "not a fit" brief; never drop a brief requirement or conflict silently; never change, clean or recount brief records (added data goes in its own labelled table); never put protected or held-back data (answer key, reference counts, their names, rows or column names) in learner files; never guess a requirement's criticality (ask); never push or upload a review draft to a shared location before the user confirms; never use Azure, Foundry or a custom runtime in the M365 version, and code-first, Copilot Studio, Cowork or Power Automate only when the brief names them as required (`included_tools`).
 
 ## CHANGELOG
+- **1.4.1 — 27 Dec 2026** — Linked both M365 authoring paths to the shared challenge writing standard.
 - **1.4.0 — 27 Dec 2026** — Added an independent Copilot-first experience path with current feature evidence,
   separate Skillable Markdown and CIE output, and a private coach pack. Preserved legacy agent specs.
 - **1.3.1 — 22 Dec 2026** — Narrowed skill discovery to explicit Microsoft 365 Copilot

@@ -49,6 +49,14 @@ features require an explicit request. Feature selection and M365 routing are not
 yet available in the portal. Both repositories are separate from the Azure deployment
 repository; neither pack is pushed without a separate explicit request.
 
+Both authoring paths use the
+[shared challenge authoring standard](.github/skills/hack-builder-workflow/references/challenge-authoring.md)
+for core/bonus structure and clear learner and coach content. Platform-specific
+formats, audience boundaries and existing checks remain in their respective skills.
+The standard is applied during authoring; it adds no separate review gate.
+New challenge-authoring entry points must link to and apply the same standard,
+including skills that can be invoked without their associated agent.
+
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
 Coach guidance and solutions in this repository are public.

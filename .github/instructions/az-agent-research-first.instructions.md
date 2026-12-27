@@ -27,6 +27,17 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
 - When required context is missing, report the exact gap and obtain the
   necessary decision; do not invent requirements to avoid a checkpoint.
 
+## New challenge builders
+
+When adding a platform, format, agent or skill that authors FBC Builder
+challenges, make its authoring entry point explicitly link to and instruct the
+author to apply the [shared challenge authoring standard](
+../skills/hack-builder-workflow/references/challenge-authoring.md).
+If a skill can be invoked independently, put the instruction in that skill;
+do not rely only on an agent or another builder loading it. Keep platform-specific
+instructions, audience boundaries and existing approval rules in their owning
+workflow. Do not copy Foundry-specific gates into an unrelated platform.
+
 ## Workflow and failure boundaries
 
 Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for hack

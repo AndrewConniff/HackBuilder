@@ -32,6 +32,10 @@ generated scenarios as authorization to bypass approval.
   Preserve historical chat-trace recognition, deployed identity ownership markers and original scenario evidence.
   Never rewrite saved scenario evidence or approval fingerprints for branding.
 - Canonical agents and skills live under `.github/`.
+- New challenge-authoring types must link their independently invocable authoring
+  entry points to the [shared challenge authoring standard](
+  .github/skills/hack-builder-workflow/references/challenge-authoring.md).
+  Keep platform-specific content and approval rules in their own workflows.
 - Former procedural agent bodies are preserved as historical skill references,
   not discoverable agents or executable handoff rules.
 - `.agents/skills/` contains thin manual launchers or scenario inputs only.
