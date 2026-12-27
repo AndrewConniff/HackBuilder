@@ -282,6 +282,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   };
   return { get, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh, preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
+    setNow: (value) => vm.runInContext(`Date.now = () => ${value}`, context),
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     recoverScenario: () => vm.runInContext("recoverScenario()", context),
     legacyRecoveryText: () => vm.runInContext("recoveryText", context),
@@ -1378,16 +1379,18 @@ test("Recovery is invalidated if the observed chat signal changes", async () => 
 
 test("Old or ambiguous chat signals never imply stopped work or hide blockers", async () => {
   const item = scenario("running");
-  item.progress.updatedAtUtc = "2026-01-01T10:01:00Z";
-  item.chatActivity = { status: "unknown", lastSignal: "stop", observedAtUtc: "2026-01-01T10:00:00Z" };
+  const now = Date.now();
+  item.progress.updatedAtUtc = new Date(now).toISOString();
+  item.chatActivity = { status: "unknown", lastSignal: "stop", observedAtUtc: new Date(now - 1000).toISOString() };
   const ui = await portal({ items: [item] });
   ui.navigate("build");
   await ui.choose();
-  assert.equal(ui.get("recover-scenario").hidden, true);
+  assert.equal(ui.get("scenario-status").textContent, "Building");
+  assert.equal(ui.get("recover-scenario").hidden, false);
   for (const signal of ["tool", "prompt", "stop-blocked"]) {
-    item.chatActivity = { status: "unknown", lastSignal: signal, observedAtUtc: "2026-01-01T10:02:00Z" };
+    item.chatActivity = { status: "unknown", lastSignal: signal, observedAtUtc: new Date(now).toISOString() };
     await ui.refresh();
-    assert.equal(ui.get("recover-scenario").hidden, true, signal);
+    assert.equal(ui.get("scenario-status").textContent, "Building", signal);
     assert.match(ui.get("chat-activity").textContent, /current state unknown/);
   }
   item.progress.status = "waiting_for_user";
@@ -1399,6 +1402,109 @@ test("Old or ambiguous chat signals never imply stopped work or hide blockers", 
   await ui.refresh();
   assert.equal(ui.get("recover-scenario").textContent, "Recover scenario");
   assert.equal(ui.get("recover-scenario").hidden, false);
+});
+
+test("A two-minute-old signal flags unverified activity without automatically dispatching work", async () => {
+  const now = Date.parse("2026-12-27T04:40:00Z");
+  const item = scenario("running");
+  item.progress.updatedAtUtc = new Date(now - 300000).toISOString();
+  item.chatActivity = { status: "unknown", lastSignal: "tool", observedAtUtc: new Date(now - 119999).toISOString() };
+  const ui = await portal({ items: [item] });
+  ui.setNow(now);
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Building");
+  assert.equal(ui.get("recover-scenario").hidden, false);
+  ui.setNow(now + 1);
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+  assert.match(ui.get("recovery-help").textContent, /at least 2 minutes.*activity is unknown.*may still be working/);
+  assert.match(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
+  assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff"].includes(entry.url)), false);
+  item.progress.status = "waiting_for_user";
+  item.progress.nextAction = "Respond in the existing chat.";
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Waiting for you");
+  assert.match(ui.get("agent-next-action").textContent, /Respond in the existing chat/);
+  assert.equal(ui.get("recover-scenario").hidden, true);
+  item.progress.status = "blocked";
+  await ui.refresh();
+  assert.equal(ui.get("recover-scenario").textContent, "Recover scenario");
+  assert.match(ui.get("agent-next-action").textContent, /Respond in the existing chat/);
+});
+
+test("Missing chat signals still offer explicit, guarded recovery without a new chat", async () => {
+  for (const dated of [true, false]) {
+    const item = scenario("running");
+    item.chatLinks = { scenario: true };
+    if (dated) item.progress.updatedAtUtc = "2026-12-27T04:37:00Z";
+    const ui = await portal({ items: [item], messageStatus: "unknown" });
+    ui.setNow(Date.parse("2026-12-27T04:40:00Z"));
+    ui.navigate("build");
+    await ui.choose();
+    assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+    assert.match(ui.get("recovery-help").textContent, dated ? /at least 2 minutes/ : /No dated progress report/);
+    await ui.refresh();
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+    await confirmRecovery(ui);
+    const sends = ui.requests.filter((entry) => entry.url === "/api/conversation/send");
+    assert.equal(sends.length, 1);
+    const body = JSON.parse(sends[0].options.body);
+    assert.equal(body.phase, "scenario");
+    assert.match(body.text, /user typed the exact scenario name test-scenario/);
+    assert.equal(ui.get("recover-scenario").disabled, true);
+    await ui.refresh();
+    await ui.recoverScenario();
+    assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/handoff"), false);
+  }
+});
+
+test("A new signal, report or decision cancels a stale-activity recovery confirmation", async () => {
+  for (const change of ["signal", "reported", "decision"]) {
+    const now = Date.parse("2026-12-27T04:40:00Z");
+    const item = scenario("running");
+    item.progress.updatedAtUtc = new Date(now - 180000).toISOString();
+    item.reportedProgress = { ...item.progress };
+    const ui = await portal({ items: [item] });
+    ui.setNow(now);
+    ui.navigate("build");
+    await ui.choose();
+    ui.get("recover-scenario").listeners.click();
+    ui.get("recovery-confirmation").value = "test-scenario";
+    ui.get("recovery-confirmation").listeners.input();
+    if (change === "signal") {
+      item.chatActivity = { status: "unknown", lastSignal: "tool", observedAtUtc: new Date(now).toISOString() };
+    } else if (change === "reported") {
+      item.reportedProgress.updatedAtUtc = new Date(now).toISOString();
+    } else {
+      item.progress.status = "waiting_for_user";
+    }
+    await ui.refresh();
+    assert.equal(ui.get("recovery-confirm").disabled, true, change);
+    await ui.recoverScenario();
+    assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false, change);
+  }
+});
+
+test("A scoping decision or continuation failure takes precedence over old activity", async () => {
+  const item = scenario("running");
+  item.progress.stage = "requirements";
+  item.progress.updatedAtUtc = "2026-12-27T04:37:00Z";
+  item.scoping = { canRespond: true, responseCurrent: true,
+    response: { continuation: { status: "failed" } } };
+  const ui = await portal({ items: [item] });
+  ui.setNow(Date.parse("2026-12-27T04:40:00Z"));
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+  assert.equal(ui.get("recover-scenario").textContent, "Recover scenario");
+  assert.doesNotMatch(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
+  item.scoping.response = { decision: "confirmed" };
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Ready to start");
+  assert.equal(ui.get("recover-scenario").hidden, true);
+  assert.doesNotMatch(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
 });
 
 test("An older portal backend explains why chat signals are unavailable", async () => {
@@ -1537,19 +1643,19 @@ test("A portal chat recovery request opens confirmation and clears the command o
   assert.equal(ui.requests.filter((entry) => entry.url === "/api/conversation/send").length, 1);
 });
 
-test("Recovery appears beside delete only for scenarios needing attention", async () => {
+test("Recovery appears beside delete for building scenarios and those needing attention", async () => {
   const item = scenario("running");
   const ui = await portal({ items: [item] });
   ui.navigate("build");
   await ui.choose();
-  for (const status of ["running", "in_progress", "waiting_for_user", "saved", "completed"]) {
+  for (const status of ["waiting_for_user", "saved", "completed"]) {
     item.progress.status = status;
     await ui.refresh();
     assert.equal(ui.get("recover-scenario").hidden, true, status);
     assert.equal(ui.get("recovery-help").hidden, true, status);
     assert.equal(ui.get("recovery-status").hidden, true, status);
   }
-  for (const status of ["blocked", "failed"]) {
+  for (const status of ["running", "in_progress", "blocked", "failed"]) {
     item.progress.status = status;
     await ui.refresh();
     assert.equal(ui.get("recover-scenario").hidden, false, status);

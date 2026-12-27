@@ -105,9 +105,12 @@ The portal does not assume the folder belongs to the deleted scenario.
 ### Recover a scenario
 
 For a scenario in **Needs attention**, select it in **Build & validate** and choose **Recover scenario**
-next to **Delete scenario**. For other situations, request recovery in its existing scenario chat.
-If a stop request was observed after an unfinished stage report, **Check / resume in existing chat** is also
-available. The last reported stage and last chat signal are separate; neither proves current activity.
+next to **Delete scenario**. For reported running work, **Check / resume in existing chat** is available even
+without a stop signal. After two minutes without a progress report or linked chat signal, the board marks
+activity as unverified under **Needs attention**; linked scenarios without timestamps are also unverified.
+This does not mean work has stopped: a long-running operation may be silent. The last reported stage and
+last chat signal are separate; neither proves current activity.
+An older portal runtime may not expose chat signals; restart it when active work has safely stopped.
 Check the existing chat and background work before requesting a resume.
 Choose **Check status in VS Code** to reopen the same chat without sending a message. The native session
 indicator can show its current state, but it does not verify background processes. The portal shows a blocker,

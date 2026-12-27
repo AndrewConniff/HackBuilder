@@ -89,6 +89,11 @@ completion and recovery grants no deployment, suitability or composition approva
 milestones, launch a new chat or replay uncertain dispatches. Native chat requests follow the same boundaries.
 For an unfinished reported stage followed by an observed chat stop request, the portal also offers
 **Check / resume in existing chat** through the same exact-name confirmation and delivery safeguards.
+That action is also available while work is reported as running, including when a stop signal is missing.
+After two minutes without a progress report or linked chat signal, the board moves the scenario to
+**Needs attention** and labels its activity unverified. A linked scenario without timestamps is also unverified.
+This is a prompt to inspect the chat, not a finding that work has stopped; long operations can produce no signals.
+An older portal runtime may not expose chat signals at all; restart it when active work has safely stopped.
 The last reported stage and last linked-chat signal are shown separately. A stop hook runs before the turn
 necessarily ends, other hooks may intervene, and hooks can be missing: current activity remains unknown.
 Check the native chat and any background processes before requesting a resume; no polling dispatches work.

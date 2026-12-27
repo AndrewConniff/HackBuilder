@@ -181,17 +181,33 @@ function stopObserved(item) {
     && observation?.lastSignal === "stop" && Number.isFinite(stopped) && Number.isFinite(reportedAt)
     && stopped >= reportedAt;
 }
+function activityConcern(item) {
+  if (!["running", "in_progress"].includes(item.progress.status)
+      || (item.progress.stage || "").startsWith("hack-")) return null;
+  if (item.scoping?.canRespond && item.scoping.responseCurrent
+      && (["failed", "dispatched"].includes(item.scoping.response?.continuation?.status)
+        || briefConfirmed(item))) return null;
+  if (stopObserved(item)) return "stop";
+  const times = [item.progress.updatedAtUtc, item.reportedProgress?.updatedAtUtc, item.chatActivity?.observedAtUtc]
+    .map((value) => Date.parse(value)).filter(Number.isFinite);
+  if (!times.length) return item.chatLinks?.scenario ? "missing" : null;
+  return Date.now() - Math.max(...times) >= 120000 ? "stale" : null;
+}
 function group(item) {
   if (item.scoping?.canRespond && item.scoping.responseCurrent
       && item.scoping.response?.continuation?.status === "failed") return "Needs attention";
   if (item.scoping?.canRespond && item.scoping.responseCurrent
       && item.scoping.response?.continuation?.status === "dispatched") return "Starting";
   if (briefConfirmed(item)) return "Ready to start";
-  if (stopObserved(item)) return "Needs attention";
+  if (activityConcern(item)) return "Needs attention";
   return { running: "Building", in_progress: "Building", handed_off: "Starting",
     waiting_for_user: "Waiting for you", blocked: "Needs attention", failed: "Needs attention",
     completed: "Ready to export", approved: "Scenario approved", saved: "Ready to start" }[item.progress.status]
     || "Status unavailable";
+}
+function recoveryAvailable(item) {
+  const category = group(item);
+  return category === "Needs attention" || category === "Building";
 }
 function hackGroup(item) {
   if (item.actions?.canExport) return "Completed hack creation";
@@ -430,7 +446,7 @@ function openRecoveryDialog(fromChat = false) {
   const item = scenarios.find((entry) => entry.projectSlug === scope.slug);
   const progress = item.progress;
   recoveryProgress = { status: progress.status, stage: progress.stage, updatedAtUtc: progress.updatedAtUtc,
-    activity: JSON.stringify(item.chatActivity || null) };
+    reported: JSON.stringify(item.reportedProgress || null), activity: JSON.stringify(item.chatActivity || null) };
   recoveryInvalidated = false;
   $("recovery-name").textContent = recoveryTarget;
   $("recovery-confirmation").value = "";
@@ -443,9 +459,10 @@ function updateRecoveryConfirmation() {
   const scope = conversationScope();
   const item = scenarios.find((entry) => entry.projectSlug === recoveryTarget);
   const changed = !scope || scope.phase !== "scenario" || scope.slug !== recoveryTarget
-    || !item || group(item) !== "Needs attention"
+    || !item || !recoveryAvailable(item)
     || item.progress.status !== recoveryProgress.status || item.progress.stage !== recoveryProgress.stage
     || item.progress.updatedAtUtc !== recoveryProgress.updatedAtUtc
+    || JSON.stringify(item.reportedProgress || null) !== recoveryProgress.reported
     || JSON.stringify(item.chatActivity || null) !== recoveryProgress.activity;
   const chatUnavailable = !scope || !conversations.get(scope.key)?.canSend;
   recoveryInvalidated ||= changed || chatUnavailable;
@@ -463,7 +480,7 @@ async function recoverScenario() {
       || $("recovery-confirmation").value !== recoveryTarget
       || scope.phase !== "scenario" || !recoverySupported || busy || conversationSending) return;
   const item = scenarios.find((entry) => entry.projectSlug === scope.slug);
-  if (!item || group(item) !== "Needs attention") return;
+  if (!item || !recoveryAvailable(item)) return;
   const current = conversations.get(scope.key);
   const previous = recoveryState(scope, current);
   if (!current?.canSend || (previous && previous.status !== "failed")) return;
@@ -702,7 +719,10 @@ function drawScenarioBoard(items, id, hack = false) {
       const heading = document.createElement("strong");
       heading.textContent = item.projectSlug;
       const stage = document.createElement("small");
-      stage.textContent = hack && name === "Ready for hack creation" ? "Approved reference; ready to create materials."
+      stage.textContent = !hack && activityConcern(item)
+        ? `${item.progress.stage ? `${item.progress.stage.replaceAll("-", " ")} - ` : ""}`
+          + "Activity unverified; check the existing chat."
+        : hack && name === "Ready for hack creation" ? "Approved reference; ready to create materials."
         : hack && name === "Completed hack creation" ? "Packages validated; event not deployed."
         : item.progress.stage
         ? `${item.progress.stage.replaceAll("-", " ")} - ${item.progress.status === "in_progress"
@@ -979,11 +999,19 @@ async function detail() {
   $("independent-work").textContent = item.progress.independentWork
     ? `Agent-reported independent work: ${item.progress.independentWork}` : "";
   $("check-chat-status").disabled = busy || (item.progress.status === "saved" && !item.chatLinks?.scenario);
-  const recoveryNeeded = group(item) === "Needs attention";
-  $("recover-scenario").textContent = stopObserved(item) ? "Check / resume in existing chat" : "Recover scenario";
-  $("recovery-help").textContent = stopObserved(item)
-    ? "A stop was requested after the last report, but current activity is unknown. Check the existing chat first; "
-      + "if work is not active, request a verified resume. This grants no new permissions or approvals."
+  const concern = activityConcern(item);
+  const recoveryNeeded = recoveryAvailable(item);
+  const running = ["running", "in_progress"].includes(item.progress.status) && group(item) === "Building";
+  $("recover-scenario").textContent = concern || running ? "Check / resume in existing chat" : "Recover scenario";
+  $("recovery-help").textContent = concern
+    ? `${concern === "stop" ? "A stop was requested after the last report."
+      : concern === "missing" ? "No dated progress report or linked chat signal is available."
+      : "No progress report or linked chat signal has been available to this portal for at least 2 minutes."} `
+      + "Current activity is unknown; the agent may still be working or waiting. Check the existing chat and "
+      + "background work first; only request a resume if it is safe. This grants no new permissions or approvals."
+    : running
+    ? "Current activity is unknown. Check the existing chat and background work first; only request a resume "
+      + "if it is safe. This grants no new permissions or approvals."
     : "Ask the existing scenario agent to inspect the blocker and resume from verified work. Check that it is not "
       + "already working. Recovery does not grant deployment or suitability approval.";
   for (const id of ["recover-scenario", "recovery-help", "recovery-status"]) $(id).hidden = !recoveryNeeded;
