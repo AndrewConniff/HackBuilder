@@ -8,6 +8,7 @@ let busy = false;
 let polling = false;
 let scenarioGeneration = 0;
 let fileSignature = "";
+let diagramSignature = "";
 let selectionVersion = 0;
 let reviewContext = null;
 let reviewSignature = "";
@@ -779,6 +780,10 @@ async function select(slug) {
   selected = slug;
   writeActiveStorage(activeScenarioKey, slug);
   fileSignature = "";
+  diagramSignature = "";
+  $("diagram-panel").hidden = true;
+  $("diagram-panel").open = false;
+  $("diagram-files").textContent = "Checking generated diagram files...";
   reviewContext = null;
   reviewSignature = "";
   deploymentSummaryContext = null;
@@ -845,6 +850,50 @@ function prepareReviewReply(kind, stageId, status) {
   }
   prepareScenarioDraft(scope, text);
 }
+function renderDiagrams(files, item) {
+  const stage = item.stages?.find((entry) => entry.id === "diagrams");
+  if (stage?.status !== "completed") return;
+  const diagrams = [
+    ["03-architect-diagram.png", "Architecture diagram"],
+    ["04-runtime-diagram.png", "Runtime diagram"],
+  ];
+  const listed = diagrams.map(([path]) => files.find((file) => file.audience === "reference" && file.path === path));
+  const signature = JSON.stringify([item.projectSlug, stage.updatedAtUtc, listed]);
+  if (signature === diagramSignature) return;
+  diagramSignature = signature;
+  $("diagram-files").replaceChildren(...diagrams.map(([path, label], index) => {
+    const figure = document.createElement("figure");
+    const caption = document.createElement("figcaption");
+    caption.textContent = label;
+    figure.append(caption);
+    const file = listed[index];
+    if (!file || file.size > 5 * 1024 * 1024) {
+      const notice = document.createElement("p");
+      notice.textContent = !file ? `${path} is not available in the scenario's reference files.`
+        : `${path} exceeds the 5 MiB preview limit. Open it in the scenario workspace in VS Code.`;
+      figure.append(notice);
+      return figure;
+    }
+    const url = `/api/file?project=${encodeURIComponent(item.projectSlug)}&path=${encodeURIComponent(path)}`;
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", `Open ${label.toLowerCase()} at full size`);
+    const image = document.createElement("img");
+    image.alt = label;
+    image.loading = "lazy";
+    image.src = url;
+    const notice = document.createElement("p");
+    notice.hidden = true;
+    notice.setAttribute("role", "status");
+    notice.textContent = `Unable to load ${path}. Check the scenario file in VS Code.`;
+    image.addEventListener("error", () => { image.hidden = true; notice.hidden = false; });
+    link.append(image);
+    figure.append(link, notice);
+    return figure;
+  }));
+}
 function renderMilestones(stages, listId, countId, item = null) {
   const statuses = { completed: "Completed", running: "Running", waiting_for_user: "Waiting for your input",
     blocked: "Blocked", failed: "Failed", handed_off: "Handed off", available: "Artifacts available",
@@ -855,8 +904,9 @@ function renderMilestones(stages, listId, countId, item = null) {
     ? `${stages.filter((stage) => stage.status === "completed").length} of ${stages.length} milestones completed`
     : "No stage history available";
   if (listId === "stage-history") {
-    for (const id of ["brief-panel", "deployment-review", "deployment-summary", "suitability-review",
+    for (const id of ["brief-panel", "diagram-panel", "deployment-review", "deployment-summary", "suitability-review",
       "suitability-unavailable"]) $("milestone-panels").append($(id));
+    $("diagram-panel").hidden = !stages.some((stage) => stage.id === "diagrams" && stage.status === "completed");
   }
   $(listId).replaceChildren(...stages.map((stage) => {
     const li = document.createElement("li");
@@ -970,6 +1020,7 @@ function renderMilestones(stages, listId, countId, item = null) {
       if (stage.id === "requirements" && (item?.scoping?.available || item?.scoping?.canRespond)) {
         li.append($("brief-panel"));
       }
+      if (stage.id === "diagrams" && stage.status === "completed") li.append($("diagram-panel"));
       if (stage.id === "deployment" && !$("deployment-summary").hidden && !summaryResponse) {
         li.append($("deployment-summary"));
       }
@@ -987,6 +1038,11 @@ async function detail() {
   if (!item) return;
   $("scenario-title").textContent = item.title;
   $("scenario-status").textContent = group(item);
+  const awaitingFirstReport = item.progress.status === "handed_off" && !item.progress.stage
+    && !item.progress.updatedAtUtc && !item.scoping?.canRespond;
+  $("summary-panel").dataset.handoff = String(awaitingFirstReport);
+  $("handoff-heading").hidden = !awaitingFirstReport;
+  $("handoff-guidance").hidden = !awaitingFirstReport;
   $("summary").textContent = item.progress.summary;
   const needsAction = ["blocked", "failed", "waiting_for_user"].includes(item.progress.status);
   $("agent-next-action").hidden = !needsAction;
@@ -1116,6 +1172,7 @@ async function detail() {
   renderScopingResponse(item);
   const files = await api(`/api/files?project=${encodeURIComponent(slug)}`);
   if (version !== selectionVersion) return;
+  renderDiagrams(files, item);
   let hasExport = false;
   for (const audience of ["learner", "coach"]) {
     const available = actions.canExport && files.some((file) => file.audience === audience);

@@ -1286,6 +1286,64 @@ test("A new scenario opens the permission reminder without overriding the user's
   assert.equal(returning.get("editor-permissions").open, false);
 });
 
+test("A new handoff highlights the first report and clears the notice when progress arrives", async () => {
+  const item = scenario("handed_off");
+  item.progress.summary = "Brief sent; waiting for the agent's first status report.";
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("summary-panel").dataset.handoff, "true");
+  assert.equal(ui.get("handoff-heading").hidden, false);
+  assert.equal(ui.get("handoff-guidance").hidden, false);
+  assert.match(html, /Waiting for the first agent update/);
+  assert.match(html, /does not confirm\s+the agent has started/);
+  assert.match(css, /#summary-panel\[data-handoff="true"\][^{]*\{[^}]*border-left-width/);
+  await ui.refresh();
+  assert.equal(ui.requests.some((entry) => ["/api/handoff", "/api/chat-open", "/api/conversation/send"]
+    .includes(entry.url)), false);
+  item.progress = { status: "running", stage: "requirements", updatedAtUtc: new Date().toISOString(),
+    summary: "Reviewing the imported requirements." };
+  await ui.refresh();
+  assert.equal(ui.get("summary-panel").dataset.handoff, "false");
+  assert.equal(ui.get("handoff-heading").hidden, true);
+  assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("summary").textContent, "Reviewing the imported requirements.");
+});
+
+test("Handoff notice preserves scoping-only wording and does not hide a pending brief decision", async () => {
+  const item = scenario("handed_off");
+  item.progress.summary = "Brief sent for AI scoping only; answer follow-up questions in the agent chat.";
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("summary-panel").dataset.handoff, "true");
+  assert.match(ui.get("summary").textContent, /scoping only/);
+  item.scoping = { canRespond: true, available: true, responseCurrent: false, text: "# Scenario brief" };
+  await ui.refresh();
+  assert.equal(ui.get("summary-panel").dataset.handoff, "false");
+  assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.match(ui.get("next-action").textContent, /Review Your scenario brief/);
+});
+
+test("Handoff notice follows the selected scenario", async () => {
+  const handoff = scenario("handed_off");
+  const blocked = scenario("blocked");
+  blocked.projectSlug = "blocked-scenario";
+  blocked.progress.summary = "An explicit decision is needed.";
+  const ui = await portal({ items: [handoff, blocked] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("handoff-guidance").hidden, false);
+  ui.get("active-project").value = "blocked-scenario";
+  await ui.get("active-project").listeners.change();
+  assert.equal(ui.get("summary-panel").dataset.handoff, "false");
+  assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("summary").textContent, "An explicit decision is needed.");
+  ui.get("active-project").value = "test-scenario";
+  await ui.get("active-project").listeners.change();
+  assert.equal(ui.get("handoff-guidance").hidden, false);
+});
+
 test("Reported activity, existing artifacts and incomplete milestone data do not auto-open permissions", async () => {
   for (const activity of ["running", "completed", "available", "blocked", "progress", "missing"]) {
     const item = scenario("handed_off");
@@ -1936,6 +1994,78 @@ test("Portal distinguishes its conversation from VS Code and supports light/dark
   assert.match(css, /:root\[data-theme="dark"\]/);
   assert.match(css, /:root:not\(\[data-theme="light"\]\)/);
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+});
+
+test("Completed diagrams appear in a collapsed milestone viewer that stays open during polling", async () => {
+  const item = scenario("running");
+  item.stages = [{ id: "diagrams", label: "Architecture and runtime diagrams", status: "completed",
+    summary: "Diagrams generated", updatedAtUtc: "2026-12-27T00:00:00Z" }];
+  const files = [
+    { audience: "reference", path: "03-architect-diagram.png", size: 100 },
+    { audience: "reference", path: "04-runtime-diagram.png", size: 200 },
+  ];
+  const ui = await portal({ items: [item], files });
+  ui.navigate("build");
+  await ui.choose();
+  const panel = ui.get("diagram-panel");
+  assert.equal(panel.hidden, false);
+  assert.notEqual(panel.open, true);
+  assert.equal(panel.parentNode, ui.get("stage-history").children[0]);
+  const figures = ui.get("diagram-files").children;
+  assert.equal(figures.length, 2);
+  assert.equal(figures[0].children[0].textContent, "Architecture diagram");
+  assert.equal(figures[0].children[1].children[0].alt, "Architecture diagram");
+  assert.equal(figures[0].children[1].href,
+    "/api/file?project=test-scenario&path=03-architect-diagram.png");
+  assert.equal(figures[1].children[1].children[0].alt, "Runtime diagram");
+  panel.open = true;
+  await ui.refresh();
+  assert.equal(panel.open, true);
+  assert.equal(ui.get("diagram-files").children[0], figures[0]);
+  assert.equal(ui.requests.some((request) => request.options.method === "POST"
+    && request.url !== "/api/prerequisites/plan"), false);
+});
+
+test("Diagram viewer waits for completion and reports missing, oversized or unreadable files", async () => {
+  const item = scenario("running");
+  item.stages = [{ id: "diagrams", label: "Architecture and runtime diagrams", status: "running",
+    summary: "Creating diagrams" }];
+  const files = [{ audience: "reference", path: "03-architect-diagram.png", size: 6 * 1024 * 1024 }];
+  const ui = await portal({ items: [item], files });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("diagram-panel").hidden, true);
+  item.stages[0].status = "completed";
+  await ui.refresh();
+  assert.equal(ui.get("diagram-panel").hidden, false);
+  assert.match(ui.get("diagram-files").children[0].children[1].textContent, /5 MiB preview limit/);
+  assert.match(ui.get("diagram-files").children[1].children[1].textContent, /not available/);
+  files[0].size = 100;
+  files.push({ audience: "reference", path: "04-runtime-diagram.png", size: 100 });
+  await ui.refresh();
+  const figure = ui.get("diagram-files").children[0];
+  const image = figure.children[1].children[0];
+  image.listeners.error();
+  assert.equal(image.hidden, true);
+  assert.equal(figure.children[2].hidden, false);
+  assert.match(figure.children[2].textContent, /Unable to load/);
+});
+
+test("Diagram viewer resets when switching scenarios", async () => {
+  const first = scenario("running");
+  first.stages = [{ id: "diagrams", label: "Diagrams", status: "completed", summary: "Done" }];
+  const second = scenario("running");
+  second.projectSlug = "second-scenario";
+  second.stages = [{ id: "diagrams", label: "Diagrams", status: "completed", summary: "Done" }];
+  const files = [{ audience: "reference", path: "03-architect-diagram.png", size: 100 }];
+  const ui = await portal({ items: [first, second], files });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("diagram-panel").open = true;
+  ui.get("active-project").value = "second-scenario";
+  await ui.get("active-project").listeners.change();
+  assert.equal(ui.get("diagram-panel").open, false);
+  assert.match(ui.get("diagram-files").children[0].children[1].href, /project=second-scenario/);
 });
 
 test("Milestone checklist visibly preserves completion, pending work, timestamps and limitations", async () => {

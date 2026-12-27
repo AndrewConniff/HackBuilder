@@ -236,7 +236,13 @@
     </section>
     <section id="scenario" class="panel" hidden aria-labelledby="scenario-title">
       <div class="section-heading"><h2 id="scenario-title"></h2><span id="scenario-status" class="tag"></span></div>
-      <p id="summary" role="status"></p>
+      <div id="summary-panel">
+        <strong id="handoff-heading" hidden>Waiting for the first agent update</strong>
+        <p id="summary" role="status"></p>
+        <p id="handoff-guidance" hidden>VS Code was asked to open the agent chat, but this does not confirm
+          the agent has started. If no update appears, use Check status in VS Code below to review the chat
+          and any permission prompts.</p>
+      </div>
       <p id="agent-next-action" hidden></p>
       <p id="independent-work" hidden></p>
       <div class="section-heading">
@@ -253,6 +259,10 @@
         from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
       <p id="recovery-status" role="status" hidden></p>
       <div id="milestone-panels">
+      <details id="diagram-panel" hidden>
+        <summary>View architecture and runtime diagrams</summary>
+        <div id="diagram-files"><p>Checking generated diagram files...</p></div>
+      </details>
       <section id="brief-panel">
       <details id="scoping-notes" class="brief-document" hidden open>
         <summary class="brief-document-heading">

@@ -87,6 +87,11 @@ header, .section-heading { justify-content: space-between; }
 h1, h2, h3, p { margin: 0 0 12px; }
 h1 { font-size: 25px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 .panel { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+#summary-panel[data-handoff="true"] { margin-bottom: 16px; padding: 14px 16px;
+  border: 1px solid var(--accent); border-left-width: 5px; border-radius: 8px; background: var(--surface); }
+#handoff-heading { display: block; margin-bottom: 4px; font-size: 16px; }
+#summary-panel[data-handoff="true"] #summary { margin-bottom: 6px; }
+#handoff-guidance { margin: 0; color: var(--muted); }
 main > section { margin-bottom: 24px; }
 .editor-notice { padding: 18px; border: 2px solid #9c4600; border-left-width: 6px;
   border-radius: 8px; background: var(--surface); }
@@ -160,8 +165,11 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history .milestone-action { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
 .stage-history .milestone-actions { grid-column: 2 / -1; }
 .stage-history #brief-panel, .stage-history #deployment-review, .stage-history #deployment-summary,
-.stage-history #suitability-review, .stage-history #suitability-unavailable {
+.stage-history #suitability-review, .stage-history #suitability-unavailable, .stage-history #diagram-panel {
   grid-column: 2 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.stage-history #diagram-panel figure { margin: 16px 0; }
+.stage-history #diagram-panel figcaption { margin-bottom: 8px; font-weight: 600; }
+.stage-history #diagram-panel img { display: block; max-width: 100%; height: auto; }
 .stage-history .markdown { max-height: 520px; overflow: auto; }
 .stage-history [data-status="blocked"],
 .stage-history [data-status="failed"] { border-color: var(--error); }

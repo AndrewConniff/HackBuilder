@@ -40,12 +40,78 @@
     },
     {
       "schemaVersion": 1,
-      "id": "2nd-proseware",
-      "title": "Proseware Schedule Variance Analysis",
-      "summary": "Deterministic theme-park schedule comparison with grounded Foundry interpretation and named human review",
-      "industry": "Media & Communications",
+      "id": "2nd-lamna-healthcare",
+      "title": "Lamna Healthcare Appointment Reminders",
+      "summary": "A synthetic health-provider workflow that cleans patient data, predicts no-show risk, plans consent-safe multilingual reminders and requires named human approval.",
+      "industry": "Healthcare / Life Sciences",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "container-registry",
+        "managed-identity"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability",
+        "safe-delivery"
+      ],
+      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "azure.yaml",
+        "infra",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "patient access",
+        "operations"
+      ],
+      "manifestDigest": "f15751df766acfe3b6ee43963a7d223e75f09a9252b23123494b44be5bab7082"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "2nd-lamna-healthcome",
+      "title": "2nd lamna healthcome",
+      "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
+      "industry": null,
+      "businessUnits": null,
       "services": [],
       "domains": [],
+      "artifacts": [
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "manifestDigest": "21d62072077efd410625b113134112bc9bb8d3216e6c005565a3c17cd0a87ed2"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "2nd-proseware",
+      "title": "Proseware Schedule Variance Analysis",
+      "summary": "Provisional theme-park schedule variance reference with Foundry interpretation and human review; implementation and policy-compliant hosting remain incomplete.",
+      "industry": "Media & Communications",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "managed-identity",
+        "monitor",
+        "container-registry"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "cost-controls",
+        "observability",
+        "safe-delivery"
+      ],
       "artifacts": [
         "01-requirements.md",
         "02-architecture-assessment.md",
@@ -56,12 +122,12 @@
         "src"
       ],
       "source": null,
-      "metadataStatus": "needs-review",
+      "metadataStatus": "curated",
       "businessUnits": [
         "operations",
         "workforce management"
       ],
-      "manifestDigest": "176b85358c75887d7040e7cfaf412379215aca03a7f003ef55018d26f895a8e1"
+      "manifestDigest": "309a44b97d3edf1464acfe9714ecfc7b7a47ee9db8468c5f205cca58539e54fd"
     },
     {
       "schemaVersion": 1,
@@ -104,44 +170,6 @@
         "operational-excellence"
       ],
       "manifestDigest": "2404df3cd681195fbe4faedc7772ba30a9ecc9a130bec55c182150a08db7c500"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "2nd-lamna-healthcare",
-      "title": "Lamna Healthcare Appointment Reminders",
-      "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",
-      "industry": "Healthcare / Life Sciences",
-      "services": [
-        "foundry",
-        "storage",
-        "container-apps",
-        "container-registry",
-        "monitor",
-        "managed-identity"
-      ],
-      "domains": [
-        "identity",
-        "data-protection",
-        "observability",
-        "safe-delivery"
-      ],
-      "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "curated",
-      "businessUnits": [
-        "patient access",
-        "operations"
-      ],
-      "manifestDigest": "1d74fbf09c6c5a905a214ba9f43f459e8546373d8e00ce3030f80e25773dbdc7"
     },
     {
       "schemaVersion": 1,
