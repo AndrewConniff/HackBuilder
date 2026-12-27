@@ -22,9 +22,9 @@ def items(n):
     if c.get("release_message"):
         msg = c["release_message"] + (("\n\nRun these evaluation prompts and record each result in your Evidence Log:\n" + eval_prompts()) if n == EVAL_AT and S.get("evaluations") else "")
         out.append((f"msg{n}", "Release message for teams", "Paste into the event chat", msg))
-    if n == 0:
+    if spec.experience_mode(S) == "agent" and n == 0:
         out.append(("v1", "Agent v1 setup (Challenge 1)", "What a correct v1 looks like: one knowledge source, no skills", AGENT["instructions_v1"]))
-    if n == 1 and AGENT.get("instructions_v2"):
+    if spec.experience_mode(S) == "agent" and n == 1 and AGENT.get("instructions_v2"):
         out.append(("v2", "Agent instructions v2 (Challenge 2)", "Share only after hint 3", AGENT["instructions_v2"]))
     if n == 2 and AGENT.get("instructions_v3"):
         out.append(("v3", "Agent instructions v3 (end of the hack)", "Share only after hint 3", AGENT["instructions_v3"]))

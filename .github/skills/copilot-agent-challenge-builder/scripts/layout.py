@@ -171,7 +171,7 @@ import spec
 _CH = spec.CH
 def _g(n): return spec.need(n) or None
 NAV_LEARNER = [
- ("Start here", [("index.html","home","Story &amp; introduction",None,None),("team.html","people","Team personas",None,None),("architecture.html","diagram","Agent architecture",None,None)]),
+ ("Start here", [("index.html","home","Story &amp; introduction",None,None),("team.html","people","Team personas",None,None),("architecture.html","diagram","Solution architecture" if spec.experience_mode(spec.S) == "copilot" else "Agent architecture",None,None)]),
  ("The hack: Challenges 1–3", [(spec.fname(c["n"]), c["icon"], c["title"], str(c["n"]+1), _g(c["n"])) for c in _CH if not spec.is_bonus(c["n"])]),
  ("Finish", [("finish.html","trophy","Hack complete",None,3)]),
  ("Bonus (optional)", [(spec.fname(c["n"]), "star", c["title"], f'B{c["n"]-2}', 3) for c in _CH if spec.is_bonus(c["n"])]),

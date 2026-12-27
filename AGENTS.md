@@ -13,8 +13,10 @@ skills with no specialist delegation or agent fanout. The scenario context owns
 story, requirements, architecture, Bicep, app, authorized deployment/runtime checks
 and demonstration. Composition only distills the approved reference and authors
 the starter, challenges, learner and private coach materials.
-The separate `m365-challenge-builder` handles explicitly requested M365 challenges;
-the portal does not yet provide its selection or handoff.
+The separate `m365-challenge-builder` handles explicitly requested M365 Copilot experiences.
+One build generates Skillable Markdown and a CIE site, with a separate private coach pack.
+It defaults to Copilot Chat and Microsoft 365 apps; agents, Cowork and other new tools require an
+explicit request, as do preview features. The portal does not yet provide builder or feature selection.
 
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical

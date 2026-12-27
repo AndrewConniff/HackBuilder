@@ -51,7 +51,8 @@ if os.path.abspath(ROOT) in (RUN, spec.DIR, os.path.abspath(os.sep)) or spec.DIR
     raise SystemExit(f"--out {ROOT}: pick an output folder of its own (it is emptied on every build), e.g. pack")
 shutil.rmtree(ROOT, ignore_errors=True)
 for p in (DATA, CB, RS, BUILD): os.makedirs(p)
-subprocess.run([sys.executable, os.path.join(HERE, "gen.py"), SITE], check=True, stdout=subprocess.DEVNULL, env=os.environ.copy())
+COPILOT = spec.experience_mode(S) == "copilot"
+subprocess.run([sys.executable, os.path.join(HERE, "gen_copilot.py" if COPILOT else "gen.py"), SITE], check=True, stdout=subprocess.DEVNULL, env=os.environ.copy())
 def h2(ic, t, id_=None):
     i = f' id="{id_}"' if id_ else ''
     return f'<h2{i}>{icon(ic,22)}{t}</h2>'
@@ -245,11 +246,18 @@ xlsx(mrows, f"{DATA}/data-manifest.xlsx", "Manifest")
 xlsx(manifest(list(built.items()), sorted({c for f, g, _ in built.values() for c in g["sums"]}), True), f"{CP}/data-manifest.xlsx", "Manifest all files")
 
 dn = f"> **{DNOTE}**\n\n" if DNOTE else ""
-open(f"{DATA}/README.md", "w", encoding="utf-8").write(dn + (D.get("readme_md") or (
+data_readme = (
+    f"# Lab files - {spec.EXP['brand']}\n\n"
+    "Keep the original files unchanged. Check the manifest before using a team copy.\n"
+    "Your coach shares later files at the right time.\n"
+    if COPILOT else
     f"# Lab files - {spec.EXP['brand']}\n\nYour Data Steward copies these files into a Lab files library in your team's SharePoint site (or a OneDrive folder),\n"
     "checks every file against data-manifest.xlsx (names, sheets, row counts and control sums) and records the library URL as the team's single source of truth.\n\n"
     "| File | Used by | Purpose |\n| --- | --- | --- |\n" + "".join(f"| {r[0]} | {r[mrows[0].index('Released')]} | {r[1]} |\n" for r in mrows[1:]) +
-    "\nKeep the originals unchanged. The coach releases later packets at their checkpoints.\n")))
+    "\nKeep the originals unchanged. The coach releases later packets at their checkpoints.\n"
+)
+open(f"{DATA}/README.md", "w", encoding="utf-8").write(dn + (D.get("readme_md") or (
+    data_readme)))
 
 # ---- coach material (coach pack only)
 ev = [["Id", "Category", "Prompt", "Required", "Prohibited", "PassRule"]] + [[e["id"], e["category"], e["prompt"], e["required"], e["prohibited"], e["pass_rule"]] for e in S.get("evaluations", [])]
@@ -257,18 +265,20 @@ if len(ev) > 1:
     with open(f"{CP}/evaluations.csv", "w", newline='', encoding='utf-8') as fh: csv.writer(fh).writerows(ev)
     xlsx(ev, f"{CP}/evaluations.xlsx", "Evaluations")
 AG = spec.AGENT
-open(f"{CP}/reference-agent-instructions.txt", "w", encoding="utf-8").write((f"{DNOTE}\n\n" if DNOTE else "") +
-    "AGENT v1 SETUP (Challenge 1: one knowledge source, no skills)\n" + AG["instructions_v1"] +
-    ("\n\nAGENT v2 (Challenge 2)\n" + AG["instructions_v2"] if AG.get("instructions_v2") else "") +
-    "\n\nAGENT v3 INSTRUCTIONS - END OF THE HACK (share after hint 3)\n" + AG["instructions_v3"] +
-    ("\n\nAGENT WITH BONUS WORK (optional bonus challenges)\n" + AG["instructions_final"] if AG.get("instructions_final") else "") + "\n")
+if not COPILOT:
+    open(f"{CP}/reference-agent-instructions.txt", "w", encoding="utf-8").write((f"{DNOTE}\n\n" if DNOTE else "") +
+        "AGENT v1 SETUP (Challenge 1: one knowledge source, no skills)\n" + AG["instructions_v1"] +
+        ("\n\nAGENT v2 (Challenge 2)\n" + AG["instructions_v2"] if AG.get("instructions_v2") else "") +
+        "\n\nAGENT v3 INSTRUCTIONS - END OF THE HACK (share after hint 3)\n" + AG["instructions_v3"] +
+        ("\n\nAGENT WITH BONUS WORK (optional bonus challenges)\n" + AG["instructions_final"] if AG.get("instructions_final") else "") + "\n")
 for _k in ("instructions_v3", "instructions_final"):
     if len(AG.get(_k, "")) > 8000: raise SystemExit(f"{_k} exceeds the 8,000-character Agent Builder limit")
 exp = S["coach"].get("expected_results_md")
 if not exp:
     exp = "# Expected results - coach only\n\n"
     for c in spec.CH:
-        exp += f"## {spec.label(c['n'])}{' (optional bonus)' if spec.is_bonus(c['n']) else ''} - {c['title']} (agent {spec.version(c['n'])}, {spec.plural(spec.skill_count(c['n']))})\n\n"
+        progress = "" if COPILOT else f" (agent {spec.version(c['n'])}, {spec.plural(spec.skill_count(c['n']))})"
+        exp += f"## {spec.label(c['n'])}{' (optional bonus)' if spec.is_bonus(c['n']) else ''} - {c['title']}{progress}\n\n"
         exp += "".join(f"- {a}: {b}\n" for a, b in c["coach"].get("expected", [])) + "\n"
     exp += "## Control totals\n\n| File | Released | Rows | Columns | Sums | Totals |\n| --- | --- | --- | --- | --- | --- |\n"
     exp += "".join(f"| {fn} | {rel(f.get('release',0))} | {g['rows']} | {g['columns']} | {'; '.join(f'{k} {v}' for k, v in g['sums'].items())} | {basis(f)} |\n" for fn, (f, g, _) in built.items())
@@ -281,12 +291,16 @@ for x in spec.SKILLS:
         z.writestr("SKILL.md", md.encode("utf-8"))
         for fn, txt in ref.get("resources", {}).items(): z.writestr(fn, txt.encode("utf-8"))
 EXP = spec.EXP
+learner_intro = ("Teams use Copilot Chat and Microsoft 365 apps for three core challenges and two optional bonuses."
+    if COPILOT else
+    "A Microsoft 365 Copilot hack with three core challenges and two optional bonus challenges. Teams build one\n"
+    "agent in Agent Builder. It starts with one knowledge source and no skills (v1). By the end of Challenge 3 (v3)\n"
+    f"it has {spec.plural(spec.skill_count(2))} that each check their own work, and the team has finished the hack.\n"
+    "The bonus challenges add stretch work for teams with time left.")
+reference_line = "" if COPILOT else "- reference-agent-instructions.txt, reference-skills/ - share only after hint 3\n"
 open(f"{SITE}/README.md", "w", encoding="utf-8").write(dn + f"""# {EXP['brand']} - participant pages
 
-A Microsoft 365 Copilot hack with three core challenges and two optional bonus challenges. Teams build one
-agent in Agent Builder. It starts with one knowledge source and no skills (v1). By the end of Challenge 3 (v3)
-it has {spec.plural(spec.skill_count(2))} that each check their own work, and the team has finished the hack.
-The bonus challenges add stretch work for teams with time left.
+{learner_intro}
 
 ## Pages
 - index.html - story, how the hack works, personas, how progress works, schedule, lab files
@@ -298,14 +312,22 @@ The bonus challenges add stretch work for teams with time left.
 - data/ - the lab files and data-manifest.xlsx
 
 ## Progress and unlock codes
-Only Challenge 1 is open at the start. Locked challenges and the parts of the site that belong to them are
-encrypted: they can't be read, even in the page source, until a coach checks the team's evidence and enters
-that challenge's code. The Challenge 3 code opens both bonus challenges and the Hack complete page.
+Only Challenge 1 is open at the start in the CIE site. The coach checks the team's evidence before opening
+the next page. The separate Skillable Markdown instructions are also in this repository and are publicly
+readable. These checkpoints are for pacing, not confidentiality. The Challenge 3 code opens both bonus
+challenges and the Hack complete page.
 Unlocking needs Edge or Chrome over https or a local file. The codes are only in the coach's private repository.
 
 ## Host it
 - GitHub Pages: this folder is the repository root. Settings > Pages > Deploy from a branch (root).
 - Locally: double-click index.html. Every page is self-contained.
+
+## Skillable and CIE
+- Challenger Instructions/ and Coach Instructions/ hold the separate Skillable Markdown pages.
+- Challenger Assets/ contains learner data; Coach Assets/ documents prerequisites. No tenant is provisioned.
+- CIE/ contains the same learner experience as a site. Its data is in CIE/data/.
+- The organizer must provide an eligible Microsoft 365 tenant, accounts and licenses.
+- The private coach pack is separate and must never be published in this repository.
 """)
 lrepo = f" ({EXP['learner_repo']})" if EXP.get("learner_repo") else ""; crepo = f" ({EXP['coach_repo']})" if EXP.get("coach_repo") else ""
 open(f"{CP}/README.md", "w", encoding="utf-8").write(dn + f"""# {EXP['brand']} - coach pack (PRIVATE coach repository{crepo})
@@ -323,7 +345,7 @@ another version of this hack. A lab platform that publishes a repository gets th
   reference counts: coach only, never released)
 - evaluations.xlsx/.csv - share the prompts at the evaluation challenge, never the pass rules
 - expected-results.md - reference numbers and control totals
-- reference-agent-instructions.txt, reference-skills/ - share only after hint 3
+{reference_line}
 - data-manifest.xlsx - every file of both packs, with its folder, release point, source and control totals
 - deliveries.md - every delivery of this hack (date, code set); a new cohort gets a new code set
 - build/ - everything needed to rebuild: spec/ (content spec, data, gate.json, .levelkeys.json, deliveries.json),
@@ -357,6 +379,9 @@ elif S.get("intake"):
     try: srcref = json.load(open(os.path.join(RUN, "intake.json"), encoding="utf-8")).get("source", srcref)
     except (OSError, ValueError): pass
     open(f"{BUILD}/brief-reference.md", "w", encoding="utf-8").write(f"# Intake brief - reference\n\nThe brief copy is not in this pack. Source: {srcref}\nSee intake.json for every file read, with its size and SHA-256.\n")
+
+import skillable_pages
+skillable_pages.build(SITE, S, DNOTE)
 
 # ---- build manifest (coach pack): what was built, from what, for which delivery
 def listing(root):

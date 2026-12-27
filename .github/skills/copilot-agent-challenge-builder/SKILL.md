@@ -1,22 +1,87 @@
 ---
 name: copilot-agent-challenge-builder
 description: >
-  Builds gated challenges specifically for Microsoft 365 Copilot agents from an existing hack or a brief that explicitly
-  requests an M365 version. Use only for explicit Microsoft 365 Copilot, M365 fallback, or Copilot agents challenge
-  requests. Do not use for general hack-building, Azure, Microsoft Foundry, or Copilot Studio requests; use their
-  designated workflows.
+  Builds Microsoft 365 Copilot experiences with Skillable Markdown and a CIE site from one brief.
+  Default to Copilot Chat and Microsoft 365 apps; agents and other tools require an explicit request.
+  Do not use for general Azure, Foundry or Copilot Studio requests.
 license: Proprietary
 metadata:
-  version: "1.3.1"
-  updated: "2026-12-22"
+  version: "1.4.0"
+  updated: "2026-12-27"
   author: "Andrew Conniff"
   category: productivity
   icon: Trophy
 ---
 
-# Copilot Agent Challenge Builder
+# Microsoft 365 Copilot Experience Builder
 
-**Version 1.3.1** (22 Dec 2026). On every change, bump `metadata.version` and add a CHANGELOG entry.
+**Version 1.4.0** (27 Dec 2026). Preserve this skill's identifier for compatibility.
+
+## Copilot-first workflow
+
+Use this workflow for an explicitly requested M365 Copilot experience. It is an independent delivery,
+not a Foundry fallback. The portal's route and input feature selection are not implemented on this branch;
+do not change intake or imply that a selection UI exists. Read the supplied brief, data and approval flags.
+Classify every requirement and retain the original input, mapping note, protected-data boundaries and
+review-draft rules from the legacy intake guidance below. Assess fit against the tools actually selected,
+not against agents by default; document changed acceptance criteria and stop on a bad fit.
+
+Default to Copilot Chat and Copilot within Microsoft 365 products. Do not require agents, Cowork or other
+new tools unless the user or brief explicitly asks for them. Do not include preview features unless
+explicitly requested. Before each build, search and read current official Microsoft documentation for every
+selected capability. Record the date, exact source URL, GA or preview status, licensing, supported platform
+and known tenant rollout limitations in `features`. The
+[release notes](https://learn.microsoft.com/en-us/copilot/improve/release-notes) list Current Channel
+GA changes; they do not prove availability in an event tenant. Use specific documentation for each selected
+capability and verify tenant availability separately. When current status is unknown or research is unavailable,
+stop rather than label it GA. The spec checker validates evidence fields and freshness, not the truth of claims.
+
+For each feature set `kind` to `copilot-chat`, `m365-app`, or `other`. An `other` feature or preview
+requires the exact request in `request_quote`. For a blocked optional tool such as Cowork, also add the
+tool and request quote to `included_tools`. For an explicitly requested agent experience use
+`experience.mode: "agent"` and `experience.request_quote`; use the legacy agent workflow below.
+Keep old agent specs without a mode usable for rebuilds.
+
+Start Copilot-first specs with [the Copilot content template](references/copilot-content-spec-template.json).
+Use three core challenges and two optional bonuses, five personas, observable outcomes, three progressive
+hints per challenge and a fallback. The core must fit the session; no bonus may be essential.
+Add necessary source data and evidence using the existing schema's data, intake and protected-file rules.
+The user must supply data or approve illustrative data. Include `spec/data/` even when no data files are needed.
+Use `experience.mode: "copilot"`, `agent: null` and an empty `skills` array.
+Make the diagram reflect the actual apps and human review, never a fictional agent.
+
+From the run folder, use `S` as the absolute path to this skill's `scripts` directory:
+
+```powershell
+python "$S\spec.py" --spec spec\content-spec.json
+python "$S\readability.py" --spec spec\content-spec.json
+python "$S\new_gate.py" --spec spec\content-spec.json
+python "$S\pack.py" --spec spec\content-spec.json --out pack --zips zips
+python "$S\check_build.py" --spec spec\content-spec.json pack --zips zips
+node "$S\test_unlock.js" pack\learner\CIE spec\gate.json spec\deliveries.json
+python "$S\render_png.py" diagrams --spec spec\content-spec.json
+```
+
+Inspect the diagram renderings when available. Run the existing browser, HTML and data checks described below.
+Do not claim live tenant access, Skillable Studio import or an event test without actually performing it.
+The Skillable instructions need a separately provisioned M365 tenant, accounts and licenses; this output does
+not deploy Azure resources or manufacture deployment assets.
+
+The public-capable `pack/learner` contains separate `Challenger Instructions/` and `Coach Instructions/`
+Markdown pages, and `CIE/` with the learner site. The root site is retained for compatibility. Skillable's
+public coach checklist contains only learner-visible completion checks. The CIE site uses coach checkpoints
+for pacing; the Markdown pages are readable independently, so these checkpoints are not confidentiality.
+`pack/coach` and its separate ZIP remain private: unlock codes, held-back and protected data, answers and
+rebuild inputs never belong in the learner repository. Run the existing separation checker on both packs and
+ZIPs. New cohorts require the existing new-delivery process. Publish only after a separate explicit request
+and confirmation; do not treat a local build as publication or as a live Skillable deployment.
+
+## Legacy agent-specific workflow
+
+The following instructions apply **only** when agents are explicitly requested or when rebuilding a
+pre-existing agent spec. They do not override the Copilot-first workflow above.
+
+On every change, bump `metadata.version` and add a CHANGELOG entry.
 
 Every run builds a NEW experience as **two packs for two repositories**: a **learner pack** (learner repository; may be public) and a **coach pack** (private coach repository, coaches only). Nothing coach-only ever goes in the learner pack. Its story, data, challenges, skills, diagram and codes come from the source
 folder or prompt given to this run. The skill ships only a scenario-neutral engine (`scripts/`), a content-spec
@@ -177,6 +242,8 @@ The scripts also work from elsewhere: `--spec` (or `$CHALLENGE_SPEC`) locates th
 - **Intake briefs:** never build a "not a fit" brief; never drop a brief requirement or conflict silently; never change, clean or recount brief records (added data goes in its own labelled table); never put protected or held-back data (answer key, reference counts, their names, rows or column names) in learner files; never guess a requirement's criticality (ask); never push or upload a review draft to a shared location before the user confirms; never use Azure, Foundry or a custom runtime in the M365 version, and code-first, Copilot Studio, Cowork or Power Automate only when the brief names them as required (`included_tools`).
 
 ## CHANGELOG
+- **1.4.0 — 27 Dec 2026** — Added an independent Copilot-first experience path with current feature evidence,
+  separate Skillable Markdown and CIE output, and a private coach pack. Preserved legacy agent specs.
 - **1.3.1 — 22 Dec 2026** — Narrowed skill discovery to explicit Microsoft 365 Copilot
   requests. Closed read-only workbooks after checks to support Windows zip cleanup.
 - **1.3.0 — 22 Dec 2026** — Two outputs for two repositories, two leaks fixed and 22 problems from an end-to-end intake-brief test fixed as generic rules.

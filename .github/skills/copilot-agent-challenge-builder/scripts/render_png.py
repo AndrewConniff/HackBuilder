@@ -68,7 +68,7 @@ def extent(t):
     x0 = x - w / 2 if a == "middle" else (x - w if a == "end" else x)
     return s, x0, x0 + w, y - fs, y
 fails, warns = [], []
-node_titles = {n["title"]: n["ch"] for n in spec.S["diagram"]["nodes"] if n["kind"] != "agent"}
+node_titles = {n["title"]: n["ch"] for n in spec.S["diagram"]["nodes"] if n["kind"] not in ("agent", "copilot")}
 node_titles.update({x["name"]: x["challenge"] for x in spec.SKILLS})
 for name, svg in views.items():
     root = ET.fromstring(resolve(svg).encode("utf-8"))

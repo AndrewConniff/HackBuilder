@@ -1,0 +1,59 @@
+{
+  "_note": "Replace all placeholders with this experience's content and current official feature evidence; expand each hints list to three progressive hints.",
+  "experience": {
+    "mode": "copilot",
+    "name": "<<EXPERIENCE NAME>>",
+    "slug": "<<SLUG>>",
+    "brand": "<<SITE TITLE>>",
+    "org": "<<ORGANIZATION AND INDUSTRY>>",
+    "footer": "<<DATA CLASSIFICATION>>",
+    "session_minutes": 180
+  },
+  "features": [
+    {
+      "name": "<<FEATURE NAME>>",
+      "kind": "copilot-chat",
+      "status": "ga",
+      "checked": "<<YYYY-MM-DD>>",
+      "source": "<<OFFICIAL MICROSOFT LEARN URL>>",
+      "license": "<<REQUIRED LICENSE>>",
+      "availability": "<<PLATFORM AND ROLLOUT LIMITATIONS>>"
+    }
+  ],
+  "story": {
+    "headline": "<<HEADLINE>>",
+    "hero": "<<INTRODUCTION>>",
+    "lede": "<<BUSINESS PROBLEM>>",
+    "scenario": "<<SCENARIO>>"
+  },
+  "agent": null,
+  "skills": [],
+  "personas": [
+    {"key": "p1", "label": "<<ROLE 1>>", "initials": "<<INITIALS>>", "color": "#038387", "mission": "<<MISSION>>", "owns": "<<OWNS>>", "can": "<<CAN>>", "cannot": "<<CANNOT>>", "short": ["<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>"]},
+    {"key": "p2", "label": "<<ROLE 2>>", "initials": "<<INITIALS>>", "color": "#5B5FC7", "mission": "<<MISSION>>", "owns": "<<OWNS>>", "can": "<<CAN>>", "cannot": "<<CANNOT>>", "short": ["<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>"]},
+    {"key": "p3", "label": "<<ROLE 3>>", "initials": "<<INITIALS>>", "color": "#0F6CBD", "mission": "<<MISSION>>", "owns": "<<OWNS>>", "can": "<<CAN>>", "cannot": "<<CANNOT>>", "short": ["<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>"]},
+    {"key": "p4", "label": "<<ROLE 4>>", "initials": "<<INITIALS>>", "color": "#8764B8", "mission": "<<MISSION>>", "owns": "<<OWNS>>", "can": "<<CAN>>", "cannot": "<<CANNOT>>", "short": ["<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>"]},
+    {"key": "p5", "label": "<<ROLE 5>>", "initials": "<<INITIALS>>", "color": "#C19C00", "mission": "<<MISSION>>", "owns": "<<OWNS>>", "can": "<<CAN>>", "cannot": "<<CANNOT>>", "short": ["<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>", "<<WORK>>"]}
+  ],
+  "challenges": [
+    {"n": 0, "icon": "book", "title": "<<TITLE>>", "desc": "<<SUMMARY>>", "minutes": 40, "goal": "<<GOAL>>", "outcomes": ["<<OUTCOME>>"], "requirements": [["<<NAME>>", "<<REQUIREMENT>>"]], "doneWhen": ["<<CHECK>>"], "explain": [{"term": "<<TERM>>", "what": "<<MEANING>>", "why": "<<WHY>>"}], "work": [{"persona": "p1", "work": "<<WORK>>", "evidence": "<<EVIDENCE>>"}], "hints": [["<<HINT>>", "<<TEXT>>"]], "coach": {"objective": "<<OBJECTIVE>>", "evidence": ["<<CHECK>>"]}},
+    {"n": 1, "icon": "book", "title": "<<TITLE>>", "desc": "<<SUMMARY>>", "minutes": 40, "goal": "<<GOAL>>", "outcomes": ["<<OUTCOME>>"], "requirements": [["<<NAME>>", "<<REQUIREMENT>>"]], "doneWhen": ["<<CHECK>>"], "explain": [{"term": "<<TERM>>", "what": "<<MEANING>>", "why": "<<WHY>>"}], "work": [{"persona": "p2", "work": "<<WORK>>", "evidence": "<<EVIDENCE>>"}], "hints": [["<<HINT>>", "<<TEXT>>"]], "coach": {"objective": "<<OBJECTIVE>>", "evidence": ["<<CHECK>>"]}},
+    {"n": 2, "icon": "book", "title": "<<TITLE>>", "desc": "<<SUMMARY>>", "minutes": 40, "goal": "<<GOAL>>", "outcomes": ["<<OUTCOME>>"], "requirements": [["<<NAME>>", "<<REQUIREMENT>>"]], "doneWhen": ["<<CHECK>>"], "explain": [{"term": "<<TERM>>", "what": "<<MEANING>>", "why": "<<WHY>>"}], "work": [{"persona": "p3", "work": "<<WORK>>", "evidence": "<<EVIDENCE>>"}], "hints": [["<<HINT>>", "<<TEXT>>"]], "coach": {"objective": "<<OBJECTIVE>>", "evidence": ["<<CHECK>>"]}},
+    {"n": 3, "icon": "star", "title": "<<BONUS TITLE>>", "desc": "<<SUMMARY>>", "minutes": 30, "goal": "<<GOAL>>", "outcomes": ["<<OUTCOME>>"], "requirements": [["<<NAME>>", "<<REQUIREMENT>>"]], "doneWhen": ["<<CHECK>>"], "explain": [{"term": "<<TERM>>", "what": "<<MEANING>>", "why": "<<WHY>>"}], "work": [{"persona": "p4", "work": "<<WORK>>", "evidence": "<<EVIDENCE>>"}], "hints": [["<<HINT>>", "<<TEXT>>"]], "coach": {"objective": "<<OBJECTIVE>>", "evidence": ["<<CHECK>>"]}},
+    {"n": 4, "icon": "star", "title": "<<BONUS TITLE>>", "desc": "<<SUMMARY>>", "minutes": 30, "goal": "<<GOAL>>", "outcomes": ["<<OUTCOME>>"], "requirements": [["<<NAME>>", "<<REQUIREMENT>>"]], "doneWhen": ["<<CHECK>>"], "explain": [{"term": "<<TERM>>", "what": "<<MEANING>>", "why": "<<WHY>>"}], "work": [{"persona": "p5", "work": "<<WORK>>", "evidence": "<<EVIDENCE>>"}], "hints": [["<<HINT>>", "<<TEXT>>"]], "coach": {"objective": "<<OBJECTIVE>>", "evidence": ["<<CHECK>>"]}}
+  ],
+  "diagram": {
+    "nodes": [
+      {"id": "copilot", "kind": "copilot", "title": "Copilot", "ch": 0},
+      {"id": "files", "kind": "library", "title": "<<SOURCE>>", "ch": 0},
+      {"id": "review", "kind": "review", "title": "<<REVIEW>>", "ch": 1},
+      {"id": "output", "kind": "output", "title": "<<OUTPUT>>", "ch": 2},
+      {"id": "bonus1", "kind": "source", "title": "<<BONUS 1 PART>>", "ch": 3},
+      {"id": "bonus2", "kind": "source", "title": "<<BONUS 2 PART>>", "ch": 4}
+    ],
+    "edges": []
+  },
+  "data": {"files": [], "docs": [], "packets": []},
+  "coach": {"title": "<<COACH TITLE>>"},
+  "finish": {"summary": "<<SUMMARY>>", "regression": ["<<REGRESSION CHECK>>"], "debrief": ["<<QUESTION>>"]}
+}

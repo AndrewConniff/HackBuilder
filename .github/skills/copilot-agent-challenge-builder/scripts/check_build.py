@@ -228,6 +228,7 @@ if spec.review_draft():
     for p, t in {**learner, **coachf}.items():
         if p.endswith(".html") and 'class="draftbanner"' not in t: fails.append(f"review draft: no draft banner on {p}")
         if p.endswith(".docx") and lbl not in t: fails.append(f"review draft: no draft note in {p}")
+        if p.endswith(".md") and lbl not in t: fails.append(f"review draft: no draft note in {p}")
     for p in files(LP) + [q for q in files(CP) if not q.startswith(BUILD + os.sep)]:
         if p.endswith(".xlsx") and "Draft note" not in sheets(p): fails.append(f"review draft: no 'Draft note' sheet in {p}")
 # ---- secret files: only in the coach pack's build/spec

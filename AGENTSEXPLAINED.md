@@ -29,7 +29,7 @@ preferences without pins.
 | --- | --- | --- |
 | `az-01-conductor` | Scenario orchestrator: story through live demonstration | A; explicitly requested C |
 | `HackCreator Agent` | Hack composition: approved reference to starter and materials | B only |
-| `m365-challenge-builder` | Platform-fit check and M365 version from the shared brief | Separate M365 path |
+| `m365-challenge-builder` | Independent Copilot-first M365 experience with Skillable and CIE output | Separate M365 path |
 
 The scenario orchestrator owns requirements, architecture, AVM-first Bicep, both
 diagrams, application development, authorized deployment, runtime acceptance and
@@ -42,7 +42,11 @@ cross-agent handoff. Scenario jobs stop at review; they never auto-start composi
 The M365 builder is independent of the Azure reference and Skillable composition
 phases. It writes under `generated-scenarios/<slug>/m365-fallback/` and always
 produces a learner pack for a learner repository plus a coach pack for a private
-coach repository. Both repositories are separate from the Azure deployment
+coach repository. The learner pack includes Skillable Markdown and a `CIE/` site;
+the public coach checklist has no private codes or answers. It defaults to Copilot
+Chat and Microsoft 365 apps, while agents, Cowork, other new tools and preview
+features require an explicit request. Feature selection and M365 routing are not
+yet available in the portal. Both repositories are separate from the Azure deployment
 repository; neither pack is pushed without a separate explicit request.
 
 Final composition also produces the public-ready `packages/Skillable Repository/`.

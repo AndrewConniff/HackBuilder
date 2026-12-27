@@ -1,4 +1,11 @@
-# Running this skill in GitHub Copilot (VS Code agent mode, Copilot CLI)
+# Running this skill in GitHub Copilot
+
+The independent Copilot-first workflow in `SKILL.md` takes precedence over the historical agent-specific
+instructions below. It writes one public-capable learner pack with Skillable Markdown folders and `CIE/`,
+plus a separate private coach pack. The portal does not yet select this builder or expose feature choices.
+The organizer supplies and verifies the M365 tenant, accounts and licenses; the package does not deploy them.
+Check feature status using current official sources for every build. Public Markdown pages are independently
+readable, so CIE checkpoints are for pacing, not confidentiality.
 
 SKILL.md was written in Microsoft 365 Copilot Cowork. Where it names a Cowork tool or folder, use the equivalent below.
 Nothing else changes: the rules, engine scripts, checks and outputs are the same on both platforms.
@@ -6,7 +13,7 @@ Nothing else changes: the rules, engine scripts, checks and outputs are the same
 | SKILL.md says | In GitHub Copilot, do this |
 |---|---|
 | `AskUserQuestion` / ask once in one question set | Ask the user in chat, all questions in one message, and wait |
-| `working/<slug>/` | `generated-scenarios/<slug>/m365-fallback/` (git-ignored) |
+| `working/<slug>/` | `generated-scenarios/<slug>/m365-fallback/` (legacy compatibility path; git-ignored) |
 | Hand over the two packs / zips | `pack/learner` goes to the **learner repository**; `pack/coach` goes to the **private coach repository**. Push only when the user asks and names both repos; otherwise give the paths |
 | Optional SharePoint upload (coach material, restricted) | **User action.** List the files and sizes so the user can compare after uploading |
 | Read a OneDrive/SharePoint folder URL | Ask the user to sync or download the brief folder and give a local path |
@@ -27,7 +34,7 @@ This M365 output always goes to two repositories, separate from the repository t
 
 | Repository | Visibility | Gets |
 |---|---|---|
-| Learner repo | Public or lab-platform visible | `pack/learner` only: learner site (locked challenges encrypted) and learner data |
+| Learner repo | Public or lab-platform visible | `pack/learner`: Skillable Markdown, learner data and the `CIE/` site |
 | Coach repo | **Private**, MTT/coach GitHub team only | `pack/coach`: coach site with codes, answer key, held-back files, reference skills, expected results, delivery records, and `build/` (spec, data, `gate.json`, `.levelkeys.json`, intake record, mapping note, build manifest) |
 
 - The coach opens the coach site from a clone or download (`index.html`); a private repo does not by itself make GitHub Pages private.

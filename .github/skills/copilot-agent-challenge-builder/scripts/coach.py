@@ -20,6 +20,10 @@ document.querySelectorAll("[data-copy-from]").forEach(function(b){b.addEventList
 })();
 </script>"""
 C = S["coach"]
+COPILOT = spec.experience_mode(S) == "copilot"
+
+def progress(n):
+    return "Copilot Chat and apps" if COPILOT else f"Agent {spec.version(n)} · {spec.plural(spec.skill_count(n))}"
 
 def delivery_line():
     d = gate.DELIVERY or {}
@@ -56,7 +60,7 @@ def build(outdir, h2):
     def ctile(c):
         n = c["n"]; ic = "star" if is_bonus(n) else c["icon"]
         tag = ' <span class="badge bonus">Bonus · optional</span>' if is_bonus(n) else ''
-        return f'<a class="tile{" bonus" if is_bonus(n) else ""}" href="{files[n]}"><div class="t"><span class="ib">{icon(ic,20)}</span>{L(n)} — {c["title"]}{tag}</div><div class="d">{c["coach"]["objective"]}</div><div class="m"><span>{icon("clock",14)} {minutes(n)} min</span><span>{icon("bot",14)} Agent {spec.version(n)} · {spec.plural(spec.skill_count(n))}</span><span>{icon("key",14)} Code inside</span></div></a>'
+        return f'<a class="tile{" bonus" if is_bonus(n) else ""}" href="{files[n]}"><div class="t"><span class="ib">{icon(ic,20)}</span>{L(n)} — {c["title"]}{tag}</div><div class="d">{c["coach"]["objective"]}</div><div class="m"><span>{icon("clock",14)} {minutes(n)} min</span><span>{progress(n)}</span><span>{icon("key",14)} Code inside</span></div></a>'
     core_tiles = ''.join(ctile(c) for c in CH if not is_bonus(c["n"]))
     bonus_tiles = ''.join(ctile(c) for c in CH if is_bonus(c["n"]))
     skillrows = [[f'<code>{x["name"]}</code>', L(x["challenge"]) + (" (bonus)" if is_bonus(x["challenge"]) else ""), x["purpose"], x["validation"]] for x in SKILLS]
@@ -66,9 +70,9 @@ def build(outdir, h2):
     kp = ''.join(f'<div class="kpi"><div class="v">{k["v"]}</div><div class="l">{k["l"]}</div></div>' for k in C.get("kpis", []))
     km, wm = int(C.get("kickoff_minutes", 10)), int(C.get("wrap_minutes", 20))
     agenda = [["Kickoff", f"{km} min", C.get("kickoff","Story, personas, team access check"), "—", "Lab files link (with manifest)", "—"]]
-    agenda += [[f'<a href="{SITE}{fname(c["n"])}">{L(c["n"])}</a>', f'{minutes(c["n"])} min', c["coach"].get("agenda", c["title"]), f'{spec.version(c["n"])} · {spec.plural(spec.skill_count(c["n"]))}', c["coach"].get("release_short","—"), f'{L(c["n"])} code'] for c in CH[:3]]
-    agenda += [["<b>Hack complete</b>", f"<b>{spec.CORE_MIN} min of build time</b>", "Every team should reach this point", "v3", "—", "—"]]
-    agenda += [[f'<a href="{SITE}{fname(c["n"])}">{L(c["n"])} (optional)</a>', f'If time allows (~{minutes(c["n"])} min)', c["coach"].get("agenda", c["title"]), f'{spec.version(c["n"])} · {spec.plural(spec.skill_count(c["n"]))}', c["coach"].get("release_short","—"), f'{L(c["n"])} code'] for c in CH[3:]]
+    agenda += [[f'<a href="{SITE}{fname(c["n"])}">{L(c["n"])}</a>', f'{minutes(c["n"])} min', c["coach"].get("agenda", c["title"]), progress(c["n"]), c["coach"].get("release_short","—"), f'{L(c["n"])} code'] for c in CH[:3]]
+    agenda += [["<b>Hack complete</b>", f"<b>{spec.CORE_MIN} min of build time</b>", "Every team should reach this point", "Copilot" if COPILOT else "v3", "—", "—"]]
+    agenda += [[f'<a href="{SITE}{fname(c["n"])}">{L(c["n"])} (optional)</a>', f'If time allows (~{minutes(c["n"])} min)', c["coach"].get("agenda", c["title"]), progress(c["n"]), c["coach"].get("release_short","—"), f'{L(c["n"])} code'] for c in CH[3:]]
     agenda += [[f'<a href="{SITE}finish.html">Wrap-up</a>', f"{wm} min", "Team demos, debrief, cleanup", "—", "—", "—"]]
     sess = EXP.get("session_minutes")
     spare = (sess - km - spec.CORE_MIN - wm) if isinstance(sess, (int, float)) else None
@@ -77,12 +81,16 @@ def build(outdir, h2):
         d = set(range(n)) if not is_bonus(n) else {0, 1, 2}
         return f'<div class="diagram">{diagrams.solution(done=d, now={n}, redact=False, label=f"{L(n)} view")}</div>'
     views = ''.join(details(f'{L(n)} view — what teams see while building it', view(n)) for n in range(5))
-    setup = C.get("setup") or [
+    setup = C.get("setup") or ([
+     ["Confirm licenses and features", "Check the selected Copilot and Microsoft 365 app features in the event tenant."],
+     ["Prepare team workspaces", "Give each team access to its own files and use individual accounts."],
+     ["Rehearse the event", "Check the learner site, data and coach codes before the event."]
+    ] if COPILOT else [
      ["Confirm licenses and features","Every participant has a Microsoft 365 Copilot license and can create agents in Agent Builder, add skills and turn on Code interpreter. Users can’t add skills in tenants that use Microsoft Purview Information Barriers."],
      ["Create one isolated workspace per team","One SharePoint team site (or Teams team) per team, where the team can create libraries and lists. Turn off “Anyone” links. Solo participants can use a folder in their own OneDrive."],
      ["Create team security groups","One group per role that needs different permissions. Each participant uses their own account; agents are shared with these groups only."],
      ["Share the Lab files link","Give teams the link to the <b>data</b> folder of the learner pages; it includes <code>data-manifest.xlsx</code>. Keep the coach repository private and release held-back files at the checkpoints below."],
-     ["Rehearse the gate","Open the participant pages, enter the coach preview code on your device, then reset progress before teams start."]]
+     ["Rehearse the gate","Open the participant pages, enter the coach preview code on your device, then reset progress before teams start."]])
     timing = (f"<p>Core build time: <b>{spec.CORE_MIN} min</b> for Challenges 1–3"
               + (f", inside a {sess}-minute session (kickoff {km} min, wrap-up {wm} min, {spare} min spare)." if spare is not None else ".")
               + " Bonus challenges use only the spare time of teams that finish early.</p>")
@@ -90,7 +98,7 @@ def build(outdir, h2):
 <section class="hero">
 <div class="chips"><span class="chip">{icon("coach",14)} Coach guide</span><span class="chip">{icon("flag",14)} 3 core challenges + 2 bonus</span><span class="chip">{icon("key",14)} Unlock codes</span><span class="chip">{icon("clock",14)} {EXP.get("duration","")}</span></div>
 <h1>{C.get("title","Run the challenge")}</h1>
-<p>{C.get("intro","Every team builds one agent in Agent Builder. Challenges 1–3 solve the main problem; finishing Challenge 3 means the team has completed the hack. Two optional bonus challenges add stretch work for teams with time left. You check each challenge and unlock the next one with a code.")}</p>
+<p>{C.get("intro", "Teams use Copilot Chat and Microsoft 365 apps to solve the business problem." if COPILOT else "Every team builds one agent in Agent Builder. Challenges 1–3 solve the main problem; finishing Challenge 3 means the team has completed the hack. Two optional bonus challenges add stretch work for teams with time left. You check each challenge and unlock the next one with a code.")}</p>
 </section>
 <div class="corenote">{icon("trophy",22)}<div><b>Finishing Challenge 3 = hack complete.</b> Plan the event so every team gets there. If a team falls behind, use each challenge’s fallback checkpoint. Never push bonus work on a team that hasn’t finished Challenge 3.</div></div>
 {timing}
@@ -116,13 +124,13 @@ def build(outdir, h2):
 <p>{S.get("team",{}).get("separation_note","")}</p>
 {table(["Persona","Mission","Evidence to look for, by challenge"], prow)}
 {h2("clock","Event agenda")}
-{table(["Block","Time","What happens","Agent at the end","Released evidence","Code at the end"], agenda)}
+{table(["Block","Time","What happens","Work","Released evidence","Code at the end"], agenda)}
 {h2("check","Before the event — setup checklist")}
 <ol class="steps">{"".join(f"<li><h4>{a}</h4><p>{b}</p></li>" for a,b in setup)}</ol>
 {h2("data","Where the files are")}
 {table(["Pack and repository","Contents","Who"],[
  ["Learner pack → learner repository" + (f" ({EXP['learner_repo']})" if EXP.get("learner_repo") else ""),"The participant pages and <code>data/</code> (lab files and <code>data-manifest.xlsx</code>). No codes, answers or coach pages. May be public; it is the only repository a lab platform may publish","Everyone"],
- ["Coach pack → private coach repository" + (f" ({EXP['coach_repo']})" if EXP.get("coach_repo") else ""),"<code>coach-site/</code> (this guide, with the unlock codes), <code>held-back/</code> (held-back and protected files), <code>reference-skills/</code>, evaluations, expected results, reference instructions, <code>deliveries.md</code> and <code>build/</code> (everything needed to rebuild, including the gate secrets)","Coaches only — a private repository that only the coach team can open"]])}
+ ["Coach pack → private coach repository" + (f" ({EXP['coach_repo']})" if EXP.get("coach_repo") else ""),"<code>coach-site/</code> (this guide, with the unlock codes), <code>held-back/</code>, evaluations, expected results, <code>deliveries.md</code> and <code>build/</code> (rebuild inputs and gate secrets)","Coaches only — a private repository that only the coach team can open"]])}
 <p>A private repository does not by itself make a GitHub Pages site private (that depends on the organisation’s plan). Open this guide from a clone or download of the coach repository (double-click <code>coach-site/index.html</code>); it never needs Pages.</p>
 {("<p>Optional copy for coaches in SharePoint: " + " › ".join(str(x) for x in (sp.get("site"), sp.get("library"), sp.get("folder")) if x) + ". Put coach material only in a location that only coaches can open.</p>") if any((sp or {}).values()) else ""}
 {deliveries_table()}
@@ -130,16 +138,15 @@ def build(outdir, h2):
 <div class="grid g2">{core_tiles}</div>
 {h2("star","Coach pages — bonus challenges (optional)")}
 <div class="grid g2">{bonus_tiles}</div>
-{h2("sparkle","Skill progression")}
-{table(["Skill","Added in","What it does","Validation step"], skillrows)}
+{"" if COPILOT else h2("sparkle","Skill progression") + table(["Skill","Added in","What it does","Validation step"], skillrows)}
 {h2("copy","Copy center")}
-<p>Every skill text, instruction set, list setup, release message and test prompt is on the <a href="copy.html"><b>Copy center</b></a> page with a copy button — and each coach page repeats the items for its challenge.</p>
+<p>Release messages and reference material are on the <a href="copy.html"><b>Copy center</b></a> page.</p>
 {h2("people","Lists and libraries teams create (reference)")}
 {table(["Item","Columns / settings","Permissions"], C.get("lists_libraries", []))}
 {h2("flag","Event wrap-up")}
 <p>Teams that get the Challenge 3 code reach the <a href="{SITE}finish.html">Hack complete page</a>. Celebrate there: the team has finished. Bonus work is a bonus.</p>
 <h3>Debrief prompts</h3><ul>{"".join(f"<li>{x}</li>" for x in C.get("debrief", []))}</ul>
-<h3>Handoff and cleanup</h3><p>{C.get("cleanup","Remove participants from team groups after the event, delete or archive team agents and sites in a separately approved cleanup, and keep held-back files out of public repositories.")}</p>
+<h3>Handoff and cleanup</h3><p>{C.get("cleanup","Remove participants from team groups after the event and keep held-back files out of public repositories." if COPILOT else "Remove participants from team groups after the event, delete or archive team agents and sites in a separately approved cleanup, and keep held-back files out of public repositories.")}</p>
 {pager(None,(files[0],f"Coach: {L(0)}"))}'''
     w("index.html", cpage("index.html","Coach guide", hub, crumb("Coach guide","Run the event")))
 
@@ -148,13 +155,14 @@ def build(outdir, h2):
     for c in CH:
         n = c["n"]
         sec.append(f'<h2 id="ch{n}">{icon("star" if is_bonus(n) else c["icon"],22)}{L(n)} — {c["title"]}{" (optional)" if is_bonus(n) else ""}</h2>' + "".join(copykit.block(f"a{n}-"+i,t,nt,tx) for i,t,nt,tx in copykit.items(n)))
-    sec.append(f'{h2("bot","Agent v3 — full reference instructions (end of the hack)","v3")}{copykit.block("v3","Agent v3 instructions","Share only after hint 3 · under the 8,000-character limit",AGENT["instructions_v3"])}')
+    if not COPILOT:
+        sec.append(f'{h2("bot","Agent v3 — full reference instructions (end of the hack)","v3")}{copykit.block("v3","Agent v3 instructions","Share only after hint 3 · under the 8,000-character limit",AGENT["instructions_v3"])}')
     if AGENT.get("instructions_final"):
         sec.append(f'{h2("star","Agent after both bonus challenges — reference instructions","vfinal")}{copykit.block("vfinal","Agent instructions with bonus work","Bonus only · under the 8,000-character limit",AGENT["instructions_final"])}')
-    toc = " · ".join(['<a href="#codes-copy">Codes</a>'] + [f'<a href="#ch{c["n"]}">{L(c["n"])}</a>' for c in CH] + ['<a href="#v3">Agent v3</a>'] + (['<a href="#vfinal">Agent with bonus</a>'] if AGENT.get("instructions_final") else []))
+    toc = " · ".join(['<a href="#codes-copy">Codes</a>'] + [f'<a href="#ch{c["n"]}">{L(c["n"])}</a>' for c in CH] + ([] if COPILOT else ['<a href="#v3">Agent v3</a>']) + (['<a href="#vfinal">Agent with bonus</a>'] if AGENT.get("instructions_final") else []))
     cc = f'''{band()}
 <h1>Copy center</h1>
-<p class="lede">Everything you may need to paste during the event, with a copy button on each item. Skill text and instructions are the reference answers — give them to a team only after hint 3, and ask the team to record that they used them.</p>
+<p class="lede">Copyable event material and reference answers. Share answers only after hint 3.</p>
 <p>{toc}</p>
 {"".join(sec)}
 {pager(("index.html","Coach guide"),(files[0],f"Coach: {L(0)}"))}'''
@@ -181,7 +189,7 @@ def build(outdir, h2):
         nxt = (files[n+1], f"Coach: {L(n+1)}") if n < 4 else ("index.html","Coach guide")
         body = f'''{band()}
 <h1>Coach: {L(n)} — {c["title"]}</h1>
-<div class="chips"><a class="chip" href="{SITE}{fname(n)}">{icon(c["icon"],14)} Open the participant page</a><span class="chip">{icon("clock",14)} {minutes(n)} minutes{" · if time allows" if is_bonus(n) else ""}</span><span class="chip">{icon("bot",14)} Agent {spec.version(n)} · {spec.plural(spec.skill_count(n))}</span></div>
+<div class="chips"><a class="chip" href="{SITE}{fname(n)}">{icon(c["icon"],14)} Open the participant page</a><span class="chip">{icon("clock",14)} {minutes(n)} minutes{" · if time allows" if is_bonus(n) else ""}</span><span class="chip">{progress(n)}</span></div>
 {lead}
 <div class="outcome">{icon("target",22)}<span>{k["objective"]}</span></div>
 {h2("flag","Goals for this challenge")}<ul>{"".join(f"<li>{g}</li>" for g in k.get("goals", c["outcomes"]))}</ul>
@@ -198,7 +206,7 @@ def build(outdir, h2):
 {blueprint.for_challenge(n, redact=False)}
 {h2("data","Release at the start of this challenge")}<p>{k.get("release","Nothing new.")}</p>
 {h2("copy","Copy for this challenge")}
-<p>Paste-ready text for this challenge. Share skill text and instructions only after a team has worked through hint 3. <a href="copy.html#ch{n}">All challenges in the Copy center</a></p>
+<p>Paste-ready text for this challenge. Share reference answers only after a team has worked through hint 3. <a href="copy.html#ch{n}">All challenges in the Copy center</a></p>
 {"".join(copykit.block(f"c{n}-"+i,t,nt,tx) for i,t,nt,tx in copykit.items(n))}
 {h2("info","Coach talking points")}<ul>{''.join(f"<li>{x}</li>" for x in k.get("talking", []))}</ul>
 {h2("warning","Common problems and hints")}{table(["Problem","Recovery"],[list(b) for b in k.get("blockers", [])])}

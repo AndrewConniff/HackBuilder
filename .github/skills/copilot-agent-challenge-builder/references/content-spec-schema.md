@@ -1,5 +1,15 @@
 # Content spec — field guide
 
+The default Copilot-first mode uses
+[copilot-content-spec-template.json](copilot-content-spec-template.json) and the Copilot-first workflow
+in `SKILL.md`. Set `experience.mode` to `copilot`, use no `agent` or agent `skills`, and provide current
+`features` evidence. Every feature needs `name`, `kind` (`copilot-chat`, `m365-app` or `other`), `status`
+(`ga` or `preview`), `checked` (today's ISO date), official Learn `source`, `license` and `availability`.
+Preview and `other` features need an explicit `request_quote`. New agent-mode specs additionally require
+`experience.request_quote`. Current evidence is an authoring responsibility; field validation does not
+verify that a source makes the claim. The following field guide describes the preserved legacy agent mode;
+its agent-specific defaults do not apply to Copilot-first specs.
+
 One JSON file per experience: `spec/content-spec.json`, started from `content-spec-template.json`.
 Replace every `<<PLACEHOLDER>>` (keys that start with `_` are notes for you and are never rendered).
 From the run folder (`S=<skill>/scripts`, `export CHALLENGE_SPEC=spec/content-spec.json`): `python3 $S/spec.py` lists what is still wrong; `python3 $S/readability.py` checks the writing. The build refuses to run until both pass.

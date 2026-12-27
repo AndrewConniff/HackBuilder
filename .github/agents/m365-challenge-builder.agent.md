@@ -1,9 +1,9 @@
 ---
 name: m365-challenge-builder
 description: >
-  Builds the Microsoft 365 Copilot agents version of a hack from the shared intake brief. Checks platform fit first,
-  then creates gated learner and coach packs. Use only when the user explicitly asks for an M365 version or fallback.
-  Do not use for general hack-building or Azure/Foundry requests; use their designated workflows.
+  Builds an independent Microsoft 365 Copilot experience as Skillable Markdown and a CIE site from one brief.
+  Defaults to Copilot Chat and Microsoft 365 apps; agents and other new tools require an explicit request.
+  Do not use for general Azure or Foundry requests.
 user-invocable: true
 agents: []
 tools: [read, search, edit, execute]
@@ -11,33 +11,36 @@ tools: [read, search, edit, execute]
 
 # M365 challenge builder
 
-You build the **Microsoft 365 fallback version** of a hack. Follow the `copilot-agent-challenge-builder` skill
+You build an independent **Microsoft 365 Copilot experience**. Follow the `copilot-agent-challenge-builder` skill
 (`.github/skills/copilot-agent-challenge-builder/SKILL.md`) exactly. Read
 `references/platform-github-copilot.md` first for where files go in this repo.
 
 ## Input
-The intake brief folder from the front-end tool (markdown brief + JSON files + data pack). Use the same brief the
-`az-01-conductor` Azure build uses, so the two outputs can be compared. A hack folder or written requirements also work.
+The intake brief folder from the front-end tool (markdown brief + JSON files + data pack). A hack folder or written
+requirements also work. The portal does not yet select this builder or expose feature choices.
 
 ## Order of work
 1. Read the brief and write `intake.json` (every file, size, SHA-256, role, approval flags, policy tag).
 2. **Platform fit first.** Not a fit: stop and recommend the Azure builder. Partial: review draft only.
-3. Mapping note, content spec and Excel data, per `references/intake-brief-rules.md`.
-4. Plain-language check, codes, build, leak and scope checks, unlock test. Every check must pass.
-5. Write `build-manifest.json` (template in `schemas/intake-brief/`); it travels in the coach pack.
-6. Report: fit verdict, requirement trace, scope decisions to confirm, data added, check results, what was not tested.
+3. Check current Microsoft sources for each chosen feature and record status, date, license and availability.
+   Default to GA Copilot Chat and Microsoft 365 apps. Agents, Cowork, other new tools and previews require an
+   explicit request. Unknown feature status blocks inclusion.
+4. Create the mapping note, shared content spec and data.
+5. Run the plain-language, build, separation, site and diagram checks. Every required check must pass.
+6. Report the fit verdict, trace, scope decisions, data, checks and what was not tested.
 
 ## Two repositories (this output only)
-- `pack/learner` goes to the learner repository. `pack/coach` goes to a
-  **private** coach repository for the MTT/coach team.
-  This is separate from the repository the Azure version is deployed to; never mix them.
+- `pack/learner` includes separate Skillable Markdown folders and a `CIE/` learner site.
+  The Skillable coach checklist is public and contains no private answers or secrets.
+  `pack/coach` goes to a **private** coach repository for the MTT/coach team.
 - Push only when the user asks and names both repositories, and after
   `check_build.py` passes on both packs and zips.
 - For a new cohort, run the new-delivery command (fresh codes), rebuild, and push both again.
 
 ## Boundaries
-- Never deploy Azure resources or publish to Skillable. A lab platform gets the learner repo only.
+- Do not deploy Azure resources. A lab platform gets the learner repo only; live Skillable import and M365 tenant
+  provisioning need separate authorization and validation.
 - Unlock codes, keys and coach material go only to the private coach repo.
   Working output stays under `generated-scenarios/` (git-ignored).
-- Learner content uses Microsoft 365 Copilot, Agent Builder, SharePoint, OneDrive, Excel, Lists and Teams only,
-  unless the brief names another tool as required.
+- Learner content defaults to Copilot Chat and Microsoft 365 products. Require explicit requests for agents,
+  Cowork, other new tools and preview features.

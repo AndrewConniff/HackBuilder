@@ -120,7 +120,7 @@ def grade(sents):
 
 def run(S):
     from spec import label as L
-    names = [S.get("agent", {}).get("name", "")] + [p.get("label", "") for p in S.get("personas", [])] \
+    names = [(S.get("agent") or {}).get("name", "")] + [p.get("label", "") for p in S.get("personas", [])] \
           + [p.get("example_name", "") for p in S.get("personas", [])] + [x.get("name", "") for x in S.get("skills", [])] \
           + [n.get("title", "") for n in S.get("diagram", {}).get("nodes", [])] + [S.get("experience", {}).get("brand", ""), S.get("experience", {}).get("org", "")]
     T = Text(names); fail, warn, groups = [], [], []

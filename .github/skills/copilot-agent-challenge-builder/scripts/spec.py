@@ -9,6 +9,8 @@
 # Gate levels: 1 = Challenge 2, 2 = Challenge 3, 3 = both bonus challenges + the "Hack complete" page,
 #              4 = Bonus challenge 1 verified, 5 = Bonus challenge 2 verified.
 import os, json, re, sys
+from datetime import date
+from urllib.parse import urlparse
 
 def _argspec():
     a = sys.argv
@@ -35,6 +37,45 @@ DRAFT_LABEL = "Draft – scenario not yet approved"
 DTYPES = ("text", "id", "whole", "decimal", "currency", "date", "datetime", "yesno", "choice")
 FITS = ("direct", "convertible", "partial")
 
+def experience_mode(s):
+    """Keep existing agent specs working while new specs default to Copilot."""
+    return s.get("experience", {}).get("mode", "agent" if s.get("agent") else "copilot")
+
+def check_features(s):
+    """Check that the author recorded current, sourced feature decisions."""
+    errors = []
+    features = s.get("features")
+    if not isinstance(features, list) or not features:
+        return ["features: record the Microsoft sources checked for every selected capability"]
+    for i, feature in enumerate(features):
+        if not isinstance(feature, dict):
+            errors.append(f"features[{i}]: expected an object")
+            continue
+        name = feature.get("name", "")
+        status = feature.get("status")
+        kind = feature.get("kind")
+        source = urlparse(str(feature.get("source", "")))
+        if not name or not feature.get("license") or not feature.get("availability"):
+            errors.append(f"features[{i}]: name, license and availability are required")
+        if source.scheme != "https" or source.hostname != "learn.microsoft.com":
+            errors.append(f"features[{i}]: source must be an official Microsoft Learn HTTPS URL")
+        try:
+            checked = date.fromisoformat(feature.get("checked", ""))
+            age = (date.today() - checked).days
+            if age != 0:
+                errors.append(f"features[{i}]: check current evidence again today")
+        except (TypeError, ValueError):
+            errors.append(f"features[{i}]: checked must be an ISO date")
+        if status not in ("ga", "preview"):
+            errors.append(f"features[{i}]: status must be ga or preview")
+        if status == "preview" and not feature.get("request_quote"):
+            errors.append(f"features[{i}]: preview requires an explicit request quote")
+        if kind not in ("copilot-chat", "m365-app", "other"):
+            errors.append(f"features[{i}]: kind must be copilot-chat, m365-app or other")
+        if (kind == "other" or re.search(r"\b(?:agents?|cowork)\b", name, re.I)) and not feature.get("request_quote"):
+            errors.append(f"features[{i}]: optional tools require an explicit request quote")
+    return errors
+
 def _load():
     if not os.path.exists(PATH):
         raise SystemExit(f"Content spec not found: {PATH}. Generate it from references/content-spec-template.json.")
@@ -56,7 +97,7 @@ def count_rules(ct):
     return [{"column": r.get("column"), "values": r.get("values") or {}, "where": r.get("where")} for r in c]
 
 def included(s=None):
-    """Lower-case tool names the intake brief explicitly requires (only from ALLOWABLE)."""
+    """Lower-case optional tool names explicitly requested (only from ALLOWABLE)."""
     s = S if s is None else s
     return {str(t.get("tool", "")).strip().lower() for t in (s.get("included_tools") or [])} & ALLOWABLE
 def forbidden(s=None):
@@ -98,6 +139,21 @@ def minutes(n):
 def check(s=S):
     """Structural rules of the fixed format. Returns a list of problems (empty = OK)."""
     e = []
+    mode = experience_mode(s)
+    if mode not in ("copilot", "agent"):
+        e.append("experience.mode must be copilot or agent")
+    if mode == "copilot" or "mode" in s.get("experience", {}):
+        e.extend(check_features(s))
+    if mode == "agent" and "mode" in s.get("experience", {}) and not s["experience"].get("request_quote"):
+        e.append("agent mode requires the explicit user request quote")
+    if mode == "copilot":
+        if s.get("agent") or s.get("skills"):
+            e.append("copilot mode cannot require an agent or agent skills")
+        content = json.dumps({k: s.get(k) for k in (
+            "experience", "story", "challenges", "personas", "diagram", "data", "coach", "finish",
+        )}, ensure_ascii=False)
+        if re.search(r"\b(?:agent builder|copilot agents?|(?:create|build|make|configure|use) an? agent)\b", content, re.I):
+            e.append("copilot mode cannot require building or using an agent")
     ch = s.get("challenges", [])
     if len(ch) != 5: e.append(f"challenges: need exactly 5 (3 core + 2 bonus), found {len(ch)}")
     for i, c in enumerate(ch):
@@ -105,6 +161,8 @@ def check(s=S):
         if len(c.get("work", [])) < 1: e.append(f"{label(i)}: persona work missing")
         if not c.get("coach", {}).get("evidence"): e.append(f"{label(i)}: coach.evidence missing")
         if not (c.get("requirements") or c.get("build")): e.append(f"{label(i)}: 'requirements' missing (what the solution must do, never how)")
+        if mode == "copilot" and len(c.get("hints", [])) != 3:
+            e.append(f"{label(i)}: provide three progressive hints")
         ex = c.get("explain", [])
         if not ex: e.append(f"{label(i)}: 'explain' missing (the 'In plain terms' box: 1-5 terms with what + why)")
         if len(ex) > 5: e.append(f"{label(i)}: 'explain' has {len(ex)} items; keep it to 5 or fewer")
@@ -121,7 +179,7 @@ def check(s=S):
     sk = s.get("skills", [])
     byname = {x.get("name"): x for x in sk}
     if any(x.get("challenge") == 0 for x in sk): e.append("skills: Challenge 1 (agent v1) must have no skills")
-    if not [x for x in sk if x.get("challenge") == 1]: e.append("skills: Challenge 2 must add the first core skill")
+    if mode == "agent" and not [x for x in sk if x.get("challenge") == 1]: e.append("skills: Challenge 2 must add the first core skill")
     core_sk = [x for x in sk if x.get("challenge") in CORE]
     if len(core_sk) > 3: e.append(f"skills: {len(core_sk)} skills in Challenges 1-3; keep the core to 3 or fewer so teams finish in time (move the rest to a bonus challenge)")
     if len(sk) > 8: e.append("skills: Agent Builder allows at most 8 skills per agent")
@@ -199,7 +257,6 @@ def check(s=S):
             for where, txt in (("story.headline", s.get("story", {}).get("headline", "")), ("coach.title", s.get("coach", {}).get("title", ""))):
                 if lbl not in (txt or ""): e.append(f"intake.review_draft: {where} must carry the label '{lbl}'")
     tools = s.get("included_tools") or []
-    if tools and not it: e.append("included_tools: only an intake brief can include a blocked tool; add the 'intake' block or remove it")
     for t in tools:
         nm = str(t.get("tool", "")).strip()
         if nm.lower() not in ALLOWABLE: e.append(f"included_tools: '{nm}' can never be included (allowed: code-first, Copilot Studio, Cowork, Power Automate)")
@@ -213,7 +270,9 @@ def check(s=S):
     left = sorted(set(re.findall(r"<<[^<>]{0,40}", json.dumps(_content(s), ensure_ascii=False))))
     if left: e.append(f"spec still holds {len(left)} <<PLACEHOLDER>> values, e.g. {left[0]}")
     # solution diagram: M365-only nodes, every node/edge tagged 0-4, labels short enough to read at page width
-    dg = s.get("diagram", {}); kinds = {"persona","source","library","list","excel","agent","review","output","identity"}
+    dg = s.get("diagram", {}); kinds = {"persona","source","library","list","excel","agent","copilot","review","output","identity"}
+    if mode == "copilot" and any(n.get("kind") == "agent" for n in dg.get("nodes", [])):
+        e.append("diagram: agent nodes require agent mode")
     ids = {n.get("id") for n in dg.get("nodes", [])} | {x.get("name") for x in sk}
     if not dg.get("nodes"): e.append("diagram.nodes missing: derive the finished solution diagram from the hack")
     for n in dg.get("nodes", []):
@@ -238,8 +297,8 @@ def check(s=S):
     return e
 
 # ---- convenience views used by the generators
-EXP = S["experience"]; STORY = S["story"]; AGENT = S["agent"]
-CH = S["challenges"]; SKILLS = S["skills"]; PERSONAS = S["personas"]
+EXP = S["experience"]; STORY = S["story"]; AGENT = S.get("agent") or {}
+CH = S["challenges"]; SKILLS = S.get("skills") or []; PERSONAS = S["personas"]
 P = {p["key"]: p for p in PERSONAS}
 SK = {x["name"]: x for x in SKILLS}
 CHT = [c["title"] for c in CH]

@@ -21,6 +21,7 @@ KIND = {
  "output":   ("right",  "doc",         "#C19C00"),
  "identity": ("bottom", "shield",      "#605E5C"),
  "agent":    ("agent",  "bot",         "#5B5FC7"),
+ "copilot":  ("agent",  "sparkle",     "#5B5FC7"),
  "skill":    ("skill",  "sparkle",     "#5B5FC7"),
 }
 W = 1000; LX, LW = 10, 220; RX, RW = 770, 220; AX, AW = 300, 400
@@ -29,8 +30,11 @@ Y0 = 74; NH = 56; NG = 10; SH = 30; SG = 6
 
 def nodes():
     ns = [dict(n) for n in D["nodes"] if n["kind"] != "skill"]
-    if not any(n["kind"] == "agent" for n in ns):
-        ns.append({"id": "agent", "kind": "agent", "ch": 0, "title": spec.AGENT["name"], "sub": "Agent Builder · read-only"})
+    if not any(n["kind"] in ("agent", "copilot") for n in ns):
+        if spec.experience_mode(spec.S) == "copilot":
+            ns.append({"id": "copilot", "kind": "copilot", "ch": 0, "title": "Microsoft 365 Copilot", "sub": "Chat and apps"})
+        else:
+            ns.append({"id": "agent", "kind": "agent", "ch": 0, "title": spec.AGENT["name"], "sub": "Agent Builder · read-only"})
     for x in spec.SKILLS:
         ns.append({"id": x["name"], "kind": "skill", "ch": x["challenge"], "title": x["name"],
                    "sub": x.get("validation_short", "validates first")})
@@ -48,7 +52,7 @@ def layout():
     for i, n in enumerate(right): pos[n["id"]] = (RX, Y0 + i * (NH + NG), RW, NH)
     rows = math.ceil(len(sk) / 2)
     ah = max(62 + rows * (SH + SG) + 26, len(left) * (NH + NG) - NG, len(right) * (NH + NG) - NG)
-    agent = [n for n in ns if n["kind"] == "agent"][0]
+    agent = [n for n in ns if n["kind"] in ("agent", "copilot")][0]
     pos[agent["id"]] = (AX, Y0, AW, ah)
     for i, n in enumerate(sk):
         c, r = i % 2, i // 2
@@ -137,19 +141,21 @@ def solution(done=None, now=None, redact=True, label="Solution blueprint", visib
         lab = "" if hide(ch) else _esc(e.get("label", ""))
         p.append(f'<g class="{_state(ch, done, now)}" data-ch="{ch}"><path class="ln" d="{d}" marker-end="url(#{mid})"/>'
                  + (f'<text class="el" x="{lx:.0f}" y="{ly:.0f}" text-anchor="middle">{lab}</text>' if lab else "") + '</g>')
-    order = sorted(ns, key=lambda n: (n["kind"] == "skill", n["kind"] != "agent"))   # agent first so skills sit on top
+    order = sorted(ns, key=lambda n: (n["kind"] == "skill", n["kind"] not in ("agent", "copilot")))
     for n in order:
         x, y, w, h = pos[n["id"]]; ch = n["ch"]; _col, ic, color = KIND[n["kind"]]
         st = _state(ch, done, now)
-        if n["kind"] == "agent":
+        if n["kind"] in ("agent", "copilot"):
             seen = vis if redact else set(range(5))
             v = f"Agent v{min(3, max([c for c in seen if c < 3] or [0]) + 1)}" + (" + bonus" if seen & {3, 4} else "")
             k = len([x for x in spec.SKILLS if x["challenge"] in seen])
+            subtitle = f'{v} · {spec.plural(k)} · {_esc(n.get("sub",""))}' if n["kind"] == "agent" else _esc(n.get("sub", ""))
+            note = D.get("agent_note","Every skill validates before it answers · no write actions") if n["kind"] == "agent" else D.get("copilot_note", "Review outputs before use")
             p.append(f'<g class="{st}" data-ch="{ch}"><rect class="bx" x="{x}" y="{y}" width="{w}" height="{h}" rx="10"/>'
-                     f'{_ic("bot", x+12, y+10, 22, color)}<text class="t" x="{x+42}" y="{y+22}" style="font-size:14px">{_esc(n["title"])}</text>'
-                     f'<text class="s" x="{x+42}" y="{y+38}">{v} · {spec.plural(k)} · {_esc(n.get("sub",""))}</text>'
+                     f'{_ic(ic, x+12, y+10, 22, color)}<text class="t" x="{x+42}" y="{y+22}" style="font-size:14px">{_esc(n["title"])}</text>'
+                     f'<text class="s" x="{x+42}" y="{y+38}">{subtitle}</text>'
                      f'<text class="tag" x="{x+w-10}" y="{y+18}" text-anchor="end">{spec.tag(ch)}</text>'
-                     f'<text class="s" x="{x+w/2}" y="{y+h-10}" text-anchor="middle">{_esc(D.get("agent_note","Every skill validates before it answers · no write actions"))}</text></g>')
+                     f'<text class="s" x="{x+w/2}" y="{y+h-10}" text-anchor="middle">{_esc(note)}</text></g>')
             continue
         t = "🔒 Locked" if hide(ch) else _esc(n["title"])
         sub = f"shown in {spec.label(ch)}" if hide(ch) else _esc(n.get("sub", ""))
@@ -180,6 +186,16 @@ LSTYLE = """<style>.dg-t{fill:var(--fg);font:600 13px var(--font)}.dg-s{fill:var
 .dg-ln{stroke:var(--fg3);stroke-width:1.4;fill:none}.dg-grp2{fill:var(--surface2);stroke:var(--stroke2);stroke-dasharray:4 3}</style>"""
 def ladder(levels=(1, 2, 3, 4, 5)):
     """Agent versions: Challenge 1-3 (v1-v3, the core) then Bonus 1 and Bonus 2; skills of locked challenges are redacted."""
+    if spec.experience_mode(spec.S) == "copilot":
+        done, now = from_levels(levels)
+        seen = done | now
+        parts = ['<svg viewBox="0 0 1000 100" role="img" aria-label="Challenge progression">', LSTYLE]
+        for i in range(5):
+            x = 20 + i * 195
+            title = _esc(spec.CHT[i][:26]) if i in seen else "Locked"
+            parts.append(f'<text class="dg-t" x="{x}" y="35">{spec.label(i)}</text>')
+            parts.append(f'<text class="dg-s" x="{x}" y="60">{title}</text>')
+        return "".join(parts) + "</svg>"
     P = "#5B5FC7"; done, now = from_levels(levels); seen = done | now
     cols = [spec.skills_on(n) for n in range(5)]; top = max(len(c) for c in cols)
     base = max(300, 60 + top * 42)
