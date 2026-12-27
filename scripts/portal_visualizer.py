@@ -39,7 +39,7 @@ import scenario_match
 import skillable_test_preview
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
 
-VERSION = 37
+VERSION = 39
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -59,6 +59,14 @@ STAGE_LABELS = (
     "Scenario suitability approval", "Hack challenges", "Participant starter", "Private coach materials",
     "Hack package validation",
 )
+
+
+class OrphanedWorkspaceError(ValueError):
+    def __init__(self, slug: str, path: Path) -> None:
+        super().__init__(f"An unlinked workspace already exists at {path}; no files were overwritten.")
+        self.slug = slug
+        self.path = path
+        self.identity = scenario_delete.orphan_identity(path)
 
 
 def agentic_pattern(value: object, patterns: list[dict]) -> dict:
@@ -140,7 +148,7 @@ class Studio:
                 result["source"] = str(location / relative_source)
             write_json(location / "preview.json", {
                 "schemaVersion": 1, "source": result["source"], "fingerprint": result["fingerprint"],
-                "mode": "delivery",
+                "mode": "delivery", "publicationSource": {"kind": "https"},
             })
             return {**result, "previewId": identifier, "mode": "delivery"}
         else:
@@ -150,7 +158,11 @@ class Studio:
         mode = "test" if Path(result["source"]) == fixture_path else "delivery"
         write_json(location / "preview.json", {
             "schemaVersion": 1, "source": result["source"], "fingerprint": result["fingerprint"],
-            "mode": mode,
+            "mode": mode, "publicationSource": (
+                {"kind": "fixture"} if mode == "test" else
+                {"kind": "scenario", "projectSlug": data["projectSlug"]} if kind == "scenario" else
+                {"kind": kind}
+            ),
         })
         return {**result, "previewId": identifier, "mode": mode}
 
@@ -186,6 +198,8 @@ class Studio:
             "repository": repository, "branch": branch, "destination": data["destination"],
             "mode": saved["mode"], "statusPath": str(location / "status.json"),
         }
+        if "publicationSource" in saved:
+            request["publicationSource"] = saved["publicationSource"]
         request_path = location / "publication-request.json"
         write_json(request_path, request)
         instruction = (
@@ -239,15 +253,19 @@ class Studio:
             raise ValueError("Invalid publication review ID.")
         location = self.state / "test-publications" / identifier
         request = scenario_catalog.read_json(location / "publication-request.json")
+        source = request.get("publicationSource")
+        if source is None and request.get("mode") == "test":
+            source = {"kind": "fixture"}
+        context = {"publicationSource": source} if isinstance(source, dict) else {}
         status_path = location / "status.json"
         if not status_path.is_file():
-            return {"status": "handed_off", "summary": "Waiting for a report from VS Code."}
+            return {"status": "handed_off", "summary": "Waiting for a report from VS Code.", **context}
         status = scenario_catalog.read_json(status_path)
         if (not isinstance(status, dict)
                 or status.get("status") not in {"running", "waiting_for_user", "failed", "completed"}
                 or not isinstance(status.get("summary"), str) or len(status["summary"]) > 500):
             raise ValueError("The publication status report is invalid.")
-        result = {"status": status["status"], "summary": status["summary"]}
+        result = {"status": status["status"], "summary": status["summary"], **context}
         if "deviceCode" in status:
             if (status["status"] != "waiting_for_user" or not isinstance(status["deviceCode"], str)
                     or not re.fullmatch(r"[A-Z0-9]{4}-[A-Z0-9]{4}", status["deviceCode"])):
@@ -424,8 +442,14 @@ class Studio:
         folder = self.folder(slug)
         saved = scenario_state(self.root, slug)
         external = self.root.parent / "azd-projects" / slug
-        if folder.exists() or saved.exists() or external.exists():
+        if scenario_delete.present(folder) or scenario_delete.present(saved):
             raise ValueError("This scenario or its workspace already exists; no files were overwritten.")
+        if scenario_delete.present(external):
+            try:
+                orphan = scenario_delete.orphan_workspace(self.root, slug)
+            except ValueError as error:
+                raise ValueError(f"A workspace already exists at {external}. Inspect it before retrying: {error}") from error
+            raise OrphanedWorkspaceError(slug, orphan)
         if os.name != "nt":
             raise ValueError("The scenario workspace helper requires Windows and PowerShell.")
         executable = shutil.which("powershell") or shutil.which("pwsh")
@@ -643,6 +667,7 @@ class Studio:
                         "summary": ("Brief sent for AI scoping only; answer follow-up questions in the agent chat."
                                     if scenario_catalog.read_json(saved / "handoff.json").get("phase") == "scoping"
                                     else "Brief sent; waiting for the agent's first status report.")}
+        reported_progress = progress.copy()
         package = self.package_status(folder)
         deployment_evidence = self.deployment_evidence(folder, progress)
         superseded_hack_reports = (
@@ -685,7 +710,8 @@ class Studio:
             priority = {"failed": 0, "blocked": 1, "waiting_for_user": 2}
             stage, step = min(unresolved, key=lambda entry: priority[entry[1]["status"]])
             progress = {**progress, "status": step["status"], "stage": stage, "summary": step["summary"],
-                        "decision": step.get("decision")}
+                        "decision": step.get("decision"), "nextAction": step.get("nextAction"),
+                        "independentWork": step.get("independentWork")}
         if approval["approved"] and progress.get("stage") == "review" and not active and package["status"] == "not_recorded":
             progress = {**progress, "status": "approved",
                         "summary": "Working scenario approved; ready to create hack materials."}
@@ -698,7 +724,8 @@ class Studio:
         return {
             "projectSlug": slug, "title": manifest.get("title", slug),
             "industry": request.get("industry") or manifest.get("industry"),
-            "progress": progress, "composition": package, "hasBrief": bool(request),
+            "progress": progress, "reportedProgress": reported_progress,
+            "chatActivity": self.chat_activity(slug), "composition": package, "hasBrief": bool(request),
             "pendingFingerprint": pending_fingerprint,
             "intakeMode": request.get("intakeMode", "build"), "scoping": self.scoping_notes(slug),
             "reuseSource": request.get("reuseSource"),
@@ -1136,6 +1163,31 @@ class Studio:
         if value.get("schemaVersion") != 1 or not isinstance(value.get("sessions"), dict):
             raise ValueError("Unsupported chat-sessions.json format. Relink the existing conversation.")
         return value["sessions"]
+
+    def chat_activity(self, slug: str) -> dict:
+        session = self.chat_sessions(slug).get("scenario")
+        if not isinstance(session, dict):
+            return {"status": "unknown"}
+        try:
+            session_id = str(uuid.UUID(session.get("sdkSessionId", "")))
+        except (ValueError, TypeError, AttributeError):
+            return {"status": "unknown"}
+        path = scenario_state(self.root, slug) / f"chat-activity-{session_id}.json"
+        if not path.is_file():
+            return {"status": "unknown"}
+        try:
+            value = scenario_catalog.read_json(path)
+            if not isinstance(value, dict):
+                raise ValueError("Chat activity observation must be an object.")
+            timestamp = datetime.fromisoformat(value["observedAtUtc"])
+            if (value.get("schemaVersion") != 1 or value.get("sessionId") != session_id
+                    or value.get("signal") not in {"prompt", "tool", "stop", "stop-blocked"}
+                    or timestamp.tzinfo is None or timestamp > datetime.now(timezone.utc)):
+                raise ValueError("Invalid chat activity observation.")
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            LOG.warning("Cannot read chat activity observation for %s: %s", slug, error)
+            return {"status": "unknown"}
+        return {"status": "unknown", "lastSignal": value["signal"], "observedAtUtc": value["observedAtUtc"]}
 
     def bridge_uri(self, slug: str, phase: str, action: str, request: str | None = None) -> str:
         scenario_state(self.root, slug)
@@ -1638,6 +1690,13 @@ class Handler(BaseHTTPRequestHandler):
                     self.send(200, scenario_delete.delete(
                         self.app.root, data.get("projectSlug"), data.get("confirmation"),
                     ))
+            elif self.path == "/api/scenarios/delete-orphan":
+                if data.get("workStopped") is not True or data.get("reviewedFolder") is not True:
+                    raise ValueError("Confirm that work stopped and that you reviewed the folder before deletion.")
+                with self.app.lock:
+                    self.send(200, scenario_delete.delete_orphan(
+                        self.app.root, data.get("projectSlug"), data.get("confirmation"), data.get("expectedIdentity"),
+                    ))
             elif self.path == "/api/prerequisites/plan":
                 self.send(200, self.app.prerequisite_plan(data))
             elif self.path == "/api/prerequisites/check":
@@ -1681,6 +1740,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(403, {"error": str(error)})
         except FileNotFoundError as error:
             self.send(404, {"error": str(error)})
+        except OrphanedWorkspaceError as error:
+            self.send(409, {"error": str(error), "orphanWorkspace": {
+                "projectSlug": error.slug, "path": str(error.path), "identity": error.identity,
+            }})
         except (ValueError, TypeError) as error:
             self.send(400, {"error": str(error)})
         except subprocess.TimeoutExpired:

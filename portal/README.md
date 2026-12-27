@@ -87,6 +87,22 @@ containing the exact scenario name before the agent proceeds.
 The agent verifies existing evidence and continues only within existing authority; a report is not proof of
 completion and recovery grants no deployment, suitability or composition approval. The button does not reset
 milestones, launch a new chat or replay uncertain dispatches. Native chat requests follow the same boundaries.
+For an unfinished reported stage followed by an observed chat stop request, the portal also offers
+**Check / resume in existing chat** through the same exact-name confirmation and delivery safeguards.
+The last reported stage and last linked-chat signal are shown separately. A stop hook runs before the turn
+necessarily ends, other hooks may intervene, and hooks can be missing: current activity remains unknown.
+Check the native chat and any background processes before requesting a resume; no polling dispatches work.
+Old or unlinked sessions without a matching signal remain unknown and are not declared paused.
+**Check status in VS Code** reopens the existing scenario chat without sending a prompt. Inspect the native
+session indicator and any pending approvals there; a chat's state does not establish background process state.
+The portal cannot query the native live status through its current supported bridge.
+
+For a confirmed normal end-of-turn, the scenario stop hook asks the agent once to check for unfinished,
+independently authorized work. It does not force continuation on an interrupted or ambiguous stop.
+It must honor user stops, scoping restrictions, approvals and permission boundaries; it cannot
+guarantee that the agent or hook runs. Blocked and failed reports can include a next action, its owner and
+independent-work context. Earlier reports without these fields remain unchanged and show that the action
+was not recorded.
 For a blocked reuse source and an empty or imported-input-only target, the user may review the current source
 or choose a fresh build. The agent must reassess the source and request a new brief confirmation before copying.
 Unavailable sources remain unavailable; no fingerprints or source credentials are silently inherited.
@@ -213,6 +229,8 @@ Authorize read-only diagnostics, then select **Check prerequisites**.
 One fixed profile covers every catalog service, local container builds, Functions Core Tools and k6 load testing.
 The existing checker verifies versions, Python dependencies, PNG rendering, package-feed HTTPS and the Docker
 Linux engine. Results include timestamps, affected stages and remedies.
+System and standalone diagnostics select the same FBC Builder Python environment. The checklist verifies the
+Checkov CLI as well as package metadata; use that environment's PATH for the scenario's actual scan.
 Changing scenario or intake selections never changes or reruns this shared profile.
 Earlier narrower reports display **Not checked** until the full workspace profile has been checked.
 Reports persist across portal restarts; there is no timed renewal or repeated per-stage whole-machine audit.
@@ -226,6 +244,11 @@ System reports **Ready** only when the complete toolchain and the Azure CLI/azd 
 Checks never install/update tools, start Docker, query Azure resources, register providers or deploy.
 The portal does not automatically block requirements/design or resume scenarios based on a machine report.
 Fix missing dependencies before the affected implementation stage, then recheck.
+**Set up missing prerequisites on Windows** offers user-run manual or opt-in installation steps, including
+safe portal stop, a no-change preview, separate agreement choices, verification and restart.
+The portal never executes those steps. Continue independent work while setup is pending; finish in-flight
+requests and work using shared tools or the workspace before installation. Restart even if a check remains
+unmet, then rerun the affected diagnostics and keep dependent work blocked until validated.
 See [the prerequisite guide](../PREREQUISITES.md).
 
 ## User flow
@@ -357,7 +380,7 @@ No extension or new runtime dependency is required. VS Code/Copilot must be inst
 as for a direct manual chat. Missing `code`, a CLI error or timeout is displayed explicitly.
 The saved handoff text remains available if manual opening is needed.
 
-The portal records **brief sent**, not **agent started**. Only agent status reports establish activity.
+The portal records **brief sent**, not **agent started**. Reports describe progress, not live chat activity.
 It never launches `copilot`, passes permissive tool flags, changes Azure defaults or invokes deployment tools.
 
 ## Deployment review and continuation

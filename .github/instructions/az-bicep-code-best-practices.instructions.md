@@ -16,7 +16,7 @@ Unlisted infrastructure, extension resources and weaker security are not authori
 | Region            | The policy-approved region; currently `westus3`                             |
 | Resource group    | The reviewed existing resource group; see below                             |
 | Unique suffix     | `var uniqueSuffix = uniqueString(resourceGroup().id)` in main.bicep         |
-| AVM first         | **MANDATORY** - Use Azure Verified Modules where available                  |
+| AVM first         | Prefer Azure Verified Modules; use the documented policy-safe fallback below |
 | Tags              | See the [reference tagging rules](../skills/az-scenario-bicep/SKILL.md)    |
 
 ## Naming Conventions
@@ -125,26 +125,28 @@ output principalId string = resource.identity.principalId
 
 ## Azure Verified Modules (AVM)
 
-**MANDATORY: Use AVM modules for ALL resources where an AVM module exists.**
-
-Raw Bicep is only permitted when no AVM module exists.
-Document the rationale in implementation reference.
+Check for an applicable AVM first. If its compiled resource set necessarily contains
+policy-forbidden resources, including conditional declarations, or it cannot meet stronger
+security requirements, document the pinned module, observed conflict and evidence.
+A direct Bicep declaration may then be used only for a resource already permitted by policy,
+without weakening security. A checker limitation or an unbounded parameter is not itself
+permission to bypass validation.
 
 ```bicep
 // ✅ Use AVM for Key Vault
 module keyVault 'br/public:avm/res/key-vault/vault:0.11.0' = {
   params: { name: kvName, location: location, tags: tags }
 }
-
-// ❌ Only use raw resources if no AVM exists
 ```
 
 ### AVM Fallback Workflow
 
 1. **Check AVM availability**: Use `mcp_bicep_list_avm_metadata` or https://aka.ms/avm/index
-2. **If AVM exists**: Use `br/public:avm/res/{service}/{resource}:{version}`
-3. **If no AVM**: Use raw Bicep and document why no AVM module applies
-4. Document justification in implementation reference
+2. Use a pinned applicable AVM when its compiled output satisfies policy and security.
+3. If no applicable AVM exists, or its compiled output has the documented conflict above,
+   use a direct declaration for the permitted resource and document the reason.
+4. Build and validate the actual complete compiled template against the central policy.
+   The fallback grants no policy exception and does not permit ignoring conditional resources.
 
 ## Patterns to Avoid
 

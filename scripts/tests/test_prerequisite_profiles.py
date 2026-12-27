@@ -27,6 +27,14 @@ def report_fixture(services: list[str], failed: str | None = None) -> dict:
 
 
 class ProfileTests(unittest.TestCase):
+    def test_bicep_and_validation_require_the_selected_environment_and_checkov_cli(self) -> None:
+        for failed in ("python", "venv", "python-package:checkov", "checkov-cli"):
+            report = report_fixture(["foundry"], failed)
+            for stage in ("bicep", "local-validation"):
+                with self.subTest(failed=failed, stage=stage):
+                    self.assertEqual([failed], [item["id"] for item in profiles.stage_failures(report, stage)])
+            self.assertEqual([], profiles.stage_failures(report, "requirements"))
+
     def test_nuget_tls_is_listed_and_blocks_only_restore_validation(self) -> None:
         profile = profiles.plan(["foundry"])
         planned = next(item for item in checker.planned_checks(profile) if item["id"] == "nuget-https")

@@ -124,6 +124,70 @@ class PrerequisiteChecksTests(unittest.TestCase):
         report.assert_not_called()
         self.assertEqual(str(root / ".venv"), output.getvalue().strip())
 
+    def test_cli_selects_the_shared_environment_and_preserves_arguments_and_exit_code(self) -> None:
+        root = Path(self.temporary.name) / "workspace"
+        selected = root / ".venv"
+        python = selected / ("Scripts" if os.name == "nt" else "bin") / (
+            "python.exe" if os.name == "nt" else "python"
+        )
+        python.parent.mkdir(parents=True)
+        python.touch()
+        with (
+            patch.object(prerequisites, "ROOT", root),
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(sys, "argv", ["check_prerequisites.py", "--services", "foundry", "--stage", "bicep"]),
+            patch.object(prerequisites.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)) as run,
+        ):
+            self.assertEqual(1, prerequisites.run_cli())
+        self.assertEqual(str(python), run.call_args.args[0][0])
+        self.assertEqual(["--services", "foundry", "--stage", "bicep"], run.call_args.args[0][3:])
+        self.assertEqual(str(selected), run.call_args.kwargs["env"][prerequisites.REEXEC_ENVIRONMENT])
+        self.assertTrue(run.call_args.kwargs["env"]["PATH"].startswith(str(python.parent)))
+
+    def test_cli_reports_broken_selected_environment_without_falling_back(self) -> None:
+        root = Path(self.temporary.name) / "workspace"
+        selected = root / ".venv"
+        error = io.StringIO()
+        with (
+            patch.object(prerequisites, "ROOT", root),
+            patch.dict(os.environ, {prerequisites.REEXEC_ENVIRONMENT: str(selected)}),
+            patch.object(sys, "argv", ["check_prerequisites.py", "--json"]),
+            patch.object(prerequisites, "main") as main,
+            contextlib.redirect_stderr(error),
+        ):
+            self.assertEqual(2, prerequisites.run_cli())
+        main.assert_not_called()
+        self.assertIn("failed to start correctly", error.getvalue())
+
+    def test_checkov_cli_must_exist_and_run_in_selected_environment(self) -> None:
+        root = Path(self.temporary.name) / "workspace"
+        python_results = [
+            {"id": "venv", "ok": True}, {"id": "python-package:checkov", "ok": True},
+        ]
+        with patch.object(prerequisites.shutil, "which", return_value=None):
+            self.assertFalse(prerequisites.checkov_cli_check(root, python_results)["ok"])
+        scripts = root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        executable = str(scripts / "checkov")
+        for code in (0, 1):
+            with (
+                self.subTest(code=code),
+                patch.object(prerequisites.shutil, "which", return_value=executable) as which,
+                patch.object(prerequisites, "run_command", return_value=(code, "version")) as run,
+            ):
+                result = prerequisites.checkov_cli_check(root, python_results)
+            self.assertEqual(code == 0, result["ok"])
+            self.assertIn(str(root / ".venv"), which.call_args.kwargs["path"])
+            run.assert_called_once_with([executable, "--version"])
+        with (
+            patch.object(prerequisites.shutil, "which", return_value=str(root / "other" / "checkov")),
+            patch.object(prerequisites, "run_command") as run,
+        ):
+            self.assertFalse(prerequisites.checkov_cli_check(root, python_results)["ok"])
+        run.assert_not_called()
+        with patch.object(prerequisites, "run_command") as run:
+            self.assertFalse(prerequisites.checkov_cli_check(root, [{"id": "venv", "ok": False}])["ok"])
+        run.assert_not_called()
+
     @unittest.skipUnless(os.name == "nt", "Windows sync notice")
     def test_synced_json_checks_keep_notice_on_stderr(self) -> None:
         root = Path(self.temporary.name) / "OneDrive" / "workspace"
@@ -409,6 +473,8 @@ class PrerequisiteChecksTests(unittest.TestCase):
                              prerequisites.check(spec[0], spec[1], True, "test")),
                 patch.object(prerequisites, "nuget_check", return_value=
                              prerequisites.check("nuget-https", "NuGet HTTPS/TLS", True, "Synthetic metadata probe")),
+                patch.object(prerequisites, "checkov_cli_check", return_value=
+                             prerequisites.check("checkov-cli", "Checkov CLI", True, "Synthetic CLI probe")),
                 patch.object(prerequisites, "run_command", return_value=(render_code, "PNG result")) as run,
             ):
                 report = prerequisites.build_report(contributor=True, docker=True)

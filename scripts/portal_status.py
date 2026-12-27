@@ -46,11 +46,17 @@ def write_json(path: Path, value: dict) -> None:
 
 
 def report(root: Path, slug: str, stage: str, status: str, summary: str, *, preserve_current: bool = False,
-           completed_stages: dict[str, str] | None = None, decision: str | None = None) -> dict:
+           completed_stages: dict[str, str] | None = None, decision: str | None = None,
+           next_action: str | None = None, independent_work: str | None = None) -> dict:
     if stage not in STAGES or status not in STATUSES:
         raise ValueError("Use a known stage and display status.")
     if not isinstance(summary, str) or not summary.strip() or len(summary) > 1200:
         raise ValueError("Summary must be 1-1200 characters; include no secrets.")
+    for label, text in (("Next action", next_action), ("Independent work", independent_work)):
+        if text is not None and (not isinstance(text, str) or not text.strip() or len(text) > 600):
+            raise ValueError(f"{label} must be 1-600 characters; include no secrets.")
+    details = {key: text.strip() for key, text in (("nextAction", next_action), ("independentWork", independent_work))
+               if text is not None}
     if decision is not None and (decision not in DECISIONS or status != "waiting_for_user"
                                  or stage not in {"architecture", "local-validation", "deployment"}):
         raise ValueError("A readiness authorization decision requires a waiting deployment-preparation stage.")
@@ -77,11 +83,13 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
         events = [{"id": uuid.uuid4().hex, "stage": key, **value}
                   for key, value in previous.get("steps", {}).items()]
     updated = datetime.now(timezone.utc).isoformat()
-    current = ({key: previous[key] for key in ("stage", "status", "summary", "updatedAtUtc", "decision")
+    current = ({key: previous[key] for key in (
+                   "stage", "status", "summary", "updatedAtUtc", "decision", "nextAction", "independentWork")
                 if key in previous}
                if preserve_current else {
                    "stage": stage, "status": status, "summary": summary.strip(), "updatedAtUtc": updated,
                    **({"decision": decision} if decision else {}),
+                   **details,
                })
     completed = {name: {"status": "completed", "summary": text.strip(), "updatedAtUtc": updated}
                  for name, text in completed_stages.items()}
@@ -90,12 +98,14 @@ def report(root: Path, slug: str, stage: str, status: str, summary: str, *, pres
         "steps": {**previous.get("steps", {}), **completed, stage: {
             "status": status, "summary": summary.strip(), "updatedAtUtc": updated,
             **({"decision": decision} if decision else {}),
+            **details,
         }},
         "events": [*events, *[{"id": uuid.uuid4().hex, "stage": name, **details}
                               for name, details in completed.items()], {
             "id": uuid.uuid4().hex, "stage": stage, "status": status,
             "summary": summary.strip(), "updatedAtUtc": updated,
             **({"decision": decision} if decision else {}),
+            **details,
         }][-100:],
     }
     write_json(path, value)
@@ -141,6 +151,8 @@ def main() -> int:
     parser.add_argument("--summary", required=True)
     parser.add_argument("--decision", choices=DECISIONS,
                         help="Identify an actual pending read-only readiness authorization request.")
+    parser.add_argument("--next-action", help="Describe the next action and who owns it; include no secrets.")
+    parser.add_argument("--independent-work", help="Describe remaining independent work or why none can continue.")
     parser.add_argument("--preserve-current", action="store_true",
                         help="Update an earlier stage without replacing the current progress report.")
     parser.add_argument("--completed-stage", action="append", default=[], metavar="STAGE=SUMMARY",
@@ -155,7 +167,7 @@ def main() -> int:
             completed_stages[name] = summary
         value = report(ROOT, args.project, args.stage, args.status, args.summary,
                        preserve_current=args.preserve_current, completed_stages=completed_stages,
-                       decision=args.decision)
+                       decision=args.decision, next_action=args.next_action, independent_work=args.independent_work)
         print(json.dumps(value))
         notice = reconciliation_notice(value)
         if notice:

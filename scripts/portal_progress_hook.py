@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from portal_status import ROOT, STAGES, scenario_state, state_directory, write_json
@@ -95,6 +96,11 @@ def actionable_report(status: dict) -> dict | None:
     return None
 
 
+def can_check_stop(event: dict) -> bool:
+    return (event.get("stopReason", event.get("stop_reason")) == "end_turn"
+            and event.get("stop_hook_active") is False)
+
+
 def handle(root: Path, event: dict, kind: str) -> dict:
     cwd = event.get("cwd")
     if not isinstance(cwd, str) or not Path(cwd).is_absolute() or Path(cwd).resolve() != root.resolve():
@@ -103,6 +109,37 @@ def handle(root: Path, event: dict, kind: str) -> dict:
     folder = linked_scenario(root, session_id)
     if folder is None:
         return {}
+    result = reconcile(folder, session_id, event, kind)
+    if kind == "stop" and can_check_stop(event):
+        status_path = folder / "status.json"
+        if status_path.is_file():
+            status = json.loads(status_path.read_text(encoding="utf-8"))
+            stage = status.get("stage")
+            state = status.get("status")
+            if (stage in STAGES and not stage.startswith("hack-")
+                    and (state in {"running", "blocked", "failed"}
+                         or (state == "completed" and stage != "review"))):
+                check = (
+                    "Before ending, check the actual user request, authorization, remaining work and current evidence. "
+                    "If the user requested a stop or pause, honor it immediately; do not resume work. "
+                    "Respect scoping-only, permission and approval boundaries and do not infer consent. "
+                    "Otherwise continue genuinely independent, unfinished work already authorized in this chat. "
+                    "If there is no such work, or a genuine blocker or decision prevents it, finish with a concise "
+                    "report of what is blocked, the next action and its owner; update the portal truthfully. "
+                    "Do not repeat this check or infer that a stage or scenario is complete."
+                )
+                result = {"decision": "block", "reason": f"{result['reason']} {check}"
+                          if result.get("decision") == "block" else check}
+    write_json(folder / f"chat-activity-{uuid.UUID(session_id)}.json", {
+        "schemaVersion": 1,
+        "sessionId": session_id,
+        "signal": "stop-blocked" if kind == "stop" and result.get("decision") == "block" else kind,
+        "observedAtUtc": datetime.now(timezone.utc).isoformat(),
+    })
+    return result
+
+
+def reconcile(folder: Path, session_id: str, event: dict, kind: str) -> dict:
     marker = folder / f"progress-followup-{uuid.UUID(session_id)}.json"
     status_path = folder / "status.json"
     if kind == "prompt" or (kind == "tool" and not marker.exists()):
@@ -139,7 +176,7 @@ def handle(root: Path, event: dict, kind: str) -> dict:
     if kind == "tool" and not pending.get("reminded"):
         write_json(marker, {**pending, "reminded": True})
         return {"additionalContext": reminder}
-    if kind == "stop" and not event.get("stop_hook_active", False):
+    if kind == "stop" and can_check_stop(event):
         return {"decision": "block", "reason": reminder}
     return {}
 

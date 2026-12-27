@@ -187,6 +187,19 @@ The helper writes `.fbcbuilder-portal\scenarios\<projectSlug>\status.json` atomi
 (or the existing legacy state directory). It has no leases, revisions, authorization or execution gates.
 Write truthful summaries without secrets. A completed step is not completion of the entire scenario.
 The portal shows the reported step and timestamp, not an inferred live process state.
+After a status question, answer briefly and continue independent authorized work unless the user asked to stop,
+a genuine blocker prevents it, or a permission or approval boundary requires a response.
+The portal may show a linked chat's last observed hook signal separately; a stop request is not proof of
+current inactivity, and missing or old signals do not establish live activity. Check the existing chat before
+an explicit recovery request; polling never sends or retries a message.
+For blocked or failed work, state the affected operation and observed failure in the summary, then use
+`--next-action` to identify the next action and its owner and `--independent-work` to describe what can continue
+or why it cannot. These fields are display-only and do not supply authorization or proof of completion.
+For a confirmed normal end-of-turn, the scenario stop hook requests at most one continuation check when a reference
+stage may be unfinished. Interrupted or ambiguous stops do not force continuation.
+It asks the agent to honor an explicit stop, scoping and permission boundaries; continue only independent work
+already authorized, or explain the genuine blocker and next action. Hook availability and model compliance are not
+guaranteed, and a stop request is not proof that the chat or background processes have stopped.
 Validated package receipts establish package completion; a handoff alone never means an agent started.
 Before reporting deployment, report each verified earlier reference stage. Without asking the user,
 reconcile earlier reports when work advances or the status helper flags them. Inspect actual evidence;
@@ -227,11 +240,32 @@ python scripts\check_prerequisites.py --services foundry --stage requirements --
 Include the scenario's selected service IDs and confirmed build mode when needed.
 These are standalone diagnostics, not worker leases or timed execution gates; the System page records its own report.
 
+The standalone checker selects the same FBC Builder Python environment and child PATH as System, even when
+the invoking `python` is a different interpreter. Inspect `pythonExecutable`, the `venv`, Checkov package and
+Checkov CLI results, and `blockedStages` before reporting a missing dependency. A global interpreter's missing
+package or inactive virtual environment alone does not mean the selected environment is absent. If the selected
+environment fails to start or its CLI fails, report that actual failure; never infer readiness from package
+metadata or a previous System result. For subsequent Checkov commands, use the selected environment's own
+Scripts/bin directory on the command's PATH and verify the resolved CLI, not an unrelated global executable.
+Re-run affected checks after changes, then report and validate the actual scenario work in the existing chat.
+
 The checker allows requirements/design while later gates fail. Do not require a browser launch or a temporary
 .NET build before writing a story. After architecture confirmation, update manifest services and check
 new dependencies before using them. Actual scenario builds/tests remain required, but the portal does not
 repeat them after the agent has run them. Dashboard reports do not require a separate timed machine-audit receipt.
 Report all failed checks and affected stages together in chat; block only before an affected operation.
+Offer the user an explicit choice of their approved manual setup or the Windows opt-in installer; do not
+install shared tools yourself or treat diagnostic consent as installation consent. Point to System's
+**Set up missing prerequisites on Windows** action and the prerequisite guide. Explain the installer's full
+profile, package/source agreements, separate Docker licensing and manual/reboot steps before the user chooses.
+Continue independent scenario analysis and preparation while setup is pending, without bypassing a required check.
+Before installation the user finishes in-flight portal requests and stops active work using the shared tools
+or workspace, including legacy workers, then stops the verified portal. The installer enforces its own idle
+checks; never kill an unverified process or clear a writer lease to proceed. The user runs setup outside the
+portal and restarts it afterward, even on an unmet check, so the existing chat and status can be used again.
+Review the actual setup outcome, recheck affected dependencies in the new environment, and run the affected
+operation's real validation before claiming it passed. A prior System report or installer exit is not proof.
+Installation, diagnostic consent and restarting the portal grant no Azure or scenario approval.
 Docker is needed for confirmed local image builds, not Bicep/Dockerfile authoring.
 Check the running Linux engine, not just executable discovery.
 Use `--build-mode remote` only for an explicitly chosen remote-build design, never as a failure/permission fallback.

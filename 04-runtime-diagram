@@ -1,20 +1,29 @@
-digraph "Harbor Pine Runtime" {
-	bgcolor=white rankdir=TB
-	record [label="Synthetic social record" shape=box]
-	classifier [label="Deterministic lane classifier" shape=diamond]
-	green [label="Green approved action" shape=box]
-	yellow [label="Yellow grounded draft" shape=box]
-	approval [label="Designated approver decision" shape=diamond]
-	release [label="Release log" shape=box]
-	red [label="Red hard stop and owner notification" shape=box]
-	summary [label="Traceable weekly summary" shape=box]
-	record -> classifier
-	classifier -> green [label=green]
-	classifier -> yellow [label=yellow]
-	classifier -> red [label=red]
-	yellow -> approval
-	approval -> release [label=approved]
-	approval -> yellow [label="rejected or edited"]
-	release -> summary
-	red -> summary
+digraph "2nd-proseware Runtime" {
+	graph [fontcolor="#2D3436" fontname="Sans-Serif" fontsize=15 label="2nd-proseware Runtime" nodesep=0.60 pad=2.0 rankdir=LR ranksep=0.75 splines=spline]
+	node [fixedsize=true fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13 height=1.4 imagescale=true labelloc=b shape=box style=rounded width=1.4]
+	edge [color="#7B8894"]
+	e546bbb22a3946c29a8faca4ffe27336 [label="Analytics team" height=1.9 image="C:\HackBuilder\.venv\Lib\site-packages\resources/onprem/client\user.png" shape=none]
+	a3297ea89ca84e8a8f6928eca11e916b [label="Named reviewer" height=1.9 image="C:\HackBuilder\.venv\Lib\site-packages\resources/onprem/client\user.png" shape=none]
+	subgraph "cluster_Container Apps" {
+		graph [bgcolor="#E5F5FD" fontname="Sans-Serif" fontsize=12 label="Container Apps" labeljust=l pencolor="#AEB6BE" rankdir=LR shape=box style=rounded]
+		"716823866808496f8b2350d5235d6415" [label="Schedule variance app" height=1.9 image="C:\HackBuilder\.venv\Lib\site-packages\resources/azure/compute\container-apps.png" shape=none]
+		"7a52ac38b9ca4e0b8d4cb5eaffa244f7" [label="Managed identity" height=1.9 image="C:\HackBuilder\.venv\Lib\site-packages\resources/azure/identity\entra-managed-identities.png" shape=none]
+	}
+	subgraph "cluster_Azure data and Foundry" {
+		graph [bgcolor="#E5F5FD" fontname="Sans-Serif" fontsize=12 label="Azure data and Foundry" labeljust=l pencolor="#AEB6BE" rankdir=LR shape=box style=rounded]
+		d16621f504844273bab5e27dd830d0d1 [label="Blob Storage
+plan, published, history" height=2.3 image="C:\HackBuilder\.venv\Lib\site-packages\resources/azure/storage\storage-accounts.png" shape=none]
+		"60f1c14386cc4537afc24732a2038db1" [label="Foundry project
+gpt-5-mini interpretation" height=2.3 image="C:\HackBuilder\.venv\Lib\site-packages\resources/generic/compute\rack.png" shape=none]
+	}
+	e546bbb22a3946c29a8faca4ffe27336 -> "716823866808496f8b2350d5235d6415" [label="1 upload or run" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"716823866808496f8b2350d5235d6415" -> d16621f504844273bab5e27dd830d0d1 [label="2 read CSV" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	d16621f504844273bab5e27dd830d0d1 -> "716823866808496f8b2350d5235d6415" [label="3 fixtures" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"716823866808496f8b2350d5235d6415" -> "716823866808496f8b2350d5235d6415" [label="4 deterministic match and variance" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"716823866808496f8b2350d5235d6415" -> "60f1c14386cc4537afc24732a2038db1" [label="5 grounded findings" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"60f1c14386cc4537afc24732a2038db1" -> "716823866808496f8b2350d5235d6415" [label="6 summary and questions" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"716823866808496f8b2350d5235d6415" -> a3297ea89ca84e8a8f6928eca11e916b [label="7 finding queue" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	a3297ea89ca84e8a8f6928eca11e916b -> "716823866808496f8b2350d5235d6415" [label="8 named decision" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"716823866808496f8b2350d5235d6415" -> d16621f504844273bab5e27dd830d0d1 [label="9 persist result" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"716823866808496f8b2350d5235d6415" -> "7a52ac38b9ca4e0b8d4cb5eaffa244f7" [label="managed identity" dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13 style=dashed]
 }

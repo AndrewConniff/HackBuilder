@@ -228,7 +228,7 @@ def main() -> int:
         if notice:
             print(notice, file=sys.stderr)
         config = ensure_portal()
-        url = f"http://127.0.0.1:{config['port']}/"
+        url = f"http://127.0.0.1:{config['port']}/#create"
         if not webbrowser.open(url):
             raise RuntimeError(
                 "Portal is ready, but the browser could not be opened. Retry python scripts\\start_portal.py."
@@ -236,7 +236,7 @@ def main() -> int:
         if args.hook:
             print("{}")
         else:
-            print(f"Portal ready at http://127.0.0.1:{config['port']}/ and opened in your browser.")
+            print(f"Portal ready at {url} and opened in your browser.")
         return 0
     except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
         operation = "restart" if args.restart else "stop" if args.stop else "startup"

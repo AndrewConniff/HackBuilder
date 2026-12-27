@@ -521,6 +521,53 @@ class CustomizationTests(unittest.TestCase):
         self.assertNotIn("Skip the gate (accepting risk)", text)
         self.assertNotIn("**Ask the user**", text)
 
+    def test_missing_tool_setup_preserves_scenario_and_consent_boundaries(self) -> None:
+        contract = (ROOT / ".github" / "skills" / "hack-builder-workflow" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        for requirement in (
+            "explicit choice of their approved manual setup or the Windows opt-in installer",
+            "do not\ninstall shared tools yourself",
+            "Continue independent scenario analysis and preparation",
+            "stops active work using the shared tools",
+            "never kill an unverified process or clear a writer lease",
+            "restarts it afterward, even on an unmet check",
+            "recheck affected dependencies in the new environment",
+            "installer exit is not proof",
+            "grant no Azure or scenario approval",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, contract)
+        agent = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
+        self.assertIn("#service-aware-prerequisites", agent)
+
+    def test_pre_stop_guidance_preserves_stop_and_consent_boundaries(self) -> None:
+        contract = (ROOT / ".github" / "skills" / "hack-builder-workflow" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("at most one continuation check", contract)
+        self.assertIn("Interrupted or ambiguous stops do not force continuation", contract)
+        self.assertIn("honor an explicit stop", contract)
+        self.assertIn("--next-action", contract)
+        self.assertIn("--independent-work", contract)
+        self.assertIn("do not supply authorization or proof of completion", contract)
+
+    def test_scenario_prerequisites_distinguish_selected_and_global_python(self) -> None:
+        contract = (ROOT / ".github" / "skills" / "hack-builder-workflow" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        for requirement in (
+            "same FBC Builder Python environment and child PATH as System",
+            "A global interpreter's missing",
+            "does not mean the selected environment is absent",
+            "never infer readiness from package",
+            "verify the resolved CLI",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, contract)
+        agent = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
+        self.assertIn("an inactive global interpreter is not evidence", agent)
+
     def test_private_management_access_is_designed_and_consumed_across_phases(self) -> None:
         skills = ROOT / ".github" / "skills"
         contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")

@@ -17,6 +17,7 @@ from pathlib import Path
 import prerequisite_profiles as profiles
 ROOT = Path(__file__).resolve().parents[1]
 WORKER_PATH_POLICY_VERSION = 4
+REEXEC_ENVIRONMENT = "FBCBUILDER_PREREQUISITE_ENVIRONMENT"
 TOOLS = (
     ("git", "Git", "git", ["--version"], None, "Git.Git"),
     ("powershell", "PowerShell 7+", "pwsh", ["--version"], 7, "Microsoft.PowerShell"),
@@ -252,6 +253,24 @@ def python_checks(root: Path) -> list[dict]:
     return results
 
 
+def checkov_cli_check(root: Path, python_results: list[dict]) -> dict:
+    environment = virtual_environment(root)
+    scripts = environment / ("Scripts" if os.name == "nt" else "bin")
+    checks = {item["id"]: item["ok"] for item in python_results}
+    if not checks.get("venv") or not checks.get("python-package:checkov"):
+        detail = "Blocked until Checkov is installed in the selected FBC Builder Python environment."
+        return check("checkov-cli", "Checkov CLI", False, detail)
+    executable = shutil.which("checkov", path=str(scripts))
+    if executable is None or Path(executable).parent.resolve() != scripts.resolve():
+        detail = f"Checkov is installed, but its CLI is missing from {scripts}."
+        return check("checkov-cli", "Checkov CLI", False, detail)
+    code, output = run_command([executable, "--version"])
+    result = check("checkov-cli", "Checkov CLI", code == 0, f"{executable}\n{output[:1800]}")
+    if not result["ok"]:
+        result["fix"] = "Repair the Checkov CLI in the selected FBC Builder environment and recheck."
+    return result
+
+
 def nuget_check() -> dict:
     executable = shutil.which("pwsh")
     if executable is None:
@@ -278,6 +297,7 @@ def nuget_check() -> dict:
 
 def build_report(root: Path = ROOT, contributor: bool = False, docker: bool = False) -> dict:
     results = python_checks(root)
+    results.append(checkov_cli_check(root, results))
     specs = [*TOOLS, *(CONTRIBUTOR_TOOLS if contributor else ())]
     if docker:
         specs.append((
@@ -337,7 +357,8 @@ def planned_checks(profile: dict, root: Path = ROOT) -> list[dict]:
     names += [("python", "Python 3.10+"), ("venv", "FBC Builder Python environment")]
     names += [(f"python-package:{name}", f"{name} >= {minimum}") for name, minimum in package_requirements(root)]
     names += [
-        ("pip-health", "Python dependency consistency"), ("diagram-render", "Real PNG rendering"),
+        ("checkov-cli", "Checkov CLI"), ("pip-health", "Python dependency consistency"),
+        ("diagram-render", "Real PNG rendering"),
         ("nuget-https", "NuGet package metadata HTTPS/TLS"),
     ]
     if "docker" in profile["stages"]["local-validation"]:
@@ -401,5 +422,32 @@ def main() -> int:
     return 0 if ready else 1
 
 
+def run_cli() -> int:
+    if "--environment-path" in sys.argv[1:]:
+        return main()
+    try:
+        selected = virtual_environment(ROOT)
+        python = selected / ("Scripts" if os.name == "nt" else "bin") / (
+            "python.exe" if os.name == "nt" else "python"
+        )
+        marker = os.environ.get(REEXEC_ENVIRONMENT)
+        if marker is not None:
+            if (marker != str(selected) or sys.prefix == sys.base_prefix
+                    or Path(sys.prefix).resolve() != selected.resolve()):
+                raise ValueError(f"Selected Python environment failed to start correctly: {selected}.")
+            return main()
+        if python.is_file():
+            environment = execution_environment(ROOT)
+            environment[REEXEC_ENVIRONMENT] = str(selected)
+            return subprocess.run(
+                [str(python), "-B", str(Path(__file__)), *sys.argv[1:]],
+                env=environment, check=False,
+            ).returncode
+        return main()
+    except (OSError, ValueError) as error:
+        print(f"Prerequisite check failed: {error}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_cli())

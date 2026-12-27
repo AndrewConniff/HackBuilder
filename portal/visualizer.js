@@ -35,11 +35,14 @@ let importSource = null;
 let importSupported = false;
 let deleteSupported = false;
 let recoverySupported = false;
+let chatActivitySupported = false;
+let reportDetailsSupported = false;
 let deletionTarget = "";
 let recoveryTarget = "";
 let recoveryChatText = "";
 let recoveryProgress = null;
 let recoveryInvalidated = false;
+let orphanWorkspace = null;
 const conversations = new Map();
 const conversationDrafts = new Map();
 const recoveryRequests = new Map();
@@ -57,6 +60,8 @@ let conversationKey = "";
 let conversationSignature = "";
 let conversationSending = "";
 const views = ["create", "build", "hack", "test", "system"];
+const startAtHome = location.hash === "#create";
+const startAtDeploy = ["#deploy", "#test"].includes(location.hash);
 const referenceStages = ["requirements", "architecture", "diagrams", "bicep", "application",
   "local-validation", "deployment", "live-validation", "review"];
 
@@ -78,12 +83,17 @@ function showView(view, focus = false) {
   }
 }
 function navigate(view) {
-  location.hash = `#${view}`;
+  location.hash = view === "test" ? "#deploy" : `#${view}`;
   writeActiveStorage(activeViewKey, view);
   showView(view, true);
 }
+function viewFromHash() {
+  const fragment = location.hash.slice(1);
+  if (fragment === "test") history.replaceState(history.state, "", "#deploy");
+  return ["test", "deploy"].includes(fragment) ? "test" : fragment;
+}
 function initializeNavigation() {
-  showView(location.hash.slice(1));
+  showView(viewFromHash());
   for (const view of views) {
     $(`nav-${view}`).addEventListener("click", (event) => {
       event.preventDefault();
@@ -96,7 +106,7 @@ function initializeNavigation() {
     });
   }
   addEventListener("hashchange", () => {
-    const view = location.hash.slice(1);
+    const view = viewFromHash();
     writeActiveStorage(activeViewKey, view);
     showView(view, true);
   });
@@ -156,17 +166,28 @@ async function api(url, body) {
   if (!response.ok) {
     const failure = new Error(value.error || `Request failed (${response.status}).`);
     failure.httpStatus = response.status;
+    failure.orphanWorkspace = value.orphanWorkspace;
     throw failure;
   }
   return value;
 }
-function error(value) { $("error").textContent = value.message; $("error").hidden = false; }
+function error(value, id = "error") { $(id).textContent = value.message; $(id).hidden = false; }
+function stopObserved(item) {
+  const observation = item.chatActivity;
+  const reported = item.reportedProgress || item.progress;
+  const stopped = Date.parse(observation?.observedAtUtc);
+  const reportedAt = Date.parse(reported?.updatedAtUtc);
+  return ["running", "in_progress"].includes(item.progress.status)
+    && observation?.lastSignal === "stop" && Number.isFinite(stopped) && Number.isFinite(reportedAt)
+    && stopped >= reportedAt;
+}
 function group(item) {
   if (item.scoping?.canRespond && item.scoping.responseCurrent
       && item.scoping.response?.continuation?.status === "failed") return "Needs attention";
   if (item.scoping?.canRespond && item.scoping.responseCurrent
       && item.scoping.response?.continuation?.status === "dispatched") return "Starting";
   if (briefConfirmed(item)) return "Ready to start";
+  if (stopObserved(item)) return "Needs attention";
   return { running: "Building", in_progress: "Building", handed_off: "Starting",
     waiting_for_user: "Waiting for you", blocked: "Needs attention", failed: "Needs attention",
     completed: "Ready to export", approved: "Scenario approved", saved: "Ready to start" }[item.progress.status]
@@ -308,6 +329,13 @@ function conversationScope() {
   const phase = $("view-hack").hidden ? "scenario" : "composition";
   return { slug: selected, phase, key: `${selected}:${phase}` };
 }
+function newScenarioWithoutMilestones(item) {
+  const stages = item.stages;
+  return Array.isArray(stages)
+    && referenceStages.every((id) => stages.some((stage) => stage.id === id))
+    && stages.every((stage) => stage.status === "not_reported")
+    && !stages.some((stage) => stage.id === item.progress?.stage);
+}
 function renderConversation() {
   const scope = conversationScope();
   $("conversation").hidden = !scope;
@@ -319,7 +347,8 @@ function renderConversation() {
   const current = conversations.get(scope.key);
   const draft = conversationDrafts.get(scope.key);
   if (conversationKey !== scope.key) {
-    $("editor-permissions").open = false;
+    const item = scenarios.find((entry) => entry.projectSlug === scope.slug);
+    $("editor-permissions").open = scope.phase === "scenario" && newScenarioWithoutMilestones(item);
     $("conversation-input").value = draft?.text || "";
     $("conversation-error").hidden = true;
     conversationKey = scope.key;
@@ -398,8 +427,10 @@ function openRecoveryDialog(fromChat = false) {
   if (!scope || scope.phase !== "scenario" || $("recover-scenario").disabled || $("recover-scenario").hidden) return;
   recoveryTarget = scope.slug;
   recoveryChatText = fromChat ? $("conversation-input").value : "";
-  const progress = scenarios.find((entry) => entry.projectSlug === scope.slug).progress;
-  recoveryProgress = { status: progress.status, stage: progress.stage, updatedAtUtc: progress.updatedAtUtc };
+  const item = scenarios.find((entry) => entry.projectSlug === scope.slug);
+  const progress = item.progress;
+  recoveryProgress = { status: progress.status, stage: progress.stage, updatedAtUtc: progress.updatedAtUtc,
+    activity: JSON.stringify(item.chatActivity || null) };
   recoveryInvalidated = false;
   $("recovery-name").textContent = recoveryTarget;
   $("recovery-confirmation").value = "";
@@ -414,7 +445,8 @@ function updateRecoveryConfirmation() {
   const changed = !scope || scope.phase !== "scenario" || scope.slug !== recoveryTarget
     || !item || group(item) !== "Needs attention"
     || item.progress.status !== recoveryProgress.status || item.progress.stage !== recoveryProgress.stage
-    || item.progress.updatedAtUtc !== recoveryProgress.updatedAtUtc;
+    || item.progress.updatedAtUtc !== recoveryProgress.updatedAtUtc
+    || JSON.stringify(item.chatActivity || null) !== recoveryProgress.activity;
   const chatUnavailable = !scope || !conversations.get(scope.key)?.canSend;
   recoveryInvalidated ||= changed || chatUnavailable;
   const unavailable = $("recover-scenario").disabled || busy || Boolean(conversationSending);
@@ -936,11 +968,38 @@ async function detail() {
   $("scenario-title").textContent = item.title;
   $("scenario-status").textContent = group(item);
   $("summary").textContent = item.progress.summary;
+  const needsAction = ["blocked", "failed", "waiting_for_user"].includes(item.progress.status);
+  $("agent-next-action").hidden = !needsAction;
+  $("agent-next-action").textContent = !reportDetailsSupported && needsAction
+    ? "Restart the portal when safe and reload to view agent-reported next actions."
+    : item.progress.nextAction
+    ? `Agent-reported next action: ${item.progress.nextAction}`
+    : "No next action was recorded. Open the existing chat to clarify the blocker and who can resolve it.";
+  $("independent-work").hidden = !needsAction || !item.progress.independentWork;
+  $("independent-work").textContent = item.progress.independentWork
+    ? `Agent-reported independent work: ${item.progress.independentWork}` : "";
+  $("check-chat-status").disabled = busy || (item.progress.status === "saved" && !item.chatLinks?.scenario);
   const recoveryNeeded = group(item) === "Needs attention";
+  $("recover-scenario").textContent = stopObserved(item) ? "Check / resume in existing chat" : "Recover scenario";
+  $("recovery-help").textContent = stopObserved(item)
+    ? "A stop was requested after the last report, but current activity is unknown. Check the existing chat first; "
+      + "if work is not active, request a verified resume. This grants no new permissions or approvals."
+    : "Ask the existing scenario agent to inspect the blocker and resume from verified work. Check that it is not "
+      + "already working. Recovery does not grant deployment or suitability approval.";
   for (const id of ["recover-scenario", "recovery-help", "recovery-status"]) $(id).hidden = !recoveryNeeded;
-  $("updated").textContent = item.progress.updatedAtUtc
-    ? `Last agent report: ${new Date(item.progress.updatedAtUtc).toLocaleString()}. This is reported progress, not a process monitor.`
+  const reported = item.reportedProgress || item.progress;
+  $("updated").textContent = reported.updatedAtUtc
+    ? `Last reported stage: ${reported.stage || "unknown"} (${reported.status}), ${new Date(reported.updatedAtUtc).toLocaleString()}.`
     : "No agent progress report yet. Existing files and old portal worker errors do not establish current agent state.";
+  const activity = item.chatActivity;
+  const signal = { prompt: "prompt submitted", tool: "tool activity observed", stop: "turn stop requested",
+    "stop-blocked": "turn stop blocked by a progress reminder" }[activity?.lastSignal];
+  $("chat-activity").textContent = !chatActivitySupported
+    ? "Chat activity: unknown. When it is safe to stop active work, restart the portal and reload to enable chat signals."
+    : signal
+    ? `Chat activity: current state unknown. Last signal: ${signal} at ${new Date(activity.observedAtUtc).toLocaleString()}. `
+      + "Check the existing chat before resuming; background work is not monitored."
+    : "Chat activity: unknown. No linked chat signal is available; check the existing chat.";
   const stages = item.stages || [];
   $("scoping-notes").hidden = !item.scoping?.available;
   if (item.scoping?.available) renderMarkdown($("scoping-content"), item.scoping.text);
@@ -990,7 +1049,7 @@ async function detail() {
     ? "The working scenario is approved. Create and validate the learner and private coach materials below."
     : actions.canExport ? "Hack materials are validated and ready to export. Event deployment remains a separate request."
     : ["running", "in_progress", "handed_off"].includes(item.progress.status)
-      ? "Work is still in progress. Hack creation and exports remain unavailable until their approval and validation requirements are met."
+      ? "Work was reported in progress. Hack creation and exports remain unavailable until approval and validation requirements are met."
       : `Hack creation and exports depend on scenario approval and package validation. ${
         item.approval?.reason || "Follow the next action in Build & validate."}`;
   $("next-action").textContent = actions.canCompose
@@ -1006,6 +1065,10 @@ async function detail() {
       blocked: "Building needs attention. Review the issue above in the existing agent chat.",
       failed: "Building reported a failure. Review the issue above in the existing agent chat.",
     }[item.progress.status] || "Check the existing agent chat for the next step.";
+  if (stopObserved(item)) {
+    $("next-action").textContent = "A chat stop was requested after the last report. Check the existing chat and "
+      + "background work; if no work is active, use Check / resume in existing chat.";
+  }
   if (!actions.canCompose && item.approval?.reason && item.progress.status === "waiting_for_user") {
     $("next-action").textContent += ` Hack materials are not available: ${item.approval.reason}`;
   }
@@ -1458,18 +1521,18 @@ async function respondToScoping(decision) {
     scopingPendingSlug = "";
   }
 }
-async function action(work, scoping = false) {
+async function action(work, scoping = false, errorId = "error") {
   if (busy) return;
   const slug = selected;
   busy = true;
   renderConversation();
-  $("error").hidden = true;
+  $(errorId).hidden = true;
   if (scoping) $("scoping-response-error").hidden = true;
-  const buttons = ["open-agent", "open-composition",
+  const buttons = ["open-agent", "open-composition", "check-chat-status",
     "scoping-confirm", "scoping-modify", "scoping-request-changes", "scoping-cancel", "scoping-open-chat"];
   for (const id of buttons) $(id).disabled = true;
   try { await work(); } catch (value) {
-    error(value);
+    error(value, errorId);
     if (scoping && selected === slug) {
       $("scoping-response-error").textContent = value.message;
       $("scoping-response-error").hidden = false;
@@ -1481,7 +1544,10 @@ async function action(work, scoping = false) {
     busy = false;
     for (const id of buttons) $(id).disabled = false;
     const item = scenarios.find((entry) => entry.projectSlug === selected);
-    if (item) renderScopingResponse(item);
+    if (item) {
+      $("check-chat-status").disabled = item.progress.status === "saved" && !item.chatLinks?.scenario;
+      renderScopingResponse(item);
+    }
     renderConversation();
   }
 }
@@ -1582,6 +1648,8 @@ let testPublicationChatSupported = false;
 let testVersion = 0;
 let testPublicationId = "";
 let testPolling = false;
+let testPublicationRestored = false;
+let testPublicationStatusReceived = false;
 
 const activeViewKey = "fbcbuilder-active-view";
 const activeScenarioKey = "fbcbuilder-active-scenario";
@@ -1700,6 +1768,11 @@ async function openTestPublication() {
   if (testBusy || $("test-publish").disabled) return;
   testBusy = true;
   testPublicationId = "";
+  testPublicationRestored = false;
+  testPublicationStatusReceived = false;
+  $("test-publication-details").hidden = false;
+  $("test-publication-details").open = true;
+  $("test-publication-heading").textContent = "Publication review";
   $("test-publication-chat").hidden = true;
   $("test-publication-chat-status").textContent = "";
   clearTestDeviceCode();
@@ -1746,6 +1819,16 @@ async function refreshTestPublication() {
   try {
     const result = await api(`/api/test-publication-status?id=${encodeURIComponent(id)}`);
     if (id !== testPublicationId) return;
+    const source = result.publicationSource;
+    const sourceLabel = source?.kind === "scenario" && source.projectSlug
+      ? `Scenario: ${source.projectSlug}`
+      : ({ fixture: "Test data", https: "Public repository or ZIP", local: "Local repository" }[source?.kind]
+        || "Source not recorded");
+    $("test-publication-heading").textContent = `Publication review - ${sourceLabel}`;
+    if (!testPublicationStatusReceived && testPublicationRestored && result.status === "completed") {
+      $("test-publication-details").open = false;
+    }
+    testPublicationStatusReceived = true;
     $("test-publication-status").textContent = `Agent report: ${result.summary}`;
     $("test-publication-status").dataset.status = result.status === "running" ? "running" : "";
     if (result.deviceCode) {
@@ -1771,7 +1854,7 @@ async function refreshTestPublication() {
       $("test-publication-active").hidden = false;
       if (!$("test-publication-active").textContent.startsWith("Restored publication review.")) {
         $("test-publication-active").textContent =
-          "Publication review active. Continue in VS Code; the portal stays on this review.";
+          "Publication review active. Continue in VS Code.";
       }
     }
     $("test-publication-url").hidden = !result.url;
@@ -1841,6 +1924,8 @@ function readInputFile(file) {
   });
 }
 async function importInputs() {
+  orphanWorkspace = null;
+  $("import-orphan-review").hidden = true;
   if (!importSupported) throw new Error("Restart the portal runtime before importing inputs.");
   const zip = [...$("import-zip").files];
   const folder = [...$("import-folder").files];
@@ -1870,13 +1955,61 @@ async function importInputs() {
     result = await api("/api/import", payload);
   } catch (value) {
     $("import-status").textContent = "Import could not be confirmed. Check the error and scenario list before retrying.";
+    if (value.orphanWorkspace?.projectSlug && value.orphanWorkspace?.path && value.orphanWorkspace?.identity) {
+      orphanWorkspace = value.orphanWorkspace;
+      $("import-orphan-review").hidden = false;
+    }
     throw value;
   }
   $("import-status").textContent = "Imported. Opening the scenario chat...";
   navigate("build");
   await refresh();
   await select(result.projectSlug);
-  await handoff(result.intakeMode === "scope" ? "scoping" : "scenario");
+  try {
+    await handoff(result.intakeMode === "scope" ? "scoping" : "scenario");
+  } catch (value) {
+    error(value);
+  }
+}
+function openOrphanDialog() {
+  if (!orphanWorkspace || busy) return;
+  $("orphan-name").textContent = orphanWorkspace.projectSlug;
+  $("orphan-path").textContent = orphanWorkspace.path;
+  $("orphan-confirmation").value = "";
+  $("orphan-reviewed").checked = false;
+  $("orphan-stopped").checked = false;
+  $("orphan-error").hidden = true;
+  updateOrphanConfirmation();
+  $("orphan-dialog").showModal();
+  $("orphan-confirmation").focus();
+}
+function updateOrphanConfirmation() {
+  $("orphan-confirm").disabled = busy || !orphanWorkspace
+    || $("orphan-confirmation").value !== orphanWorkspace.projectSlug
+    || !$("orphan-reviewed").checked || !$("orphan-stopped").checked;
+}
+async function deleteOrphanWorkspace() {
+  if (busy || !orphanWorkspace || $("orphan-confirm").disabled) return;
+  busy = true;
+  updateOrphanConfirmation();
+  $("orphan-error").hidden = true;
+  try {
+    await api("/api/scenarios/delete-orphan", {
+      projectSlug: orphanWorkspace.projectSlug, confirmation: $("orphan-confirmation").value,
+      expectedIdentity: orphanWorkspace.identity, reviewedFolder: true, workStopped: true,
+    });
+    orphanWorkspace = null;
+    $("orphan-dialog").close();
+    $("import-orphan-review").hidden = true;
+    $("import-error").hidden = true;
+    $("import-status").textContent = "Folder removed. You can retry the import.";
+  } catch (value) {
+    $("orphan-error").textContent = value.message;
+    $("orphan-error").hidden = false;
+  } finally {
+    busy = false;
+    updateOrphanConfirmation();
+  }
 }
 function renderMatches(host, matches, isCurrent, target) {
   host.replaceChildren();
@@ -1980,6 +2113,8 @@ async function initialize() {
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;
+  chatActivitySupported = catalog.backendEngineVersion >= 38;
+  reportDetailsSupported = catalog.backendEngineVersion >= 39;
   testSupported = catalog.backendEngineVersion >= 31;
   testPublicationChatSupported = catalog.backendEngineVersion >= 32;
   deploymentSummarySupported = catalog.backendEngineVersion >= 34;
@@ -2018,13 +2153,25 @@ async function initialize() {
   }));
   $("import-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    void action(importInputs);
+    void action(importInputs, false, "import-error");
   });
+  $("import-orphan-review").addEventListener("click", openOrphanDialog);
+  $("orphan-confirmation").addEventListener("input", updateOrphanConfirmation);
+  $("orphan-reviewed").addEventListener("change", updateOrphanConfirmation);
+  $("orphan-stopped").addEventListener("change", updateOrphanConfirmation);
+  $("orphan-confirm").addEventListener("click", () => { void deleteOrphanWorkspace(); });
+  $("orphan-cancel").addEventListener("click", () => $("orphan-dialog").close());
   $("import-zip").addEventListener("change", () => {
     if ($("import-zip").files.length) $("import-folder").value = "";
+    orphanWorkspace = null;
+    $("import-orphan-review").hidden = true;
+    $("import-error").hidden = true;
   });
   $("import-folder").addEventListener("change", () => {
     if ($("import-folder").files.length) $("import-zip").value = "";
+    orphanWorkspace = null;
+    $("import-orphan-review").hidden = true;
+    $("import-error").hidden = true;
   });
   $("system-consent").addEventListener("change", systemButtons);
   $("system-check").addEventListener("click", () => runSystemCheck());
@@ -2044,20 +2191,25 @@ async function initialize() {
   const savedPublication = readActiveStorage(testPublicationKey);
   if (/^[a-f0-9]{32}$/.test(savedPublication || "")) {
     testPublicationId = savedPublication;
+    testPublicationRestored = true;
+    $("test-publication-details").hidden = false;
+    $("test-publication-details").open = true;
     $("test-publication-chat").hidden = false;
     $("test-publication-active").hidden = false;
     $("test-publication-active").textContent =
-      "Restored publication review. Continue the confirmation in VS Code; the portal stays on this review.";
-    navigate("test");
+      "Restored publication review. Continue the confirmation in VS Code.";
+    if (!startAtHome) navigate("test");
   } else {
     if (readActiveStorage(testPublicationPendingKey) === "true") {
+      $("test-publication-details").hidden = false;
+      $("test-publication-details").open = true;
       $("test-publication-active").hidden = false;
       $("test-publication-active").textContent =
         "Restored an in-progress publication handoff. Continue in VS Code and wait for the review report.";
-      navigate("test");
+      if (!startAtHome) navigate("test");
     }
     const savedView = readActiveStorage(activeViewKey);
-    if (views.includes(savedView)) navigate(savedView);
+    if (!startAtHome && !startAtDeploy && views.includes(savedView)) navigate(savedView);
     const savedScenario = readActiveStorage(activeScenarioKey);
     if (savedScenario) {
       void refresh().then(async () => {
@@ -2067,6 +2219,7 @@ async function initialize() {
   }
   void refreshTestPublication();
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
+  $("check-chat-status").addEventListener("click", () => action(() => reopenChat("scenario")));
   $("recover-scenario").addEventListener("click", () => openRecoveryDialog());
   $("recovery-confirmation").addEventListener("input", updateRecoveryConfirmation);
   $("recovery-confirm").addEventListener("click", () => { void recoverScenario(); });

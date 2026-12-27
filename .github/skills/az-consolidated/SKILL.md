@@ -245,9 +245,14 @@ infra:
 
 ### AVM-First Policy
 
-1. **ALWAYS** check AVM availability first via `mcp_bicep_list_avm_metadata`
-2. Use AVM module defaults for SKUs when available
-3. **NEVER** write raw Bicep for a resource that has an AVM module
+1. Check AVM availability first via `mcp_bicep_list_avm_metadata` or the official AVM index.
+1. Use a pinned applicable AVM only when its compiled resources, SKU and security satisfy policy.
+1. If no applicable AVM exists, or a compiled AVM necessarily declares forbidden resources
+   (including conditional declarations) or cannot meet stronger security requirements, record
+   the module version and evidence. Use a direct declaration only for the already-permitted resource.
+   Checker limitations and unbounded parameters do not justify bypassing validation.
+1. Validate the actual complete compiled template against the central policy. This fallback never
+   changes the allowlist, overrides security, or exempts conditional resources.
 
 ### Common AVM Modules
 
@@ -290,13 +295,17 @@ module keyVault 'br/public:avm/res/key-vault/vault:0.11.0' = {
 | Module                 | Issue                                       | Fix                                          |
 | ---------------------- | ------------------------------------------- | -------------------------------------------- |
 | Log Analytics | Quota types vary by pinned module version | Version 0.16.1 uses `dailyQuotaGb: '5'` |
-| Container Env          | `appLogsConfiguration` deprecated           | Use `logsConfiguration` with destination obj |
+| Container Env          | API property names vary by pinned version    | Check the pinned module schema. |
 | Container App          | `scaleSettings` is object, not array        | Check AVM schema for exact shape             |
 | SQL Server             | `sku` is typed object `{name,tier,cap}`     | Pass full SKU object                         |
 | App Service            | Instrumentation key deprecated              | Use `APPLICATIONINSIGHTS_CONNECTION_STRING`  |
 | Key Vault              | `softDeleteRetentionInDays` is immutable    | Set correctly on first deploy (default: 90)  |
 | Static Web App         | Free SKU unreliable via ARM in some regions | Use `Standard` for reliable Bicep deployment |
 | Static Web Apps region | Only 5 regions available                    | Use `westeurope` for EU                      |
+
+For AVM managed-environment 0.17 (API 2026-01-01), use `appLogsConfiguration`
+with `destination: 'none'` when platform logs must not be persisted. Omit
+`logAnalyticsConfiguration` to avoid the shared-key logging path.
 
 ---
 

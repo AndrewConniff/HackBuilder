@@ -30,7 +30,7 @@
     <a id="nav-hack" href="#hack" aria-label="3 Create hack">
       <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 10-10 4 4L7 21z M12 8l4 4 M17 3v3 M15.5 4.5h3 M20 12v3 M18.5 13.5h3"/></svg><span class="nav-index">3</span></span>
       <span class="nav-label"><strong>Create hack</strong></span></a>
-    <a id="nav-test" href="#test" aria-label="4 Skillable Deploy">
+    <a id="nav-test" href="#deploy" aria-label="4 Skillable Deploy">
       <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4 M8 8l4-4 4 4 M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="nav-index">4</span></span>
       <span class="nav-label"><strong>Skillable Deploy</strong></span></a>
     <a id="nav-system" href="#system" aria-label="5 System" aria-describedby="system-nav-status">
@@ -111,20 +111,23 @@
           GitHub CLI may need a separate GitHub sign-in.
           Final confirmation happens in chat; a handoff does not mean publication succeeded.</p>
       </section>
-      <p id="test-publication-active" class="editor-notice" role="status" hidden></p>
-      <p id="test-publication-status" role="status"></p>
-      <section id="test-device-login" class="editor-notice" hidden aria-labelledby="test-device-login-title">
-        <h3 id="test-device-login-title">GitHub sign-in</h3>
-        <p>Enter this temporary code at
-          <a href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">GitHub device login</a>.
-          Only enter it at GitHub.</p>
-        <p><strong id="test-device-code"></strong>
-          <button id="test-device-copy" type="button" class="secondary">Copy code</button></p>
-        <p id="test-device-copy-status" role="status"></p>
-      </section>
-      <button id="test-publication-chat" type="button" class="secondary" hidden>Open chat to review and approve</button>
-      <p id="test-publication-chat-status" role="status"></p>
-      <a id="test-publication-url" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub repository</a>
+      <details id="test-publication-details" hidden>
+        <summary id="test-publication-heading">Publication review</summary>
+        <p id="test-publication-active" class="editor-notice" role="status" hidden></p>
+        <p id="test-publication-status" role="status"></p>
+        <section id="test-device-login" class="editor-notice" hidden aria-labelledby="test-device-login-title">
+          <h3 id="test-device-login-title">GitHub sign-in</h3>
+          <p>Enter this temporary code at
+            <a href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">GitHub device login</a>.
+            Only enter it at GitHub.</p>
+          <p><strong id="test-device-code"></strong>
+            <button id="test-device-copy" type="button" class="secondary">Copy code</button></p>
+          <p id="test-device-copy-status" role="status"></p>
+        </section>
+        <button id="test-publication-chat" type="button" class="secondary" hidden>Open publication chat</button>
+        <p id="test-publication-chat-status" role="status"></p>
+        <a id="test-publication-url" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub repository</a>
+      </details>
     </section>
     <section id="view-system" class="panel" hidden aria-labelledby="system-title">
       <div class="section-heading"><h2 id="system-title" tabindex="-1">System prerequisites</h2>
@@ -145,6 +148,35 @@
         <p id="system-summary" role="status"></p>
         <p id="system-identity-status" role="status">Azure CLI / azd sign-in not checked.</p>
         <ul id="system-checks" class="system-checks"></ul>
+        <details id="system-setup">
+          <summary>Set up missing prerequisites on Windows</summary>
+          <p>Choose your organization's approved manual setup or the opt-in installer below.
+            This page does not run installation or stop the portal.</p>
+          <ol>
+            <li>Continue independent scenario analysis in VS Code. Before installation, finish in-flight portal
+              requests and stop any active scenario work or legacy workers using the shared tools or workspace.
+              Stop this workspace's portal from a PowerShell terminal at the repository root:
+              <pre><code>python scripts\start_portal.py --stop</code></pre>
+              If it cannot verify and stop the portal, resolve the reported error before continuing.</li>
+            <li>Review vendor terms and preview the complete System toolchain installation, including contributor
+              tools, without making changes:
+              <pre><code>.\system-tools\Install-SystemTools.ps1 -Install -WhatIf</code></pre></li>
+            <li>Only if you explicitly accept the package and source agreements, run:
+              <pre><code>.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose</code></pre>
+              Docker installation requires separate license acceptance. The installer does not start Docker,
+              sign in, bypass policy or reboot. Follow its errors and manual-action instructions.</li>
+            <li>Review the final checks and exit status; an installer exit alone is not proof of readiness.
+              After any required reboot or manual repair, open a fresh terminal and recheck:
+              <pre><code>.\system-tools\Install-SystemTools.ps1 -Mode Check</code></pre></li>
+            <li>Restart the portal from that terminal, even if a check remains unmet:
+              <pre><code>python scripts\start_portal.py</code></pre>
+              Return to System and explicitly re-run the affected diagnostics. Saved results are not updated by
+              setup. Keep dependent work blocked until its checks pass; continue independent work in VS Code.</li>
+          </ol>
+          <p>For manual installation, Docker licensing and troubleshooting, see the repository's
+            <code>PREREQUISITES.md</code> and <code>system-tools\README.md</code>. Setup is not Azure sign-in,
+            deployment consent or scenario approval.</p>
+        </details>
         <p id="system-limits" class="muted">A toolchain check is not deployment readiness or permission.
           Scenario-specific packages, Azure quotas, RBAC and runtime behavior are validated by the scenario agent.</p>
       </details>
@@ -152,6 +184,8 @@
     <section id="view-create" class="panel" aria-labelledby="intake-title">
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import your requirements and sample data to start in VS Code.</p>
+      <p id="import-error" role="alert" hidden></p>
+      <button id="import-orphan-review" type="button" class="secondary" hidden>Review unlinked workspace</button>
       <section class="flow-overview" aria-labelledby="flow-title">
         <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>
           <p>Approve the working reference before creating the hack.</p></div>
@@ -159,7 +193,7 @@
           <li><a id="flow-create" href="#create"><span>01</span><strong>Create scenario</strong></a></li>
           <li><a id="flow-build" href="#build"><span>02</span><strong>Build &amp; validate</strong></a></li>
           <li><a id="flow-hack" href="#hack"><span>03</span><strong>Create hack</strong></a></li>
-          <li><a id="flow-test" href="#test"><span>04</span><strong>Skillable Deploy</strong></a></li>
+          <li><a id="flow-test" href="#deploy"><span>04</span><strong>Skillable Deploy</strong></a></li>
           <li><a id="flow-system" href="#system"><span>05</span><strong>System</strong></a></li>
         </ol>
         <details class="flow-help"><summary>How the workflow fits together</summary>
@@ -203,6 +237,8 @@
     <section id="scenario" class="panel" hidden aria-labelledby="scenario-title">
       <div class="section-heading"><h2 id="scenario-title"></h2><span id="scenario-status" class="tag"></span></div>
       <p id="summary" role="status"></p>
+      <p id="agent-next-action" hidden></p>
+      <p id="independent-work" hidden></p>
       <div class="section-heading">
         <p id="updated" class="muted"></p>
         <div class="actions scenario-controls">
@@ -210,6 +246,9 @@
           <button id="delete-scenario" class="danger" type="button">Delete scenario</button>
         </div>
       </div>
+      <p id="chat-activity" class="muted"></p>
+      <button id="check-chat-status" type="button" class="secondary">Check status in VS Code</button>
+      <p class="muted">Opens the existing chat without sending a message. Check its live indicator and any pending approvals.</p>
       <p id="recovery-help" class="muted" hidden>Ask the existing scenario agent to inspect the blocker and resume
         from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
       <p id="recovery-status" role="status" hidden></p>
@@ -424,6 +463,23 @@
     <div class="actions">
       <button id="delete-confirm" class="danger" type="button" disabled>Delete permanently</button>
       <button id="delete-cancel" class="secondary" type="button">Cancel</button>
+    </div>
+  </dialog>
+  <dialog id="orphan-dialog" aria-labelledby="orphan-title" aria-describedby="orphan-description">
+    <h2 id="orphan-title">Remove unlinked workspace</h2>
+    <p id="orphan-description">This folder is not linked to a portal scenario. It may contain work from another
+      workspace. Inspect it before deciding whether to permanently delete it. Azure resources and editor chats
+      will not be deleted.</p>
+    <p>Folder: <strong id="orphan-path"></strong></p>
+    <p>Scenario name: <strong id="orphan-name"></strong></p>
+    <label for="orphan-confirmation">Type the exact scenario name</label>
+    <input id="orphan-confirmation" autocomplete="off">
+    <label><input id="orphan-reviewed" type="checkbox"> I inspected this folder and want to permanently delete it.</label>
+    <label><input id="orphan-stopped" type="checkbox"> I stopped all active work using this folder.</label>
+    <p id="orphan-error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="orphan-confirm" class="danger" type="button" disabled>Delete folder permanently</button>
+      <button id="orphan-cancel" class="secondary" type="button">Cancel</button>
     </div>
   </dialog>
 </body>

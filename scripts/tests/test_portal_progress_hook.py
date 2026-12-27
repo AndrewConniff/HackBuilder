@@ -25,7 +25,8 @@ class PortalProgressHookTests(unittest.TestCase):
         portal_status.write_json(self.folder / "chat-sessions.json", {
             "schemaVersion": 1, "sessions": {"scenario": {"sdkSessionId": self.session}},
         })
-        self.event = {"cwd": str(self.root), "sessionId": self.session}
+        self.event = {"cwd": str(self.root), "sessionId": self.session,
+                      "stopReason": "end_turn", "stop_hook_active": False}
 
     def report(self, status: str, stage: str = "deployment") -> None:
         portal_status.report(self.root, self.slug, stage, status, "Verified status")
@@ -49,10 +50,10 @@ class PortalProgressHookTests(unittest.TestCase):
         portal_progress_hook.handle(self.root, self.event, "prompt")
         self.report("blocked")
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "tool"))
-        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+        self.assertEqual("block", portal_progress_hook.handle(self.root, self.event, "stop")["decision"])
         portal_progress_hook.handle(self.root, self.event, "prompt")
         self.report("running")
-        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+        self.assertEqual("block", portal_progress_hook.handle(self.root, self.event, "stop")["decision"])
 
     def test_activity_can_trigger_reminder_without_a_new_prompt(self) -> None:
         self.report("blocked")
@@ -60,6 +61,22 @@ class PortalProgressHookTests(unittest.TestCase):
             self.root, self.event, "tool",
         )["additionalContext"])
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "tool"))
+
+    def test_activity_signals_are_scoped_and_do_not_contain_conversation_text(self) -> None:
+        self.report("running")
+        path = self.folder / f"chat-activity-{self.session}.json"
+        for kind in ("prompt", "tool"):
+            portal_progress_hook.handle(self.root, {**self.event, "prompt": "private text"}, kind)
+            signal = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(kind, signal["signal"])
+            self.assertEqual(self.session, signal["sessionId"])
+            self.assertNotIn("private text", path.read_text(encoding="utf-8"))
+        portal_progress_hook.handle(self.root, {**self.event, "stop_hook_active": True}, "stop")
+        self.assertEqual("stop", json.loads(path.read_text(encoding="utf-8"))["signal"])
+        self.report("blocked")
+        portal_progress_hook.handle(self.root, self.event, "prompt")
+        self.assertEqual("block", portal_progress_hook.handle(self.root, self.event, "stop")["decision"])
+        self.assertEqual("stop-blocked", json.loads(path.read_text(encoding="utf-8"))["signal"])
 
     def test_command_hook_outputs_json_without_recording_the_prompt(self) -> None:
         self.report("waiting_for_user")
@@ -84,11 +101,41 @@ class PortalProgressHookTests(unittest.TestCase):
         ))
         self.report("running")
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "prompt"))
-        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+        self.assertEqual("block", portal_progress_hook.handle(self.root, self.event, "stop")["decision"])
         self.report("completed")
         self.report("blocked", "hack-content")
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "prompt"))
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+
+    def test_pre_stop_check_is_bounded_and_respects_user_decisions(self) -> None:
+        for state in ("running", "blocked", "failed", "completed"):
+            with self.subTest(state=state):
+                self.report(state, "bicep")
+                before = (self.folder / "status.json").read_bytes()
+                result = portal_progress_hook.handle(self.root, self.event, "stop")
+                self.assertEqual("block", result["decision"])
+                self.assertIn("user requested a stop or pause", result["reason"])
+                self.assertIn("permission and approval boundaries", result["reason"])
+                self.assertIn("independent", result["reason"])
+                self.assertEqual({}, portal_progress_hook.handle(
+                    self.root, {**self.event, "stop_hook_active": True}, "stop",
+                ))
+                self.assertEqual(before, (self.folder / "status.json").read_bytes())
+        for stage, state in (("architecture", "waiting_for_user"), ("review", "completed"),
+                             ("hack-content", "running")):
+            with self.subTest(stage=stage, state=state):
+                self.report(state, stage)
+                self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+
+    def test_interrupted_or_ambiguous_stops_never_force_continuation(self) -> None:
+        self.report("blocked")
+        portal_progress_hook.handle(self.root, self.event, "prompt")
+        for overrides in ({"stopReason": "user_cancel"}, {"stopReason": None}, {"stop_hook_active": None}):
+            with self.subTest(overrides=overrides):
+                self.assertEqual({}, portal_progress_hook.handle(self.root, {**self.event, **overrides}, "stop"))
+        vscode_event = {key: value for key, value in self.event.items() if key != "stopReason"}
+        vscode_event["stop_reason"] = "end_turn"
+        self.assertEqual("block", portal_progress_hook.handle(self.root, vscode_event, "stop")["decision"])
 
     def test_followup_reconciles_an_earlier_blocker_without_overwriting_current_stage(self) -> None:
         self.report("blocked", "architecture")
@@ -99,7 +146,9 @@ class PortalProgressHookTests(unittest.TestCase):
         self.assertIn("Preserve any newer active stage", reminder["additionalContext"])
         portal_status.report(self.root, self.slug, "architecture", "completed",
                              "Verified", preserve_current=True)
-        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+        result = portal_progress_hook.handle(self.root, self.event, "stop")
+        self.assertEqual("block", result["decision"])
+        self.assertNotIn("still shows the previous architecture", result["reason"])
 
     def test_ambiguous_session_is_not_assigned_to_a_scenario(self) -> None:
         other = portal_status.scenario_state(self.root, "other-scenario")
