@@ -21,6 +21,7 @@ let deploymentSummarySupported = false;
 let readinessDecisionSupported = false;
 let deploymentDecisionSupported = false;
 let milestoneActionsSupported = false;
+let milestonePrerequisitesSupported = false;
 let suitabilityContext = null;
 let suitabilitySupported = false;
 const suitabilityRequests = new Map();
@@ -924,8 +925,12 @@ function renderMilestones(stages, listId, countId, item = null) {
   const deploymentApproval = $("deployment-approval-action");
   const summaryAction = $("deployment-summary-action");
   $(countId).textContent = stages.length
-    ? `${stages.filter((stage) => stage.status === "completed").length} of ${stages.length} milestones completed`
+    ? `${stages.filter((stage) =>
+      stage.status === "completed" && !stage.prerequisiteConflicts?.length).length} of ${stages.length} milestones completed`
     : "No stage history available";
+  if (stages.length && !milestonePrerequisitesSupported) {
+    $(countId).textContent += " — milestone consistency unavailable; restart the portal when active work is safe.";
+  }
   const signature = JSON.stringify([
     stages, item?.projectSlug, item?.progress, item?.pendingFingerprint,
     item?.scoping?.available, item?.scoping?.canRespond, reviewContext, suitabilityContext,
@@ -943,7 +948,8 @@ function renderMilestones(stages, listId, countId, item = null) {
   }
   $(listId).replaceChildren(...stages.map((stage) => {
     const li = document.createElement("li");
-    li.dataset.status = stage.status;
+    const conflicts = stage.prerequisiteConflicts || [];
+    li.dataset.status = conflicts.length ? "unconfirmed" : stage.status;
     const icon = document.createElement("span");
     icon.className = "milestone-icon";
     icon.setAttribute("aria-hidden", "true");
@@ -957,12 +963,21 @@ function renderMilestones(stages, listId, countId, item = null) {
     const earlierRunning = stage.status === "running" && waiting?.updatedAtUtc && stage.updatedAtUtc
       && Date.parse(stage.updatedAtUtc) <= Date.parse(waiting.updatedAtUtc);
     if (earlierRunning) li.dataset.earlier = "true";
-    status.textContent = earlierRunning ? "Earlier report: running" : statuses[stage.status] || stage.status;
-    if (earlierRunning) status.title = "Reported before the current decision; current activity is unknown.";
+    status.textContent = conflicts.length ? "Needs reconciliation"
+      : earlierRunning ? "Earlier report: running" : statuses[stage.status] || stage.status;
+    if (earlierRunning && !conflicts.length) status.title = "Reported before the current decision; current activity is unknown.";
     if (stage.status === "not_reported") status.title = "Not started / unreported";
     const summary = document.createElement("p");
     summary.textContent = stage.summary;
     li.append(icon, heading, status, summary);
+    if (conflicts.length) {
+      const notice = document.createElement("p");
+      notice.className = "milestone-prerequisite";
+      const missing = conflicts.map((entry) => `${entry.label} (${statuses[entry.status] || entry.status})`).join(", ");
+      notice.textContent = `Agent reported ${statuses[stage.status] || stage.status}; earlier required milestones `
+        + `need verification: ${missing}. Activity is not proof that they passed.`;
+      li.append(notice);
+    }
     if (stage.updatedAtUtc) {
       const time = document.createElement("small");
       time.className = "muted";
@@ -1121,6 +1136,20 @@ async function detail() {
   $("independent-work").hidden = !needsAction || !item.progress.independentWork;
   $("independent-work").textContent = item.progress.independentWork
     ? `Agent-reported independent work: ${item.progress.independentWork}` : "";
+  const work = item.workTracking;
+  $("work-tracking").hidden = !work || (!work.error && !work.items.length);
+  $("work-tracking-error").hidden = !work?.error;
+  $("work-tracking-error").textContent = work?.error ? `Work tracking unavailable: ${work.error}` : "";
+  $("work-items").replaceChildren(...(work?.items || []).map((entry) => {
+    const li = document.createElement("li");
+    const ready = entry.reportedReady ? " (reported dependencies complete)" : "";
+    const dependencies = entry.dependsOn?.length ? ` Dependencies: ${entry.dependsOn.join(", ")}.` : "";
+    const next = entry.nextAction ? ` Next: ${entry.nextAction}` : "";
+    const evidence = entry.evidence ? ` Evidence: ${entry.evidence}` : "";
+    li.textContent = `${entry.id}: ${entry.summary} — ${entry.state}, ${entry.scope}${ready}.`
+      + `${dependencies}${next}${evidence} Updated: ${entry.updatedAtUtc || "unknown"}.`;
+    return li;
+  }));
   $("check-chat-status").disabled = busy || (item.progress.status === "saved" && !item.chatLinks?.scenario);
   const concern = activityConcern(item);
   const recoveryNeeded = recoveryAvailable(item);
@@ -1384,7 +1413,9 @@ function fileGroups(files, audiences, slug) {
 }
 async function showDeploymentReview(item, slug, version) {
   reviewContext = null;
-  const outcomes = [["bicep", "Bicep"], ["application", "Application"], ["local-validation", "Local validation"]]
+  const outcomes = [["requirements", "Scenario description"], ["architecture", "Architecture"],
+    ["diagrams", "Architecture and runtime diagrams"], ["bicep", "Bicep"],
+    ["application", "Application"], ["local-validation", "Local validation"]]
     .map(([id, label]) => {
       const step = item.stages?.find((stage) => stage.id === id);
       return step?.status === "completed" ? null
@@ -1451,7 +1482,7 @@ async function showDeploymentReview(item, slug, version) {
     $("readiness-confirm").checked = false;
     reviewSignature = signature;
   }
-  const canApprove = deploymentDecisionSupported && review.canApprove === true
+  const canApprove = deploymentDecisionSupported && milestonePrerequisitesSupported && review.canApprove === true
     && item.progress.decision === "deployment-ready-authorization";
   const canAuthorizeReadiness = milestoneActionsSupported && review.canAuthorizeReadiness === true;
   reviewContext = { slug, fingerprint: review.fingerprint, path: review.path, canApprove, canAuthorizeReadiness };
@@ -1476,12 +1507,13 @@ async function showDeploymentReview(item, slug, version) {
   } else if (canApprove && deploymentDecision) {
     $("next-action").textContent = "Step 2: review the current agent-reported results and deployment scope. "
       + "Resolve failed, unknown or missing checks before deciding. The portal does not independently verify the checks.";
-  } else if (!deploymentDecisionSupported && item.progress.decision?.includes("deployment")) {
+  } else if ((!deploymentDecisionSupported || !milestonePrerequisitesSupported)
+      && item.progress.decision?.includes("deployment")) {
     $("next-action").textContent = "When active work is safely stopped, restart the portal server and reload "
       + "to use the updated deployment authorization action. You can review the existing VS Code chat meanwhile.";
   } else if (item.progress.decision?.includes("deployment")) {
     $("next-action").textContent = "Deployment approval is unavailable until the agent reports all required "
-      + "checks passed and Bicep, application and local validation completed. Ask the agent to update the "
+      + "checks passed and the required earlier milestones completed. Ask the agent to update the "
       + "current results and explain any blockers; the portal does not independently verify those reports.";
   } else if (canRequestPreparation) {
     $("next-action").textContent = "Under Azure deployment, ask the agent to prepare readiness checks and "
@@ -2362,6 +2394,7 @@ async function initialize() {
   readinessDecisionSupported = catalog.backendEngineVersion >= 35;
   deploymentDecisionSupported = catalog.backendEngineVersion >= 43;
   milestoneActionsSupported = catalog.backendEngineVersion >= 36;
+  milestonePrerequisitesSupported = catalog.backendEngineVersion >= 44;
   if (!testSupported) $("test-status").textContent = "Restart the portal runtime to enable Skillable Deploy.";
   $("import-submit").disabled = !importSupported;
   if (!importSupported) $("import-status").textContent = "Restart the portal runtime to enable input import.";

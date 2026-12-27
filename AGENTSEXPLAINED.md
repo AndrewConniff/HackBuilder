@@ -131,6 +131,17 @@ They do not prove a live scenario invoked a pattern or that every pattern is a n
 Future execution evidence must show actual supported SDK/hosting and correlated runtime success/failure results.
 See also the [prerequisite setup](PREREQUISITES.md) for preparing the toolchain before workers start.
 
+## Scenario work tracking and stop checks
+
+The scenario agent maintains coarse, scenario-scoped work reports through
+[`scenario_work.py`](scripts/scenario_work.py), including dependencies, completion evidence and blocker owners.
+The portal shows these reports without scheduling or authorizing work. A normal first stop check can include
+reported dependency-ready candidates, but they may be stale and must be reconciled with actual evidence and the
+latest user request. A new prompt can receive the same advisory candidates, prioritizing local work.
+Interrupted stops and the host's second stop are never blocked by this continuation check.
+The hook cannot guarantee continued execution or that the agent follows the reminder; approval and pause
+boundaries always take precedence. Existing dated session observations are not proof that the updated hook ran.
+
 ## The colleague's `.agents/skills` directory
 
 These files are **skills, not agents**. Both `.github/skills` and `.agents/skills`

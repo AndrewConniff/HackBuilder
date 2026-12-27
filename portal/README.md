@@ -80,6 +80,13 @@ The agent reconciles earlier reports as work advances; the portal refreshes them
 An earlier running report is shown as unconfirmed when newer activity exists, not as proof it is still running
 or completed. Pending reviews remain visible until the response is recorded. Polling does not infer approval
 or completion. A working-scenario suitability approval still requires its recorded fingerprint.
+When a running or completed milestone has an earlier required milestone that is not reported complete,
+the later milestone says **Needs reconciliation** and names the unresolved prerequisites. It also retains
+the actual reported activity and summary; this warning does not stop work or declare an operation failed.
+Independent Bicep and application work can proceed in parallel after design. The agent must verify the
+evidence and update a genuinely resolved report; polling never changes a blocked report to completed.
+An older portal server cannot check milestone consistency or offer deployment authorization with this UI.
+Once active work can safely be left alone, restart the portal server and reload the page; no restart is automatic.
 
 The existing VS Code session is still the execution backend. **Send message** or Enter relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
@@ -141,6 +148,12 @@ It must honor user stops, scoping restrictions, approvals and permission boundar
 guarantee that the agent or hook runs. Blocked and failed reports can include a next action, its owner and
 independent-work context. Earlier reports without these fields remain unchanged and show that the action
 was not recorded.
+The optional **Agent-reported work** list shows scenario-local work items, dependencies and next actions.
+Its reported dependency readiness and completion evidence are claims that may be stale, not authorization or
+verified success. The bounded stop check can mention up to three reported ready items to the existing agent;
+it asks the agent to honor user stops, dispatches no work and does not repeat after the first continuation check.
+The existing chat may also receive the candidates as advisory context on a new prompt in an active reference stage.
+The portal and agent customization must be reloaded when safe to pick up changed code and instructions.
 For a blocked reuse source and an empty or imported-input-only target, the user may review the current source
 or choose a fresh build. The agent must reassess the source and request a new brief confirmation before copying.
 Unavailable sources remain unavailable; no fingerprints or source credentials are silently inherited.
