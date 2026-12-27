@@ -40,6 +40,13 @@ Do not fabricate answers, imply exhaustive architecture coverage or keep intervi
 Separate confirmed requirements, proposed defaults, assumptions and unresolved/deferred decisions.
 Resolve blockers before the affected design decision; explicitly delegated low-risk choices can remain assumptions.
 
+For the sample application, default to the smallest complete hackathon proof of concept that demonstrates
+the requested business outcome. Distinguish supplied acceptance targets and required security/data boundaries
+from optional enterprise features; do not invent production availability, throughput, scale or operational
+requirements. Preserve explicit requirements and surface a material scope conflict for the user rather than
+silently dropping it. Identify required fixtures, formats and referenced files early so missing input does
+not become a surprise after implementation. This does not authorize deployment or weaken acceptance.
+
 For a portal handoff, preserve the original `request.json` and maintain a concise `scoping.md` beside it,
 inside that scenario's portal state directory. Record the refined brief, actual questions/answers, decisions,
 relevant edge cases and open points, without secrets or a chain-of-thought transcript. Keep it under 64 KiB.

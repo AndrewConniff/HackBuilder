@@ -131,6 +131,21 @@ They do not prove a live scenario invoked a pattern or that every pattern is a n
 Future execution evidence must show actual supported SDK/hosting and correlated runtime success/failure results.
 See also the [prerequisite setup](PREREQUISITES.md) for preparing the toolchain before workers start.
 
+## Sample application development observations
+
+On 2026-12-27, local checkpoints for the Contoso, Proseware and Lamna scenario chats
+reported repeated application work around missing referenced fixtures, account/session setup,
+Foundry initialization and app-to-deployment wiring. One earlier app had been reported complete
+despite placeholder behavior and narrow tests; its status was subsequently corrected. The Proseware
+checkpoint also recorded a .NET 11 template default being changed back to the required .NET 10 target.
+These are reported observations, not comparable timing measurements or proof of a common root cause.
+
+The [application skill](.github/skills/az-webapp-development/SKILL.md#proof-of-concept-delivery)
+now scopes the smallest complete proof of concept, audits input references early, selects the framework
+explicitly and implements a tested vertical slice before optional work. It retains the required security,
+data boundaries, live acceptance and consent gates. Future timing and invocation evidence is needed
+to establish whether these guidance changes improve execution.
+
 ## Scenario work tracking and stop checks
 
 The scenario agent maintains coarse, scenario-scoped work reports through

@@ -719,7 +719,7 @@ For full details, see `.github/skills/az-webapp-development/SKILL.md`.
 
 The webapp's data storage depends on the architecture:
 
-| Architecture Includes           | Data Strategy              | Fallback   |
+| Designated Workflow Backend     | Data Strategy              | Fallback   |
 | ------------------------------- | -------------------------- | ---------- |
 | Storage Account (Table Storage) | `Azure.Data.Tables` SDK    | —          |
 | SQL Database                    | `Microsoft.Data.SqlClient` | —          |
@@ -727,8 +727,8 @@ The webapp's data storage depends on the architecture:
 | Redis Cache                     | Redis caching SDK          | —          |
 | **No data service**             | —                          | Local JSON |
 
-> Use the Azure data service when present; fall back to local JSON only when
-> no data endpoint exists in the architecture.
+> Use the backend designated for the workflow; do not substitute local JSON for a required Azure
+> backend or select a service merely because the architecture uses it for another purpose.
 
 ### azd Service Wiring
 
