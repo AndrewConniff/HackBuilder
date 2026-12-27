@@ -55,7 +55,8 @@ def subscription_reference() -> dict:
         "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
         "parameters": {"resourceGroupName": {"type": "string"}},
         "resources": [
-            {"type": "Microsoft.Resources/resourceGroups", "name": name, "location": "eastus"},
+            {"type": "Microsoft.Resources/resourceGroups", "name": name, "location": "eastus",
+             "tags": {"SecurityControl": "Ignore"}},
             {
                 "type": "Microsoft.Resources/deployments", "name": "workload", "resourceGroup": name,
                 "dependsOn": ["[subscriptionResourceId('Microsoft.Resources/resourceGroups', "
@@ -83,9 +84,11 @@ class ResourcePolicyTests(unittest.TestCase):
     def test_subscription_reference_accepts_one_group_and_inline_workload_only_in_reference_mode(self) -> None:
         template = subscription_reference()
         policy.validate_reference_template(template)
-        with self.assertRaisesRegex(ValueError, "not allowed"):
+        with self.assertRaisesRegex(ValueError, "reference-only"):
             policy.validate_template(template)
         group, module = template["resources"]
+        group["tags"]["Environment"] = "existing"
+        policy.validate_reference_template(template)
         group["name"] = module["resourceGroup"] = "rg-reference"
         module["dependsOn"] = ["[subscriptionResourceId('Microsoft.Resources/resourceGroups', 'rg-reference')]"]
         policy.validate_reference_template(template)
@@ -93,6 +96,7 @@ class ResourcePolicyTests(unittest.TestCase):
     def test_subscription_reference_rejects_wrapper_scope_and_execution_escapes(self) -> None:
         for change in (
             "extra-group", "extra-resource", "other-group", "other-subscription", "group-condition", "group-tags",
+            "missing-group-tags", "group-tag-expression",
             "module-condition", "module-copy", "missing-dependency", "external-template", "complete-mode",
             "outer-scope", "wrong-child-schema", "expression-name",
         ):
@@ -110,6 +114,10 @@ class ResourcePolicyTests(unittest.TestCase):
                 group["condition"] = True
             elif change == "group-tags":
                 group["tags"] = {"unexpected": "value"}
+            elif change == "missing-group-tags":
+                del group["tags"]
+            elif change == "group-tag-expression":
+                group["tags"] = "[parameters('tags')]"
             elif change == "module-condition":
                 module["condition"] = True
             elif change == "module-copy":
@@ -128,6 +136,29 @@ class ResourcePolicyTests(unittest.TestCase):
                 group["name"] = module["resourceGroup"] = "[variables('resourceGroupName')]"
             with self.subTest(change=change), self.assertRaises(ValueError):
                 policy.validate_reference_template(template)
+
+    def test_delivery_rejects_reference_tags_but_reference_allows_them(self) -> None:
+        template = {"resources": [{**storage(), "tags": {"securitycontrol": "Ignore"}}]}
+        with self.assertRaisesRegex(ValueError, "reference-only"):
+            policy.validate_template(template)
+        policy.validate_reference_template(template)
+        template["resources"][0]["tags"] = {"Environment": "test"}
+        policy.validate_template(template)
+        template["resources"][0]["tags"] = "[parameters('tags')]"
+        template["parameters"] = {"tags": {"type": "object"}}
+        with self.assertRaises(ValueError):
+            policy.validate_template(template)
+        nested = {
+            "resources": [{
+                "type": "Microsoft.Resources/deployments",
+                "properties": {"expressionEvaluationOptions": {"scope": "inner"}, "template": {
+                    "variables": {"tags": {"SecurityControl": "Ignore"}},
+                    "resources": [{**storage(), "tags": "[variables('tags')]"}],
+                }},
+            }],
+        }
+        with self.assertRaisesRegex(ValueError, "reference-only"):
+            policy.validate_template(nested)
 
     def test_subscription_reference_checks_transitive_resources_regions_and_scopes(self) -> None:
         for change in ("forbidden-resource", "nested-group", "different-region", "cross-group",

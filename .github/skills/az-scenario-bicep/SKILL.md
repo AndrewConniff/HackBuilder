@@ -38,13 +38,19 @@ scope and destination. Do not assume automatic creation or live ingestion; other
 
 ## Reference tagging
 
-The user confirmed that `SecurityControl: 'Ignore'` could be required for certain test scenarios in their environment. It is OK to add this tag for the specific test scenarios where it is needed. To make the tagging work, it should be added to both Resource Group and all resources within that group.
-Tagging should only be used in the bicep templates for the specific test scenarios where it is required. Do not apply this to the ARM export in the Skillable delivery templates.
+Require `SecurityControl: 'Ignore'` for every azd reference deployment validation on the resource group
+and each scenario resource that supports tags. A missing required tag blocks the affected validation;
+do not assume that the tag changes the effective Azure policy or grants permission to bypass it.
 
-The current resource policy does not allow `Microsoft.Resources/tags` or tags on the reference group wrapper.
-Do not add that extension or silently change existing resource-group tags to satisfy this request.
-The resource-group portion is unresolved until a policy-compliant, authorized approach is established.
-The separate Skillable challenger and coach ARM delivery templates must omit this reference-only tag.
+Normal `tags` properties on permitted reference resources are not `Microsoft.Resources/tags` extension
+resources; use the normal properties where supported. A subscription reference wrapper must include the
+literal group tag and preserve other reviewed existing group tags. For group-scoped references, verify and
+apply the group tag separately within authorized scope; the compiled workload cannot prove it.
+The separate author-validation networking capability still forbids exclusion tags.
+Do not silently replace existing tags or override stronger tenant controls. Where the required group tag
+cannot be applied through an authorized approach, report the blocker instead of claiming partial success.
+
+Never include this tag in ARM export packages for delivery, including Skillable challenger and coach templates.
 ARM compiled from the reference Bicep is still the reference deployment, not that portable export;
 do not claim a Bicep compilation automatically removes the tag. Verify each delivery template separately.
 See [Azure tag template behavior](

@@ -54,6 +54,7 @@ that a static resource/SKU check cannot prove.
 | App Insights defaults | Dec 24, 2026: only provider-managed Failure Anomalies and its default action group. |
 | Container Apps diagnostics | Dec 27, 2026: one environment setting to the scenario Log Analytics workspace. |
 | Reference group creation | One reviewed group in a bounded subscription-scoped reference wrapper; never Skillable. |
+| Reference validation tags | Dec 27, 2026: `SecurityControl: Ignore` on the test reference group and taggable resources; never delivery ARM. |
 
 The owner-approved region/model pairing is listed in Microsoft's
 [Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
@@ -169,11 +170,21 @@ to declare one reviewed `Microsoft.Resources/resourceGroups` resource and deploy
 resource-group-scoped workload module into that same group. Its resource group and workload must
 use the approved region; its module must depend on the group and use incremental mode. This also
 supports retries into the same group; it does not authorize assuming all changes are nondestructive.
-The resource group cannot have tags, conditions or extra properties under this exception.
-For an existing group, inspect the actual state and preview, including possible tag or property changes;
-do not assume that redeclaration preserves them or silently replace existing tags.
+The reference group must include the literal tag `SecurityControl: Ignore`; other literal tags may be
+included to preserve its reviewed existing tags. Conditions and other extra properties remain disallowed.
+For an existing group, inspect the actual tags and preview the exact changes before any authorized write;
+resource-group deployment replaces tags, so do not silently delete or replace unrelated tags.
+For group-scoped references, the existing group is not declared in the template: verify its tag separately
+and do not treat a successful template check as proof that the group is tagged.
 An existing-group reference remains supported. Separate author-only creation of an empty group remains
 possible only with explicit matching write authorization.
+
+The tag applies to azd reference validation, not portable ARM delivery templates. The default delivery
+checker rejects `SecurityControl` tags, including unprovable tag-object expressions. A compiled reference
+template is still a reference and retains its tags; compilation is not a delivery export.
+This tag distinction does not expand the resource or SKU allowlist. The existing limits continue to be
+checked for reference artifacts unless changed through explicit policy maintenance. The tag decision
+does not authorize Azure writes or override tenant security requirements.
 
 Microsoft documents [subscription Bicep deployments](
 https://learn.microsoft.com/azure/azure-resource-manager/bicep/deploy-to-subscription) and the separate

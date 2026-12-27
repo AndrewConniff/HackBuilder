@@ -17,8 +17,10 @@
   "referenceDeployment": {
     "subscriptionSchema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
     "resourceGroupType": "Microsoft.Resources/resourceGroups",
-    "maximumResourceGroups": 1
+    "maximumResourceGroups": 1,
+    "requiredGroupTags": {"SecurityControl": "Ignore"}
   },
+  "deliveryForbiddenTagNames": ["SecurityControl"],
   "serviceIds": [
     "foundry", "cosmos-db", "ai-search", "storage", "container-apps", "functions",
     "key-vault", "managed-identity", "service-bus", "monitor", "event-grid",
