@@ -10,6 +10,8 @@ description: >
 Follow the [workflow contract](../hack-builder-workflow/SKILL.md) and check the
 recorded scenario approval before planning or authoring a hack. Package
 validation does not authorize an event deployment or GitHub publication.
+Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
+alongside the Foundry-specific page, audience and validation requirements below.
 
 ## Required inputs and research
 

@@ -18,16 +18,18 @@ not implicitly approved. The helper in
 [`scripts/hack_workflow.py`](scripts/hack_workflow.py) fingerprints the reference
 and rejects missing or stale approval before authoring.
 
-## Exactly two canonical agents
+## Canonical agents
 
-All active definitions live in [`.github/agents/`](.github/agents/). Both are
-user-invocable, have `agents: []`, expose no delegation tool, and inherit the
-host's configured model preferences without pins.
+All active definitions live in [`.github/agents/`](.github/agents/). The two
+Azure workflow agents and the separate M365 builder are user-invocable, have
+`agents: []`, expose no delegation tool, and inherit the host's configured model
+preferences without pins.
 
 | Stable agent name | Visible role and responsibility | Phase |
 | --- | --- | --- |
 | `az-01-conductor` | Scenario orchestrator: story through live demonstration | A; explicitly requested C |
 | `HackCreator Agent` | Hack composition: approved reference to starter and materials | B only |
+| `m365-challenge-builder` | Independent Copilot-first M365 experience with Skillable and CIE output | Separate M365 path |
 
 The scenario orchestrator owns requirements, architecture, AVM-first Bicep, both
 diagrams, application development, authorized deployment, runtime acceptance and
@@ -36,6 +38,24 @@ challenges, learner content and coach materials only after approval.
 Each performs every procedure directly in its own context through skills.
 There is no specialist fanout, deployment agent, nested conductor or automatic
 cross-agent handoff. Scenario jobs stop at review; they never auto-start composition.
+
+The M365 builder is independent of the Azure reference and Skillable composition
+phases. It writes under `generated-scenarios/<slug>/m365-fallback/` and always
+produces a learner pack for a learner repository plus a coach pack for a private
+coach repository. The learner pack includes Skillable Markdown and a `CIE/` site;
+the public coach checklist has no private codes or answers. It defaults to Copilot
+Chat and Microsoft 365 apps, while agents, Cowork, other new tools and preview
+features require an explicit request. Feature selection and M365 routing are not
+yet available in the portal. Both repositories are separate from the Azure deployment
+repository; neither pack is pushed without a separate explicit request.
+
+Both authoring paths use the
+[shared challenge authoring standard](.github/skills/hack-builder-workflow/references/challenge-authoring.md)
+for core/bonus structure and clear learner and coach content. Platform-specific
+formats, audience boundaries and existing checks remain in their respective skills.
+The standard is applied during authoring; it adds no separate review gate.
+New challenge-authoring entry points must link to and apply the same standard,
+including skills that can be invoked without their associated agent.
 
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
@@ -215,12 +235,16 @@ The [local portal](portal/README.md) is now visualization only. From the reposit
 python scripts\start_portal.py
 ```
 
-The portal saves intake, opens `code chat --mode az-01-conductor` (or `HackCreator Agent`),
+The portal saves intake, opens the Azure scenario or composition VS Code agent
+(`az-01-conductor` or `HackCreator Agent`),
 reads `portal_status.py` JSON reports and displays/exports files.
 All actual implementation, permissions, approvals and deployment happen in VS Code.
 It has no Copilot CLI runner, stage scheduler, Azure setup pipeline or portal decision queue.
 The retired runner code and dashboard have been removed; private state remains diagnostic history only.
 No new timing or successful-agent-execution claim is inferred from this implementation change.
+
+The portal does not yet offer M365 route selection or an M365 fallback handoff.
+The separate M365 agent can be selected directly in VS Code for an explicit M365 request.
 
 ### Portal cleanup and retained evidence
 

@@ -21,11 +21,22 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
   scenario deployment. Local technical scenario generation requires current public service
   evidence; subscription quota/capacity evidence is required before authorized deployment,
   not before provisional local design.
-- Both canonical agents perform all work in their own context through skills.
-  Do not invoke research or implementation subagents, fan out specialists or
-  turn historical skill references into delegation instructions.
+- The two Azure workflow agents perform their work directly through skills.
+  The separate M365 builder follows its own skill directly. None delegates,
+  fans out specialists or treats historical skill references as handoff rules.
 - When required context is missing, report the exact gap and obtain the
   necessary decision; do not invent requirements to avoid a checkpoint.
+
+## New challenge builders
+
+When adding a platform, format, agent or skill that authors FBC Builder
+challenges, make its authoring entry point explicitly link to and instruct the
+author to apply the [shared challenge authoring standard](
+../skills/hack-builder-workflow/references/challenge-authoring.md).
+If a skill can be invoked independently, put the instruction in that skill;
+do not rely only on an agent or another builder loading it. Keep platform-specific
+instructions, audience boundaries and existing approval rules in their owning
+workflow. Do not copy Foundry-specific gates into an unrelated platform.
 
 ## Workflow and failure boundaries
 

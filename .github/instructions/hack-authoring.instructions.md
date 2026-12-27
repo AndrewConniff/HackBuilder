@@ -133,6 +133,9 @@ initialization scripts and instruction folders before recording package validati
 
 ## Default writing style
 
+- Apply the [shared challenge authoring standard](
+  ../skills/hack-builder-workflow/references/challenge-authoring.md) to learner and coach content.
+  Retain the Foundry-specific paths, templates and audience boundaries in this instruction.
 - Preserve the approved industry and any supplied `businessUnits` across personas,
   challenge stories, data, evidence and private coach notes. Generic is a typical
   industry workflow with no unit targeting, not every business unit. Unspecified units need no selection.

@@ -33,6 +33,9 @@ The hack composition agent executes this skill directly in its own context,
 using the [composition procedure](./references/composition-procedure.md).
 Do not invoke implementation or deployment agents.
 
+Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
+alongside the Foundry-specific portal and SDK paths, templates and approval rules below.
+
 Industry intake uses repository `microsoft_industry_verticals.csv`; Skillable's
 catalog supports eight slugs, including `media-communications`. Check the recorded industry against
 `skillable-lod-authoring/assets/industry-catalog.json` before any authoring.

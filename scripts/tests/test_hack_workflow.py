@@ -881,15 +881,16 @@ class CustomizationTests(unittest.TestCase):
                 self.assertEqual(headings, re.findall(r"(?m)^## (.+)$", text))
                 self.assertIn(f"### {new_section}", text)
 
-    def test_exactly_two_canonical_agent_contexts_exist(self) -> None:
+    def test_canonical_agent_contexts_exist(self) -> None:
         agents = ROOT / ".github" / "agents"
         self.assertEqual(
-            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md"},
+            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "m365-challenge-builder.agent.md"},
             {path.name for path in agents.glob("*.agent.md")},
         )
         for filename, name in (
             ("az-01-conductor.agent.md", "az-01-conductor"),
             ("az-09-hackcreator.agent.md", "HackCreator Agent"),
+            ("m365-challenge-builder.agent.md", "m365-challenge-builder"),
         ):
             with self.subTest(agent=name):
                 text = (agents / filename).read_text(encoding="utf-8")

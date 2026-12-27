@@ -11,10 +11,12 @@ description: >
 
 The user first needs proof that the story and technology work. A hack is derived
 from an approved deployed reference solution, not built in parallel with it.
-Exactly two Copilot agents own the workflow: `az-01-conductor` is the scenario
+Two Copilot agents own the Azure workflow: `az-01-conductor` is the scenario
 orchestrator and `HackCreator Agent` is the hack composition agent. Each performs
 all implementation in its own context through skills. Neither delegates to
 specialists, invokes the other agent, or starts a subagent fanout.
+The separate `m365-challenge-builder` handles explicit M365 requests; its portal
+route and handoff are not yet integrated.
 
 ## Mandatory allowed-resource policy
 
