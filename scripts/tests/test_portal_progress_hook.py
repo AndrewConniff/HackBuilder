@@ -30,7 +30,8 @@ class PortalProgressHookTests(unittest.TestCase):
                       "stopReason": "end_turn", "stop_hook_active": False}
 
     def report(self, status: str, stage: str = "deployment") -> None:
-        portal_status.report(self.root, self.slug, stage, status, "Verified status")
+        portal_status.report(self.root, self.slug, stage, status, "Verified status",
+                             next_action="Agent: finish the remaining local work." if status == "pending" else None)
 
     def test_followup_reminds_once_and_requests_a_report_before_turn_end(self) -> None:
         self.report("blocked")
@@ -109,7 +110,7 @@ class PortalProgressHookTests(unittest.TestCase):
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
 
     def test_pre_stop_check_is_bounded_and_respects_user_decisions(self) -> None:
-        for state in ("running", "blocked", "failed", "completed"):
+        for state in ("running", "pending", "blocked", "failed", "completed"):
             with self.subTest(state=state):
                 self.report(state, "bicep")
                 before = (self.folder / "status.json").read_bytes()
@@ -127,6 +128,47 @@ class PortalProgressHookTests(unittest.TestCase):
             with self.subTest(stage=stage, state=state):
                 self.report(state, stage)
                 self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+
+    def test_reported_handoff_cannot_hide_unfinished_reference_work(self) -> None:
+        self.report("running", "bicep")
+        path = self.folder / "status.json"
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["status"] = value["steps"]["bicep"]["status"] = "handed_off"
+        portal_status.write_json(path, value)
+        before = path.read_bytes()
+        scenario_work.put(self.root, self.slug, "local-integration", stage="bicep", state="pending", scope="local",
+                          summary="Complete local integration", dependencies=[])
+        reason = portal_progress_hook.handle(self.root, self.event, "stop")["reason"]
+        self.assertIn("local-integration", reason)
+        self.assertIn("not completion of the user's request", reason)
+        self.assertIn("bounded maintenance task", reason)
+        self.assertIn("do not launch a worker", reason)
+        self.assertIn("local-integration", portal_progress_hook.handle(
+            self.root, self.event, "prompt",
+        )["additionalContext"])
+        for overrides in ({"stopReason": "user_cancel"}, {"stop_hook_active": True}):
+            self.assertEqual({}, portal_progress_hook.handle(self.root, {**self.event, **overrides}, "stop"))
+        self.assertEqual(before, path.read_bytes())
+        path.unlink()
+        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+
+    def test_completed_subtask_exposes_the_next_task_only_after_its_dependencies_complete(self) -> None:
+        self.report("pending", "bicep")
+        scenario_work.put(self.root, self.slug, "integration", stage="bicep", state="in_progress", scope="local",
+                          summary="Finish integration", dependencies=[])
+        scenario_work.put(self.root, self.slug, "validate", stage="local-validation", state="pending", scope="local",
+                          summary="Run integration validation", dependencies=["integration"])
+        context = portal_progress_hook.handle(self.root, self.event, "prompt")["additionalContext"]
+        self.assertIn('"id": "integration"', context)
+        self.assertNotIn('"id": "validate"', context)
+        scenario_work.put(self.root, self.slug, "integration", stage="bicep", state="completed", scope="local",
+                          summary="Finish integration", dependencies=[], evidence="Focused checks passed")
+        self.report("completed", "bicep")
+        for kind, field in (("prompt", "additionalContext"), ("stop", "reason")):
+            context = portal_progress_hook.handle(self.root, self.event, kind)[field]
+            self.assertIn('"id": "validate"', context)
+            self.assertNotIn('"id": "integration"', context)
+            self.assertIn("latest user request", context)
 
     def test_interrupted_or_ambiguous_stops_never_force_continuation(self) -> None:
         self.report("blocked")

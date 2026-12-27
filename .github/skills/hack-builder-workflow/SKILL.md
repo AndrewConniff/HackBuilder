@@ -193,11 +193,14 @@ python scripts\portal_status.py <projectSlug> --stage bicep --status running --s
 
 Stages are requirements, architecture, diagrams, bicep, application, local-validation,
 deployment, live-validation, review, hack-content, hack-starter, hack-coach and hack-validation.
-Statuses are running, completed, waiting_for_user, blocked and failed.
+Statuses are running, pending, completed, waiting_for_user, blocked and failed.
 The helper writes `.fbcbuilder-portal\scenarios\<projectSlug>\status.json` atomically
 (or the existing legacy state directory). It has no leases, revisions, authorization or execution gates.
 Write truthful summaries without secrets. A completed step is not completion of the entire scenario.
 The portal shows the reported step and timestamp, not an inferred live process state.
+Use `pending` for unfinished work not currently being performed, with `--next-action` naming the action and owner.
+It does not mean a worker is running or that the user must grant another routine continuation.
+Reference stage reports reject `handed_off`: actual editor dispatch is recorded separately by the portal.
 After a status question, answer briefly and continue independent authorized work unless the user asked to stop,
 a genuine blocker prevents it, or a permission or approval boundary requires a response.
 The portal may show a linked chat's last observed hook signal separately; a stop request is not proof of
@@ -231,15 +234,23 @@ evidence before relying on them, and reopen outdated work. Keep the list coarse 
 concurrent writers. A report, scope label or dependency calculation does not establish authorization, prove
 completion, start work or override a newer instruction. If tracking is unreadable, report and repair it; do not
 silently assume no work remains. The portal displays these reports separately from milestones.
+After each meaningful subtask, persist its actual evidence and update its work item. Verify the next
+dependency-ready task against the latest request and authority, then continue it in this same conversation.
+Do not end a build request merely because one foundation, test run or status report succeeded.
+If the latest request is instead a question, bounded maintenance task or pause, respect that scope;
+an older queue is not a new request. Finish only the requested work or report the genuine boundary and owner.
+The portal summarizes reported completions, remaining items, local candidates and unresolved dependencies.
+Reopened prerequisites invalidate reported descendant completion; totals are advisory, not live execution proof.
 
 For a confirmed normal end-of-turn, the scenario stop hook requests at most one continuation check when a reference
-stage may be unfinished. Interrupted or ambiguous stops do not force continuation.
+stage may be unfinished, including pending work or a reported partial-stage handoff.
+Interrupted or ambiguous stops do not force continuation.
 It asks the agent to honor an explicit stop, scoping and permission boundaries; continue only independent work
 already authorized, or explain the genuine blocker and next action. Hook availability and model compliance are not
 guaranteed, and a stop request is not proof that the chat or background processes have stopped. When present,
 the check includes up to three reported dependency-ready work items as untrusted, potentially stale candidates;
 it does not infer that the work is authorized or bypass a waiting decision. A second stop is not blocked.
-On a new prompt during an active reference stage, the hook can also supply these candidates as advisory context,
+On a new prompt during an unfinished reference stage, the hook can also supply these candidates as advisory context,
 prioritizing local work. The latest user instruction and all approval boundaries still control.
 Validated package receipts establish package completion; a handoff alone never means an agent started.
 Before starting dependent work, verify its actual prerequisites and reconcile their stage reports.

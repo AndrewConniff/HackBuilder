@@ -40,7 +40,7 @@ import scenario_work
 import skillable_test_preview
 from portal_status import ROOT, STAGES, prerequisite_conflicts, scenario_state, state_directory, write_json
 
-VERSION = 44
+VERSION = 45
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -693,7 +693,9 @@ class Studio:
         )
         newer_activity = (
             package["status"] == "packages_validated" and package.get("checkedAtUtc") is not None
-            and progress.get("status") in {"running", "in_progress", "handed_off", "waiting_for_user", "blocked", "failed"}
+            and progress.get("status") in {
+                "running", "in_progress", "pending", "handed_off", "waiting_for_user", "blocked", "failed",
+            }
             and not self.package_after_report(package, progress)
         )
         if not active and not newer_activity and package["status"] == "packages_validated":
@@ -729,7 +731,9 @@ class Studio:
         if approval["approved"] and progress.get("stage") == "review" and not active and package["status"] == "not_recorded":
             progress = {**progress, "status": "approved",
                         "summary": "Working scenario approved; ready to create hack materials."}
-        building = active or newer_activity or progress.get("status") in {"running", "in_progress", "handed_off"}
+        building = active or newer_activity or progress.get("status") in {
+            "running", "in_progress", "pending", "handed_off",
+        }
         packages_ready = package["status"] == "packages_validated" and not building
         pending_fingerprint = None
         if progress.get("status") == "waiting_for_user":
@@ -737,9 +741,7 @@ class Studio:
             pending_fingerprint = scenario_catalog.digest(pending)
         try:
             work = scenario_work.read(saved, slug)
-            ready = {item["id"] for item in scenario_work.ready_items(work)}
-            work_tracking = {"items": [{"id": item_id, **item, "reportedReady": item_id in ready}
-                                       for item_id, item in work["items"].items()]}
+            work_tracking = scenario_work.describe(work)
         except (OSError, ValueError, TypeError) as error:
             LOG.warning("Scenario work tracking unavailable for %s: %s", slug, error)
             work_tracking = {"items": [], "error": str(error)}

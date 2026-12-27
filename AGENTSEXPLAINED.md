@@ -153,9 +153,17 @@ The scenario agent maintains coarse, scenario-scoped work reports through
 The portal shows these reports without scheduling or authorizing work. A normal first stop check can include
 reported dependency-ready candidates, but they may be stale and must be reconciled with actual evidence and the
 latest user request. A new prompt can receive the same advisory candidates, prioritizing local work.
+The portal summarizes the queue and identifies unresolved prerequisites, including reopened completion claims.
 Interrupted stops and the host's second stop are never blocked by this continuation check.
 The hook cannot guarantee continued execution or that the agent follows the reminder; approval and pause
 boundaries always take precedence. Existing dated session observations are not proof that the updated hook ran.
+
+On 2026-12-27, the Proseware session ended normally after reporting unfinished Bicep and application work as
+`handed_off`; the stop hook emitted no reminder because that status was excluded from its continuation predicate.
+The observed ending was not an Azure denial or timeout. The updated predicate includes pending and partial-stage
+handoff reports, and reference reporting rejects new `handed_off` stage reports in favor of explicit pending work.
+Focused regressions cover next-task dependencies, cancellation, second stops and passive portal display.
+These local checks do not guarantee future host hook execution or model compliance.
 
 ## The colleague's `.agents/skills` directory
 

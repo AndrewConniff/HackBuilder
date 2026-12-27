@@ -56,6 +56,29 @@ class ScenarioWorkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Evidence"):
             self.put("local-tests", state="completed")
 
+    def test_summary_reconciles_reopened_dependencies_without_claiming_authority(self) -> None:
+        self.put("design", state="completed", evidence="Reviewed design")
+        self.put("code", state="completed", dependencies=["design"], evidence="Tests passed")
+        self.put("validate", dependencies=["code"])
+        self.put("cloud-write", scope="azure-write")
+        self.put("decision", scope="user-decision")
+        self.put("superseded", state="cancelled")
+        self.put("dependent", dependencies=["superseded"])
+        description = scenario_work.describe(scenario_work.read(self.folder, self.slug))
+        self.assertEqual({"completed": 2, "remaining": 4, "readyLocal": 1, "blocked": 1},
+                         description["summary"])
+        self.put("design", state="pending")
+        path = self.folder / scenario_work.FILE
+        before = path.read_bytes()
+        description = scenario_work.describe(scenario_work.read(self.folder, self.slug))
+        self.assertEqual({"completed": 0, "remaining": 6, "readyLocal": 1, "blocked": 3},
+                         description["summary"])
+        code = next(item for item in description["items"] if item["id"] == "code")
+        self.assertEqual("completed", code["state"])
+        self.assertFalse(code["reportedCompleted"])
+        self.assertEqual(["design"], code["blockedBy"])
+        self.assertEqual(before, path.read_bytes())
+
     def test_missing_dependencies_and_cycles_fail_without_replacing_saved_state(self) -> None:
         self.put("first")
         self.put("second", dependencies=["first"])

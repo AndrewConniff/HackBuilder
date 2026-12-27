@@ -209,7 +209,8 @@ function group(item) {
       && item.scoping.response?.continuation?.status === "dispatched") return "Starting";
   if (briefConfirmed(item)) return "Ready to start";
   if (activityConcern(item)) return "Needs attention";
-  return { running: "Building", in_progress: "Building", handed_off: "Starting",
+  if (item.progress.status === "handed_off" && item.progress.stage) return "Work pending";
+  return { running: "Building", in_progress: "Building", pending: "Work pending", handed_off: "Starting",
     waiting_for_user: "Waiting for you", blocked: "Needs attention", failed: "Needs attention",
     completed: "Ready to export", approved: "Scenario approved", saved: "Ready to start" }[item.progress.status]
     || "Status unavailable";
@@ -223,10 +224,10 @@ function hackGroup(item) {
   if (["blocked", "failed", "waiting_for_user"].includes(item.progress.status)) return "Needs attention";
   const hackStages = (item.stages || []).filter((stage) => stage.id.startsWith("hack-"));
   const started = hackStages.some((stage) =>
-    ["running", "completed", "handed_off", "blocked", "failed", "waiting_for_user"].includes(stage.status));
+    ["running", "pending", "completed", "handed_off", "blocked", "failed", "waiting_for_user"].includes(stage.status));
   if ((item.progress.stage || "").startsWith("hack-") || started) {
     if (item.composition?.status === "stale"
-        && !["running", "in_progress", "handed_off"].includes(item.progress.status)) return "Needs attention";
+        && !["running", "in_progress", "pending", "handed_off"].includes(item.progress.status)) return "Needs attention";
     return "Building hack";
   }
   if (item.composition?.status === "stale") return "Needs attention";
@@ -716,7 +717,7 @@ function drawScenarioBoard(items, id, hack = false) {
   boardSignatures.set(id, signature);
   const names = hack ? ["Ready for hack creation", "Building hack", "Completed hack creation",
     "Needs attention", "Status unavailable"]
-    : ["Needs attention", "Waiting for you", "Building", "Starting",
+    : ["Needs attention", "Waiting for you", "Work pending", "Building", "Starting",
       "Ready to start", "Scenario approved", "Ready to export", "Status unavailable"];
   $(id).replaceChildren(...names
     .filter((name, index) => (hack && index < 3) || items.some((item) => classify(item) === name)).map((name) => {
@@ -913,8 +914,10 @@ function renderDiagrams(files, item) {
   }));
 }
 function renderMilestones(stages, listId, countId, item = null) {
-  const statuses = { completed: "Completed", running: "Running", waiting_for_user: "Waiting for your input",
-    blocked: "Blocked", failed: "Failed", handed_off: "Handed off", available: "Artifacts available",
+  const statuses = { completed: "Completed", running: "Running", pending: "Work pending",
+    waiting_for_user: "Waiting for your input",
+    blocked: "Blocked", failed: "Failed", handed_off: "Work pending; handoff does not prove completion",
+    available: "Artifacts available",
     unconfirmed: "Status unconfirmed",
     brief_confirmed: "Brief confirmed", changes_requested: "Changes saved - revision pending",
     not_reported: "Pending" };
@@ -1126,7 +1129,8 @@ async function detail() {
   $("handoff-heading").hidden = !awaitingFirstReport;
   $("handoff-guidance").hidden = !awaitingFirstReport;
   $("summary").textContent = item.progress.summary;
-  const needsAction = ["blocked", "failed", "waiting_for_user"].includes(item.progress.status);
+  const needsAction = ["blocked", "failed", "waiting_for_user", "pending"].includes(item.progress.status)
+    || (item.progress.status === "handed_off" && Boolean(item.progress.stage));
   $("agent-next-action").hidden = !needsAction;
   $("agent-next-action").textContent = !reportDetailsSupported && needsAction
     ? "Restart the portal when safe and reload to view agent-reported next actions."
@@ -1140,14 +1144,27 @@ async function detail() {
   $("work-tracking").hidden = !work || (!work.error && !work.items.length);
   $("work-tracking-error").hidden = !work?.error;
   $("work-tracking-error").textContent = work?.error ? `Work tracking unavailable: ${work.error}` : "";
-  $("work-items").replaceChildren(...(work?.items || []).map((entry) => {
+  $("work-summary").hidden = !work || (!work.error && !work.items.length);
+  $("work-summary").textContent = work?.error ? `Work tracking unavailable: ${work.error}` : work?.summary
+    ? `Agent-reported queue: ${work.summary.completed} completed; ${work.summary.remaining} remaining; `
+      + `${work.summary.readyLocal} local candidates; ${work.summary.blocked} blocked or dependency-waiting. `
+      + "Verify evidence and authority in the existing chat; this is not live execution status."
+    : "Work totals unavailable; the reports below may be stale. Restart the portal when safe and reload.";
+  const workPriority = (entry) => entry.reportedReady && entry.scope === "local" ? 0
+    : entry.state === "in_progress" ? 1 : entry.state === "blocked" || entry.blockedBy?.length ? 2
+    : entry.state === "pending" ? 3 : entry.state === "completed" ? 4 : 5;
+  $("work-items").replaceChildren(...[...(work?.items || [])]
+    .sort((left, right) => workPriority(left) - workPriority(right)).map((entry) => {
     const li = document.createElement("li");
     const ready = entry.reportedReady ? " (reported dependencies complete)" : "";
     const dependencies = entry.dependsOn?.length ? ` Dependencies: ${entry.dependsOn.join(", ")}.` : "";
+    const blocked = entry.blockedBy?.length ? ` Unresolved prerequisites: ${entry.blockedBy.join(", ")}.` : "";
+    const reopened = entry.state === "completed" && entry.reportedCompleted === false
+      ? " Completion needs reconciliation." : "";
     const next = entry.nextAction ? ` Next: ${entry.nextAction}` : "";
     const evidence = entry.evidence ? ` Evidence: ${entry.evidence}` : "";
     li.textContent = `${entry.id}: ${entry.summary} — ${entry.state}, ${entry.scope}${ready}.`
-      + `${dependencies}${next}${evidence} Updated: ${entry.updatedAtUtc || "unknown"}.`;
+      + `${dependencies}${blocked}${reopened}${next}${evidence} Updated: ${entry.updatedAtUtc || "unknown"}.`;
     return li;
   }));
   $("check-chat-status").disabled = busy || (item.progress.status === "saved" && !item.chatLinks?.scenario);
@@ -1232,6 +1249,9 @@ async function detail() {
   $("hack-guidance").textContent = actions.canCompose
     ? "The working scenario is approved. Create and validate the learner and private coach materials below."
     : actions.canExport ? "Hack materials are validated and ready to export. Event deployment remains a separate request."
+    : item.progress.status === "pending"
+      ? "Work remains pending. Hack creation and exports stay unavailable until approval "
+        + "and validation requirements are met."
     : ["running", "in_progress", "handed_off"].includes(item.progress.status)
       ? "Work was reported in progress. Hack creation and exports remain unavailable until approval and validation requirements are met."
       : `Hack creation and exports depend on scenario approval and package validation. ${
@@ -1242,7 +1262,12 @@ async function detail() {
     : {
       running: "Building was reported in progress. Check VS Code for pending tool approvals if updates pause.",
       in_progress: "The latest step is complete, but the scenario is still being built. Check VS Code if updates pause.",
-      handed_off: "Your brief was sent. Check VS Code for pending tool approvals while waiting for the first report.",
+      pending: "Unfinished work is pending. Follow the agent-reported next action in the existing chat; "
+        + "no new task dispatch or authority is implied.",
+      handed_off: item.progress.stage
+        ? "Partial-stage work remains pending. Follow the next action in the existing chat; "
+          + "a handoff report does not prove completion."
+        : "Your brief was sent. Check VS Code for pending tool approvals while waiting for the first report.",
       waiting_for_user: "Your response is needed. Review the highlighted milestone and its available actions.",
       saved: "Your brief is saved but building has not started. Select Start scenario chat to begin.",
       unknown: "No current progress is available. Check the existing agent chat before opening another one.",

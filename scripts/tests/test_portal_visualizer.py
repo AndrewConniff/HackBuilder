@@ -97,11 +97,31 @@ class VisualizerTests(unittest.TestCase):
         item = self.studio.scenario("test-scenario")
         self.assertEqual("tests", item["workTracking"]["items"][0]["id"])
         self.assertTrue(item["workTracking"]["items"][0]["reportedReady"])
+        self.assertEqual({"completed": 0, "remaining": 1, "readyLocal": 1, "blocked": 0},
+                         item["workTracking"]["summary"])
         self.assertEqual(before, path.read_bytes())
         path.write_text("{invalid", encoding="utf-8")
         item = self.studio.scenario("test-scenario")
         self.assertIn("error", item["workTracking"])
         self.assertEqual([], item["workTracking"]["items"])
+
+    def test_pending_reference_report_requires_an_owner_and_cannot_be_replaced_by_handoff(self) -> None:
+        folder = self.save()
+        with self.assertRaisesRegex(ValueError, "next action and its owner"):
+            portal_status.report(self.root, "test-scenario", "bicep", "pending", "Local integration remains")
+        portal_status.report(self.root, "test-scenario", "bicep", "pending", "Local integration remains",
+                             next_action="Agent: finish local integration.",
+                             independent_work="Agent: run independent application tests.")
+        path = folder / "status.json"
+        before = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "reserved for chat launches"):
+            portal_status.report(self.root, "test-scenario", "bicep", "handed_off", "Partial work")
+        item = self.studio.scenario("test-scenario")
+        self.assertEqual("pending", item["progress"]["status"])
+        self.assertEqual("Agent: finish local integration.", item["progress"]["nextAction"])
+        self.assertFalse(item["actions"]["canCompose"])
+        self.assertFalse(item["actions"]["canExport"])
+        self.assertEqual(before, path.read_bytes())
 
     def test_status_cli_accepts_structured_blocker_details(self) -> None:
         self.save()
@@ -1807,7 +1827,7 @@ class VisualizerTests(unittest.TestCase):
         original = json.loads(path.read_text(encoding="utf-8"))
         original["steps"]["hack-content"]["updatedAtUtc"] = "2026-12-23T14:46:00Z"
         package = {"status": "packages_validated", "checkedAtUtc": "2026-12-23T14:55:26Z"}
-        for status in ("running", "handed_off", "waiting_for_user", "blocked", "failed", "completed"):
+        for status in ("running", "pending", "handed_off", "waiting_for_user", "blocked", "failed", "completed"):
             with self.subTest(status=status):
                 progress = json.loads(json.dumps(original))
                 progress.update(stage="hack-validation", status=status, updatedAtUtc="2026-12-23T15:00:00Z")
@@ -1816,7 +1836,7 @@ class VisualizerTests(unittest.TestCase):
                 with patch.object(self.studio, "package_status", return_value=package):
                     item = self.studio.scenario("test-scenario")
                 self.assertFalse(item["actions"]["canExport"])
-                if status in {"running", "handed_off", "waiting_for_user", "blocked", "failed"}:
+                if status in {"running", "pending", "handed_off", "waiting_for_user", "blocked", "failed"}:
                     self.assertEqual(status, item["progress"]["status"])
                     stage = next(stage for stage in item["stages"] if stage["id"] == "hack-validation")
                     self.assertEqual(status, stage["status"])
