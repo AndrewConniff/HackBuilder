@@ -12,6 +12,8 @@ An optional reviewed source can guide adaptation, but the uploaded requirements 
 The source remains read-only; deployment state, credentials and approvals are never inherited.
 Imports have a 1,000-file limit but no fixed size limit; large inputs require sufficient browser and server memory.
 Import trusted files only: expanding a large ZIP can exhaust available memory or disk space.
+After a handoff, the selected scenario highlights that it is waiting for the agent's first report.
+The handoff does not prove the agent started; use **Check status in VS Code** if no update appears.
 
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).
@@ -32,6 +34,8 @@ the milestone checklist still retains the latest report for every stage.
 Older stage summaries remain visible without rewriting historical evidence. Unreported activity is never inferred.
 Waiting milestones identify where a response is needed and can open the existing VS Code chat.
 Brief, deployment and suitability reviews appear beside their corresponding milestones.
+When the diagrams milestone is reported complete, its collapsed viewer shows the listed architecture and
+runtime PNGs. Missing files and preview errors are reported without changing the milestone status.
 Request details and stop send directly; request changes opens an editable draft.
 **Continue within existing approvals** asks the agent to proceed only within previously granted authority.
 It grants nothing new and is not shown alongside a reviewed authorization or summary-response action,
