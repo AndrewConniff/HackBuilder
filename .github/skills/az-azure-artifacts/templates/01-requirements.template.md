@@ -14,25 +14,25 @@ Requirements Overview
 | **Project Name**        | {project-name} |
 | **Primary Stakeholder** | {name / role}  |
 | **Industry**            | {exact intake industry} |
-| **Business Units**      | {businessUnits array using workflow IDs} |
-| **Business Outcome**    | {measurable industry/unit outcome} |
+| **Business Units**      | {supplied businessUnits, or unspecified} |
+| **Business Outcome**    | {measurable business outcome} |
 | **Reuse Source**        | {null or scenarioId and manifestDigest; architecture guidance only} |
 
 ### Personas and scope
 
+Units are optional; describe personas and handoffs from the brief and data.
 Generic is exclusive of specific units and means a typical industry workflow
-without unit targeting. For specific units, describe each persona and cross-unit
-handoff. Do not infer Azure permissions from a business-unit selection.
+without unit targeting. Do not infer Azure permissions from a business-unit selection.
 
-| Persona | Business unit or Generic workflow | Responsibility | Data and access boundary |
+| Persona | Business context | Responsibility | Data and access boundary |
 | --- | --- | --- | --- |
-| {role} | {selected unit ID or generic} | {action and handoff} | {allowed and denied access} |
+| {role} | {supplied unit or relevant workflow} | {action and handoff} | {allowed and denied access} |
 
 **In scope:** {business workflows, application actions and sample-data coverage}
 
 **Out of scope:** {excluded workflows and units}
 
-For an adaptation, regenerate app/data for this target scope and refresh technical
+For an adaptation, adapt the app to the target's supplied data and refresh technical
 evidence. Never inherit source deployment state, secrets, scopes, approvals,
 packages or runtime success; require new design, validation and approval.
 
@@ -48,7 +48,7 @@ packages or runtime success; require new design, validation and approval.
 ### Agentic business workflow
 
 Use the [pattern selection guide](../../az-scenario-requirements/references/agentic-patterns.md);
-tailor its ideas to the exact industry and selected units rather than copying a source use case.
+tailor its ideas to the industry and supplied business context rather than copying a source use case.
 
 | Decision | Scenario-specific requirement |
 | --- | --- |

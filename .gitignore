@@ -50,6 +50,13 @@ secrets/
 *.pem
 *.pfx
 
+# M365 challenge build secrets and private exports
+**/spec/gate.json
+**/spec/.levelkeys.json
+**/spec/deliveries.json
+*- coach (private).zip
+*DRAFT*.zip
+
 # Temporary
 tmp/
 temp/
@@ -78,6 +85,7 @@ venv/
 TestResults/
 *.trx
 .workflow-test-*/
+TestAssets/
 
 # Playwright screenshot artifacts
 .playwright-mcp/
@@ -87,9 +95,5 @@ TestResults/
 system-tools/cache/
 system-tools/reports/
 
-# M365 challenge builder: unlock secrets and generated packs
-**/spec/gate.json
-**/spec/.levelkeys.json
-generated-scenarios/**/m365-fallback/
-*DRAFT*.zip
-*- coach (private).zip
+# Generated Scenarios
+generated-scenarios/

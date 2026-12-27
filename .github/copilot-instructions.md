@@ -15,7 +15,6 @@ Do not silently substitute services or weaken security to pass; report the incom
 When a technical user asks to **build an Azure/Foundry hack**, use
 `az-01-conductor` as the scenario orchestrator and read
 [the canonical workflow](skills/hack-builder-workflow/SKILL.md).
-An intake confirmed as M365-only with **Not Applicable** uses `m365-challenge-builder` instead.
 
 1. Build the Foundry-oriented story and complete technical reference scenario:
    requirements, architecture, diagrams, Bicep, real application, Azure
@@ -62,8 +61,9 @@ Do not assume missing skill files, policy files or npm scripts exist.
 
 ## Local visualization portal and VS Code execution
 
-The lightweight LOCAL web portal collects prompt, validated project slug,
-industry, `businessUnits`, services and WAF priorities. It saves the brief and opens the real interactive
+The lightweight LOCAL web portal imports an input folder or ZIP into a new scenario workspace.
+The folder or archive name is the project slug; the agent reads the imported requirements and
+synthetic data. It opens the real interactive
 VS Code custom agent using `code chat --mode`. The portal displays status and serves files/ZIP exports.
 It never launches Copilot CLI workers, schedules stages or executes deployments.
 Optional System diagnostics check local tools and already-authenticated CLI identity metadata on explicit request;
@@ -85,13 +85,8 @@ Ensure any legacy worker has stopped before editing the same scenario.
 After runtime proof obtain explicit suitability approval in chat and record the reviewed fingerprint.
 The portal checks approval before opening HackCreator, never records it or starts composition automatically.
 
-Intake requires an explicit resource-policy/build-route choice and confirmation.
-Azure/Foundry requests use the **Frontier Build Challenge (FBC) Azure Resource Policy**.
-Every FBC request also requires an M365 fallback, started with its button either after brief confirmation
-or after Skillable package validation as selected in intake; polling never launches it.
-M365-only requests with no Azure resources or deployment use **Not Applicable**, list the M365 tools,
-and open `m365-challenge-builder` directly. That route creates no Azure reference or Skillable package.
-Policy IDs and canonical list/constraint paths are registered in `portal\resource-policy-profiles.json`.
+The portal's current import flow opens the Azure scenario agent. It does not yet
+provide an M365 route or fallback handoff; use the M365 agent directly when explicitly requested.
 
 Industry intake is repository `microsoft_industry_verticals.csv`; Skillable supports
 eight industry slugs. Unsupported industries block composition pending an
@@ -104,7 +99,7 @@ Carry scope through requirements, personas, application/data and learner/coach c
 Catalog discovery is read-only; agents curate `scenario-manifest.json` through
 `python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata <JSON>`.
 Inferred metadata stays visibly `needs-review` until curated. Reuse source architecture
-as read-only guidance; regenerate business app/data for the target industry and units,
+as read-only guidance; adapt the app to the imported target data and scope,
 refresh technical evidence, and obtain new design confirmation, validation and approval.
 Never inherit source deployment state, secrets, scopes, approvals, packages or runtime success.
 Source selection is not consent. Use plain headings/prose/navigation without decorative emoji;

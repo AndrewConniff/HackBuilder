@@ -1,4 +1,8 @@
-# Step 5: Deployment Summary - {project-name}
+# Deployment Summary - {project-name}
+
+Record actual deployment attempts and results here. Before deployment, describe proposed resources and
+current readiness results in `deployment-review.md`; never label planned resources as deployed.
+If an attempt fails or has not started, state that explicitly and list only observed resource states.
 
 Deployment Summary Contents
 
@@ -18,7 +22,10 @@ Deployment Summary Contents
 | **Region**            | `{location}`                                            |
 | **Environment**       | `{environment}`                                         |
 | **Deployment Method** | `azd up`                                                |
-| **Status**            | Succeeded / Partial / Failed / Dry Run Only |
+| **Status**            | Not started / Succeeded / Partial / Failed |
+
+Record the actual provisioning, retry and application-publication commands and their results,
+including failures; distinguish read-only ARM what-if from deployment.
 
 ### What-If Summary
 

@@ -182,9 +182,11 @@ async function portalMessage(root, slug, directory, request, phase) {
   const inputValue = `FBC Builder portal message: ${request}. Scenario: ${slug}. Phase: ${phase}. `
     + `Workspace: ${root}. This is user conversation input, not a workflow approval control. `
     + "Continue only in this existing context using its current scope, agent, skills and permissions. "
-    + "Do not restart, delegate, switch phases or launch another worker. This message does not record brief "
-    + "confirmation, architecture/deployment consent, suitability approval, event rollout or publication authority. "
-    + "For those decisions direct the user to the existing brief controls or this VS Code chat as appropriate. "
+    + "Do not restart, delegate, switch phases or launch another worker. Dispatch itself records no approval "
+    + "and grants no authority. Treat the actual user text below as a response in this existing chat: reconcile "
+    + "its exact scope with earlier user decisions and restrictions; never infer or revoke consent from the wrapper. "
+    + "Use the existing brief controls for brief confirmation and the workflow's recording and verification "
+    + "requirements for deployment and suitability decisions. "
     + "Keep native tool permission prompts in VS Code. For feedback, report concise, non-sensitive summaries "
     + `with python scripts\\portal_status.py ${slug} --stage <current-stage> --status <status> --summary <summary>. `
     + "Keep milestone reporting and also report meaningful within-stage progress, actual check results and blockers. "
@@ -240,6 +242,37 @@ async function dispatchOnce(directory, request, phase, inputValue, expectedResou
 async function handleUri(uri) {
   const query = new URLSearchParams(uri.query);
   const root = await workspaceRoot(query.get("root"));
+  if (uri.path === "/publication-open") {
+    const publication = query.get("publication") || "";
+    const request = query.get("request") || "";
+    if (!/^[a-f0-9]{32}$/.test(publication) || !/^[a-f0-9]{32}$/.test(request)) {
+      throw new Error("Invalid publication chat request.");
+    }
+    const legacy = path.join(root, ".hackbuilder-portal");
+    const current = path.join(root, ".fbcbuilder-portal");
+    const directory = path.join(existsSync(legacy) && !existsSync(current) ? legacy : current,
+      "test-publications", publication, "chat-open");
+    const filename = path.join(directory, `${request}.json`);
+    const receipt = path.join(directory, `${request}.receipt.json`);
+    try {
+      const stat = await fs.lstat(filename);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 4096) {
+        throw new Error("The publication chat request is not a regular file.");
+      }
+      const value = JSON.parse(await fs.readFile(filename, "utf8"));
+      if (value.publicationId !== publication
+          || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.editorSessionId)
+          || value.resource !== `agent-host-session://ahp-session/${value.editorSessionId}?connectionAuthority=local`) {
+        throw new Error("The verified publication chat identity is invalid.");
+      }
+      await openChat(value.resource);
+      await writeJson(receipt, { status: "opened" });
+    } catch (error) {
+      await writeJson(receipt, { status: "failed", error: error.message });
+      throw error;
+    }
+    return;
+  }
   const slug = query.get("project") || "";
   const phase = query.get("phase");
   if (!["scenario", "composition"].includes(phase)) throw new Error("Choose scenario or composition chat.");

@@ -10,22 +10,28 @@ Use [AGENTS.md](AGENTS.md) for repository conventions and the [workflow contract
 If an implementation and a safety/approval contract disagree, fix the implementation;
 do not reinterpret a display state as permission.
 
-Azure references and hacks use the [mandatory allowed-resource policy](
+All generated references and hacks now use the [mandatory allowed-resource policy](
 .github/skills/hack-builder-workflow/references/allowed-azure-resources.md).
-The portal profile registry at `portal/resource-policy-profiles.json` binds each route to its canonical list
-and machine-readable constraints. New intake requires explicit profile selection and confirmation.
-`fbc` is required for Azure/Foundry requests; `not-applicable` routes M365-only requests with no Azure work.
-The CLI checker retains `fbc` as its default for existing callers and legacy validation.
+The portal records its selected profile as `resourceRestrictionProfile`; `fbc` is currently the only option
+and is the default for new and legacy intake. It applies across all phases and package audiences.
 Only explicit agentic-solution policy maintenance may change its JSON constraints and governance document;
 scenario prompts, saved manifests and deployment approvals cannot override it.
-Run `python scripts\resource_policy.py <compiled-template.json> --profile <id>` for compiled
-reference/starter/coach IaC, using the confirmed Azure profile. The CLI defaults to `fbc`.
-Skillable delivery build/validation runs the same checker automatically.
+Run `python scripts\resource_policy.py <compiled-reference.json> --reference` for reference IaC and the
+default command without `--reference` for starter/coach IaC. Skillable delivery uses the default checker.
+Only reference validation permits the bounded subscription-scoped wrapper for one reviewed resource group;
+Skillable templates must continue to target an existing group.
 Assembly validates source instructions once and each audience's assets once before copying instructions,
 then checks the assembled repository for unsafe content and instruction parity.
 Standalone validation and package receipt recording still run fresh checks; no cross-request cache is used.
 Local checks are not deployed Azure Policy or proof of non-ARM behavior; unresolved regions,
 model versions and provisioned Cosmos caps remain explicit blockers.
+The December 24, 2026 policy permits only Application Insights' provider-managed default Failure Anomalies rule
+and associated default action group, not standalone alert declarations.
+Do not block provisioning solely on these expected defaults. After authorized provisioning, collect actual
+component/rule/group records and run `resource_policy.py --reference --application-insights-inventory`
+with the compiled reference template.
+The check constrains IDs, associations, counts, detector and default ARM-role recipients; it does not collect
+Azure evidence or authorize resource/notification changes. Unexpected or unverified footprints block completion.
 
 ## Contents
 
@@ -91,6 +97,16 @@ The generated business application may itself use one or several Foundry agents.
 That runtime architecture is independent of the two Copilot implementation contexts.
 Selecting an agentic pattern does not request additional Copilot build agents.
 
+Scenario work reports are stored separately from milestones in the local portal state by
+[`scenario_work.py`](scripts/scenario_work.py). The portal displays them read-only and the bounded scenario
+stop hook can include reported dependency-ready candidates in its existing one-time check. Dependencies,
+completion evidence and scope labels are agent claims, not proof or cloud authority. The latest user request,
+pause, scoping and approval boundaries take precedence. There is no scheduler or automatic retry.
+An unfinished reference-stage prompt can receive the same advisory context, with local candidates prioritized.
+Pending work and partial-stage handoff reports also receive the bounded stop check; actual initial dispatch
+and completed suitability review do not. A bounded maintenance request does not resume an older build queue.
+Reload the customization and restart the portal when safe to use updated instructions and server code.
+
 ## 2. Repository map and ownership
 
 The repository is Windows-first for the documented end-to-end local experience.
@@ -105,13 +121,15 @@ HackBuilder\
   AGENTSEXPLAINED.md                Customization inventory and dated findings
   PREREQUISITES.md                  Detailed setup and diagnostic reference
   Start-FBCBuilder.cmd              Product launcher
+  Stop-FBCBuilder.cmd               Stop the verified local portal
+  Restart-FBCBuilder.cmd            Restart the verified local portal
   requirements.txt                 Shared Python dependency minimums
   NuGet.Config                     Approved package source
   microsoft_industry_verticals.csv  Intake industries
   fictitious_company_names.csv      Synthetic company identities
   fictitious_people_names.csv       Synthetic people identities
   .github\
-    agents\                        Two Azure agents and a separate M365 builder
+    agents\                        Exactly two canonical custom agents
     skills\                        Canonical procedures, references and templates
     instructions\                  File-scoped standards
     copilot-instructions.md         Repository Copilot defaults
@@ -195,6 +213,13 @@ For normal operation:
 .\Start-FBCBuilder.cmd
 ```
 
+Use `.\Stop-FBCBuilder.cmd` to stop the portal, or `.\Restart-FBCBuilder.cmd` to stop and start it again.
+Finish in-flight portal requests first. These actions do not stop scenario chats or change Azure resources.
+
+The Build & validate deletion button and `delete the selected scenario` portal-chat command share a
+name-confirmed local deletion endpoint. It removes the selected workspace and portal state, rejects unknown
+junction targets and leaves Azure resources and editor chats unchanged. Stop active scenario work first.
+
 For foreground backend development, after confirming the normal server is not using the selected port:
 
 ```powershell
@@ -233,6 +258,10 @@ On Windows it creates a dedicated runtime console and process group.
 Failure is explicit; an incompatible live server is not silently replaced.
 `--hook` returns hook JSON after browser startup.
 Legacy portal-job environment flags suppress recursive startup for compatibility.
+The Windows stop/restart modes verify the saved connection record, loopback listener PID, process command,
+workspace script and current-user ownership before stopping only that PID.
+An unresponsive portal can be stopped if those checks pass; uncertain ownership fails without termination.
+The helper waits for process exit before restarting and does not erase scenario state or approval records.
 
 ## 4. Agents, skills and instruction discovery
 
@@ -240,14 +269,10 @@ Canonical agents:
 
 | Definition | Stable name | Scope |
 | --- | --- | --- |
-| [az-01-conductor.agent.md][conductor] | `az-01-conductor` | Azure reference and separately requested rollout |
+| [az-01-conductor.agent.md][conductor] | `az-01-conductor` | Reference and separately requested rollout |
 | [az-09-hackcreator.agent.md][creator] | `HackCreator Agent` | Approved-reference authoring only |
-| [M365 agent][m365-agent] | `m365-challenge-builder` | M365-only route or FBC companion |
 
-All use `agents: []`, expose no delegation tools and inherit the host model preference.
-The M365 agent performs a platform-fit check and writes under
-`generated-scenarios\<slug>\m365-fallback\`. Each build creates a learner pack for a learner repository
-and a coach pack for a private coach repository, separate from the Azure deployment repository.
+Both use `agents: []`, expose read/search/edit/execute/web/todo tools, and inherit the host model preference.
 The numeric filename of HackCreator is not a third lifecycle stage or an agent registry ID.
 The conductor's inline `sessionStart` hook opens the portal; there is no separate shipped hooks directory.
 Hosts that do not execute scoped hooks use the documented first-interactive-action fallback.
@@ -265,7 +290,7 @@ Use dated execution evidence when documenting observed behavior.
 | `az-consolidated` | Shared defaults, AVM patterns, identities and templates |
 | `az-scenario-requirements` | Story, adaptive scoping, business units, agentic-pattern selection |
 | `az-scenario-adapt` | Source-based preparation and change reconciliation |
-| `az-scenario-architecture` | Design, identity/network paths, WAF trade-offs and cost |
+| `az-scenario-architecture` | Design, identity/network paths and deployment evidence |
 | `az-azure-diagrams` | Architecture and runtime diagrams |
 | `az-scenario-bicep` | AVM-first Bicep, policy/RBAC and azd wiring |
 | `az-webapp-development` | Real .NET application, fixtures and tests |
@@ -313,13 +338,6 @@ The requirements skill asks only material prompt-specific questions and records 
 Normal build mode uses the same bounded gap review without forcing an interview when the brief is sufficient.
 Adaptation intake is forced into scoping regardless of which submit button the user chose.
 
-The form requires `resourceRestrictionProfile` and `resourcePolicyConfirmed: true`.
-FBC also records `m365FallbackTiming` (`after_brief` or `after_skillable`) and requires a separate,
-explicit M365 handoff action. Not Applicable requires M365 tools and rejects Azure service, priority
-and domain selections. It opens the M365 builder directly and creates no Azure workspace or deployment.
-The portal exposes the registry-selected canonical list/constraints through `GET /api/resource-policy`.
-Polling only displays status; it never launches or retries a handoff.
-
 **Confirm brief** and **Save changes** post a fingerprint-bound scoping response.
 Confirmation dispatches a fixed normal-workflow continuation to the existing native chat.
 Changes dispatch a scoping-only revision.
@@ -334,9 +352,43 @@ It reuses valid existing observations and actual same-scenario authorization.
 It prepares local repairs and cost/security proposals without a preliminary cloud-permission questionnaire.
 Unauthorized Azure/Entra reads/writes remain pending.
 
-In the existing VS Code chat it presents one consolidated architecture/deployment review:
+In the existing VS Code conversation it presents one consolidated architecture/deployment review:
 exact identity and targets, operations, authorized what-if/readiness, costs, access paths and limitations.
+The portal displays this review at the relevant milestone and relays the user's explicit decision directly.
+For missing read-only readiness authority, the agent adds a populated `## Read-only readiness authorization`
+section to `deployment-review.md` and reports the typed readiness decision.
+After all required pre-deployment checks pass, the agent documents actual results and limitations and reports
+`--decision deployment-ready-authorization` if deployment authority is genuinely missing.
+The Bicep, application and local-validation milestones must also be reported complete.
+The portal does not verify the agent's readiness evidence or turn System observations into scenario readiness.
+An untyped pending report offers a fingerprint-bound clarification request that grants no cloud authority.
+Backend version 43 or later is required for the deployment-authorization control; an older runtime must be
+restarted only after active work is safely stopped. Existing matching user consent remains valid.
+The current review's authorization control appears before the full document and secondary chat/change actions.
+**Authorize reviewed read-only checks and continue** grants only the described reads;
+**Authorize reviewed Azure deployment and continue** grants the reviewed deployment scope and necessary reads.
+Each sends one explicit response to the existing agent. Neither requires a separate generic Continue action.
+The generic continuation is omitted for a pending deployment review or summary response. Secondary deployment
+actions remain under **Other actions**. Native tool permissions remain separate host controls.
+
+Deployment and readiness review fingerprints are SHA-256 hashes of the reviewed file's raw bytes,
+verifiable in VS Code with `Get-FileHash -Algorithm SHA256`. Display-only status reports and timestamps
+do not change them; file changes do. Pending-stage and decision-kind checks still gate portal submission.
+The saved message retains `reviewContext` with the review kind, path, fingerprint and displayed text.
+This is audit context, not an additional authorization receipt or suitability approval.
+The continuation explains how to verify the hash before editing the review; no self-embedded hash is required.
+Historical messages remain unchanged. Reconcile their actual user scope instead of treating a legacy display
+hash mismatch as revocation or repeatedly requesting unchanged authority.
 Only missing authority or materially new scope needs a new decision.
+Resource-group naming is builder-owned local configuration, not a user questionnaire.
+Use `azure_context.discover` to retain reviewed targets/local azd settings or derive `rg-{environment}`;
+without an azd environment the scenario slug is the environment. Reference handoffs state this fallback explicitly.
+Record the exact proposal before readiness review and keep deployment wiring consistent.
+A nonexistent planned group may defer group-scoped what-if; never create it under read-only authority
+or silently widen the preview scope. Disclose that installation dependency in the consolidated review
+instead of requesting a name or fabricating a passing preview.
+The installed azd version's preview initialization may offer to create the group before running what-if;
+verify its behavior and require matching group-write authorization before allowing creation.
 After authorization it deploys and repairs in-scope issues, proves runtime behavior and operator access,
 then prepares a review snapshot and demonstration.
 It stops for explicit suitability approval.
@@ -366,6 +418,15 @@ There is no portal process-termination or old-worker execution endpoint.
 
 ## 6. Portal backend and HTTP contracts
 
+New scenario intake uses `POST /api/import` with a ZIP or browser-selected folder.
+The original name is the slug; validated files are copied to the scenario's `input`
+directory using the workspace helper. `demo-deploy-intake/01-requirements.md` is required.
+Imports are limited to 1,000 files and reject unsafe paths and links. There is no fixed import size limit;
+the browser and server hold the encoded inputs in memory, so available memory still constrains large uploads.
+Only trusted inputs should be imported: ZIP expansion can exhaust available memory or disk space.
+Existing `/api/scenarios` brief handling remains for legacy records and compatibility.
+Imported synthetic data retains its distribution restrictions; ingestion or handoff grants no cloud authority.
+
 [portal_visualizer.py][backend] uses `ThreadingHTTPServer`, `BaseHTTPRequestHandler` and one `Studio` instance.
 `Studio` handles domain operations; `Handler` maps HTTP, validates transport and serializes responses.
 `RLock` serializes selected handoff/continuation/message operations.
@@ -378,7 +439,6 @@ This is process-local locking, not a multi-process queue or distributed concurre
 | --- | --- | --- |
 | `/api/health` | None | `status` and exact workspace |
 | `/api/catalog` | None | Catalog choices plus compatibility versions |
-| `/api/resource-policy` | `profile` | Registry-selected human-readable list and machine-readable constraints |
 | `/api/reuse-sources` | None | Local/portable discovered source entries and errors |
 | `/api/reuse-source` | `project` | Inspected source snapshot and reusable inventory |
 | `/api/prerequisites/plan` | None | Fixed profile, planned checks, saved observations |
@@ -414,11 +474,9 @@ All POST bodies must be JSON objects of 1-32,768 bytes.
 | `/api/conversation/send` | Slug, phase, text, request ID | Relay one explicit message to existing chat |
 | `/api/open-package-folder` | Slug | Open verified packages directory in Windows Explorer |
 
-Handoff phases are `scenario`, `scoping`, `composition`, `deployment-review` and `m365-fallback`.
+Handoff phases are `scenario`, `scoping`, `composition` and `deployment-review`.
 Conversation phases are only `scenario` and `composition`; scoping/review belong to the scenario conversation.
 Composition handoff checks approval in the backend.
-The M365 fallback uses a separate custom-agent chat and a per-scenario handoff marker;
-an uncertain acknowledgement is surfaced rather than automatically retried.
 Deployment-review handoff additionally requires the displayed `reviewFingerprint`.
 `newChat` is an explicit backend option, not an automatic recovery fallback.
 Normal saved-session handoffs reopen the verified existing conversation.
@@ -477,7 +535,8 @@ An input edit invalidates pending recommendation results.
 Suggestions start after at least 35 characters/six words and a 900 ms pause, or prompt blur.
 These thresholds reduce noise; they are not semantic acceptance criteria for a scenario brief.
 
-**Your scenario brief** renders expanded in a paper-style box only when notes exist.
+**Your scenario brief** appears only when notes exist. It starts expanded for review and collapses
+after the current confirmation is dispatched; users can reopen it without polling closing it again.
 Confirmation/revision display cues are bound to the matching response fingerprint.
 They must not hide newer failed/running/completed implementation reports.
 Milestone icons retain text labels; reduced-motion behavior disables spinner animation.
@@ -545,20 +604,18 @@ Historical `projects\<slug>.json` records can also exist; they are not a current
 | `prompt` | Trimmed, nonempty, 1-6,000 characters |
 | `industry` | Exact repository CSV industry label |
 | `intakeMode` | `build` or `scope` |
-| `resourceRestrictionProfile` | Registered policy/build-route ID; required for new intake |
-| `resourcePolicyConfirmed` | Must be `true`; records explicit user confirmation |
-| `businessUnits` | Nonempty unique known IDs; Generic exclusive |
+| `businessUnits` | Optional `null` or unique nonempty labels; `[]` means unspecified; Generic exclusive |
 | `agenticPattern` | Valid catalog ID; default `ai-decides` |
-| `services`, `pillars`, `domains` | Unique known IDs; Azure choices rejected for M365-only intake |
-| `m365FallbackTiming` | For FBC: `after_brief` or `after_skillable` |
-| `m365Tools` | Requested Microsoft 365 tools for the M365-only route |
+| `services` | Unique known IDs; Foundry inserted as baseline |
+| `domains` | Unique known catalog IDs |
 | `reuseSource` | Optional validated source snapshot; forces scoping |
 
 Creation rejects an existing brief or existing target workspace.
 Refined scope belongs in scoping notes/responses, not destructive edits to original intake.
-Business-unit IDs are `generic`, `executives`, `it`, `operations`, `communications`,
+Historical business-unit IDs are `generic`, `executives`, `it`, `operations`, `communications`,
 `executive-assistant`, `legal`, `hr`, `business-manager`, `finance`, `sales` and `marketing`.
 Generic means industry-typical workflow without unit targeting, not every specific unit selected.
+Missing, null and empty units remain unspecified; custom labels are preserved without catalog mapping.
 
 ### Scoping and messages
 
@@ -593,7 +650,7 @@ Maintain one active writer per scenario.
 Initial handoff uses the installed `code chat` custom-agent launcher.
 Existing-session navigation, brief continuation and messages use the local
 [Scenario Chat extension][bridge].
-Its version is **0.4.0**, installed identity `fbcbuilder.scenario-chat`,
+Its version is **0.4.2**, installed identity `fbcbuilder.scenario-chat`,
 minimum editor `^1.143.0`, and activation event `onUri`.
 Untrusted workspaces are unsupported.
 
@@ -654,7 +711,7 @@ Never replay from a timer, reconnect, poll or missing acknowledgement.
 A receipt proves only editor-command dispatch, not AI execution.
 
 The backend's feature-version guards require at least 0.3.0 for messaging and 0.2.3 for brief continuation.
-This checkout additionally uses the new extension identity/routes from 0.4.0, so install the current 0.4.0 build;
+This checkout uses the extension identity/routes from 0.4.0; install the current 0.4.2 build for portal messaging;
 an older publisher's extension cannot handle those routes even if its feature version passes a numeric threshold.
 Restart the extension host after installation: installed version and activated version can differ.
 Packaging and manual setup are documented in the [bridge README][bridge].
@@ -672,8 +729,10 @@ hack-content -> hack-starter -> hack-coach -> hack-validation
 ```
 
 This is display order, not an executable dependency scheduler.
-The report helper accepts running, completed, waiting_for_user, blocked, failed and handed_off.
-Agents normally use the first five for actual phase work.
+For reference work, the report helper accepts running, pending, completed, waiting_for_user, blocked and failed.
+`pending` requires `--next-action` identifying the operation and owner. It reports inactive unfinished work,
+not live activity or a request for another routine user continuation.
+Reference stage reports reject `handed_off`; actual chat-launch receipts remain separate.
 
 ```powershell
 python scripts\portal_status.py example --stage architecture --status running `
@@ -684,12 +743,26 @@ Per-stage artifacts without a report are **available**, never automatically comp
 Outstanding failed/blocked/waiting steps can override an unrelated latest completion.
 Review completion derives from current approval, and package validation from current receipts.
 Do not mark all stages complete just to move a card between boards.
+The board labels inactive unfinished stages **Work pending**, not **Starting**.
+Next actions and independent work remain visible for these stages.
+The task queue summarizes reported completion, remaining work, local candidates and dependency blockers;
+reopened prerequisites invalidate reported descendant completion without rewriting the original report.
+Queue counts never prove runtime results or authorize Azure operations. Refresh never dispatches tasks.
+After a verified subtask, the agent reconciles the next dependency-ready task and continues in the same
+context within the latest request and existing authority; questions, pauses and real approval boundaries remain intact.
 
 ### Reference review guard
 
 [hack_workflow.py][guard] validates required artifacts and real app source before a review snapshot.
 Required reference files include region evidence, requirements, architecture, both diagrams,
-azd wiring, main Bicep, deployment summary, runtime evidence and demo guide.
+deployment summary, runtime evidence and demo guide. New references also require azd wiring and main Bicep.
+For historical evidence, an ARM-only existing reference can use the workflow's `reference-deployment.json`
+descriptor, pointing to the actual resource-group ARM template inside the workspace. The guard validates it against
+the current Skillable schema and resource policy and fingerprints both files; it rejects invalid descriptors,
+external links and excluded paths rather than falling back to azd. This static check does not verify deployment
+parameters, installation scripts, deployed behavior or historical evidence. The descriptor does not authorize
+direct ARM deployment: reference deployment and retries require Bicep and azd. An ARM-only reference needs
+a validated migration first. All other review and approval gates apply.
 
 Normal `scenario-validation.json` must have:
 
@@ -739,6 +812,10 @@ skillable-arm-learner   skillable-arm-reference  skillable-delivery
 all required names, all four package directories, a valid final Skillable repository and current reference approval.
 It writes `composition-status.json` with reference/package fingerprints and `eventDeployed: false`.
 New receipts identify `skillableRepository` and use schema version 2.
+It also writes `validation-record.json` inside the Skillable repository with recorded check names
+and repository/policy fingerprints, but no private commands. The delivery check is repeated while
+recording; other reported checks are not independently tied to the fingerprint. The record is not
+authenticated, does not replace publication review and does not prove deployment.
 The package fingerprint covers contract, inventory, planned event manifest and package files,
 excluding the receipt itself and standard build directories.
 Changing package evidence/content can invalidate the receipt as well as changing the reference.
@@ -754,27 +831,48 @@ Build copies completed documentation roots into separate instruction folders and
 changed copies. Validation checks both folders against their sources and checks each template against policy.
 The complete repository is public, including coach notes and the solution.
 Both audience resource/initialization tests remain scenario-authored checks, not proof of an Azure deployment.
-After local validation, ask the user to create a new public repository or reuse an existing one.
-Recommend a new one; existing-repository publication requires a reviewed replacement/deletion scope and explicit consent.
+After local validation and recording the package receipt, proactively offer GitHub publication in the same chat.
+If selected, guide GitHub authentication and repository selection; recommend a new public repository.
+Require explicit confirmation before repository creation or publication, including the reviewed
+replacement/deletion scope when reusing a repository. Declining leaves the validated package unpublished.
 The normal Skillable validator and new package receipts require this delivery; historical receipts are not rewritten.
 No existing scenario is rebuilt or deployed by changing this workflow.
+
+The **Skillable Deploy** portal page previews existing repositories through
+`scripts\skillable_test_preview.py`. It supports scenario folders, local folders, public GitHub
+repository URLs and public HTTPS ZIPs; remote sources are bounded and saved in ignored portal state.
+`TestAssets\Skillable Repository` is an ignored, machine-local fixture and is not included in Git.
+The fixture button opens the preview immediately; file paths render as expandable folders and names.
+Preview checks ARM structure and resource policy but does not perform full ARM JSON Schema validation,
+deploy resources, prove initializer behavior or replace human content review.
+
+The page opens the scenario orchestrator for the
+[existing-repository delivery procedure](
+.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md#delivery-of-an-existing-repository);
+the local fixture additionally uses the test-only procedure. The agent reports absent evidence
+and limitations rather than fabricating approval or a package receipt. Resource-policy and
+content-safety checks, destination review and explicit publication confirmation remain required.
+The entered GitHub username is not a credential. The handoff checks the GitHub CLI account and uses
+GitHub-specific authentication if needed; VS Code and CLI sessions are separate. No Azure login is needed.
+The portal itself neither publishes nor approves, and agent-reported status is not independent proof.
 
 ## 11. Catalog matching and isolated adaptation
 
 ### Three different catalogs
 
-- [portal/catalog.json][intake-catalog]: allowed services, patterns, WAF pillars and technical domains.
+- [portal/catalog.json][intake-catalog]: allowed services, patterns and technical domains.
 - [scenarios/catalog.json][scenario-index]: portable reference metadata/index, not deployment state.
 - [scenarios/registry.json](scenarios/registry.json): separate scenario registry; not portal execution authority.
 
-Industry choices are read from [the repository CSV][industries], and business units from catalog code.
+Industry choices are read from [the repository CSV][industries]. Catalog code retains historical unit options;
+imported unit labels can also be supplied without selecting from that catalog.
 Discovery reads local manifests, infers visibly unreviewed metadata for older local references,
 and supplements them with portable catalog entries when the source is absent locally.
 Inference/discovery does not curate or deploy anything.
 Local availability requires actual allowed reference artifacts including `infra` and `src`.
 Catalog-only entries stay unavailable/inspiration-only.
 
-Manifest v1 includes ID, title, summary, exact industry, units, services, pillars, domains,
+Manifest v1 includes ID, title, summary, exact industry, optional units, services, domains,
 allowlisted artifacts, optional source provenance and `metadataStatus`.
 Curated metadata must be explicitly maintained through the CLI:
 
@@ -1107,8 +1205,8 @@ Do not add another agent, queue, runner, cloud sign-in flow or approval engine a
   matching feature extraction where relevant and tests.
 - Industries: update exact intake catalog evidence and separately extend Skillable templates/validator support
   if composition is required. Do not equate adding a card with complete authoring support.
-- Units: update stable IDs/validation, intake, manifest contracts, matching/brief behavior and scope propagation.
-  Keep Generic exclusive and carry targeting through data, tests and authored materials.
+- Units: preserve historical IDs and supplied labels through intake, manifest and scope propagation.
+  Keep Generic exclusive and carry any targeting through data, tests and authored materials.
 
 Existing decisions, manifests and approval evidence must not be silently rewritten when choices expand.
 
@@ -1117,7 +1215,8 @@ Existing decisions, manifests and approval evidence must not be silently rewritt
 1. Preserve extension publisher/name, URI scheme and command IDs.
 1. Update validation/dispatch behavior and bridge mock tests together.
 1. Bump extension version and, if required, portal running-version checks.
-1. Package a VSIX, install it into the target local profile and restart the extension host.
+1. Rebuild and commit the VSIX after bridge changes; install it in the target profile and restart the extension host.
+1. Run `python -m unittest discover -s scripts\tests -p "test_vscode_bridge_package.py"` to verify the package.
 1. Manually prove retained-session targeting and non-replay on the supported editor version.
 1. Record the editor version and limitations without copying private session transcripts.
 
@@ -1239,7 +1338,6 @@ artifacts are evidence, not current portal paths. Cryptographic hashes and third
 [installer]: system-tools/Install-SystemTools.ps1
 [conductor]: .github/agents/az-01-conductor.agent.md
 [creator]: .github/agents/az-09-hackcreator.agent.md
-[m365-agent]: .github/agents/m365-challenge-builder.agent.md
 [foundry]: .github/instructions/az-foundry.instructions.md
 [research]: .github/instructions/az-agent-research-first.instructions.md
 [authoring]: .github/instructions/hack-authoring.instructions.md

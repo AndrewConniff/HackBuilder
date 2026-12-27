@@ -1,7 +1,7 @@
 ---
 name: az-webapp-development
 description: >
-    .NET 10 C# sample web application scaffolding, industry/business-unit seed data,
+    .NET C# sample web application scaffolding, industry/business-unit seed data,
     Dockerfile generation, and azd service wiring for demo workload scenarios.
 compatibility: Works with Claude Code, GitHub Copilot, VS Code, and any Agent Skills compatible tool.
 license: MIT
@@ -13,11 +13,11 @@ metadata:
 
 # Webapp Development Skill
 
-Patterns and templates for scaffolding .NET 10 C# sample web applications
+Patterns and templates for scaffolding .NET C# sample web applications
 with industry-specific data for Azure demo scenarios. When the architecture
-includes a data service (Storage Table, SQL, Cosmos DB, etc.), the app uses
-that service as its data backend. Otherwise, it falls back to local JSON seed
-files. Covers project structure, data service patterns, container support, and
+designates a data service (Storage Table, SQL, Cosmos DB, etc.) as the app's
+backend, the app uses that service. Otherwise, it can use local JSON seed
+files where appropriate. Covers project structure, data service patterns, container support, and
 azd integration.
 
 The scenario orchestrator performs application development directly in its own
@@ -29,22 +29,85 @@ never invoke a development agent. Follow the
 [workflow contract](../hack-builder-workflow/SKILL.md), and keep local-only
 portal preparation separate from authorized Azure deployment.
 
+Complete and report architecture and both design diagrams before creating or changing the application.
+Inspect existing application code read-only where needed; reconcile material design changes before implementing them.
+
+## Proof-of-concept delivery
+
+Build the smallest complete app that demonstrates the confirmed business outcome and agentic pattern.
+This is a hackathon reference, not a production platform: do not add enterprise layers, generic frameworks,
+extra services, dashboards, CRUD pages, resilience infrastructure or test cases without a specific requirement.
+This does not relax the resource policy, secure account/session and managed-identity requirements, data boundaries,
+consent gates, required business behavior, or local and live acceptance. Do not remove required work to meet a
+time budget. If the confirmed brief genuinely needs a complex workflow, implement it and report remaining gaps.
+
+Use the following sequence in the existing scenario context:
+
+1. Reuse the confirmed brief, design and dated evidence. Create a short app contract in the implementation
+   plan: primary workflow and output, required roles/actions, inputs and protected data, real Foundry/tool path,
+   persistence, hosting, configuration and acceptance checks. Map each requirement to a component and test.
+   Audit supplied files and referenced attachments early; report missing originals and continue independent work
+   without replacing data or claiming full-input acceptance.
+1. Choose one supported .NET target and a minimal package set before scaffolding. Default to `net10.0`;
+   `net11.0` is an option when its SDK, hosting/runtime image and selected packages support the scenario.
+   Check current [Microsoft support](https://dotnet.microsoft.com/platform/support/policy/dotnet-core),
+   installed SDKs, target host and package compatibility; use supported, serviced releases. Explicitly pass
+   `--framework` to `dotnet new webapp` so a newer SDK's template default does not silently change the target.
+   Keep the app, tests, Docker SDK/runtime images and deployment configuration consistent. Record the choice.
+   Do not change shared SDK settings or install missing tools without the workflow's setup consent.
+1. Scaffold one Razor Pages web project and one focused test project by default. Add a separate project only
+   when it reduces a real boundary or is required by the design. Reuse applicable, verified scenario code
+   without inheriting credentials, deployment state, approval or live-success evidence.
+1. Build one end-to-end vertical slice first: authenticated user, supplied representative input, business action,
+   real Foundry client boundary and useful result. Use narrow replaceable interfaces and explicit local doubles
+   for unavailable external dependencies; local doubles are not live Azure proof. Then add only remaining
+   required roles, business rules, persistence, agent tools and human decisions. Connect the actual UI to the
+   implementation before expanding isolated helpers or polish.
+1. Implement initialization and deployment wiring alongside the features that need them: account provisioning,
+   persistent protected session keys, identity selection, Foundry agent setup, fixture loading and initial image.
+   Reuse supported SDK/framework operations and existing verified patterns; do not build a generic provisioning
+   framework. Make retries safe where needed and surface ambiguous outcomes. Reconcile design/diagrams first
+   for material changes. Leave cloud operations behind their existing authorization boundary.
+1. Restore and build once after establishing or changing dependencies; iterate with focused tests while implementing.
+   Run the final required application-boundary tests and verifier below on the actual final sources. Record exact
+   commands, results, doubles and gaps. Continue other authorized work if one independent dependency is blocked;
+   never report a partial slice as the complete app.
+
+### Package selection
+
+Use the ASP.NET Core shared framework for built-in web, authentication, authorization and data-protection
+features. Add only packages needed by the selected architecture and tests: for example `Azure.Identity`,
+the chosen Azure data SDK, and the current compatible Foundry project/agent and invocation SDKs.
+Examples to investigate for the selected Foundry API are `Azure.AI.Projects`, `Azure.AI.Projects.Agents`
+and `Azure.AI.Extensions.OpenAI`; do not add every package unless its API is needed.
+For application-boundary tests, use a compatible `Microsoft.AspNetCore.Mvc.Testing` with a test framework
+and runner; the template may already provide `Microsoft.NET.Test.Sdk`. Add a CSV/PDF parser or another
+package only when the supplied formats and workflow require it; prefer maintained libraries to custom parsers
+for nontrivial formats.
+Check official SDK documentation for the exact APIs, transitive compatibility and preview/experimental status,
+then restore and build the actual projects. Record package versions and known limitations; do not guess versions,
+hide warnings or repeatedly research unchanged decisions. Explicitly configure a user-assigned managed identity
+when the approved deployment uses one, and verify service endpoints and token audiences against current guidance.
+See the [Foundry agent SDK](https://learn.microsoft.com/dotnet/api/overview/azure/ai.projects.agents-readme)
+and [ASP.NET Core integration tests](https://learn.microsoft.com/aspnet/core/test/integration-tests).
+
 ## Business scope prerequisite
 
-Read the approved design's industry, `businessUnits`, personas and workflows from
-requirements. Apply the workflow's exact IDs and Generic exclusivity. Generic
+Read the approved design's industry, optional `businessUnits`, personas and workflows from
+requirements. Preserve supplied labels and apply the workflow's Generic exclusivity. Generic
 uses a typical industry workflow without unit targeting; specific selections
 shape the app's pages, actions, role labels, ownership and cross-unit handoffs.
+When units are unspecified, derive those details from the brief and data instead.
 
-Derive entities, fields, synthetic documents, tools, evaluation prompts and seed
-relationships from that scope, not from the industry examples below alone.
+Use the imported synthetic data, documents and seed relationships for that scope.
+Do not regenerate supplied data. Derive only missing application behavior and tests.
 For example, retail plus `["finance", "operations"]` can center on store variance
 review and operational remediation; retail plus `["generic"]` remains a typical
 retail workflow without department targeting. Unit selection does not grant access:
 preserve designed identity/RBAC and data boundaries.
 
 For a catalog adaptation, use source architecture as read-only guidance and
-regenerate the business application and data for the target industry and units.
+adapt the business application to the target industry, business scope and imported data.
 Do not merely rename source pages or copy source datasets/packages. Keep the source
 untouched; never import deployment state, secrets, scopes, approvals or runtime success.
 Refresh technical evidence and validate the new target independently.
@@ -64,12 +127,44 @@ Expose the useful result and inspectable execution status without revealing hidd
 Test selected coordination behavior, missing evidence, unauthorized actions and one pattern-specific failure.
 Local fixtures may be synthetic; live agent responses and tool-action receipts must not be fabricated.
 
+## Local application completion
+
+Before reporting the application stage completed, map the actual brief's required workflows and data boundaries
+to executable local tests and run them. Exercise the primary user action through the application boundary,
+including representative supplied-data ingestion and its expected result when data was supplied. Test
+participant/coach authorization and negative cases such as invalid input, missing required data or configuration,
+and unavailable dependencies.
+Exercise each selected unit and material handoff. A build, homepage response or isolated helper test does not
+establish that these workflows work.
+
+Record the exact test commands, results, covered requirements and remaining gaps in the application summary.
+Create scenario-owned executable integration tests for these paths and run them through the actual application
+boundary, not only helper classes. After the scenario's required restore/build, run
+`python scripts\verify_dotnet_tests.py <scenario-test-project>` from the repository root for each
+test project containing required behavior.
+It runs `dotnet test --no-restore` and rejects failed runs and runs without test results or passing tests.
+Record the exact command, counts, results and requirements covered. It cannot determine whether tests
+meaningfully cover those requirements; inspect the tests and results. Zero tests, a failed command or
+missing required path is incomplete. Exercise supplied-data loading,
+authentication and wrong-role denial, the primary workflow and durable review/history when required by the
+brief; use an explicit failing dependency case. Verify that Foundry invocation is wired through the app.
+If a required local path is missing or fails, fix it or report the application stage as incomplete; do not
+advance its completion merely because deployment can start. Test doubles may isolate external services locally,
+but identify them and never present them as live Foundry, managed-identity or Azure acceptance. Verify those
+separately after authorized deployment. Check compiled RBAC role assignments and data scopes against the
+architecture; a resource-policy pass alone does not establish least privilege or fixture isolation.
+Review monitoring dependencies with `az-scenario-bicep`: Application Insights may create alert resources outside
+the compiled template. An unlisted provider-created resource is a policy blocker, not evidence that monitoring
+should be disabled or a reason to bypass policy.
+
 ## Company branding prerequisite
 
-Follow the [CSV-only company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
-Read the recorded company identity in `01-requirements.md` and verify it
-against the repository-root `fictitious_company_names.csv` before scaffolding.
-If absent, select and record a valid catalog entry before generating branding.
+Imported fictional company identities take precedence for imported data and branding.
+Use the catalog procedure below only for additional identities absent from the intake.
+
+Follow the [company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
+Read the recorded company identity in `01-requirements.md` and preserve its intake
+provenance. For a new identity absent from the intake, select and record a valid catalog entry.
 Use its exact company name in page titles, navigation, chatbot instructions,
 and company-bearing seed data; use the recorded slug for company-derived
 technical identifiers. Prompt-derived themes may control styling, not invent
@@ -78,8 +173,11 @@ and participant apps; never use a hard-coded sample company as a fallback.
 
 ## People dataset prerequisite
 
-Follow the [CSV-only people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
-Read the repository-root `fictitious_people_names.csv` before creating customer,
+Preserve supplied synthetic people and their relationships. Apply the catalog procedure
+below only to additional identities absent from the intake.
+
+Follow the [people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
+Read the repository-root `fictitious_people_names.csv` before creating additional customer,
 employee, patient, doctor, guest, contact, or other person-bearing records.
 Use exact `FullName` values, or the corresponding name fields from the same
 record, with a deterministic entity-to-record mapping shared by every dataset,
@@ -106,7 +204,8 @@ All Azure resource calls use managed identity. Include scoped data-plane RBAC fo
 admin user as well as the workload identity, so initialization and full acceptance are actually executable.
 This section overrides historical anonymous-demo guidance in this skill and its references.
 
-Every sample webapp follows this layout:
+Use this as a starting layout, not a mandatory file or CRUD inventory. Include only the
+models, pages and seed files required by the confirmed workflow:
 
 ```text
 generated-scenarios/{project}/src/{ProjectName}.Web/
@@ -159,6 +258,7 @@ generated-scenarios/{project}/src/{ProjectName}.Web/
 
 | Architecture Includes           | Service Class             | NuGet Packages Required                           |
 | ------------------------------- | ------------------------- | ------------------------------------------------- |
+| Storage Account (Blob Storage)  | Scenario-specific service | `Azure.Storage.Blobs`, `Azure.Identity`           |
 | Storage Account (Table Storage) | `TableStorageDataService` | `Azure.Data.Tables`, `Azure.Identity`             |
 | SQL Database                    | `SqlDataService`          | `Microsoft.Data.SqlClient`                        |
 | Cosmos DB (NoSQL)               | `CosmosDataService`       | `Microsoft.Azure.Cosmos`                          |
@@ -166,8 +266,8 @@ generated-scenarios/{project}/src/{ProjectName}.Web/
 | Redis Cache                     | `RedisDataService`        | `Microsoft.Extensions.Caching.StackExchangeRedis` |
 | **None of the above**           | `SampleDataService`       | (none — local JSON fallback)                      |
 
-> **Rule**: Use the Azure data service when one is present in the architecture.
-> Only fall back to `SampleDataService` with local JSON when no data endpoint exists.
+> **Rule**: Use the data backend designated for the workflow in the architecture.
+> Do not replace required durable Azure data with local JSON or select a service merely because it exists.
 
 ---
 
@@ -314,8 +414,7 @@ public class Transaction
 
 **Models:** `Product`, `WorkOrder`, `Machine`
 
-> For industries not listed: derive 2-4 entities from the project description,
-> following the same patterns (Id, Name, descriptive fields, status fields).
+> For industries not listed, derive only the entities required by the confirmed workflow and supplied data.
 
 ---
 
@@ -339,13 +438,13 @@ public class SampleDataService
     {
         var path = Path.Combine(_env.ContentRootPath, "SeedData", fileName);
         if (!File.Exists(path))
-            return new List<T>();
+            throw new FileNotFoundException("Required seed data not found.", path);
 
         var json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<List<T>>(json, new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
-        }) ?? new List<T>();
+        }) ?? throw new InvalidDataException($"Required seed data is null: {fileName}");
     }
 }
 ```
@@ -360,9 +459,9 @@ builder.Services.AddSingleton<SampleDataService>();
 
 ## 3b. Azure Data Backend Patterns
 
-When the architecture includes a data service, use the patterns below instead of
-`SampleDataService`. The app should still include `SeedData/` JSON files — these
-are used to **seed the backend on first run** if the data store is empty.
+When the architecture designates an Azure data backend, adapt the appropriate pattern below instead of
+`SampleDataService`. Where the design requires backend initialization, use the supplied
+fixtures and an explicitly authorized, retry-safe setup path. Do not overwrite existing data.
 
 ### Azure Table Storage (`Azure.Data.Tables`)
 
@@ -424,12 +523,13 @@ public class TableStorageDataService
         }
 
         var path = Path.Combine(_env.ContentRootPath, "SeedData", seedFileName);
-        if (!File.Exists(path)) return;
+        if (!File.Exists(path))
+            throw new FileNotFoundException("Required seed data not found.", path);
 
         var json = await File.ReadAllTextAsync(path);
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var items = JsonSerializer.Deserialize<List<T>>(json, options);
-        if (items == null) return;
+        var items = JsonSerializer.Deserialize<List<T>>(json, options)
+            ?? throw new InvalidDataException($"Required seed data is null: {seedFileName}");
 
         foreach (var item in items)
         {
@@ -558,6 +658,10 @@ The webapp reads them from `IConfiguration`:
 
 ## 4. Program.cs Template
 
+This is a minimal scaffold only, not a finished application or an authentication bypass.
+Add the required authentication, authorization, CSRF, session-key and application service wiring
+before exposing the app or reporting completion.
+
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 
@@ -582,7 +686,8 @@ app.Run();
 
 ## 5. Dockerfile Pattern (Container Targets)
 
-Multi-stage build for minimal image size:
+Multi-stage build for minimal image size. The following is the .NET 10 example; for an
+approved .NET 11 target, use compatible SDK and runtime images for the selected target:
 
 ```dockerfile
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -770,9 +875,9 @@ public class DetailsModel : PageModel
 - Keep layouts professional and task-focused. Avoid decorative card-heavy
     composition; use cards only for repeated records or genuinely grouped data.
 
-## 9. Homepage Dashboard
+## 9. Homepage
 
-The `Pages/Index.cshtml` should show a dashboard with:
+Make the primary workflow easy to find. Add a dashboard or counts only when they help that workflow:
 
 - Project name and industry context
 - Clear routes to each primary workflow through the Fluent navigation shell
@@ -783,19 +888,18 @@ The `Pages/Index.cshtml` should show a dashboard with:
 
 ## 10. Guardrails
 
-- **DO**: Always use .NET 10 (`net10.0`)
+- **DO**: Default to .NET 10; use .NET 11 only after verifying the scenario's support and dependencies
 - **DO**: Keep seed data realistic but fictional (no real PII)
-- **DO**: Use 10-20 records per entity for meaningful demo data
-- **DO**: Include `SeedData/` folder in published output (copy to output)
+- **DO**: Preserve supplied fixtures; create only the additional records needed to demonstrate and test the workflow
+- **DO**: Include required application fixtures in the published output, excluding protected and private data
 - **DO**: Validate with `dotnet build` before proceeding
-- **DO**: Use the Azure data service SDK when the architecture includes a data endpoint
+- **DO**: Use the designated Azure data service SDK when the workflow requires that backend
 - **DO**: Use managed identity for Azure runtime access; existing CLI user credentials are for authorized installation/tests
-- **DO**: Seed the backend from JSON on first run when the data store is empty
+- **DO**: Initialize required backend fixtures through the reviewed, retry-safe setup path
 - **DO**: Document the prompt-derived visual theme in `07-webapp-summary.md`
 - **DO**: Validate Fluent navigation and responsive behavior at desktop and mobile widths
 - **DON'T**: Use consent-dependent Entra sign-in, anonymous bypasses or hard-coded shared demo passwords
-- **DON'T**: Use local JSON when a data endpoint is available in the architecture
+- **DON'T**: Substitute local JSON for a required Azure data backend
 - **DON'T**: Use Entity Framework — use the native SDK for each data service
-- **DON'T**: Add unnecessary NuGet packages beyond the data service SDK
+- **DON'T**: Add packages or projects without a specific implementation or test need
 - **DON'T**: Include real personal data in seed files
-- **DON'T**: Generate more than 4 entity types (keep demos focused)

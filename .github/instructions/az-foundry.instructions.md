@@ -20,7 +20,7 @@ Before selecting a provisional local design:
 2. Fetch and read the high-value Learn pages found by the search.
 3. Query current AVM metadata and Azure resource schemas before generating
    Bicep.
-4. Record supported provisional model/version/deployment type and candidate regions
+4. Record supported provisional model/version/deployment type and the policy-approved region
    from official public documentation. Reuse supplied preferences or delegated choices;
    do not block local construction on deployment account, quota or budget decisions.
 5. Record the evidence date, URLs, requested regions and candidate regions in
@@ -63,10 +63,9 @@ Foundry project.
 ## Validate One Deployable Region
 
 The following live checks are deployment-preparation gates, not local-construction prerequisites.
-Treat a requested region as a preference until Azure proves it is deployable.
-Build the candidate set from every region requested by the user plus current
-supported alternatives. For each candidate, validate all of the following in
-the target subscription and tenant:
+Use the policy-approved region rather than asking for regional preferences or proposing unapproved alternatives.
+Treat it as provisional until Azure proves it is deployable. Validate all of the following in the target
+subscription and tenant:
 
 - Foundry resource and project availability.
 - Foundry Agent Service and every required tool or feature.
@@ -77,10 +76,9 @@ the target subscription and tenant:
   scale/surge demand. Use Microsoft.Web quota for App Service workers, not Compute VM-family quota.
 - Azure Policy and provider registration constraints.
 
-Select a single region where the complete resource set can deploy whenever
-the requirements allow colocation. If no common region exists, produce an
-explicit multi-region design with data residency, latency, networking, and
-failure implications. Never silently substitute a region or model.
+Use the approved common region only when the complete resource set can deploy there.
+Report incompatible requirements, unavailable capacity or missing evidence as blockers; do not silently
+substitute a region or model, propose an unapproved region or invent a multi-region exception.
 
 The machine-readable evidence file must contain:
 

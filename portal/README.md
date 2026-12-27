@@ -4,6 +4,22 @@ The portal is a small local management/view layer. **The real VS Code Copilot ag
 There is no background Copilot CLI runner, stage scheduler, Azure sign-in manager,
 portal approval engine, scenario prerequisite pipeline or worker retry loop in the normal entry point.
 
+New scenarios start by importing a folder or ZIP containing
+`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP name is the project slug.
+Business units are optional; missing, null or empty `businessUnits` remain unspecified.
+Supplied labels are preserved and do not have to match the historical catalog.
+An optional reviewed source can guide adaptation, but the uploaded requirements define the target.
+The source remains read-only; deployment state, credentials and approvals are never inherited.
+Imports have a 1,000-file limit but no fixed size limit; large inputs require sufficient browser and server memory.
+Import trusted files only: expanding a large ZIP can exhaust available memory or disk space.
+After a handoff, the selected scenario highlights that it is waiting for the agent's first report.
+The handoff does not prove the agent started; use **Check status in VS Code** if no update appears.
+An already-reported unfinished stage is **Work pending**, not **Starting**.
+Its next action and owner remain visible, along with any independent work.
+The agent-reported task queue shows completed and remaining items, local candidates and dependency blockers;
+reopened prerequisites require descendant completion to be reconciled. These counts may be stale and do not
+prove activity, establish authority or dispatch work. Refresh remains read-only.
+
 For a screenshot-led walkthrough of setup, navigation, VS Code interaction, milestones and exports,
 start with the [new-user how-to guide](../FBC-Builder-HOWTO.md).
 For implementation, API/state contracts, native bridge integration and maintenance,
@@ -13,18 +29,81 @@ see the [FBCBuilder DEV Guide](../FBCBuilder-DEV-Guide.md).
 
 ### Additive agent conversation
 
-**Build & validate** and **Create hack** include an **Agent conversation** pane for the selected scenario and phase.
-On screens at least 1200 pixels wide, it sits in a sticky right-hand column beside the scenario content.
+**Build & validate** and **Create hack** include a **Portal conversation** pane for the selected scenario and phase.
+On screens at least 1000 pixels wide, it sits in a sticky right-hand column beside the scenario content.
 On narrower screens, it stacks below the content; its history remains scrollable.
 The existing boards, milestone lists, latest status, timestamps, reported steps, files and exports remain unchanged.
 The pane adds a chronological view of your messages and concise agent reports, including intermediate reports from
 the same stage that the latest-status display would otherwise replace. It shows the latest 100 conversation entries;
 the milestone checklist still retains the latest report for every stage.
 Older stage summaries remain visible without rewriting historical evidence. Unreported activity is never inferred.
+Waiting milestones identify where a response is needed and can open the existing VS Code chat.
+Brief and suitability reviews appear beside their corresponding milestones. The deployment review appears under
+Azure deployment, even when the agent reports its pending decision under another milestone; reported statuses remain
+unchanged. If the deployment milestone is unavailable, the review stays beside the reported milestone.
+Readiness preparation, checks and decisions are reported under Azure deployment. Typed authorization reports
+from older agents using Architecture or Local validation are recorded under deployment without changing earlier
+design completion reports. The panel highlights incomplete or unreported preparation without repeating completed
+milestones.
+When equally urgent decisions are pending, a current deployment authorization takes precedence;
+older unresolved reports remain visible.
+When the diagrams milestone is reported complete, its collapsed viewer shows the listed architecture and
+runtime PNGs. Missing files and preview errors are reported without changing the milestone status.
+Request details and stop send directly; request changes opens an editable draft. When a deployment review is shown,
+these secondary options are under **Other actions**.
+**Continue within existing approvals** asks the agent to proceed only within previously granted authority.
+It grants nothing new and is not shown alongside a reviewed authorization or summary-response action,
+or while a readiness-authorization request needs clarification.
+For a reviewed scope, use the single **Authorize reviewed read-only checks and continue** or
+**Authorize reviewed Azure deployment and continue** action instead. Its panel appears before secondary
+chat navigation, with the full review below the action. No separate Continue or Open chat action is required.
+First authorize the specifically reviewed read-only checks if needed. The scenario agent performs them and records
+their results, failures and limitations. It reports a deployment-ready decision only after all required
+pre-deployment checks pass and Bicep, application and local validation are reported complete.
+Review those results and the exact scope before the separate deployment action. The portal displays the agent's
+report; it does not independently verify readiness. A deferred or failed check is not a pass and the agent must not
+bypass its required gate. Existing matching consent remains valid and is not routinely requested again.
+Earlier deployment-authorization reports did not assert that all checks passed, so they require an updated agent
+report before the new action is offered. **Ask agent to update readiness results** grants no new authority.
+If a group-scoped what-if needs a missing resource group, it remains pending; `azd provision --preview` may offer
+to create that group first. Any missing write authorization must be obtained separately in chat.
+Checks inherently requiring deployed resources remain post-deployment.
+The deployment report is displayed only for an agent-reported completed or failed attempt. Before then, any
+deployment-details excerpt is labeled as existing agent notes, not proof of readiness or deployment.
+The legacy "Step 5" title was an artifact-template label, not a portal milestone; saved files are unchanged.
+If the pending report does not identify the decision, **Ask agent to prepare readiness checks** sends a
+fingerprint-bound clarification request to the existing chat. It grants no Azure query or deployment authority.
+The deployment panel also shows any workspace-wide System results, which do not establish scenario-specific
+target, permissions, policy, quota or what-if readiness.
+An older portal server cannot offer the updated deployment-approval action: when active work has safely stopped,
+restart the portal and reload the page. The portal never stops it automatically.
+An approval action is available only with the relevant current review. If the agent has not saved one, request
+the details or open VS Code chat; the portal cannot reconstruct the full request from a short status report.
+Earlier running reports are labelled as earlier reports while a later decision is pending; they do not prove
+the agent is still running or that the stage completed.
+The agent reconciles earlier reports as work advances; the portal refreshes them automatically.
+An earlier running report is shown as unconfirmed when newer activity exists, not as proof it is still running
+or completed. Pending reviews remain visible until the response is recorded. Polling does not infer approval
+or completion. A working-scenario suitability approval still requires its recorded fingerprint.
+When a running or completed milestone has an earlier required milestone that is not reported complete,
+the later milestone says **Needs reconciliation** and names the unresolved prerequisites. It also retains
+the actual reported activity and summary; this warning does not stop work or declare an operation failed.
+Independent Bicep and application work can proceed in parallel after design. The agent must verify the
+evidence and update a genuinely resolved report; polling never changes a blocked report to completed.
+An older portal server cannot check milestone consistency or offer deployment authorization with this UI.
+Once active work can safely be left alone, restart the portal server and reload the page; no restart is automatic.
 
-The existing VS Code session is still the execution backend. **Send message** relays your explicit text to that
+The existing VS Code session is still the execution backend. **Send message** or Enter relays your explicit text to that
 phase's linked native conversation through the editor bridge; it never creates another session or Copilot worker.
-**Open existing agent chat** remains available for the full conversation and native permission prompts.
+Shift+Enter adds a new line.
+**Open VS Code chat** remains available for the full conversation and native permission prompts.
+Above the selected scenario or hack, **Check VS Code permissions** explains that Manual permissions may pause
+tool/terminal work. **Open chat to review permissions** reopens only that phase's existing conversation,
+without sending a message, creating a session or changing permissions.
+The reminder does not claim to detect the current permission level or pending native prompts.
+The `code chat` launcher has no permission-level flag; user/admin session defaults remain managed in VS Code,
+not silently rewritten by the portal.
+See [VS Code permission guidance](https://code.visualstudio.com/docs/agents/run/approvals).
 Scenario and composition histories and unsent drafts are separate. Browser drafts are not persisted across reloads;
 saved messages and reported feedback survive portal restarts in local state, outside learner exports.
 Reports refresh with the existing four-second status poll. Polling, navigation and history reads never send messages.
@@ -34,9 +113,10 @@ blockers and actionable questions, not just milestone transitions. This is agent
 tool transcript, private reasoning stream, process monitor or guarantee that every operation is reported.
 The portal does not read conversation text from editor history to populate this pane.
 
-Brief confirmation still uses the existing fingerprint-bound controls. Formal architecture/deployment and suitability
-decisions and native tool permissions remain in VS Code. Sending text does not record these approvals, start composition,
-deploy an event or publish. The existing agent must apply its normal workflow and permission boundaries.
+Brief confirmation and reviewed architecture/deployment and suitability decisions use fingerprint-bound controls.
+The decisions are relayed to the existing VS Code conversation; native tool permissions remain there.
+Dispatch does not itself record approval, start composition, deploy an event or publish.
+The existing agent must apply its normal workflow and permission boundaries.
 No new cloud authority is inferred from message dispatch.
 
 Messaging requires [FBC Builder Scenario Chat](../tools/vscode-chat-bridge/README.md) **0.3.0 or later**.
@@ -45,16 +125,56 @@ A receipt means only that the editor accepted the dispatch, not that the agent r
 Unacknowledged or interrupted delivery remains visibly uncertain and is never automatically replayed.
 Check the native conversation before sending again. Only a proven pre-dispatch failure permits an explicit retry.
 
+For scenarios in **Needs attention**, **Recover scenario** appears beside **Delete scenario** and sends an
+explicit diagnostic and resume request to that same scenario conversation after the user types the exact
+scenario name in a confirmation dialog. A recovery request in native chat likewise requires a new response
+containing the exact scenario name before the agent proceeds.
+The agent verifies existing evidence and continues only within existing authority; a report is not proof of
+completion and recovery grants no deployment, suitability or composition approval. The button does not reset
+milestones, launch a new chat or replay uncertain dispatches. Native chat requests follow the same boundaries.
+For an unfinished reported stage followed by an observed chat stop request, the portal also offers
+**Check / resume in existing chat** through the same exact-name confirmation and delivery safeguards.
+That action is also available while work is reported as running, including when a stop signal is missing.
+After two minutes without a progress report or linked chat signal, the board moves the scenario to
+**Needs attention** and labels its activity unverified. A linked scenario without timestamps is also unverified.
+This is a prompt to inspect the chat, not a finding that work has stopped; long operations can produce no signals.
+An older portal runtime may not expose chat signals at all; restart it when active work has safely stopped.
+The last reported stage and last linked-chat signal are shown separately. A stop hook runs before the turn
+necessarily ends, other hooks may intervene, and hooks can be missing: current activity remains unknown.
+Check the native chat and any background processes before requesting a resume; no polling dispatches work.
+Old or unlinked sessions without a matching signal remain unknown and are not declared paused.
+**Check status in VS Code** reopens the existing scenario chat without sending a prompt. Inspect the native
+session indicator and any pending approvals there; a chat's state does not establish background process state.
+The portal cannot query the native live status through its current supported bridge.
+
+For a confirmed normal end-of-turn, the scenario stop hook asks the agent once to check for unfinished,
+independently authorized work. It does not force continuation on an interrupted or ambiguous stop.
+It must honor user stops, scoping restrictions, approvals and permission boundaries; it cannot
+guarantee that the agent or hook runs. Blocked and failed reports can include a next action, its owner and
+independent-work context. Earlier reports without these fields remain unchanged and show that the action
+was not recorded.
+The optional **Agent-reported work** list shows scenario-local work items, dependencies and next actions.
+Its reported dependency readiness and completion evidence are claims that may be stale, not authorization or
+verified success. The bounded stop check can mention up to three reported ready items to the existing agent;
+it asks the agent to honor user stops, dispatches no work and does not repeat after the first continuation check.
+The existing chat may also receive the candidates as advisory context on a new prompt in an active reference stage.
+The portal and agent customization must be reloaded when safe to pick up changed code and instructions.
+For a blocked reuse source and an empty or imported-input-only target, the user may review the current source
+or choose a fresh build. The agent must reassess the source and request a new brief confirmation before copying.
+Unavailable sources remain unavailable; no fingerprints or source credentials are silently inherited.
+The credential guard recognizes C# variable-reference assignments but still blocks suspected embedded credentials.
+
 The numbered workflow navigation keeps four areas separate:
 
-- **Create scenario**: customer brief, industry, workflow pattern and optional service/business-unit selections.
-  **Refine with AI** opens scoping-only dialogue in the same real scenario agent.
-  **Start building** requests implementation.
+- **Create scenario**: import the requirements and data, optionally reviewing a source reference.
 - **Build & validate**: scenario board, reported progress, deployment-review briefs, continuation and reference files.
 - **Create hack**: approval-dependent composition, learner/private coach ZIP exports and local package-folder browsing.
 - **System**: shared prerequisite diagnostics and existing Azure CLI/azd sign-in checks.
 
 The working-scenario selector is shared by Build & validate and Create hack only.
+It shows a loading indicator until the first scenario list arrives; routine background refreshes retain the list.
+If the scenario request fails, the portal reports the error and retries automatically.
+Other startup errors require a page reload.
 System is workspace-wide and never requires a scenario selection.
 Create hack lists only scenarios with all nine reference milestones completed and current fingerprint-checked
 suitability approval. Missing reports, available artifacts, pending work and failed/blocked stages do not qualify.
@@ -63,7 +183,10 @@ reports are missing; explicit pending, running or failed reference stages still 
 This receipt does not rewrite missing milestone reports as completed.
 Eligible scenarios remain listed while hack materials are being authored or are ready to export.
 They move from the Build & validate board and selector to the Create hack board and selector, rather than appearing
-in both phases. Create hack shows authoring, validation and export readiness, including completed hack validation.
+in both phases. The Create hack board always shows **Ready for hack creation**, **Building hack** and
+**Completed hack creation** columns, plus attention or unavailable columns when needed.
+Completion requires the existing current package validation and export gate; a running report is not agent liveness.
+Select a card to see authoring, validation and export readiness, including completed hack validation.
 System continues to list every scenario.
 Switching sections preserves the form and selected scenario; it never starts an agent or grants approval.
 A selection belonging to the other phase is hidden, including its details and chat action, and restored when
@@ -73,9 +196,10 @@ On smaller screens the left navigation becomes a compact two-column menu. Light/
 
 ### Scenario milestones
 
-When an agent-written scoping brief exists, **Your scenario brief** appears as an expanded, paper-style document
-with classic Courier typography above the milestone list. There is no disclosure arrow to find or open.
-A static review cue and highlighted border draw attention when a response or retry is needed.
+When an agent-written scoping brief exists, **Your scenario brief** appears above the milestone list.
+It starts expanded while review or a retry is needed, and collapses after the current brief is confirmed
+and its continuation is sent. Select the brief heading to open or close it; polling preserves your choice.
+A review cue and highlighted border draw attention when a response or retry is needed.
 The existing **Modify brief**, **Confirm brief**, status and error controls stay with the document.
 No document box appears until a brief is available. This visual treatment does not change confirmation or approval.
 
@@ -84,8 +208,37 @@ description, architecture, diagrams, Bicep, application, local tests, Azure depl
 and suitability approval. The four hack-authoring stages appear separately in **Create hack**:
 challenges, participant starter, private coach materials and package validation. Each list has its own completion count.
 Completed stages stay visible beside pending or blocked stages.
+The deployment milestone shows `06-deployment-summary.md` after an agent-reported completed or failed attempt.
+Before then, its deployment-details section may appear as clearly labeled existing notes within the review.
+The notes and summary are not proof of deployment or authorization. Use the current deployment review's
+authorization control instead of approving a historical summary. Its approval also
+authorizes necessary read-only Azure readiness, quota and what-if checks for the reviewed targets, subject to your
+explicit restrictions. It does not authorize separate Entra operations or role assignments or privilege changes
+beyond the reviewed scope.
+When the agent reports a genuinely missing read-only readiness decision with
+`--decision readiness-authorization`, the portal shows a separate read-only action instead of deployment approval
+when the review has a populated `## Read-only readiness authorization` section.
+The agent must first reconcile prior user responses and reuse matching permission; the tag itself grants nothing.
+Deployment approval requires the agent's explicit `deployment-ready-authorization` report and completed
+Bicep, application and local-validation reports. Earlier or untyped reports offer a non-authorizing update
+request instead of guessing that readiness passed.
+The agent completes and reports architecture and design diagrams before changing infrastructure or application
+code. If implementation is reported while a design prerequisite remains incomplete, the portal shows the
+inconsistent reports and a notice; it does not hide work or schedule the agent. Diagrams are checked against
+implementation later during local validation.
+Running stages stand out with a purple accent rail, bold heading, filled **Running** badge and spinning icon.
+Unreported stages show **Pending** on muted, dashed-outline cards; completed stages keep a green check and badge.
+Waiting and blocked/failed stages retain explicit text badges, with errors highlighted in red.
+These styles apply to both milestone lists, support light/dark themes and respect reduced-motion preferences.
+The spinner reflects the latest running report, not independently verified agent activity.
 Each card shows the recorded summary and its timestamp when available; older reports retain their original summaries.
 New agent reports persist a timestamp for each stage, not just the latest overall update.
+When deployment still has a running report but later live validation confirms deployment in a current
+validated review snapshot, the display marks deployment complete using that evidence without rewriting
+the original report. If the evidence is unavailable or stale, it shows completion as unconfirmed instead.
+An older running hack-stage report no longer blocks a later current package-validation receipt when no newer
+activity is reported. The individual stage remains completion-unconfirmed, and the original report is preserved.
+Newer activity, an active reference stage or missing chronology continues to block export.
 
 For a current confirmed scoping brief, **Scenario description** shows **Brief confirmed**
 instead of the superseded input wait. Saved change requests show **Changes saved - revision pending**.
@@ -96,26 +249,9 @@ Confirmation resumes the normal scenario workflow, starting with requirements an
 
 ### Start from an existing scenario
 
-While drafting a **New scenario**, a meaningful prompt pause or blur triggers an automatic local catalog comparison.
-Up to three useful suggestions appear below the prompt; no match means no distracting panel.
-Matches can cross industries and explain workflow/architecture overlap, differences, local availability,
-profile freshness and metadata review status. This first pass is deterministic, not an AI verdict.
-An unavailable reference is inspiration-only. Failed comparison never blocks the normal intake buttons.
-Typing or changing selections invalidates pending results; old asynchronous responses cannot replace a newer draft.
-
-Choose **Review match**, then **Use as starting point** to attach its inspected manifest/artifact snapshot.
-Your project name, prompt, industry, business units, services and pattern remain unchanged.
-Both submit buttons then refine the adapted brief before any copying/build. **Keep my original idea** removes
-the attachment and dismisses suggestions for that exact draft; editing the idea permits new suggestions.
-The separate manual **Start from existing** picker retains its original source-prefill behavior.
-
-**Refine with AI** assesses reuse/partial reuse/build fresh in the existing scenario agent and records a
-Recommended starting point in the brief, without selecting it for you or starting another model/session.
-The brief's optional **Compare catalog starting points** control supports a later source choice.
-That choice creates a separate fingerprint-bound selection and requests scoping-only revision in the same chat.
-Confirmation pauses until the agent assesses the selected source and binds a revised brief; fresh confirmation
-is then required. The original request never changes. If delivery fails, the existing Modify brief / Save changes
-controls retry the saved change request; polling never resends it. Building fresh instead is also an explicit revision.
+Choose an optional source during import and review its brief. The uploaded input defines the new target.
+The saved brief's **Compare catalog starting points** control also supports a later source choice.
+That choice requests a scoping-only revision and fresh confirmation before copying.
 
 Technical profiles are portable sidecars in [scenarios/reuse-profiles](../scenarios/reuse-profiles),
 outside approved reference folders. Explicit `scenario_match.py enrich` updates them, never portal browsing.
@@ -123,26 +259,6 @@ Extracted metadata stays `needs-review` until explicitly reviewed; code/design m
 The rebuildable index is [reuse-profiles.json](../scenarios/reuse-profiles.json); manifest v1 remains compatible.
 Automatic discovery requires portal backend **22**; restart the runtime and reload the page to activate it.
 No bridge upgrade is needed beyond the existing brief-continuation/messaging requirements.
-
-In **Create scenario**, two large icon buttons make the starting choice explicit:
-**New scenario** (selected initially) or **Start from existing**.
-Choose **Start from existing** to reveal the source picker, select a local reference and choose
-**Modify brief from source**. Its brief and catalog selections populate the same editable intake;
-the refined source brief (or requirements when no scoping brief exists) remains visible.
-The source file inventory stays internal for artifact validation; it is not shown in the brief editor.
-If the full brief exceeds the intake's 6000-character limit, the editable prompt uses the original saved intake
-and explicitly labels the full brief as reference-only.
-Give the target a new project name and change its industry, business units, prompt and other selections.
-**Use as new idea instead** clears source reuse while retaining the edited intake.
-Selecting **New scenario** does the same without discarding the form's current text and selections.
-Choosing either entry option never starts an agent, copies files or grants approval.
-The existing option requires loading a source before submitting, so it cannot silently create an unrelated new idea.
-
-Both submit buttons send adaptations to the existing scoping flow. Use **Modify brief** and **Confirm brief**
-as usual. No workspace or files are copied during scoping.
-After confirmation, `az-01-conductor` uses the `az-scenario-adapt` skill to prepare an isolated copy and compare
-the copied artifacts with the revised brief. It preserves fitting app/infrastructure/design files and changes
-only affected surfaces, including target-domain sample data and tests. This is not a separate agent or pipeline.
 
 Source selection is bound to the manifest, brief and reusable file hashes. If any change before save or preparation,
 reload the source and review again. Inferred metadata stays visibly `needs-review`;
@@ -168,6 +284,8 @@ Authorize read-only diagnostics, then select **Check prerequisites**.
 One fixed profile covers every catalog service, local container builds, Functions Core Tools and k6 load testing.
 The existing checker verifies versions, Python dependencies, PNG rendering, package-feed HTTPS and the Docker
 Linux engine. Results include timestamps, affected stages and remedies.
+System and standalone diagnostics select the same FBC Builder Python environment. The checklist verifies the
+Checkov CLI as well as package metadata; use that environment's PATH for the scenario's actual scan.
 Changing scenario or intake selections never changes or reruns this shared profile.
 Earlier narrower reports display **Not checked** until the full workspace profile has been checked.
 Reports persist across portal restarts; there is no timed renewal or repeated per-stage whole-machine audit.
@@ -181,38 +299,25 @@ System reports **Ready** only when the complete toolchain and the Azure CLI/azd 
 Checks never install/update tools, start Docker, query Azure resources, register providers or deploy.
 The portal does not automatically block requirements/design or resume scenarios based on a machine report.
 Fix missing dependencies before the affected implementation stage, then recheck.
+**Set up missing prerequisites on Windows** offers user-run manual or opt-in installation steps, including
+safe portal stop, a no-change preview, separate agreement choices, verification and restart.
+The portal never executes those steps. Continue independent work while setup is pending; finish in-flight
+requests and work using shared tools or the workspace before installation. Restart even if a check remains
+unmet, then rerun the affected diagnostics and keep dependent work blocked until validated.
 See [the prerequisite guide](../PREREQUISITES.md).
 
 ## User flow
 
 1. Start with `Start-FBCBuilder.cmd` or `python scripts\start_portal.py`.
-1. Enter the scenario prompt, project slug, industry, workflow pattern and optional services/priorities.
-1. Optionally select **Refine with AI**. The agent interprets the prompt, spots architectural gaps/edge cases,
-   and asks a few tailored questions in VS Code chat, not a predefined questionnaire in the browser.
-   It preserves the original intake and saves a concise `scoping.md` beside `request.json`.
-   Build & validate shows these agent-written notes as they are saved.
-   At the bottom of the brief, **Modify brief** reveals a comments box with **Save changes** and **Cancel**.
-   The box stays hidden until requested. **Confirm brief** records acceptance of that exact version and sends
-   a fixed continuation to the existing scenario agent, resuming the normal workflow without a typed prompt.
-   **Save changes** sends a scoping-only revision request instead; the revised brief needs fresh confirmation.
-   Neither action grants new Azure/Entra authority, deployment or suitability approval.
-   An edited brief requires a fresh confirmation. The original intake and agent-reported status are preserved.
-   Saving feedback and validation/connection errors appear beside these controls.
-   A successful confirmation updates the displayed summary and disables the **Brief confirmed** button;
-   requested changes display as saved, not as an agent-completed revision. Unsent comments are retained on failure.
-   **Confirm brief** is also the retry action for older confirmation-only receipts or failed continuations;
-   there is no separate Continue button. It stays enabled until dispatch is acknowledged.
-   Missing acknowledgement displays an error; uncertain sends are not blindly repeated.
-   For an unsent change request, **Modify brief** restores the saved comments for editing and **Save changes**.
-   **Open scenario chat** remains navigation for reviewing progress and responding to genuine decisions.
-   The portal never launches a CLI worker, replaces the conversation or weakens its permissions.
-   Architecture/deployment review and working-scenario approval remain unchanged; do not submit a duplicate project.
-   Scoping alone performs no workspace generation, prerequisite/identity audit or Azure operation.
-1. Select **Start building**. The brief is saved, and the real `az-01-conductor` agent chat opens.
+1. Import a folder or ZIP containing the target requirements and sample data.
+   Optionally review a source before selecting **Import and open scenario chat**.
+1. Answer any material scoping questions in the existing chat. Review agent-written notes in Build & validate.
+   **Modify brief** requests a revision; **Confirm brief** sends the reviewed brief to the existing agent.
+   Neither grants Azure/Entra authority, deployment or suitability approval.
 1. The agent implements requirements, architecture, diagrams, Bicep, app and tests through its existing skills.
    Normal build requests also get a bounded gap review before architecture, without repeating answered questions
    or forcing an interview when the brief is sufficient. Scoping confirmation is not deployment/suitability approval.
-1. Approve the architecture/deployment in that VS Code chat. The agent deploys and proves the reference.
+1. Review and approve architecture/deployment at the milestone or in that VS Code chat. The agent deploys and proves the reference.
 1. Approve the working scenario's suitability in chat and record the fingerprinted approval.
    Open `HackCreator Agent` as a separate VS Code context to derive and validate the hack.
 1. Browse scenario/learner/private coach files and download separate learner/coach ZIP exports.
@@ -221,6 +326,15 @@ On Windows, a newly started portal opens a console titled **FBC Builder - Browse
 Keep that window open while using the browser app; closing it stops the portal. You can minimize it.
 The console shows a static runtime notice; diagnostic output continues to go to the portal's `server.log`.
 Opening the launcher again reuses the existing healthy runtime rather than opening another runtime console.
+Use `Stop-FBCBuilder.cmd` or `Restart-FBCBuilder.cmd` to stop or restart the verified portal for this workspace.
+They do not stop scenario chats or change Azure resources. Finish in-flight portal requests first.
+If the recorded process, listener or user cannot be verified, the command reports the issue without stopping it.
+
+In Build & validate, **Delete scenario** permanently removes one confirmed local workspace and its portal
+history. The portal conversation also recognizes `delete the selected scenario` and opens the same dialog.
+The user must stop active scenario work, acknowledge that and type the exact slug. Standard adjacent
+`azd-projects` junctions are supported; unrecognized redirects are rejected. Azure resources and editor
+chat history are not deleted, so any deployed resources may continue incurring charges.
 
 The first handoff opens the scenario chat. The shared working-scenario selector has one **Open scenario chat** action,
 available across Build & validate, Create hack and System, including while work is running or approved.
@@ -257,26 +371,10 @@ Resolve the reported issue in the existing chat, then report that stage as runni
 
 ## Workflow pattern choice
 
-**Agentic workflow pattern** is visible in the Create a scenario form, outside the advanced selections.
-Industry and workflow pattern use checkable selection cards rather than dropdowns.
-Each industry has a distinct inline icon and its exact catalog label.
-Both groups are single-choice: the checkbox-style cards use native radio controls for keyboard navigation,
-screen-reader semantics and required-selection validation. Industry has no preselected value.
-The workflow group offers the 18 patterns in the requirements skill's
-[selection guide](../.github/skills/az-scenario-requirements/references/agentic-patterns.md),
-with a short description for each. Select one requested pattern or keep **Let AI decide**, the default.
-Describe the imaginary customer, intended users, business problem and constraints in the scenario prompt.
-
-The saved brief's `agenticPattern` contains a validated catalog ID. `ai-decides` asks Copilot to propose a fitting
-scenario and the simplest useful runtime pattern based on the customer details, industry and business units.
-An explicit pattern is honored; fit or feasibility conflicts require a user decision rather than silent substitution.
-The handoff asks the agent to record its rationale, simpler alternative and runtime acceptance contract.
-Human-in-the-Loop can act as an overlay on a simple primary flow. These are solution-runtime patterns,
-not instructions to create extra Copilot build agents.
-
-Older briefs without this field use AI selection for new decisions, while existing recorded scenario decisions
-are preserved. Composition still derives the approved reference, not a newly selected design.
-Pattern selection does not approve architecture, deployment or hack authoring.
+The agent chooses the simplest useful runtime pattern from the uploaded requirements and the
+[selection guide](../.github/skills/az-scenario-requirements/references/agentic-patterns.md).
+An explicitly requested pattern is considered against the business outcome and documented with acceptance evidence.
+Pattern selection does not authorize deployment or hack authoring.
 
 ## Appearance
 
@@ -337,7 +435,7 @@ No extension or new runtime dependency is required. VS Code/Copilot must be inst
 as for a direct manual chat. Missing `code`, a CLI error or timeout is displayed explicitly.
 The saved handoff text remains available if manual opening is needed.
 
-The portal records **brief sent**, not **agent started**. Only agent status reports establish activity.
+The portal records **brief sent**, not **agent started**. Reports describe progress, not live chat activity.
 It never launches `copilot`, passes permissive tool flags, changes Azure defaults or invokes deployment tools.
 
 ## Deployment review and continuation
@@ -349,11 +447,16 @@ The most recently modified safe review is shown with its source path; arbitrary 
 Other listed Markdown files also have formatted previews. Raw HTML is displayed as text, never executed;
 relative/unsafe links remain inert. No remote scripts, styles or Markdown packages are loaded.
 
-**Continue review in Copilot** opens `az-01-conductor` with the displayed review and a continuation brief.
-It is navigation, not a deployment approval button. The scenario agent uses the existing deployment skill directly;
-there is no extra deployment agent. Prefer continuing the existing chat when available.
-Changed review content or progress invalidates the display fingerprint and requires a refresh before handoff.
-The fingerprint is a stale-display guard, not an authorization receipt.
+At an architecture, local-validation or deployment decision, review the exact targets, operations,
+costs and limitations, check the review confirmation and select **Authorize reviewed Azure deployment and continue**.
+The portal sends your explicit decision directly to the existing scenario conversation.
+It also authorizes the necessary read-only Azure readiness, quota and what-if checks for those reviewed targets,
+subject to explicit restrictions. It does not approve separate Entra operations, role assignments or privilege
+changes beyond the reviewed scope, event deployment or scenario suitability.
+The portal checks the displayed review fingerprint and pending decision before dispatch.
+The fingerprint is SHA-256 of the review file's raw bytes; display-only reports do not change it.
+If the reviewed scope changes, review the current plan again. The agent must also confirm it remains current.
+The fingerprint is a change guard, not an authorization receipt. Open the scenario chat for other decisions.
 
 For the same scenario, handoffs include actual authorization and answered-decision history from **both**
 `.hackbuilder-portal/projects/<slug>.json` and `.fbcbuilder-portal/projects/<slug>.json`, with source provenance.
@@ -362,6 +465,12 @@ The agent reconciles chronology, exact targets, operation scope and actual restr
 authorized work without routine reapproval. Later explicit restrictions, genuinely changed scope and actual
 host/tenant denials still apply. History is not a new grant and is never copied to another scenario.
 The portal neither records approval nor resumes a background runner.
+
+For a current working-scenario review, **Approve scenario for hack** appears after validation.
+Review the reference and results and check the confirmation box first. The button sends your explicit,
+snapshot-bound decision to the existing scenario agent; the agent checks and records it.
+Dispatch alone is not recorded approval, and the button does not start composition or deploy an event.
+Changed or missing snapshots block the action; uncertain delivery is reported without an automatic retry.
 
 ## Status
 
@@ -377,10 +486,32 @@ The same folder contains the saved request and handoff text.
 The status contains `stage`, `status`, `summary`, `updatedAtUtc` and a `steps` map.
 It is display-only: no revisions, writer lease, timed receipt, authorization scope or agent scheduling.
 The UI polls every four seconds and shows the last report time. It is not a live process monitor.
+The agent updates resolved earlier reports without replacing the current deployment status, for example:
+
+```powershell
+python scripts\portal_status.py finance-example --stage bicep --status completed `
+  --summary "Bicep build and policy checks passed" --preserve-current
+```
+
+The current report may include verified completions, for example
+`--completed-stage "bicep=Bicep build and policy checks passed"`. The agent performs this reporting
+without asking the user.
+
+Only the agent verifying actual evidence and user responses should reconcile reports, sequentially with its
+other status writes. The helper warns about unresolved earlier reports when deployment is reported; the
+warning is not proof of completion or approval.
+
+For a linked scenario chat, or one identified by its original trace-bound handoff, agent-scoped hooks remind
+the agent to reconcile a blocked, failed or waiting report when work continues or the user replies. They request
+a report before the turn ends if it has not changed. Handoff discovery reads session-start metadata and the
+original handoff message, not later conversation or tool output; it does not create an editor chat link.
+The hooks do not infer that a blocker was resolved or grant approval.
+Hooks require a trusted workspace and an editor that runs agent-scoped hooks; disabled or unsupported
+hooks cannot guarantee the reminder. Customization changes may require a new or reloaded agent session.
 
 The board uses these user-facing states:
 
-- **Ready to start**: the brief is saved but has not been handed off. Select **Start building**.
+- **Ready to start**: the brief is saved but has not been handed off. Select **Start scenario chat**.
 - **Starting**: the brief was sent; the agent has not reported progress yet.
 - **Building**: work has been reported, including when an individual step finishes. No new chat is needed.
 - **Waiting for you**: respond to the agent's request in the existing chat.

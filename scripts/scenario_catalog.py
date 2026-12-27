@@ -16,7 +16,7 @@ MANIFEST = "scenario-manifest.json"
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REFERENCE_FILES = (
     "01-requirements.md", "02-architecture-assessment.md", "04-implementation-plan.md",
-    "03-architect-diagram.png", "04-runtime-diagram.png", "azure.yaml", "infra", "src",
+    "03-architect-diagram.png", "04-runtime-diagram.png", "azure.yaml", "infra", "scripts", "src",
 )
 BUSINESS_UNITS = (
     ("generic", "Generic"), ("executives", "Executives"), ("it", "IT"),
@@ -27,15 +27,16 @@ BUSINESS_UNITS = (
 )
 
 
-def business_units(value: object) -> list[str]:
-    allowed = {key for key, _ in BUSINESS_UNITS}
+def business_units(value: object) -> list[str] | None:
+    if value is None:
+        return None
     if (
-        not isinstance(value, list) or not value
-        or any(not isinstance(item, str) or item not in allowed for item in value)
-        or len(set(value)) != len(value)
+        not isinstance(value, list)
+        or any(not isinstance(item, str) or not item.strip() for item in value)
+        or len({item.strip().casefold() for item in value}) != len(value)
     ):
-        raise ValueError("Business units must be a nonempty list of unique catalog IDs.")
-    if "generic" in value and len(value) != 1:
+        raise ValueError("Business units must be a list of unique nonempty text labels, or null when unspecified.")
+    if any(item.strip().casefold() == "generic" for item in value) and len(value) != 1:
         raise ValueError("Generic cannot be combined with specific business units.")
     return value
 
@@ -77,7 +78,7 @@ def validate(value: dict, slug: str) -> dict:
         raise ValueError("Manifest industry must match the industry catalog.")
     business_units(value.get("businessUnits"))
     catalog = read_json(ROOT / "portal" / "catalog.json")
-    for field in ("services", "pillars", "domains"):
+    for field in ("services", "domains"):
         entries = value.get(field)
         allowed = {item["id"] for item in catalog_entries(catalog, field)}
         if (
@@ -86,6 +87,12 @@ def validate(value: dict, slug: str) -> dict:
             or len(set(entries)) != len(entries)
         ):
             raise ValueError(f"Manifest {field} must contain unique catalog IDs.")
+    if "pillars" in value and (
+        not isinstance(value["pillars"], list)
+        or any(not isinstance(item, str) or not item for item in value["pillars"])
+        or len(set(value["pillars"])) != len(value["pillars"])
+    ):
+        raise ValueError("Legacy manifest metadata must contain unique nonempty strings.")
     artifacts = value.get("artifacts")
     if (
         not isinstance(artifacts, list)
@@ -103,13 +110,17 @@ def validate(value: dict, slug: str) -> dict:
         raise ValueError("Manifest source must identify the source scenario and its manifest digest.")
     if value.get("metadataStatus") not in {"needs-review", "curated"}:
         raise ValueError("Manifest metadataStatus must be needs-review or curated.")
-    return {
+    result = {
         "schemaVersion": 1, "id": slug,
         **{key: value[key] for key in (
-            "title", "summary", "industry", "businessUnits", "services", "pillars", "domains",
+            "title", "summary", "industry", "services", "domains",
             "artifacts", "source", "metadataStatus",
         )},
+        "businessUnits": value.get("businessUnits"),
     }
+    if "pillars" in value:
+        result["pillars"] = value["pillars"]
+    return result
 
 
 def digest(value: dict) -> str:
@@ -140,7 +151,7 @@ def inferred(folder: Path, request: dict | None = None) -> dict:
                 industry = None
     intake_catalog = read_json(ROOT / "portal" / "catalog.json")
     selections = {}
-    for field, row_name in (("services", None), ("pillars", "WAF priorities"), ("domains", "Technical domain")):
+    for field, row_name in (("services", None), ("domains", "Technical domain")):
         if field in request:
             selections[field] = request[field]
             continue
@@ -159,7 +170,7 @@ def inferred(folder: Path, request: dict | None = None) -> dict:
         "title": folder.name.replace("-", " ").capitalize(),
         "summary": summary,
         "industry": industry,
-        "businessUnits": request.get("businessUnits", ["generic"]),
+        "businessUnits": request.get("businessUnits"),
         **selections,
         "artifacts": [name for name in REFERENCE_FILES if (folder / name).exists()],
         "source": (
@@ -179,19 +190,22 @@ def refresh(folder: Path, request: dict | None = None, metadata: dict | None = N
     value = read_json(path) if path.exists() else inferred(folder, request)
     if path.exists() and value.get("metadataStatus") == "needs-review":
         candidate = inferred(folder, request)
-        for field in ("industry", "services", "pillars", "domains"):
+        for field in ("industry", "services", "domains"):
             if not value.get(field) and candidate.get(field):
                 value[field] = candidate[field]
     if request is not None:
-        for field in ("industry", "businessUnits", "services", "pillars", "domains"):
+        for field in ("industry", "businessUnits", "services", "domains"):
             if field in request:
+                if (field == "businessUnits" and request[field] in (None, [])
+                        and value.get(field)):
+                    continue
                 value[field] = request[field]
         source = request.get("reuseSource")
         if source:
             value["source"] = {key: source[key] for key in ("scenarioId", "manifestDigest")}
     if metadata is not None:
         unknown = set(metadata) - {
-            "title", "summary", "industry", "businessUnits", "services", "pillars", "domains", "metadataStatus",
+            "title", "summary", "industry", "businessUnits", "services", "domains", "metadataStatus",
         }
         if unknown:
             raise ValueError(f"Unknown editable manifest metadata: {', '.join(sorted(unknown))}")

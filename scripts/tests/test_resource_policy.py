@@ -33,6 +33,46 @@ def app() -> dict:
     }
 
 
+def diagnostics() -> dict:
+    return {
+        "type": "Microsoft.Insights/diagnosticSettings", "name": "platform-logs",
+        "scope": "[resourceId('Microsoft.App/managedEnvironments', variables('environmentName'))]",
+        "properties": {
+            "workspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'scenario-logs')]",
+            "logAnalyticsDestinationType": "Dedicated",
+            "logs": [
+                {"category": "ContainerAppConsoleLogs", "enabled": True},
+                {"category": "ContainerAppSystemLogs", "enabled": True},
+            ],
+            "metrics": [{"category": "AllMetrics", "enabled": True}],
+        },
+    }
+
+
+def subscription_reference() -> dict:
+    name = "[parameters('resourceGroupName')]"
+    return {
+        "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+        "parameters": {"resourceGroupName": {"type": "string"}},
+        "resources": [
+            {"type": "Microsoft.Resources/resourceGroups", "name": name, "location": "eastus",
+             "tags": {"SecurityControl": "Ignore"}},
+            {
+                "type": "Microsoft.Resources/deployments", "name": "workload", "resourceGroup": name,
+                "dependsOn": ["[subscriptionResourceId('Microsoft.Resources/resourceGroups', "
+                              "parameters('resourceGroupName'))]"],
+                "properties": {
+                    "expressionEvaluationOptions": {"scope": "inner"}, "mode": "Incremental",
+                    "template": {
+                        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                        "resources": [storage()],
+                    },
+                },
+            },
+        ],
+    }
+
+
 class ResourcePolicyTests(unittest.TestCase):
     def setUp(self) -> None:
         self.policy = policy.load_policy()
@@ -40,6 +80,124 @@ class ResourcePolicyTests(unittest.TestCase):
         override = patch.object(policy, "load_policy", return_value=self.policy)
         override.start()
         self.addCleanup(override.stop)
+
+    def test_subscription_reference_accepts_one_group_and_inline_workload_only_in_reference_mode(self) -> None:
+        template = subscription_reference()
+        policy.validate_reference_template(template)
+        with self.assertRaisesRegex(ValueError, "reference-only"):
+            policy.validate_template(template)
+        group, module = template["resources"]
+        group["tags"]["Environment"] = "existing"
+        policy.validate_reference_template(template)
+        group["name"] = module["resourceGroup"] = "rg-reference"
+        module["dependsOn"] = ["[subscriptionResourceId('Microsoft.Resources/resourceGroups', 'rg-reference')]"]
+        policy.validate_reference_template(template)
+
+    def test_subscription_reference_rejects_wrapper_scope_and_execution_escapes(self) -> None:
+        for change in (
+            "extra-group", "extra-resource", "other-group", "other-subscription", "group-condition", "group-tags",
+            "missing-group-tags", "group-tag-expression",
+            "module-condition", "module-copy", "missing-dependency", "external-template", "complete-mode",
+            "outer-scope", "wrong-child-schema", "expression-name",
+        ):
+            template = subscription_reference()
+            group, module = template["resources"]
+            if change == "extra-group":
+                template["resources"].append(copy.deepcopy(group))
+            elif change == "extra-resource":
+                template["resources"].append(storage())
+            elif change == "other-group":
+                module["resourceGroup"] = "different"
+            elif change == "other-subscription":
+                module["subscriptionId"] = "different"
+            elif change == "group-condition":
+                group["condition"] = True
+            elif change == "group-tags":
+                group["tags"] = {"unexpected": "value"}
+            elif change == "missing-group-tags":
+                del group["tags"]
+            elif change == "group-tag-expression":
+                group["tags"] = "[parameters('tags')]"
+            elif change == "module-condition":
+                module["condition"] = True
+            elif change == "module-copy":
+                module["copy"] = {"name": "repeat", "count": 2}
+            elif change == "missing-dependency":
+                module["dependsOn"] = []
+            elif change == "external-template":
+                module["properties"]["templateLink"] = {"uri": "example"}
+            elif change == "complete-mode":
+                module["properties"]["mode"] = "Complete"
+            elif change == "outer-scope":
+                module["properties"]["expressionEvaluationOptions"]["scope"] = "outer"
+            elif change == "wrong-child-schema":
+                module["properties"]["template"]["$schema"] = template["$schema"]
+            else:
+                group["name"] = module["resourceGroup"] = "[variables('resourceGroupName')]"
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                policy.validate_reference_template(template)
+
+    def test_delivery_rejects_reference_tags_but_reference_allows_them(self) -> None:
+        template = {"resources": [{**storage(), "tags": {"securitycontrol": "Ignore"}}]}
+        with self.assertRaisesRegex(ValueError, "reference-only"):
+            policy.validate_template(template)
+        policy.validate_reference_template(template)
+        template["resources"][0]["tags"] = {"Environment": "test"}
+        policy.validate_template(template)
+        template["resources"][0]["tags"] = "[parameters('tags')]"
+        template["parameters"] = {"tags": {"type": "object"}}
+        with self.assertRaises(ValueError):
+            policy.validate_template(template)
+        nested = {
+            "resources": [{
+                "type": "Microsoft.Resources/deployments",
+                "properties": {"expressionEvaluationOptions": {"scope": "inner"}, "template": {
+                    "variables": {"tags": {"SecurityControl": "Ignore"}},
+                    "resources": [{**storage(), "tags": "[variables('tags')]"}],
+                }},
+            }],
+        }
+        with self.assertRaisesRegex(ValueError, "reference-only"):
+            policy.validate_template(nested)
+
+    def test_subscription_reference_checks_transitive_resources_regions_and_scopes(self) -> None:
+        for change in ("forbidden-resource", "nested-group", "different-region", "cross-group",
+                       "cross-subscription", "cross-scope", "nested-cross-group", "external-module"):
+            template = subscription_reference()
+            resources = template["resources"][1]["properties"]["template"]["resources"]
+            if change == "forbidden-resource":
+                resources.append({"type": "Microsoft.Sql/servers", "condition": False})
+            elif change == "nested-group":
+                resources.append({"type": "Microsoft.Resources/resourceGroups", "location": "eastus"})
+            elif change == "different-region":
+                resources[0]["location"] = "westus"
+            elif change == "cross-group":
+                resources[0]["resourceGroup"] = "other"
+            elif change == "cross-subscription":
+                resources[0]["subscriptionId"] = "other"
+            elif change == "cross-scope":
+                resources.append({
+                    "type": "Microsoft.Authorization/roleAssignments",
+                    "scope": "[resourceId('other-group', 'Microsoft.Storage/storageAccounts', 'account')]",
+                })
+            elif change == "nested-cross-group":
+                resources.append({
+                    "type": "Microsoft.Resources/deployments", "resourceGroup": "other",
+                    "properties": {"template": {"resources": []}},
+                })
+            else:
+                resources.append({
+                    "type": "Microsoft.Resources/deployments",
+                    "properties": {"templateLink": {"uri": "example"}},
+                })
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                policy.validate_reference_template(template)
+        template = subscription_reference()
+        template["resources"][1]["properties"]["template"]["resources"].append({
+            "type": "Microsoft.Authorization/roleAssignments",
+            "scope": "[resourceId('Microsoft.Storage/storageAccounts', variables('storageName'))]",
+        })
+        policy.validate_reference_template(template)
 
     def test_allowed_resources_and_bounded_variables_pass_but_every_sku_option_is_checked(self) -> None:
         resource = storage()
@@ -55,6 +213,85 @@ class ResourcePolicyTests(unittest.TestCase):
         del template["parameters"]["tier"]["allowedValues"]
         with self.assertRaisesRegex(ValueError, "bounded allowedValues"):
             policy.validate_template(template)
+
+    def test_container_diagnostics_allow_only_the_explicit_same_group_workspace_route(self) -> None:
+        resource = diagnostics()
+        policy.validate_template({"resources": [resource]})
+        resource["scope"] = (
+            "[resourceId('Microsoft.App/managedEnvironments', format('env-{0}', variables('suffix')))]"
+        )
+        del resource["properties"]["metrics"]
+        for entry in resource["properties"]["logs"]:
+            entry["retentionPolicy"] = {"enabled": False, "days": 0}
+        policy.validate_template({"resources": [resource]})
+
+    def test_container_diagnostics_reject_unapproved_sources_and_unproven_or_cross_group_ids(self) -> None:
+        for field, identifier in (
+            ("scope", "[resourceId('Microsoft.App/containerApps', 'app')]"),
+            ("scope", "[resourceId('Microsoft.KeyVault/vaults', 'vault')]"),
+            ("scope", "[resourceId('Microsoft.App/managedEnvironments', 'other-group', 'environment')]"),
+            ("scope", "[resourceId('Microsoft.App/managedEnvironments', 'env/providers/other/resource')]"),
+            ("scope", "[parameters('environmentId')]"),
+            ("scope", "/subscriptions/sub/resourceGroups/group/providers/Microsoft.App/managedEnvironments/env"),
+            ("workspaceId", "[resourceId('other-group', 'Microsoft.OperationalInsights/workspaces', 'logs')]"),
+            ("workspaceId", "[resourceId('Microsoft.Storage/storageAccounts', 'logs')]"),
+            ("workspaceId", "[parameters('workspaceId')]"),
+        ):
+            resource = diagnostics()
+            target = resource if field == "scope" else resource["properties"]
+            target[field] = identifier
+            with self.subTest(field=field, identifier=identifier), self.assertRaises(ValueError):
+                policy.validate_template({"resources": [resource]})
+
+    def test_container_diagnostics_reject_alternate_destinations_and_retention_overrides(self) -> None:
+        for field, value in (
+            ("storageAccountId", "[resourceId('Microsoft.Storage/storageAccounts', 'archive')]"),
+            ("eventHubAuthorizationRuleId", "/unapproved/hub"),
+            ("eventHubName", "hub"), ("marketplacePartnerId", "/unapproved/partner"),
+            ("logAnalyticsDestinationType", "AzureDiagnostics"),
+        ):
+            resource = diagnostics()
+            resource["properties"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                policy.validate_template({"resources": [resource]})
+        for retention in (
+            {"enabled": True, "days": 30}, {"enabled": False, "days": 7}, {"enabled": False, "days": False},
+        ):
+            resource = diagnostics()
+            resource["properties"]["logs"][0]["retentionPolicy"] = retention
+            with self.subTest(retention=retention), self.assertRaisesRegex(ValueError, "retention"):
+                policy.validate_template({"resources": [resource]})
+
+    def test_container_diagnostics_require_distinct_enabled_categories_and_bounded_metrics(self) -> None:
+        for path, value in (
+            (("logs", 0, "enabled"), False),
+            (("logs", 1, "category"), "ContainerAppConsoleLogs"),
+            (("logs", 0, "categoryGroup"), "allLogs"),
+            (("metrics", 0, "category"), "UnapprovedMetric"),
+            (("metrics", 0, "enabled"), False),
+        ):
+            resource = diagnostics()
+            target = resource["properties"]
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                policy.validate_template({"resources": [resource]})
+        resource = diagnostics()
+        resource["properties"]["metrics"] *= 2
+        with self.assertRaisesRegex(ValueError, "at most one"):
+            policy.validate_template({"resources": [resource]})
+
+    def test_container_diagnostics_cap_includes_nested_and_conditional_declarations(self) -> None:
+        resource = diagnostics()
+        resource["condition"] = False
+        nested = {"type": "Microsoft.Resources/deployments", "properties": {"template": {"resources": [resource]}}}
+        with self.assertRaisesRegex(ValueError, "Only one"):
+            policy.validate_template({"resources": [diagnostics(), nested]})
+        resource = diagnostics()
+        resource["copy"] = {"name": "settings", "count": 1}
+        with self.assertRaisesRegex(ValueError, "copy loops"):
+            policy.validate_template({"resources": [resource]})
 
     def test_prompt_metadata_conditions_and_arbitrary_children_do_not_override_allowlist(self) -> None:
         for resource_type in (
@@ -109,6 +346,143 @@ class ResourcePolicyTests(unittest.TestCase):
             policy.validate_template({"resources": [{
                 "type": "Microsoft.Resources/deployments", "properties": {"templateLink": {"uri": "elsewhere"}},
             }]})
+
+    def test_nested_inner_scope_resolves_caller_values_without_trusting_child_defaults(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {
+                    "parameters": {"location": {"defaultValue": "westus"}},
+                    "resources": [nested_storage],
+                },
+            },
+        }
+        template = {
+            "parameters": {"region": {"allowedValues": ["eastus"]}},
+            "resources": [nested],
+        }
+        policy.validate_template(template)
+        template["parameters"]["region"]["allowedValues"] = ["outside"]
+        with self.assertRaisesRegex(ValueError, "outside the approved region"):
+            policy.validate_template(template)
+        template["parameters"]["region"] = {"defaultValue": "eastus"}
+        nested["properties"]["template"]["parameters"]["location"]["allowedValues"] = ["eastus"]
+        with self.assertRaisesRegex(ValueError, "bounded allowedValues"):
+            policy.validate_template(template)
+        nested["properties"]["parameters"]["location"] = {"reference": {"keyVault": {"id": "ignored"}}}
+        with self.assertRaisesRegex(ValueError, "explicit value"):
+            policy.validate_template(template)
+
+    def test_nested_outer_scope_uses_parent_and_never_ignores_forbidden_resources(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {"template": {
+                "parameters": {"location": {"allowedValues": ["eastus"]}},
+                "resources": [nested_storage],
+            }},
+        }
+        template = {"parameters": {"location": {"allowedValues": ["outside"]}}, "resources": [nested]}
+        with self.assertRaisesRegex(ValueError, "outside the approved region"):
+            policy.validate_template(template)
+        template["parameters"]["location"]["allowedValues"] = ["eastus"]
+        policy.validate_template(template)
+        nested["properties"]["template"]["resources"].append({
+            "type": "Microsoft.Authorization/locks", "condition": False,
+        })
+        with self.assertRaisesRegex(ValueError, "not allowed"):
+            policy.validate_template(template)
+
+    def test_language_version_two_defaults_to_inner_and_disallows_outer(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [nested_storage]},
+            },
+        }
+        template = {
+            "languageVersion": "2.0",
+            "parameters": {"region": {"allowedValues": ["eastus"]}},
+            "resources": [nested],
+        }
+        policy.validate_template(template)
+        nested["properties"]["expressionEvaluationOptions"] = {"scope": "outer"}
+        with self.assertRaisesRegex(ValueError, "does not permit outer"):
+            policy.validate_template(template)
+
+    def test_nested_bindings_cannot_hide_disallowed_replica_caps(self) -> None:
+        nested_app = app()
+        nested_app["properties"]["template"]["scale"]["maxReplicas"] = "[parameters('replicas')]"
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"replicas": {"value": "[parameters('cap')]"}},
+                "template": {
+                    "parameters": {"replicas": {"allowedValues": [3]}},
+                    "resources": [nested_app],
+                },
+            },
+        }
+        template = {"parameters": {"cap": {"allowedValues": [3]}}, "resources": [nested]}
+        policy.validate_template(template)
+        template["parameters"]["cap"]["allowedValues"].append(4)
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            policy.validate_template(template)
+
+    def test_nested_child_resources_keep_the_caller_parameter_context(self) -> None:
+        resource = storage()
+        resource["resources"] = [{
+            "type": "queueServices", "resources": [{"type": "queues", "location": "[parameters('location')]"}],
+        }]
+        nested = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [resource]},
+            },
+        }
+        template = {"parameters": {"region": {"allowedValues": ["eastus"]}}, "resources": [nested]}
+        policy.validate_template(template)
+        template["parameters"]["region"]["allowedValues"] = ["outside"]
+        with self.assertRaisesRegex(ValueError, "outside the approved region"):
+            policy.validate_template(template)
+
+    def test_nested_bindings_forward_across_levels_and_reject_scoped_object_expressions(self) -> None:
+        nested_storage = storage()
+        nested_storage["location"] = "[parameters('location')]"
+        inner = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('location')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [nested_storage]},
+            },
+        }
+        outer = {
+            "type": "Microsoft.Resources/deployments",
+            "properties": {
+                "expressionEvaluationOptions": {"scope": "inner"},
+                "parameters": {"location": {"value": "[parameters('region')]"}},
+                "template": {"parameters": {"location": {}}, "resources": [inner]},
+            },
+        }
+        template = {"parameters": {"region": {"allowedValues": ["eastus"]}}, "resources": [outer]}
+        policy.validate_template(template)
+        nested_storage["sku"] = "[parameters('sku')]"
+        inner["properties"]["parameters"]["sku"] = {"value": {"name": "[parameters('tier')]"}}
+        inner["properties"]["template"]["parameters"]["sku"] = {}
+        with self.assertRaisesRegex(ValueError, "nested expressions"):
+            policy.validate_template(template)
 
     def test_bicep_json_decimal_literals_keep_cpu_pairs_and_replica_caps(self) -> None:
         resource = app()
@@ -257,6 +631,200 @@ class ResourcePolicyTests(unittest.TestCase):
         self.assertEqual(1, result.returncode)
         self.assertIn("Resource policy blocked:", result.stderr)
         self.assertNotIn("passed", result.stdout)
+
+    def test_application_insights_defaults_do_not_block_but_alert_declarations_remain_denied(self) -> None:
+        insights = {
+            "type": "Microsoft.Insights/components", "location": "eastus",
+            "properties": {"WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"},
+            "condition": False,
+        }
+        template = {"resources": [{
+            "type": "Microsoft.Resources/deployments",
+            "properties": {"template": {"resources": [insights, copy.deepcopy(insights)]}},
+        }]}
+        notices = []
+        policy.validate_template(template, notices=notices)
+        self.assertEqual([], notices)
+        for resource_type in self.policy["applicationInsights"]["providerManagedResourceTypes"]:
+            template["resources"][0]["properties"]["template"]["resources"] = [
+                {"type": resource_type, "condition": False},
+            ]
+            with self.subTest(resource_type=resource_type), self.assertRaisesRegex(ValueError, "not allowed"):
+                policy.validate_template(template)
+
+    def test_cli_does_not_claim_live_monitoring_clearance_without_an_inventory(self) -> None:
+        template = {"resources": [{
+            "type": "Microsoft.Insights/components", "location": "westus3",
+            "properties": {"WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"},
+        }]}
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "template.json"
+            path.write_text(json.dumps(template), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-B", str(Path(policy.__file__)), str(path)], capture_output=True, text=True,
+                check=False,
+            )
+        self.assertEqual(0, result.returncode)
+        self.assertIn("checked ARM types", result.stdout)
+        self.assertEqual("", result.stderr)
+        self.assertNotIn("inventory: passed", result.stdout)
+
+    def monitoring_inventory(self) -> dict:
+        prefix = "/subscriptions/test-sub/resourceGroups/test-rg/providers/"
+        component_id = prefix + "Microsoft.Insights/components/test-app"
+        group_name = "Application Insights Smart Detection"
+        group_id = prefix + "Microsoft.Insights/actionGroups/" + group_name
+        return {"resources": [
+            {"id": component_id, "name": "test-app", "type": "Microsoft.Insights/components", "location": "eastus",
+             "properties": {"WorkspaceResourceId": prefix + "Microsoft.OperationalInsights/workspaces/test"}},
+            {"id": prefix + "Microsoft.AlertsManagement/smartDetectorAlertRules/Failure Anomalies - test-app",
+             "name": "Failure Anomalies - test-app", "type": "Microsoft.AlertsManagement/smartDetectorAlertRules",
+             "location": "global", "properties": {
+                 "detector": {"id": "FailureAnomaliesDetector"}, "state": "Enabled", "frequency": "PT1M",
+                 "scope": [component_id], "actionGroups": {"groupIds": [group_id]},
+             }},
+            {"id": group_id, "name": group_name, "type": "Microsoft.Insights/actionGroups", "location": "global",
+             "properties": {"enabled": True, "groupShortName": "SmartDetect", "emailReceivers": [],
+                            "armRoleReceivers": [
+                                {"name": "Monitoring Contributor", "roleId": "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
+                                 "useCommonAlertSchema": True},
+                                {"name": "Monitoring Reader", "roleId": "43d0d8ad-25c7-4714-9337-8ba259a9fe05",
+                                 "useCommonAlertSchema": True},
+                            ]}},
+        ]}
+
+    def test_live_default_footprint_is_bounded_and_can_reuse_a_reviewed_same_subscription_group(self) -> None:
+        inventory = self.monitoring_inventory()
+        policy.validate_application_insights_inventory(inventory)
+        group = inventory["resources"][2]
+        group["id"] = group["id"].replace("test-rg", "existing-monitoring-rg")
+        inventory["resources"][1]["properties"]["actionGroups"]["groupIds"] = [group["id"].upper()]
+        policy.validate_application_insights_inventory(inventory)
+        group["id"] = group["id"].replace("test-sub", "another-sub")
+        with self.assertRaisesRegex(ValueError, "span subscriptions"):
+            policy.validate_application_insights_inventory(inventory)
+
+    def test_monitoring_inventory_rejects_unrelated_detectors_targets_and_custom_notifications(self) -> None:
+        for index, path, value, error in (
+            (1, ("properties", "detector", "id"), "OtherDetector", "outside allowed"),
+            (1, ("properties", "scope"), ["/unrelated/component"], "inventoried scenario"),
+            (1, ("properties", "actionGroups", "groupIds"), ["/unrelated/group"], "inventoried scenario"),
+            (1, ("properties", "detector", "parameters"), {"threshold": 1}, "detector parameters"),
+            (1, ("properties", "actionGroups", "customWebhookPayload"), "custom", "notification payloads"),
+            (1, ("properties", "state"), "Disabled", "outside allowed"),
+            (2, ("name",), "Unrelated group", "outside allowed"),
+            (2, ("properties", "webhookReceivers"), [{"serviceUri": "https://example.test"}], "notification channels"),
+            (2, ("properties", "armRoleReceivers"), [{"name": "Owner", "roleId": "owner"}], "unapproved ARM role"),
+        ):
+            inventory = self.monitoring_inventory()
+            target = inventory["resources"][index]
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path, value=value), self.assertRaisesRegex(ValueError, error):
+                policy.validate_application_insights_inventory(inventory)
+
+    def test_monitoring_inventory_rejects_missing_duplicate_or_unproven_resource_records(self) -> None:
+        inventory = self.monitoring_inventory()
+        inventory["resources"].pop(1)
+        with self.assertRaisesRegex(ValueError, "each component"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        inventory["resources"].append(copy.deepcopy(inventory["resources"][1]))
+        with self.assertRaisesRegex(ValueError, "duplicate resource IDs"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        second_group = copy.deepcopy(inventory["resources"][2])
+        second_group["id"] = second_group["id"].replace("test-rg", "other-rg")
+        inventory["resources"].append(second_group)
+        with self.assertRaisesRegex(ValueError, "one associated"):
+            policy.validate_application_insights_inventory(inventory)
+        for field, value in (("id", "[resourceId('Microsoft.Insights/components', 'test-app')]"),
+                             ("condition", False), ("resources", [])):
+            inventory = self.monitoring_inventory()
+            inventory["resources"][0][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "literal matching|flat actual"):
+                policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        inventory["resources"][1]["id"] = inventory["resources"][1]["id"].replace("test-rg", "other-rg")
+        with self.assertRaisesRegex(ValueError, "component's resource group"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory = self.monitoring_inventory()
+        inventory["resources"][0]["properties"]["WorkspaceResourceId"] = (
+            "[resourceId('Microsoft.OperationalInsights/workspaces', 'test')]"
+        )
+        with self.assertRaisesRegex(ValueError, "literal same-subscription workspace"):
+            policy.validate_application_insights_inventory(inventory)
+
+    def test_cli_monitoring_inventory_is_explicit_and_errors_do_not_look_like_success(self) -> None:
+        inventory = self.monitoring_inventory()
+        inventory["resources"][0]["location"] = "westus3"
+        with tempfile.TemporaryDirectory() as temporary:
+            template_path = Path(temporary) / "template.json"
+            inventory_path = Path(temporary) / "inventory.json"
+            template_path.write_text(json.dumps({"resources": [inventory["resources"][0]]}), encoding="utf-8")
+            command = [sys.executable, "-B", str(Path(policy.__file__)), str(template_path),
+                       "--application-insights-inventory", str(inventory_path)]
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            passed = subprocess.run(command, capture_output=True, text=True, check=False)
+            inventory["resources"][1]["properties"]["scope"] = ["/unrelated/component"]
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            failed = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(0, passed.returncode, passed.stderr)
+        self.assertIn("inventory: passed for the supplied resource records", passed.stdout)
+        self.assertNotEqual(0, failed.returncode)
+        self.assertIn("Resource policy blocked:", failed.stderr)
+        self.assertNotIn("passed", failed.stdout)
+
+    def test_notices_flag_placeholder_images_and_shared_key_logging_in_inline_templates(self) -> None:
+        container = app()
+        container["properties"]["template"]["containers"][0]["image"] = (
+            "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+        )
+        environment = {
+            "type": "Microsoft.App/managedEnvironments", "location": "eastus",
+            "properties": {"appLogsConfiguration": {"logAnalyticsConfiguration": {
+                "customerId": "workspace", "sharedKey": "[listKeys('workspace', '2022-10-01').primarySharedKey]",
+            }}},
+        }
+        nested = {"type": "Microsoft.Resources/deployments", "properties": {"template": {
+            "resources": [container, copy.deepcopy(container), environment],
+        }}}
+        notices = []
+        policy.validate_template({"resources": [nested]}, notices=notices)
+        self.assertEqual(2, len(notices))
+        self.assertTrue(any("placeholder image" in notice for notice in notices))
+        self.assertTrue(any("shared-key path" in notice for notice in notices))
+        self.assertNotIn("primarySharedKey", " ".join(notices))
+
+        container["properties"]["template"]["containers"][0]["image"] = "example.azurecr.io/app:v1"
+        environment["properties"]["appLogsConfiguration"] = {"destination": "azure-monitor"}
+        notices = []
+        policy.validate_template({"resources": [container, environment]}, notices=notices)
+        self.assertEqual([], notices)
+
+    def test_cli_reports_reference_image_and_logging_notices(self) -> None:
+        container = app()
+        container["location"] = "westus3"
+        container["properties"]["template"]["initContainers"] = [{
+            "image": "mcr.microsoft.com/azuredocs/containerapps-helloworld@sha256:example",
+            "resources": {"cpu": 0.25, "memory": "0.5Gi"},
+        }]
+        environment = {
+            "type": "Microsoft.App/managedEnvironments", "location": "westus3",
+            "properties": {"appLogsConfiguration": {"logAnalyticsConfiguration": {"sharedKey": "[parameters('key')]"}}},
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "template.json"
+            path.write_text(json.dumps({"resources": [container, environment]}), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-B", str(Path(policy.__file__)), str(path)], capture_output=True, text=True,
+                check=False,
+            )
+        self.assertEqual(0, result.returncode)
+        self.assertIn("placeholder image", result.stderr)
+        self.assertIn("shared-key path", result.stderr)
+        self.assertNotIn("parameters('key')", result.stderr)
 
     def test_author_validation_never_becomes_a_delivery_or_intake_permission(self) -> None:
         template = {"metadata": {"fbcPurpose": "author-validation", "notForDelivery": True}, "resources": []}

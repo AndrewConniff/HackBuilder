@@ -41,9 +41,9 @@ Load `azure-foundry-hack-builder`, its
 [composition procedure](../skills/azure-foundry-hack-builder/references/composition-procedure.md),
 and `skillable-lod-authoring`, including applicable templates and instructions.
 Reuse reference tests, fixtures, exact catalog identities and approved story.
-Preserve its exact `businessUnits`, targeted personas, cross-unit handoffs and
+Preserve any supplied `businessUnits`, targeted personas, relevant handoffs and
 industry context in the starter, datasets, learner challenges and private coach
-notes. Generic means an industry workflow without unit targeting. Do not broaden
+notes. Unspecified units require no selection; Generic means an industry workflow without unit targeting. Do not broaden
 the scope or reuse packages/approvals from an adaptation's catalog source.
 Use clean headings, prose and navigation without decorative emoji; retain
 functional badges, checkboxes and alert callouts.
@@ -74,10 +74,11 @@ Create `packages/Skillable Repository/` with Challenger Assets, Coach Assets,
 Challenger Instructions and Coach Instructions. Each asset folder contains an independent complete
 deployment with mandatory subscription ID and resource group inputs, initialization and all supporting files.
 Build and validate it with `scripts/skillable_delivery.py`; local packaging does not authorize deployment.
-After validation, ask whether to create a new public repository (recommended) or reuse an existing public one.
-Ask for owner, name and branch. Warn that reuse overwrites existing content; present the exact additions,
-replacements and deletions and obtain explicit confirmation before publishing through `gh`.
-Never force-push, bypass branch protection or publish private data.
+After validation and recording the package receipt, proactively offer GitHub publication in this chat;
+do not wait for a separate user-initiated request. If the user wants to publish, guide GitHub authentication,
+repository selection and the explicit confirmation through the delivery contract's publication procedure.
+Never create or change a repository without that confirmation, force-push, bypass branch protection
+or publish private data. If the user declines or defers, keep the validated package and report it unpublished.
 
 Finish with exact artifact paths, checks, limitations and
 **packages validated; event not deployed**. Do not deploy resources.

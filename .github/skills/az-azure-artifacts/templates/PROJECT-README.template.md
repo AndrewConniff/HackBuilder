@@ -87,7 +87,7 @@ or by running `azd down` from within the initialized folder.
 | **Last Updated** | {updated-date} |
 | **Region**       | {azure-region} |
 | **Industry**     | {industry} |
-| **Business Units** | {businessUnits; Generic means no unit targeting} |
+| **Business Units** | {supplied businessUnits or unspecified; Generic means no unit targeting} |
 
 ---
 

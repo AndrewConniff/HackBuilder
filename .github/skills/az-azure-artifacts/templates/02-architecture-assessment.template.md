@@ -13,7 +13,7 @@ Assessment Contents
 
 | Scope | Design response | Acceptance evidence |
 | --- | --- | --- |
-| {industry and exact businessUnits} | {personas, app/data and handoffs} | {tests} |
+| {industry and any supplied businessUnits} | {personas, app/data and handoffs} | {tests} |
 
 ### Learner and coach provisioning inventory
 

@@ -1,0 +1,9 @@
+{
+  "title": "Lamna Healthcare Appointment Reminders",
+  "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",
+  "industry": "Healthcare / Life Sciences",
+  "businessUnits": ["patient access", "operations"],
+  "services": ["foundry", "storage", "container-apps", "container-registry", "monitor", "managed-identity"],
+  "domains": ["identity", "data-protection", "observability", "safe-delivery"],
+  "metadataStatus": "curated"
+}

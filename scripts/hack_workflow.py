@@ -6,8 +6,9 @@ import argparse
 import hashlib
 import json
 import os
+import tempfile
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 import skillable_delivery
@@ -16,6 +17,7 @@ import resource_policy
 STATE_FILE = "workflow-state.json"
 REQUIRED_CHECKS = {"deployment", "modelInference", "agentInvocation", "applicationChat", "negativeCase"}
 HISTORICAL_ATTESTATION = "historical-user-attestation"
+ARM_REFERENCE_FILE = "reference-deployment.json"
 REQUIRED_FILES = (
     "00-region-availability.json",
     "01-requirements.md",
@@ -62,11 +64,49 @@ def read_object(path: Path) -> dict:
     return value
 
 
+def arm_reference_template(root: Path) -> Path:
+    descriptor_path = root / ARM_REFERENCE_FILE
+    if descriptor_path.resolve() != root.resolve() / ARM_REFERENCE_FILE:
+        raise ValueError("The reference deployment descriptor must not be a link.")
+    descriptor = read_object(descriptor_path)
+    if (set(descriptor) != {"schemaVersion", "kind", "template"}
+            or type(descriptor["schemaVersion"]) is not int
+            or descriptor["schemaVersion"] != 1 or descriptor["kind"] != "arm-template"):
+        raise ValueError("The ARM reference deployment descriptor has an unsupported format.")
+    name = descriptor["template"]
+    if not isinstance(name, str) or not name or "\\" in name or ":" in name:
+        raise ValueError("The ARM reference template must use a relative, forward-slash path.")
+    relative = PurePosixPath(name)
+    if (relative.is_absolute() or relative.as_posix() != name
+            or any(part in {".", ".."} or part.startswith(".")
+                   or part.casefold() in {item.casefold() for item in EXCLUDED_DIRECTORIES}
+                   for part in relative.parts)
+            or relative.suffix.lower() != ".json"
+            or (len(relative.parts) == 1
+                and relative.name.casefold() in {item.casefold() for item in EXCLUDED_ROOT_FILES})):
+        raise ValueError("The ARM reference template must be an included, non-hidden JSON file inside the reference.")
+    path = root.joinpath(*relative.parts)
+    if path.resolve() != root.resolve().joinpath(*relative.parts):
+        raise ValueError("The ARM reference template must not traverse links.")
+    if not path.is_file() or path.stat().st_size == 0:
+        raise ValueError(f"Missing or empty ARM reference template: {name}")
+    return path
+
+
 def validate_reference(root: Path) -> None:
+    arm_descriptor = root / ARM_REFERENCE_FILE
+    arm_mode = arm_descriptor.exists() or arm_descriptor.is_symlink()
     for name in REQUIRED_FILES:
+        if arm_mode and name in {"azure.yaml", "infra/main.bicep"}:
+            continue
         path = root / name
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"Missing or empty reference artifact: {name}")
+    if arm_mode:
+        template = read_object(arm_reference_template(root))
+        if not template.get("resources"):
+            raise ValueError("The ARM reference template must declare at least one resource.")
+        skillable_delivery.validate_template(template)
     if not (root / "src").is_dir() or not any((root / "src").rglob("*.csproj")):
         raise ValueError("The reference must include the real application under src.")
     evidence = read_object(root / "scenario-validation.json")
@@ -268,14 +308,52 @@ def record_packages(root: Path) -> dict:
     for name in ("coach", "participant", "hack", "coach-guide"):
         if not (root / "packages" / name).is_dir():
             raise ValueError(f"Missing package: {name}")
-    delivery_repository = skillable_delivery.validate_delivery(root / "packages")
+    delivery_repository = root / "packages" / skillable_delivery.DELIVERY_FOLDER
+    repository_fingerprint = skillable_delivery.repository_fingerprint(delivery_repository)
+    policy_fingerprint = resource_policy.policy_fingerprint()
+    skillable_delivery.validate_delivery(root / "packages")
+    if (repository_fingerprint != skillable_delivery.repository_fingerprint(delivery_repository)
+            or policy_fingerprint != resource_policy.policy_fingerprint()):
+        raise ValueError("Skillable repository or resource policy changed during validation; retry validation.")
+    record_path = delivery_repository / skillable_delivery.VALIDATION_RECORD
+    if record_path.exists():
+        previous = read_object(record_path)
+        if previous.get("schemaVersion") != 1 or previous.get("kind") != "fbc-skillable-local-validation":
+            raise ValueError(f"Cannot replace an unrecognized validation record: {record_path}")
+    checked_at = utc_now()
+    validation_record = {
+        "schemaVersion": 1,
+        "kind": "fbc-skillable-local-validation",
+        "recordedAtUtc": checked_at,
+        "repositoryFingerprint": repository_fingerprint,
+        "resourcePolicyFingerprint": policy_fingerprint,
+        "verifiedAtRecording": ["skillable-delivery"],
+        "reportedPassedChecks": sorted(PACKAGE_CHECKS),
+        "limitations": [
+            "Check results are recorded from local package evidence; this file is not authenticated.",
+            "Other reported checks are not independently verified or bound to the repository fingerprint.",
+            "Automated checks do not prove complete security or public-content review.",
+            "This record does not establish Azure deployment, runtime behavior, or Skillable import.",
+        ],
+    }
+    temporary_record = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=delivery_repository, prefix="fbc-validation-", suffix=".tmp", delete=False
+        ) as stream:
+            temporary_record = Path(stream.name)
+            stream.write(json.dumps(validation_record, indent=2) + "\n")
+        temporary_record.replace(record_path)
+    finally:
+        if temporary_record is not None:
+            temporary_record.unlink(missing_ok=True)
     result = {
         "schemaVersion": 2,
         "status": "packages_validated",
-        "checkedAtUtc": utc_now(),
+        "checkedAtUtc": checked_at,
         "referenceFingerprint": approval["referenceFingerprint"],
         "packageFingerprint": package_fingerprint(root),
-        "resourcePolicyFingerprint": resource_policy.policy_fingerprint(),
+        "resourcePolicyFingerprint": policy_fingerprint,
         "eventDeployed": False,
         "skillableRepository": delivery_repository.relative_to(root).as_posix(),
     }

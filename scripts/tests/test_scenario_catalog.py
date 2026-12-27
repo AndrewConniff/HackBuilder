@@ -47,15 +47,57 @@ class ScenarioCatalogTests(unittest.TestCase):
         self.assertNotIn("approval", serialized)
         self.assertNotIn("workflow-state", serialized)
 
+    def test_deployment_scripts_are_cataloged_as_reference_artifacts(self) -> None:
+        (self.source / "scripts").mkdir()
+        (self.source / "scripts" / "initialize.py").write_text("# setup\n", encoding="utf-8")
+
+        value = catalog.refresh(self.source, request=self.request)
+
+        self.assertIn("scripts", value["artifacts"])
+        self.assertTrue(catalog.discover(self.root)["scenarios"][0]["available"])
+
     def test_metadata_is_validated_not_silently_dropped(self) -> None:
         for metadata in (
             {"businessUnits": ["generic", "finance"]}, {"services": ["unknown"]},
             {"title": ""}, {"subscriptionId": "not-portable"}, {"industry": "Unknown"},
-            {"businessUnits": []},
+            {"businessUnits": ["finance", "finance"]}, {"businessUnits": [" "]},
+            {"businessUnits": ["Generic", "finance"]}, {"businessUnits": "finance"},
         ):
             with self.subTest(metadata=metadata), self.assertRaises(ValueError):
                 catalog.refresh(self.source, metadata=metadata)
         self.assertFalse((self.source / catalog.MANIFEST).exists())
+
+    def test_unspecified_business_units_remain_unspecified_and_discoverable(self) -> None:
+        for supplied in (None, []):
+            with self.subTest(supplied=supplied):
+                value = catalog.refresh(self.source, request={**self.request, "businessUnits": supplied})
+                self.assertEqual(supplied, value["businessUnits"])
+                discovered = catalog.discover(self.root)
+                self.assertEqual([], discovered["errors"])
+                self.assertEqual(supplied, discovered["scenarios"][0]["businessUnits"])
+        value = catalog.refresh(self.source, request={key: value for key, value in self.request.items()
+                                                       if key != "businessUnits"},
+                                metadata={"businessUnits": None})
+        del value["businessUnits"]
+        catalog.write_json(self.source / catalog.MANIFEST, value)
+        discovered = catalog.discover(self.root)
+        self.assertEqual([], discovered["errors"])
+        self.assertIsNone(discovered["scenarios"][0]["businessUnits"])
+        self.assertIsNone(catalog.inferred(self.source)["businessUnits"])
+
+    def test_custom_business_context_is_preserved_in_metadata(self) -> None:
+        units = ["Store Support", "Field Service"]
+        value = catalog.refresh(self.source, request={**self.request, "businessUnits": units})
+        self.assertEqual(units, value["businessUnits"])
+        self.assertEqual(units, catalog.discover(self.root)["scenarios"][0]["businessUnits"])
+        for unspecified in (None, []):
+            with self.subTest(unspecified=unspecified):
+                refreshed = catalog.refresh(self.source, request={**self.request, "businessUnits": unspecified})
+                self.assertEqual(units, refreshed["businessUnits"])
+        with self.assertRaises(ValueError):
+            catalog.refresh(self.source, request={**self.request, "businessUnits": ""})
+        cleared = catalog.refresh(self.source, metadata={"businessUnits": []})
+        self.assertEqual([], cleared["businessUnits"])
 
     def test_legacy_industry_text_is_not_silently_mapped(self) -> None:
         requirements = self.source / "01-requirements.md"
@@ -76,11 +118,23 @@ class ScenarioCatalogTests(unittest.TestCase):
         )
         value = catalog.refresh(self.source)
         self.assertEqual(["foundry", "container-apps"], value["services"])
-        self.assertEqual(["security", "operational-excellence"], value["pillars"])
+        self.assertNotIn("pillars", value)
         self.assertEqual(["identity"], value["domains"])
         self.assertEqual("needs-review", value["metadataStatus"])
         catalog.refresh(self.source, metadata={"metadataStatus": "curated", "services": ["foundry"]})
         self.assertEqual(["foundry"], catalog.refresh(self.source)["services"])
+
+    def test_existing_legacy_metadata_remains_discoverable_without_affecting_new_intake(self) -> None:
+        value = catalog.refresh(self.source, request=self.request)
+        self.assertNotIn("pillars", value)
+        value["pillars"] = ["security", "cost-optimization"]
+        path = self.source / catalog.MANIFEST
+        catalog.write_json(path, value)
+        before = path.read_bytes()
+        discovered = catalog.discover(self.root)
+        self.assertEqual(before, path.read_bytes())
+        self.assertEqual(value["pillars"], discovered["scenarios"][0]["pillars"])
+        self.assertEqual(catalog.digest(value), discovered["scenarios"][0]["manifestDigest"])
 
     def test_retired_services_remain_discoverable_without_rewriting_historical_manifests(self) -> None:
         (self.source / "01-requirements.md").write_text(

@@ -25,7 +25,7 @@
 
 - [ ] The four page durations total 150 minutes.
 - [ ] Every challenge uses the same scenario.
-- [ ] Industry, `businessUnits`, personas, app/data and learner/coach evidence
+- [ ] Industry, any supplied `businessUnits`, personas, app/data and learner/coach evidence
       match the approved scope; Generic has no unit targeting.
 - [ ] Headings, prose and navigation have no decorative emoji; functional
       badges, Markdown checkboxes and alert callouts are preserved.
@@ -131,4 +131,9 @@ python .github/skills/skillable-lod-authoring/scripts/validate_skillable_package
   --industry <industry-slug>
 ```
 
-A nonzero exit code blocks publishing and package deployment handoff.
+A nonzero exit code blocks normal publishing and package deployment handoff.
+For explicitly requested publication testing of an already existing repository,
+follow the separate [test-only publication exception](
+skillable-deployment-package.md#test-only-publication-of-an-existing-repository).
+It does not authorize composition or deployment, waive resource policy or security,
+or turn failed checks into a passing package receipt.

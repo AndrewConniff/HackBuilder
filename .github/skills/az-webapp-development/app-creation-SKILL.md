@@ -21,41 +21,32 @@ business-solution components when required by the story, not Copilot implementat
 subagents. Do not create a fixed specialist roster or invoke another coding agent.
 The scenario orchestrator implements and validates the chosen design directly.
 
-Company branding must follow the
-[CSV-only company identity rules](../az-consolidated/SKILL.md#fictitious-company-identity---csv-only).
-Verify the requirements' selected company against the repository-root
-`fictitious_company_names.csv`. Reuse that exact identity for the chatbot UI,
-agent instructions, knowledge documents, and company-derived resource names.
-Do not invent a company from the scenario theme or substitute an example brand.
-
-Person-bearing seed data, knowledge documents, tool fixtures, and sample chats
-must follow the
-[CSV-only people identity rules](../az-consolidated/SKILL.md#fictitious-people-identity---csv-only).
-Read `fictitious_people_names.csv` from the repository root and reuse the
-recorded entity-to-person mapping. Every referenced person must come from a
-valid catalog record, with exact names preserved through ingestion and display.
-Do not invent people in fallback responses, evaluation examples, or demo prompts.
+Preserve imported fictional companies, people and their provenance across the app,
+grounding and fixtures. Follow the [identity rules](../az-consolidated/SKILL.md)
+for additional identities not supplied in the intake. Never invent real people.
 
 ## Purpose
 
-The requirements' industry and `businessUnits` govern the business experience.
-Use the workflow's stable IDs and exclusive Generic meaning. Tailor personas,
+The requirements' industry and business context govern the business experience.
+When `businessUnits` are supplied, preserve their labels and the exclusive Generic meaning.
+Unspecified units require no selection. Tailor personas,
 pages, agent instructions, knowledge documents, tools, seed records and evaluation
 cases to that scope, including explicit cross-unit handoffs when applicable.
-Catalog adaptations reuse architecture only as read-only guidance: regenerate the
-target business app/data, refresh evidence and validate independently. Never
+Catalog adaptations reuse architecture only as read-only guidance: adapt the
+target app to the supplied data, refresh evidence and validate independently. Never
 inherit source deployment state, secrets, scopes, approvals, packages or runtime success.
 
 Implement the confirmed Foundry agentic business workflow directly.
 Use the [pattern contract](../az-scenario-requirements/references/agentic-patterns.md)
 to choose a bounded single-agent baseline or justified multi-agent coordination.
-Generate a complete, reproducible repository that provisions Azure
-resources, creates the Microsoft Foundry resource and project, deploys the
-model, configures only the runtime roles required by the design, and connects the
-business application to the Foundry entry agent/workflow through its real invocation path.
+Implement the smallest complete, reproducible reference that provisions the approved Azure
+resources, creates the Microsoft Foundry resource and project, deploys the model, configures the
+required runtime roles, and connects the business application to the real entry agent/workflow.
+The [proof-of-concept delivery procedure](./SKILL.md#proof-of-concept-delivery) controls app scope,
+target selection, package verification, implementation order and local evidence.
 
-The generated solution must be deployable through `azd up` or equivalent Azure
-CLI deployment commands. Do not stop after creating generic Azure
+The generated reference must deploy through Bicep and `azd up`, with `azd provision`
+and `azd deploy` available for their respective phases. Do not stop after creating generic Azure
 infrastructure. A successful output must include Foundry-specific
 infrastructure, configuration outputs, and application settings needed by the
 web app.
@@ -74,59 +65,17 @@ User
   -> Azure data/resources
 ```
 
-If the Foundry resource, project, model deployment, orchestrator agent, agent
-IDs, or project endpoint cannot be generated automatically, create clear
-placeholders, scripts, validation checks, and README instructions that identify
-the missing manual step. Do not silently omit Foundry.
+If the Foundry resource, project, model deployment, entry agent, agent IDs or project endpoint
+cannot be generated automatically, record the blocker and the actual manual steps. Explicit
+placeholders may keep local work buildable, but do not constitute a complete reference or live success.
+Do not silently omit Foundry or fabricate runtime responses.
 
 ## Required repository output
 
-Generate or update the repository with this structure:
-
-```text
-/
-├── azure.yaml
-├── README.md
-├── infra/
-│   ├── main.bicep
-│   ├── main.parameters.json
-│   ├── modules/
-│   │   ├── foundry.bicep
-│   │   ├── model-deployments.bicep
-│   │   ├── identities.bicep
-│   │   ├── search.bicep
-│   │   ├── storage.bicep
-│   │   ├── keyvault.bicep
-│   │   ├── appinsights.bicep
-│   │   └── webapp.bicep
-│   └── outputs.bicep
-├── src/
-│   ├── web/
-│   │   ├── README.md
-│   │   ├── app or api source files
-│   │   └── chatbot client code
-│   └── agents/
-│       ├── orchestrator.agent.md
-│       └── {selected-specialist}.agent.md  # Only when the chosen pattern requires it
-├── scripts/
-│   ├── preflight.sh
-│   ├── deploy-foundry.sh
-│   ├── create-agents.sh
-│   ├── configure-webapp.sh
-│   ├── validate-deployment.sh
-│   └── teardown.sh
-├── docs/
-│   ├── architecture.md
-│   ├── deployment-guide.md
-│   ├── foundry-resource-map.md
-│   ├── troubleshooting.md
-│   └── security-notes.md
-└── .github/
-    └── copilot-instructions.md
-```
-
-If the host project already has a preferred structure, preserve it, but still
-create equivalent files and document the mapping.
+Use the scenario workspace, existing artifact templates and the application skill's starting layout.
+Preserve the existing structure and generate only files needed for the approved design, safe setup,
+validation and demonstration. Place scenario-specific agent definitions and initialization code in
+the existing source/scripts structure as needed; record where their responsibilities are implemented.
 
 ## Required Azure resources
 
@@ -134,21 +83,11 @@ Before selecting resource types, SDKs, APIs, or model deployments, read
 `.github/instructions/az-foundry.instructions.md`, research current Microsoft
 Learn guidance, and consume `00-region-availability.json`.
 
-The generated infrastructure must include, at minimum:
-
-1. Resource group or deployment target.
-2. Microsoft Foundry resource.
-3. Microsoft Foundry project.
-4. Model deployment for the orchestrator and agents.
-5. Managed identity for the web app.
-6. Managed identity or project identity used by Foundry agent tools where applicable.
-7. Azure Storage account for app artifacts, files, or agent backing storage when needed.
-8. Azure AI Search if any agent uses retrieval, vector search, or indexed knowledge.
-9. Key Vault for secrets, connection strings, and non-public configuration.
-10. Application Insights or Log Analytics for traces, logs, and troubleshooting.
-11. Web app hosting resource, such as Azure App Service, Container Apps, or
-  Static Web Apps plus API.
-12. RBAC assignments required for the web app and Foundry components to access their dependent resources.
+Use the approved deployment target, Foundry resource and direct child project, model, app host,
+managed identities and necessary scoped RBAC. Add storage, search, monitoring, Key Vault or other
+services only when the design requires them and the central resource policy permits them.
+Do not add a service merely because it appears in an example. Apply the architecture's required
+networking, secrets, monitoring and data isolation without weakening controls.
 
 For greenfield scenarios, the Foundry project is a direct child of the
 `Microsoft.CognitiveServices/accounts` Foundry resource. Do not create Azure AI
@@ -202,18 +141,9 @@ When generating Bicep:
 
 ## Deployment behavior
 
-The repository must support this deployment sequence:
-
-```bash
-azd auth login
-az login
-azd env new <environment-name>
-azd up
-```
-
-If the generated project requires additional deployment steps, place them in
-`scripts/` and call them from the README in the correct order. Prefer
-idempotent scripts that can be run more than once safely.
+Follow the workflow's selected account, authorization and deployment sequence. Do not sign in,
+change shared defaults or deploy as part of local application preparation. Document the required
+setup steps in order, and make scenario-owned initialization safely repeatable.
 
 ## Agent creation behavior
 
@@ -339,7 +269,8 @@ Before claiming success, generate a validation report that checks:
   including human decisions and action receipts when required. See the
   [pattern acceptance guidance](../az-scenario-requirements/references/agentic-patterns.md).
 
-Create `docs/deployment-validation.md` with results in this format:
+Record these results in the scenario's deployment summary or existing validation artifact.
+Mark unrun checks as pending; local doubles do not prove live behavior. For example:
 
 ```markdown
 # Deployment Validation
@@ -367,7 +298,7 @@ Follow these rules:
 The README must include:
 
 1. What the solution deploys.
-2. Architecture diagram in Mermaid.
+2. The confirmed generated architecture and runtime diagrams.
 3. Prerequisites.
 4. Deployment steps.
 5. Configuration values produced by deployment.
@@ -420,18 +351,3 @@ Finish the manual steps and prove the chosen agentic behavior before claiming co
 - The README explains exactly how to complete the missing Foundry configuration.
 
 Do not produce a repository that deploys only generic resources and leaves Foundry undefined.
-
-## Suggested prompt for this agent
-
-Use this prompt when asking the deployment agent to update the repo:
-
-```text
-Update this repository so the Azure deployment creates the full Microsoft
-Foundry stack, not only the supporting Azure resources. Add Bicep modules,
-scripts, agent definition files, web app configuration, README content,
-validation checks, and troubleshooting notes. The final solution must deploy a
-business application that invokes the confirmed Foundry agentic workflow,
-using only its selected runtime roles and tools. If a Foundry operation cannot be fully automated,
-create the closest valid script or placeholder and document the manual step
-clearly. Do not omit Foundry resources silently.
-```

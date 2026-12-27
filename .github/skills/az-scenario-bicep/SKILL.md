@@ -10,17 +10,97 @@ description: >
 
 Enforce the [mandatory resource policy](../hack-builder-workflow/references/allowed-azure-resources.md)
 across the entire compiled resource set, including AVM dependencies and child resources.
-Run `python scripts\resource_policy.py <compiled-template.json>` after build and before deployment/review.
+Run `python scripts\resource_policy.py <compiled-reference.json> --reference` after build and before deployment/review.
 No prompt exception, safe parameter default or older example overrides the policy.
+Apply the [documented AVM-first fallback](../az-consolidated/SKILL.md#avm-first-policy):
+record the actual conflict before using a direct declaration for a permitted resource,
+and validate the complete compiled output without relaxing policy or security.
+
+Application Insights can automatically create a Failure Anomalies alert rule and an associated action group
+outside the compiled template. The central December 24, 2026 policy permits only the
+[bounded provider-managed default footprint](
+../hack-builder-workflow/references/allowed-azure-resources.md#application-insights-provider-managed-monitoring).
+Include that expected footprint and its notification behavior in the deployment review; do not block before
+provisioning solely because these permitted defaults have not yet been observed.
+Do not declare the alert/group in IaC, or delete/disable monitoring to pass. After authorized deployment,
+inventory the actual resources and run the policy check with `--application-insights-inventory`.
+Unexpected types/configurations or missing verification block completion, not a reason to weaken security.
+See [Microsoft's alert-creation documentation](
+https://learn.microsoft.com/azure/azure-monitor/alerts/proactive-failure-diagnostics).
+
+For Container Apps platform logs, the December 27, 2026 central policy permits one explicit environment
+diagnostic setting to the scenario's same-group Log Analytics workspace. Follow the
+[bounded diagnostic-settings contract](
+../hack-builder-workflow/references/allowed-azure-resources.md#container-apps-diagnostic-settings).
+Configure `azure-monitor`, both console/system log categories and Dedicated tables without shared keys.
+Unlike the Application Insights defaults, declare this setting in the reviewed IaC and validate its compiled
+scope and destination. Do not assume automatic creation or live ingestion; other diagnostics remain denied.
+
+## Reference tagging
+
+Require `SecurityControl: 'Ignore'` for every azd reference deployment validation on the resource group
+and each scenario resource that supports tags. A missing required tag blocks the affected validation;
+do not assume that the tag changes the effective Azure policy or grants permission to bypass it.
+
+Normal `tags` properties on permitted reference resources are not `Microsoft.Resources/tags` extension
+resources; use the normal properties where supported. A subscription reference wrapper must include the
+literal group tag and preserve other reviewed existing group tags. For group-scoped references, verify and
+apply the group tag separately within authorized scope; the compiled workload cannot prove it.
+The separate author-validation networking capability still forbids exclusion tags.
+Do not silently replace existing tags or override stronger tenant controls. Where the required group tag
+cannot be applied through an authorized approach, report the blocker instead of claiming partial success.
+
+Never include this tag in ARM export packages for delivery, including Skillable challenger and coach templates.
+ARM compiled from the reference Bicep is still the reference deployment, not that portable export;
+do not claim a Bicep compilation automatically removes the tag. Verify each delivery template separately.
+See [Azure tag template behavior](
+https://learn.microsoft.com/azure/azure-resource-manager/management/tag-resources-templates).
+
+## Implementation and evidence
+
+Complete and report architecture and both design diagrams before creating or changing infrastructure.
+Inspect existing implementation read-only where needed; reconcile material design changes before implementing them.
+Apply [builder-owned resource-group targets](
+../hack-builder-workflow/SKILL.md#builder-owned-resource-group-targets) before authoring deployment wiring.
+Resolve the exact group locally instead of requiring a user-supplied name; preserve an existing reviewed target.
+Keep the group name and environment consistent in IaC, azd configuration, review and what-if commands.
+For new azd references, wire the planned group's creation into the reviewed deployment lifecycle.
+Use a subscription-scoped entrypoint with one group and one inline, group-scoped workload module as
+bounded by the [reference exception](
+../hack-builder-workflow/references/allowed-azure-resources.md#reference-validation-resource-group).
+Keep the reviewed group name, workload module target, azd environment and deployment parameters consistent.
+Use the resource-group scope within the workload for resource names and scoped roles. Preserve existing
+group-scoped references unless the user reviews a material change. Naming and local configuration do not
+authorize Azure writes. The separate Skillable ARM export remains group-scoped and never creates a group.
 
 1. Read requirements, architecture, region evidence, Bicep/Foundry instructions,
    consolidated patterns and the applicable artifact templates.
 1. Discover governance only within authorized Azure scope. Verify current AVM
    module metadata, schemas and versions. Never invent policy/capacity evidence.
 1. Persist `04-implementation-plan.md`, then implement `infra/` and `azure.yaml`
-   with managed identity, least privilege, secure networking and documented
-   parameters/outputs. Retain user changes and existing deployed resource names.
+   for new references with managed identity, least privilege, secure networking and documented
+   parameters/outputs. Follow the [reference deployment method](
+   ../hack-builder-workflow/SKILL.md#reference-deployment-method) for existing ARM-only references.
+   Retain historical evidence, user changes and existing deployed resource names.
 1. Wire real project/model/app outputs, runtime fixture installation and hooks.
+   For Container Apps, export `AZURE_CONTAINER_REGISTRY_ENDPOINT` from
+   `registry.properties.loginServer`; the registry name is not its login endpoint.
+   Before deployment, inspect each `azure.yaml` Container Apps service against its planned resource:
+   its `azd-service-name` tag must equal the service key. Trace the selected azd deployment strategy end to end,
+   including registry output, pull identity and scoped role, image publication and the first revision.
+   The image and pull access must exist when the revision needs them; resolve circular provision/publish
+   dependencies within the reviewed design. Do not silently use a public image, expand access or weaken
+   networking as a bootstrap. Record what was locally verified and what requires authorized live validation;
+   a compiled template or a successful registry output alone does not prove image pull.
+   Add and run scenario-owned automated checks against the actual compiled template and deployment scripts:
+   reject a sample/placeholder first image, verify the intended registry and managed-identity pull wiring,
+   and test the planned ordering for initial deployment and reprovision without overwriting a working image.
+   Record exact commands and results in the implementation or deployment summary. A static check cannot
+   prove Azure image publication or a pull; keep those as live checks after the authorized deployment.
+   The policy check warns on the known Azure hello-world image and explicit Container Apps logging shared keys;
+   it does not detect every placeholder, indirect expression or logging path. Inspect the actual platform and
+   application log paths, including provider-generated resources and keys.
+   An unapproved shared-key path or unlisted required diagnostic resource blocks deployment, not monitoring.
    Use `az-webapp-development` directly for application integration.
    Apply [sample application accounts and Azure resource access](
    ../hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).
@@ -36,11 +116,12 @@ No prompt exception, safe parameter default or older example overrides the polic
    Sample local-account setup needs no Entra registration, Graph application write or admin consent.
    Follow the workflow's
    [scenario-owned application identity setup](../hack-builder-workflow/SKILL.md#scenario-owned-application-identity-setup).
-   Generate idempotent identity setup/verification and azd configuration wiring for required registrations.
+   Generate idempotent identity setup/verification and deployment configuration wiring for required registrations.
    Distinguish directory operations from ARM/Bicep what-if; plan their authorization and real ID capture
    without asking the user to supply IDs for objects that this solution is intended to create.
    Treat solution-created IDs, endpoints and installation receipts as deployment outputs, not user inputs.
-   Wire their producer/consumer ordering in the azd lifecycle: authorized identity setup, output capture,
+   Wire their producer/consumer ordering in the azd lifecycle:
+   authorized identity setup, output capture,
    dependent provisioning/configuration, then real authentication tests. Verify current supported resource
    providers/hooks before choosing the mechanism; ARM Bicep does not automatically manage Graph objects.
    Local-only scaffolding must remain buildable without pre-existing tenant objects.
@@ -49,13 +130,17 @@ No prompt exception, safe parameter default or older example overrides the polic
    with parameterized management resources, DNS/routing, least-privilege identities and scoped remote access.
    Include the approved human entry path (Bastion/VPN or verified existing connectivity), VM login method,
    browser/CLI tooling and user-scoped resource/data access; a Run Command-only VM is automation, not operator access.
-   Wire the actual connected execution host into publishing/initialization/test automation and azd ordering;
+   Wire the actual connected execution host into publishing/initialization/test automation and deployment ordering;
    a jump VM alone does not move local hooks into the VNet. Preserve private-only service settings.
    Include management infrastructure in what-if/cost review; do not add it as an unauthorized deployment repair.
-1. Use `az-azure-diagrams` for architecture and runtime diagrams in this context.
-1. Run `az bicep build` and `az bicep lint` for local validation when tooling is
-   available. Prepare what-if commands/targets; Azure execution needs its own
-   authorization. Record exact results and blockers before proceeding.
+1. During local validation, use `az-azure-diagrams` to check the design diagrams against the implementation.
+1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is available.
+   Before reporting Bicep or local validation complete, run the scenario-specific checks above against
+   the final artifacts. A successful build, policy checker or what-if alone is not deployment readiness.
+   Prepare what-if commands/targets; Azure execution needs its own authorization.
+   Record exact results and blockers before proceeding.
+   Follow the workflow's [task-continuity contract](../hack-builder-workflow/SKILL.md#display-only-progress)
+   after partial infrastructure checkpoints; a passing foundation is not a completed reference or a task handoff.
 
 The [preserved infrastructure procedure](./references/historical-bicep.md)
 retains governance and implementation detail. Historical roles, tool declarations

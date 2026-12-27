@@ -99,6 +99,8 @@ Do not reopen public service access or bypass a host denial to make deployment s
 >    or escalated to the user — never used as a reason to autonomously skip deployment.
 > 2. **Agent owns in-scope repairs**: Diagnose failures, correct generated configuration/code and retry
 >    within the reviewed installation scope. Retain errors and results; do not ask permission for each repair.
+>    A failed attempt does not itself revoke matching deployment authority. Reuse an existing explicit grant
+>    for an in-scope retry, while respecting actual user restrictions and host, tenant or Azure denials.
 >    Never delete unrelated resources, weaken security or expand permissions as a repair.
 > 3. **Escalate real blockers**: Stop only when existing authority cannot resolve the observed failure,
 >    or a material departure from the approved design needs a decision. Do not call a failed deployment successful.
@@ -107,19 +109,25 @@ Do not reopen public service access or bypass a host denial to make deployment s
 
 ## 1. Deployment Strategy Selection
 
-Choose the deployment method based on available project artifacts:
+Use the workflow's [reference deployment method](
+../hack-builder-workflow/SKILL.md#reference-deployment-method): Bicep through `azd up` or `azd provision`
+for initial provisioning, retries and reconciliation in reference and event scope. `azd deploy` publishes application code;
+it does not replace infrastructure provisioning. Verify the selected azd environment and reviewed target
+before every attempt.
 
-| Method                   | When to Use                                  | Prerequisites                                       |
-| ------------------------ | -------------------------------------------- | --------------------------------------------------- |
-| **`azd up`** (preferred) | `azure.yaml` exists in `generated-scenarios/{project}/` | Azure Developer CLI installed, `az login` completed |
+Never bypass azd with `az deployment group create`, `az deployment sub create`,
+`New-AzResourceGroupDeployment`, other PowerShell template deployment cmdlets or equivalent REST/SDK writes,
+including in hooks. A compiled Bicep JSON template is not the Skillable export and is not a direct
+FBC deployment route. Never execute the Skillable export or its wrapper for an actual FBC deployment.
+Bicep build, policy checking, authorized `validate`, `what-if` and deployment
+operation reads remain valid. Approved non-template setup and image publication remain distinct.
+An ARM-only reference must follow the workflow's migration boundary; do not fabricate azd wiring.
 
-### Decision Tree
-
-```text
-azure.yaml exists?
-├── YES → Use azd up
-└── NO → Generate azure.yaml first, then use azd up
-```
+After a partial failure, inspect authorized deployment operations and resource state, retain the exact error,
+and repair Bicep, ordering or azd configuration within the reviewed scope. For a provider conflict, wait for
+the in-flight operation to settle before retrying through azd; if it persists, report the blocker.
+Preserve the reviewed target, environment and parameters, preview material changes, and do not duplicate
+resources or weaken security. Record actual commands and outcomes, including failures, in the deployment summary.
 
 ---
 
@@ -158,6 +166,20 @@ azd up --no-prompt
 
 When you only need to deploy Bicep templates without application code:
 
+New references use the policy-bounded subscription wrapper and one reviewed group. The module
+and azd parameter values must target that same group; verify the exact deployed template and
+target in the review. Skillable ARM remains a separate group-scoped delivery artifact.
+An authorized subscription what-if may be attempted before group creation, but absent or unresolved
+nested changes are not a successful full preview. What-if can require deployment-equivalent Azure
+permissions; a preview request is not authorization to write.
+
+For a resource-group-scoped template, `azd provision --preview` may offer to create a missing group
+during initialization before ARM what-if runs. This is an Azure write, even though what-if itself is a preview.
+The [azd 1.41 provider](https://github.com/Azure/azure-dev/blob/d277f37ccfe19749cae4b21bd72fc0fbf19c4f5c/cli/azd/pkg/infra/provisioning/bicep/bicep_provider.go#L328-L332)
+and [resource-group prompt](https://github.com/Azure/azure-dev/blob/d277f37ccfe19749cae4b21bd72fc0fbf19c4f5c/cli/azd/pkg/prompt/prompter.go#L291-L367)
+show this behavior. Verify the installed version and target; never allow creation under read-only consent.
+Reuse matching existing write authorization or obtain the narrowly scoped missing authorization first.
+
 ```powershell
 # Preview changes before provisioning
 azd provision --preview
@@ -173,6 +195,21 @@ When infrastructure exists and you need to push application code:
 ```powershell
 azd deploy
 ```
+
+For a Container Apps service, verify the registry endpoint from the scenario
+root with the intended azd environment selected before publishing:
+
+```powershell
+$registryEndpoint = azd env get-value AZURE_CONTAINER_REGISTRY_ENDPOINT
+az acr show --name <registry-name> --resource-group <resource-group> --query loginServer -o tsv
+```
+
+The values must match. If the azd value is missing or differs, inspect the
+`AZURE_CONTAINER_REGISTRY_ENDPOINT` Bicep output and the selected azd environment.
+Do not assume the registry name is a usable endpoint or rely on a one-off local
+environment edit as the only fix. If correcting the output requires provisioning,
+review the resulting changes and stay within existing authorization before retrying
+the application deployment.
 
 ### azure.yaml Structure
 
@@ -328,15 +365,15 @@ Deployment failed?
 ## 6. Common Deployment Errors
 
 > [!IMPORTANT]
-> For every error in this table, the scenario orchestrator must **present the error
-> to the user and ask how to proceed** if auto-remediation fails.
+> If auto-remediation fails, the scenario orchestrator must present the error and the actual blocker.
+> Request a decision only when genuinely needed; do not ask users to choose a budget or region.
 > Never silently skip deployment or generate a dry-run summary.
 
 | Error                             | Cause                                      | Auto-Fix Attempt                                      | If Auto-Fix Fails                    |
 | --------------------------------- | ------------------------------------------ | ----------------------------------------------------- | ------------------------------------ |
 | `AuthorizationFailed`             | Insufficient RBAC permissions              | Suggest `Contributor` role assignment                 | **Ask the user**                     |
 | `InvalidTemplateDeployment`       | Bicep template has errors                  | Run `bicep build` to surface details                  | **Ask the user**                     |
-| `QuotaExceeded`                   | SKU or region quota limit reached          | Suggest alternative SKU or region                     | **Ask the user**                     |
+| `QuotaExceeded`                   | SKU or region quota limit reached          | Diagnose within the approved design and target       | Report the blocker; do not offer an unapproved region |
 | `ResourceGroupNotFound`           | RG doesn't exist for RG-scoped deploy      | Create with `az group create`                         | **Ask the user**                     |
 | `DeploymentFailed` (nested)       | A module within the template failed        | Check `az deployment operation group list`            | **Ask the user**                     |
 | `NameNotAvailable`                | Globally unique name already taken         | Verify `uniqueSuffix` is applied correctly            | **Ask the user**                     |

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "FBC workbook 2026-11-10; owner policy edits 2026-11-24",
+  "source": "FBC workbook 2026-11-10; owner policy edits through 2026-12-27",
   "approvedRegions": ["westus3"],
   "cosmosAutoscaleMaxThroughput": null,
   "models": {
@@ -14,11 +14,47 @@
   "modelCapacityTpm": {
     "gpt-5-mini/2025-08-07": 1000
   },
+  "referenceDeployment": {
+    "subscriptionSchema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+    "resourceGroupType": "Microsoft.Resources/resourceGroups",
+    "maximumResourceGroups": 1,
+    "requiredGroupTags": {"SecurityControl": "Ignore"}
+  },
+  "deliveryForbiddenTagNames": ["SecurityControl"],
   "serviceIds": [
     "foundry", "cosmos-db", "ai-search", "storage", "container-apps", "functions",
     "key-vault", "managed-identity", "service-bus", "monitor", "event-grid",
     "automation", "container-registry", "communication-email", "logic-apps"
   ],
+  "applicationInsights": {
+    "maximumRulesPerComponent": 1,
+    "maximumActionGroups": 1,
+    "allowedArmRoleIds": [
+      "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
+      "43d0d8ad-25c7-4714-9337-8ba259a9fe05"
+    ],
+    "providerManagedResourceTypes": {
+      "Microsoft.AlertsManagement/smartDetectorAlertRules": {
+        "location": {"in": ["global"]},
+        "properties.detector.id": {"in": ["FailureAnomaliesDetector"]},
+        "properties.scope": {"length": 1},
+        "properties.actionGroups.groupIds": {"length": 1},
+        "properties.state": {"in": ["Enabled"]},
+        "properties.frequency": {"in": ["PT1M"]}
+      },
+      "Microsoft.Insights/actionGroups": {
+        "location": {"in": ["global"]},
+        "name": {"in": ["Application Insights Smart Detection"]},
+        "properties.enabled": {"in": [true]}
+      }
+    }
+  },
+  "diagnosticSettings": {
+    "maximumDeclarations": 1,
+    "allowedScopeTypes": ["Microsoft.App/managedEnvironments"],
+    "allowedLogCategories": ["ContainerAppConsoleLogs", "ContainerAppSystemLogs"],
+    "allowedMetricCategories": ["AllMetrics"]
+  },
   "authorValidation": {
     "purpose": "author-validation",
     "resourceTypes": {
@@ -156,6 +192,13 @@
     },
     "Microsoft.Insights/components": {
       "properties.WorkspaceResourceId": {"nonempty": true}
+    },
+    "Microsoft.Insights/diagnosticSettings": {
+      "properties.workspaceId": {"nonempty": true},
+      "properties.logAnalyticsDestinationType": {"in": ["Dedicated"]},
+      "properties.logs": {"length": 2},
+      "properties.logs.*.enabled": {"in": [true]},
+      "properties.logs.*.category": {"in": ["ContainerAppConsoleLogs", "ContainerAppSystemLogs"]}
     },
     "Microsoft.Communication/communicationServices": {},
     "Microsoft.Communication/emailServices": {},

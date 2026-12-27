@@ -14,11 +14,14 @@ Web Application Summary Contents
 | Property         | Value                              |
 | ---------------- | ---------------------------------- |
 | **App Name**     | `{ProjectName}.Web`                |
-| **Framework**    | .NET 10 (ASP.NET Core Razor Pages) |
+| **Framework**    | `{selected supported .NET target}` (ASP.NET Core Razor Pages) |
 | **Language**     | C#                                 |
 | **Source Path**  | `src/{ProjectName}.Web/`           |
-| **Data Storage** | In-memory (JSON seed files)        |
-| **Auth**         | None (demo app)                    |
+| **Data Storage** | `{approved workflow backend}`      |
+| **Auth**         | Local accounts and server-assigned roles; Azure managed identity |
+
+Describe the smallest complete business workflow and its required app components. Do not copy
+example entities or pages that the confirmed scope does not need.
 
 ## Business Industry Context
 
@@ -26,12 +29,12 @@ Web Application Summary Contents
 | --------------- | ------------------ |
 | **Industry**    | `{industry}`       |
 | **Description** | `{brief-scenario}` |
-| **Business Units** | `{approved businessUnits array}` |
-| **Personas and Handoffs** | `{selected roles and interactions, or Generic workflow}` |
+| **Business Units** | `{supplied businessUnits, or unspecified}` |
+| **Personas and Handoffs** | `{roles and relevant interactions}` |
 
 Derive app actions, entities and seed relationships from this scope. Generic
 means a typical industry workflow without unit targeting. For catalog adaptations,
-regenerate business app/data for the target rather than relabeling source examples.
+adapt the business app to the target's supplied data rather than relabeling source examples.
 
 ## Data Model
 
@@ -39,38 +42,34 @@ regenerate business app/data for the target rather than relabeling source exampl
 
 | Field      | Type     | Description        |
 | ---------- | -------- | ------------------ |
-| `Id`       | `int`    | Primary identifier |
+| `Id`       | `{type}` | Primary identifier |
 | `{Field1}` | `{Type}` | `{description}`    |
 
-**Seed Records**: {count} records in `SeedData/{entity1}s.json`
+**Input and provenance**: `{supplied or additional synthetic data and location}`
 
 ### Entity: `{Entity2}`
 
 | Field      | Type     | Description        |
 | ---------- | -------- | ------------------ |
-| `Id`       | `int`    | Primary identifier |
+| `Id`       | `{type}` | Primary identifier |
 | `{Field1}` | `{Type}` | `{description}`    |
 
-**Seed Records**: {count} records in `SeedData/{entity2}s.json`
+**Input and provenance**: `{supplied or additional synthetic data and location}`
 
 ## Pages and Endpoints
 
-| Page              | Route                  | Description                 |
-| ----------------- | ---------------------- | --------------------------- |
-| Home Dashboard    | `/`                    | Overview with entity counts |
-| {Entity1} List    | `/{Entity1}`           | List all {entity1} records  |
-| {Entity1} Details | `/{Entity1}/Details/1` | Detail view for {entity1}   |
-| {Entity2} List    | `/{Entity2}`           | List all {entity2} records  |
-| {Entity2} Details | `/{Entity2}/Details/1` | Detail view for {entity2}   |
+| Page               | Route     | Description                             |
+| ------------------ | --------- | --------------------------------------- |
+| `{page or action}` | `{route}` | `{business purpose and required role}` |
 
 ## Deployment Target
 
 | Property             | Value                                        |
 | -------------------- | -------------------------------------------- |
-| **Compute Target**   | `{App Service / Container Apps / ACI / AKS}` |
+| **Compute Target**   | `{approved policy-compliant host}`           |
 | **Dockerfile**       | `{Yes / No}`                                 |
 | **azd Service Name** | `web`                                        |
-| **azd Host**         | `{appservice / containerapp / aci / aks}`    |
+| **azd Host**         | `{approved azd host}`                        |
 
 ### azure.yaml Service Configuration
 
@@ -91,3 +90,7 @@ services:
 | Dockerfile present      | Passed / Failed / N/A |
 | azure.yaml wired        | Passed / Failed |
 | Unit/persona workflow and data coverage | Passed / Failed |
+
+Record the selected SDK/runtime and package versions, exact restore/build/test commands,
+test counts, requirement coverage, missing fixtures and remaining gaps. Identify local doubles
+and keep live managed-identity, Foundry and deployed workflow checks pending until actually verified.

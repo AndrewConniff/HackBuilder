@@ -61,7 +61,7 @@ transparency, and human review appropriate to the scenario.
 
 ### Hospitality & Travel
 
-Preserve the approved hospitality workflow and exact selected business units.
+Preserve the approved hospitality workflow and any selected business units.
 Use synthetic store, service, stock and managerial-close evidence as applicable.
 Separate advisory narratives from authoritative calculations and human-approved
 actions. A sales-led coffee-shop scenario is not a Retail mapping or permission
@@ -72,7 +72,7 @@ templates unchanged with `Hospitality & Travel` and `hospitality-travel`.
 
 ### Media & Communications
 
-Preserve the approved media workflow, selected business units and explicit human
+Preserve the approved media workflow, any selected business units and explicit human
 handoffs. Use synthetic campaign posts, subscriber contacts and versioned policy.
 Keep model interpretation distinct from deterministic routing and human authority.
 Queue acceptance is not external email or social delivery. Do not imply provider

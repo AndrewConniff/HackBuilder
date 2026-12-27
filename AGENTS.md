@@ -7,26 +7,14 @@ First prove a complete deployed business scenario. Obtain explicit approval of
 its usability, then derive a minimum learner starter and outcome-led challenges.
 Event rollout and publication are separate user choices.
 
-The portal requires an explicit Azure resource-policy/build-route selection.
-FBC requests confirm the Frontier Build Challenge Azure Resource Policy and
-include a separately launched M365 fallback. M365-only requests select
-Not Applicable, provide their requested tools and use the M365 builder without
-creating Azure resources or deployment.
-
-The Azure/Foundry workflow has two agent contexts: scenario orchestrator
-`az-01-conductor` and hack composition `HackCreator Agent`. A third, separate
-`m365-challenge-builder` reads the same intake brief, checks M365 platform fit
-first, and builds the Microsoft 365 version under
-`generated-scenarios/<slug>/m365-fallback/`. Every M365 build creates a learner
-pack for a learner repository and a coach pack for a private coach repository;
-both repositories are separate from the Azure deployment repository. It does not
-change the Azure flow or authorize pushes or Azure deployment.
-
-All three contexts perform their work directly through skills without specialist
-delegation or agent fanout. The Azure scenario context owns story, requirements,
-architecture, Bicep, app, authorized deployment/runtime checks and demonstration.
-Azure composition only distills the approved reference and authors the starter,
-challenges, learner and private coach materials.
+The Azure workflow has two agent contexts: scenario orchestrator `az-01-conductor`
+and hack composition `HackCreator Agent`. Each performs its work directly through
+skills with no specialist delegation or agent fanout. The scenario context owns
+story, requirements, architecture, Bicep, app, authorized deployment/runtime checks
+and demonstration. Composition only distills the approved reference and authors
+the starter, challenges, learner and private coach materials.
+The separate `m365-challenge-builder` handles explicitly requested M365 challenges;
+the portal does not yet provide its selection or handoff.
 
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical
@@ -52,16 +40,18 @@ generated scenarios as authorization to bypass approval.
   phase-specific completion evidence.
 - Use relevant file-scoped instructions, existing artifact templates, current
   official service guidance, AVM-first Bicep, and managed identity.
-- Use the repository CSV catalogs for synthetic company and person identities.
+- Preserve supplied synthetic company and person identities; use repository CSV catalogs
+  for additional identities absent from the intake.
 - Do not install packages or run nonexistent npm tasks to validate prose.
 
 ## Local portal contract
 
-The lightweight LOCAL web portal collects prompt, validated project slug,
-industry, `businessUnits`, selected services and WAF priorities. It saves the brief, opens the actual VS Code
+The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from its name.
+It preserves requirements and sample data in the scenario workspace and opens the actual VS Code
 custom agent with `code chat --mode`, displays agent-written status and serves files/ZIP exports.
-It is visualization/handoff plus explicit read-only System diagnostics: no Copilot CLI workers, stage scheduler,
-Azure sign-in manager or approval engine. System checks reuse the existing prerequisite/identity helpers,
+It is visualization/handoff plus explicit read-only System diagnostics and name-confirmed local scenario deletion:
+no Copilot CLI workers, stage scheduler, Azure sign-in manager or approval engine.
+System checks reuse the existing prerequisite/identity helpers,
 never install tools, sign in, retain tokens or change shared defaults.
 The normal launcher uses `scripts\portal_visualizer.py`; the old runner is not exposed by the active server.
 Brief confirmation and saved changes send fixed, fingerprint-bound continuations through the native editor bridge
@@ -77,6 +67,8 @@ The retired CLI runner and its execution gates have been removed. Retain histori
 worker has stopped before editing its scenario. Status refresh never executes work.
 
 The additive portal conversation pane relays explicit messages to the existing phase-specific native chat.
+The explicit `delete the selected scenario` command opens the same name-confirmation dialog as the deletion button.
+Deletion removes only that local scenario and portal history, not Azure resources or editor chats.
 It preserves the boards, milestones and latest-status displays, while retaining concise intermediate agent reports.
 It never mirrors private tool transcripts or reasoning, creates a replacement session or grants approval.
 Polling remains read-only. Native permissions and formal architecture/deployment and suitability decisions stay in chat.
@@ -97,13 +89,13 @@ Every reference, adaptation and hack must follow the [allowed Azure resource pol
 Hack prompts cannot amend it; policy changes require explicit agentic-solution maintenance.
 Its resource/SKU limits override older skill examples, never stronger security requirements.
 Unlisted supporting resources and unresolved limits block affected work, not permission to improvise.
-Run `python scripts\resource_policy.py <compiled-template.json> --profile <id>` before deployment
-and composition, using the confirmed Azure profile. The CLI defaults to `fbc` for existing callers.
-Skillable delivery validation runs the same check automatically. Preserve historical evidence.
+Run `python scripts\resource_policy.py <compiled-reference.json> --reference` for references and the
+default command without `--reference` for delivery templates before deployment and composition.
+Skillable delivery validation runs the default check automatically. Preserve historical evidence.
 
 Use the [workflow scope and catalog contract](.github/skills/hack-builder-workflow/SKILL.md)
-for business-unit IDs, Generic exclusivity, manifest metadata and adaptation rules.
-Carry the selected scope through personas, story, application/data, acceptance
+for optional business-unit metadata, Generic exclusivity, manifest metadata and adaptation rules.
+Carry supplied business scope through personas, story, application/data, acceptance
 tests and post-approval learner/coach materials. Generic means a typical industry
 workflow without unit targeting, not a selection of every unit.
 
@@ -111,7 +103,8 @@ Catalog discovery reads `generated-scenarios\*\scenario-manifest.json` only.
 Workers maintain curated metadata through `scripts\scenario_catalog.py refresh`
 with `--metadata`; inferred manifests remain visibly `needs-review`.
 Use `az-scenario-adapt` for start-from-existing requests in the same scenario context.
-After brief confirmation, copy allowlisted code/design into an empty separate workspace and reconcile
+After brief confirmation, copy allowlisted code/design into a separate workspace containing at most
+the imported input folder, and reconcile
 keep/change/remove decisions; preserve fitting code instead of regenerating everything.
 The source stays read-only. Never inherit deployment state, secrets,
 scopes, approvals, packages or runtime success. Adaptations require fresh design,

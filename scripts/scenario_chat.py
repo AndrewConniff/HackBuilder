@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from portal_status import ROOT, STAGES, STATUSES, scenario_state, write_json
+from portal_status import ROOT, STAGES, STATUSES, scenario_state, state_directory, write_json
 
 LOG = logging.getLogger(__name__)
 HANDOFF = re.compile(
@@ -134,6 +134,62 @@ def history_evidence(
     if not matched or (scope_evidence == "original-reference-attachment" and latest is None):
         return None
     return {"traceId": matched_trace, "lastReportedAtUtc": latest, "scopeEvidence": scope_evidence}
+
+
+def resolve_publication(
+    root: Path, identifier: str, *, storage: Path | None = None, history: Path | None = None,
+) -> dict:
+    if not isinstance(identifier, str) or not re.fullmatch(r"[a-f0-9]{32}", identifier):
+        raise ValueError("Invalid publication review ID.")
+    directory = state_directory(root) / "test-publications" / identifier
+    request = directory / "publication-request.json"
+    handoff = directory / "handoff.txt"
+    if not request.is_file() or not handoff.is_file():
+        raise FileNotFoundError("The publication handoff is unavailable.")
+    expected = {request.resolve(), handoff.resolve()}
+    storage = storage if storage is not None else editor_storage()
+    history = history if history is not None else Path.home() / ".copilot" / "session-state"
+    if not storage.is_dir():
+        raise ValueError("The local editor session catalog is unavailable. No new conversation was created.")
+    candidates = []
+    for folder in storage.iterdir():
+        if not folder.is_dir():
+            continue
+        try:
+            editor_id = str(uuid.UUID(folder.name))
+        except ValueError:
+            continue
+        sdk_id = session_metadata(folder, root.resolve())
+        if not sdk_id:
+            continue
+        event_file = history / sdk_id / "events.jsonl"
+        if not event_file.is_file():
+            continue
+        with event_file.open(encoding="utf-8") as stream:
+            for index, line in enumerate(stream):
+                if index >= 128:
+                    break
+                event = json.loads(line)
+                data = event.get("data", {})
+                if event.get("type") == "session.start" and data.get("sessionId") != sdk_id:
+                    raise ValueError("The editor and session history identities do not match.")
+                if event.get("type") != "user.message":
+                    continue
+                paths = {
+                    Path(item["path"]).resolve() for item in data.get("attachments", [])
+                    if isinstance(item, dict) and isinstance(item.get("path"), str)
+                }
+                if (data.get("content", "").strip()
+                        == "Follow the attached existing-repository delivery handoff. Confirm any publication in this chat."
+                        and expected.issubset(paths)):
+                    candidates.append({
+                        "editorSessionId": editor_id, "sdkSessionId": sdk_id,
+                        "resource": f"agent-host-session://ahp-session/{editor_id}?connectionAuthority=local",
+                    })
+                break
+    if len(candidates) != 1:
+        raise ValueError("The publication chat could not be uniquely verified. No new conversation was created.")
+    return candidates[0]
 
 
 def resolve(

@@ -29,6 +29,10 @@ If a stronger security requirement cannot be met within policy, report the confl
 
 ### Fictitious Company Identity - CSV Only
 
+For imported intake, preserve its supplied fictional company identities and data provenance.
+The catalog-only rules below apply when creating additional identities not present in the intake;
+they do not require replacing identities already supplied in synthetic intake data.
+
 The repository-root [fictitious company catalog](../../../fictitious_company_names.csv)
 is the **only** permitted source of fictitious company names. Apply this rule
 before generating business content, application branding, seed data, or
@@ -71,6 +75,9 @@ an invented name or a hard-coded sample. Catalog domains are reference data,
 not proof of ownership, deployable endpoints, or authorization to contact them.
 
 ### Fictitious People Identity - CSV Only
+
+For imported intake, preserve supplied synthetic people and their provenance. The catalog-only
+rules below apply to additional person identities created beyond those supplied in the intake.
 
 The repository-root [fictitious people catalog](../../../fictitious_people_names.csv)
 is the **only** permitted source of person names in sample application datasets.
@@ -120,67 +127,43 @@ examples. Reuse valid identities only where the dataset's uniqueness rules allow
 
 ### Industry and business-unit scope
 
-The workflow owns the exact `businessUnits` IDs and Generic exclusivity.
-Record the selected industry, units, personas, outcomes and cross-unit handoffs
+The workflow owns optional `businessUnits` metadata and Generic exclusivity.
+Record the selected industry, any supplied units, personas, outcomes and relevant handoffs
 in requirements before generating the app, documents or data. Generic means a
-typical industry workflow without unit targeting, not all departments.
+typical industry workflow without unit targeting, not all departments. Unspecified
+units are not Generic and do not require a separate selection.
 
 Industry model examples are schema inspiration, not a required entity roster.
 Adapt entities, fields, relationships, documents and acceptance prompts to the
-selected units. Carry the same scope into the approved hack's learner and coach
+supplied business context. Carry the same scope into the approved hack's learner and coach
 content. Catalog adaptations treat source architecture as read-only guidance,
-regenerate target business app/data, refresh technical evidence and obtain new
+adapt the app to the imported target data, refresh technical evidence and obtain new
 design confirmation, validation and approval; never inherit deployment state,
 secrets, scopes, approvals, packages or runtime success.
 
 ### Region Selection
 
-There is no static default Azure region. For local-only architecture and code,
-record a supported provisional region/model using current official documentation in
-`generated-scenarios/{project}/00-region-availability.json`. Honor supplied preferences
-and delegated choices. Mark evidence `provisional_local_design`; leave unknown subscription
-fields and `selectedRegion` null. Do not block local construction on account, quota or budget.
+The mandatory resource policy permits `westus3` only. Do not present region selection
+as an architecture choice. For local-only work, record provisional region/model evidence
+in `generated-scenarios/{project}/00-region-availability.json`; leave unknown subscription
+fields and `selectedRegion` null until validated.
 
 Before authorized deployment preparation, confirm the user's target account,
 subscription and tenant (honoring a local default-account instruction if present).
 Query Azure only within explicit permission and replace provisional assumptions with live evidence.
 
-Evaluate every requested region and current supported alternatives against the
-complete resource set. For models, validate the exact model, version,
-deployment type, SKU, subscription quota, and live capacity. Select one common
-region when possible; otherwise record an explicit multi-region design and the
-reason each single-region candidate failed.
+Validate the approved region against the complete resource set, including exact model,
+version, deployment type, SKU, subscription quota and live capacity. Report policy or
+availability conflicts instead of silently choosing another region.
 
 All downstream procedures must consume this evidence unchanged. Documentation
 examples and historical regional availability are not deployment proof.
 
-### Required Tags
+### Reference Tags
 
-| Tag               | Required | Example Values       |
-| ----------------- | -------- | -------------------- |
-| `Environment`     | Yes      | AZD Environment Name |
-| `ManagedBy`       | Yes      | `Bicep`              |
-| `Project`         | Yes      | Project identifier   |
-| `SecurityControl` | Yes      | `Ignore`             |
-
-```bicep
-tags: {
-  Environment: azd environment name
-  ManagedBy: 'Bicep'
-  Project: projectName
-  SecurityControl: 'Ignore'
-}
-```
-
-> **Resource Group Tags**: When using `targetScope = 'resourceGroup'`, azd
-> creates the RG without tags. Add this to `main.bicep` to tag the RG:
->
-> ```bicep
-> resource rgTags 'Microsoft.Resources/tags@2024-03-01' = {
->   name: 'default'
->   properties: { tags: tags }
-> }
-> ```
+Use the [reference tagging rules](../az-scenario-bicep/SKILL.md#reference-tagging).
+Do not assume every resource type accepts tags or that a tag is security-neutral.
+The current policy does not allow the `Microsoft.Resources/tags` extension resource.
 
 ### Unique Suffix Pattern
 
@@ -262,9 +245,14 @@ infra:
 
 ### AVM-First Policy
 
-1. **ALWAYS** check AVM availability first via `mcp_bicep_list_avm_metadata`
-2. Use AVM module defaults for SKUs when available
-3. **NEVER** write raw Bicep for a resource that has an AVM module
+1. Check AVM availability first via `mcp_bicep_list_avm_metadata` or the official AVM index.
+1. Use a pinned applicable AVM only when its compiled resources, SKU and security satisfy policy.
+1. If no applicable AVM exists, or a compiled AVM necessarily declares forbidden resources
+   (including conditional declarations) or cannot meet stronger security requirements, record
+   the module version and evidence. Use a direct declaration only for the already-permitted resource.
+   Checker limitations and unbounded parameters do not justify bypassing validation.
+1. Validate the actual complete compiled template against the central policy. This fallback never
+   changes the allowlist, overrides security, or exempts conditional resources.
 
 ### Common AVM Modules
 
@@ -307,13 +295,17 @@ module keyVault 'br/public:avm/res/key-vault/vault:0.11.0' = {
 | Module                 | Issue                                       | Fix                                          |
 | ---------------------- | ------------------------------------------- | -------------------------------------------- |
 | Log Analytics | Quota types vary by pinned module version | Version 0.16.1 uses `dailyQuotaGb: '5'` |
-| Container Env          | `appLogsConfiguration` deprecated           | Use `logsConfiguration` with destination obj |
+| Container Env          | API property names vary by pinned version    | Check the pinned module schema. |
 | Container App          | `scaleSettings` is object, not array        | Check AVM schema for exact shape             |
 | SQL Server             | `sku` is typed object `{name,tier,cap}`     | Pass full SKU object                         |
 | App Service            | Instrumentation key deprecated              | Use `APPLICATIONINSIGHTS_CONNECTION_STRING`  |
 | Key Vault              | `softDeleteRetentionInDays` is immutable    | Set correctly on first deploy (default: 90)  |
 | Static Web App         | Free SKU unreliable via ARM in some regions | Use `Standard` for reliable Bicep deployment |
 | Static Web Apps region | Only 5 regions available                    | Use `westeurope` for EU                      |
+
+For AVM managed-environment 0.17 (API 2026-01-01), use `appLogsConfiguration`
+with `destination: 'none'` when platform logs must not be persisted. Omit
+`logAnalyticsConfiguration` to avoid the shared-key logging path.
 
 ---
 
@@ -371,25 +363,15 @@ resource privateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneG
 
 ### Diagnostic Settings
 
-Every resource must send logs and metrics to a workspace:
-
-```bicep
-param logAnalyticsWorkspaceName string
-
-resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: logAnalyticsWorkspaceName
-}
-
-resource diagnosticSettings 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-${parentResourceName}'
-  scope: parentResource
-  properties: {
-    workspaceId: workspace.id
-    logs: [{ categoryGroup: 'allLogs', enabled: true }]
-    metrics: [{ category: 'AllMetrics', enabled: true }]
-  }
-}
-```
+The central policy permits one explicit `Microsoft.Insights/diagnosticSettings` declaration per scenario
+for a scenario-owned Container Apps managed environment, sending both enabled console/system log categories
+to its same-group Log Analytics workspace with Dedicated tables and optional AllMetrics.
+Use direct same-group `resourceId(type, name)` expressions for scope and destination and apply the
+[complete diagnostic-settings bounds](
+../hack-builder-workflow/references/allowed-azure-resources.md#container-apps-diagnostic-settings).
+Configure the environment's log destination as `azure-monitor`; no shared keys or other destinations are permitted.
+Other diagnostic settings remain denied. This policy allowance grants no deployment authority, and actual
+resource ownership and ingestion must be verified after an authorized deployment.
 
 ### Conditional Deployment
 
@@ -464,70 +446,14 @@ resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 ### Deployer Data Plane Access (MANDATORY)
 
-When resources use RBAC for data plane authorization (e.g., Key Vault with
-`enableRbacAuthorization: true`, Storage with `allowSharedKeyAccess: false`),
-the deploying user loses data plane access unless explicit role assignments are created.
-
-**Rule**: Every RBAC-enabled resource MUST include a role assignment granting the
-deploying user (the person running `azd up`) appropriate data plane access.
-
-**Step 1 — Accept the deployer's principal ID in `main.bicep`:**
-
-```bicep
-@description('Principal ID of the deploying user. Azure Developer CLI populates this automatically.')
-param principalId string
-```
-
-**Step 2 — Wire `AZURE_PRINCIPAL_ID` in `main.bicepparam`:**
-
-```bicep
-param principalId = readEnvironmentVariable('AZURE_PRINCIPAL_ID', '')
-```
-
-> [!NOTE]
-> `azd` automatically sets the `AZURE_PRINCIPAL_ID` environment variable
-> to the signed-in user's object ID. No manual configuration is needed.
-
-**Step 3 — Create role assignments for the deployer on each RBAC-enabled resource:**
-
-```bicep
-// Deployer data plane access — Key Vault Administrator
-resource deployerKvRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(principalId)) {
-  name: guid(keyVault.id, principalId, keyVaultAdminRoleId)
-  scope: keyVault
-  properties: {
-    roleDefinitionId: subscriptionResourceId(
-      'Microsoft.Authorization/roleDefinitions',
-      keyVaultAdminRoleId
-    )
-    principalId: principalId
-    principalType: 'User'
-  }
-}
-```
-
-> [!IMPORTANT]
-> Use `principalType: 'User'` for the deployer (not `ServicePrincipal`).
-> Wrap in `if (!empty(principalId))` to avoid failures in CI/CD pipelines
-> where the parameter may be empty.
-
-**Deployer data plane role mapping — assign one per RBAC-enabled resource:**
-
-| Resource                | Recommended Role               | Role Definition ID                     |
-| ----------------------- | ------------------------------ | -------------------------------------- |
-| Key Vault               | Key Vault Administrator        | `00482a5a-887f-4fb3-b363-3b7fe8e74483` |
-| Storage Account (Blob)  | Storage Blob Data Contributor  | `ba92f5b4-2d11-453d-a403-e96b0029c9fe` |
-| Storage Account (Table) | Storage Table Data Contributor | `0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3` |
-| Cosmos DB (NoSQL)       | Cosmos DB Data Contributor     | Use custom Cosmos DB data plane role   |
-| Service Bus             | Service Bus Data Owner         | `090c5cfd-751d-490a-894a-3ce6f1109419` |
-| Event Hubs              | Event Hubs Data Owner          | `f526a384-b230-433a-b45c-95f59c4a2dec` |
-| Azure AI Search         | Search Index Data Contributor  | `8ebe5a00-799e-43f5-93ac-243d3dce84a7` |
-| App Configuration       | App Configuration Data Owner   | `5ae67dd6-50cb-40e7-96ff-dc2bfa4b606b` |
-
-> [!TIP]
-> For demo/PoC scenarios, prefer the broader admin/owner data plane roles
-> (e.g., `Key Vault Administrator` over `Key Vault Secrets User`) so the
-> deployer can fully manage the resource during demonstrations.
+Apply the workflow's [deployment-user access matrix](
+../hack-builder-workflow/SKILL.md#deployment-user-full-scenario-access) and
+the [allowed roles](../hack-builder-workflow/references/allowed-azure-resources.md#identity-data-and-operations).
+Resolve the deployer's principal from the confirmed CLI context and require it;
+do not silently omit assignments when it is missing. Provision only permitted,
+least-privilege roles at the required scopes, separate from the workload identity.
+If the allowed roles cannot satisfy the access matrix, report the conflict rather
+than granting a broader role or weakening acceptance.
 
 ## 4. Architecture Diagrams
 
@@ -793,7 +719,7 @@ For full details, see `.github/skills/az-webapp-development/SKILL.md`.
 
 The webapp's data storage depends on the architecture:
 
-| Architecture Includes           | Data Strategy              | Fallback   |
+| Designated Workflow Backend     | Data Strategy              | Fallback   |
 | ------------------------------- | -------------------------- | ---------- |
 | Storage Account (Table Storage) | `Azure.Data.Tables` SDK    | —          |
 | SQL Database                    | `Microsoft.Data.SqlClient` | —          |
@@ -801,8 +727,8 @@ The webapp's data storage depends on the architecture:
 | Redis Cache                     | Redis caching SDK          | —          |
 | **No data service**             | —                          | Local JSON |
 
-> Use the Azure data service when present; fall back to local JSON only when
-> no data endpoint exists in the architecture.
+> Use the backend designated for the workflow; do not substitute local JSON for a required Azure
+> backend or select a service merely because the architecture uses it for another purpose.
 
 ### azd Service Wiring
 

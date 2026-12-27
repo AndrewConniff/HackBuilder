@@ -10,6 +10,13 @@ Portal state has moved to `.fbcbuilder-portal`; native session IDs and saved con
 Install the updated VSIX, then run **Developer: Restart Extension Host** to activate the new identity and state path.
 The former publisher's extension cannot handle the new routes.
 
+Version **0.4.1** additionally reopens a uniquely verified publication chat from Skillable Deploy.
+The button only opens the existing chat; it does not send a message or approve publication.
+Restart the portal after updating its backend, and install the new bridge in the same editor profile.
+
+Version **0.4.2** clarifies that a portal message's actual user text is a response in the existing chat.
+Dispatch itself grants no authority; the agent must reconcile that response and earlier scoped decisions.
+
 ## Portal messaging
 
 Version **0.3.0** adds `/message` to relay explicit portal conversation input to the existing scenario or composition
@@ -26,19 +33,29 @@ No timer, status poll or reconnect submits another message.
 The fixed wrapper preserves the current agent, model, tools, phase and authorization boundaries, and asks for concise
 non-sensitive `portal_status.py` reports, including meaningful within-stage progress and questions.
 Reports are display-only; full native messages, private tool output and reasoning are not mirrored into the browser.
-Tool permissions, architecture/deployment decisions and suitability approval remain in the native chat.
-Brief confirmation still uses the existing fingerprint-bound controls. Portal text does not record formal approvals.
+Tool permissions remain in the native chat. Portal text is relayed as the user's response in that same chat;
+the agent verifies its scope and records any formal decision required by the workflow.
+Brief confirmation still uses the existing fingerprint-bound controls. Dispatch does not itself record approvals.
 
 ## Setup
 
-The bridge is repository-local source, not an automatically installed Marketplace dependency.
+The repository includes `scenario-chat-0.4.2.vsix` alongside the bridge source.
+It is not an automatically installed Marketplace dependency.
 Cloning the repository, starting the portal, accepting recommended extensions or running the system-tools
 installer does **not** install it. A passing System tool check does not verify bridge installation or activation.
 Initial `code chat` handoff can work without it; existing-chat navigation, brief confirmation,
 saved brief changes and portal messages require it.
 
-Use VS Code **1.143+**, a trusted local Windows workspace and Node.js/npm/npx available in your terminal.
+Use VS Code **1.143+** and a trusted local Windows workspace.
 The documented path is not a WSL, Remote SSH, container or browser-only editor setup.
+In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
+`tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
+Install into the same local VS Code profile that owns the existing scenario conversation.
+Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
+Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
+The portal does not approve these prompts or treat a missing acknowledgement as a successful reopen.
+
+Maintainers rebuilding the VSIX after changing bridge source need Node.js/npm/npx.
 Packaging downloads the packaging tool and needs network access; follow organization policy for local extensions.
 From the repository root in PowerShell:
 
@@ -51,18 +68,12 @@ npx --yes @vscode/vsce package --no-dependencies --skip-license
 Pop-Location
 ```
 
-Stop if packaging fails; resolve the reported dependency, network or policy error before installing.
-In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
-`tools\vscode-chat-bridge\scenario-chat-0.4.0.vsix`.
-Install into the same local VS Code profile that owns the existing scenario conversation.
-Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
-Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
-The portal does not approve these prompts or treat a missing acknowledgement as a successful reopen.
+Stop if packaging fails; resolve the reported dependency, network or policy error before installing a rebuilt package.
 
 ### Verify installation and delivery
 
 1. In that window's Extensions view, search `@id:fbcbuilder.scenario-chat`.
-   Confirm **FBC Builder Scenario Chat**, version **0.4.0**, is installed and enabled in the current profile.
+   Confirm **FBC Builder Scenario Chat**, version **0.4.2**, is installed and enabled in the current profile.
    The former publisher's extension is not a substitute.
 1. Optionally check installation from PowerShell:
 
@@ -70,7 +81,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
    code --list-extensions --show-versions | Select-String '^fbcbuilder\.scenario-chat@'
    ```
 
-   Expected output is `fbcbuilder.scenario-chat@0.4.0`.
+   Expected output is `fbcbuilder.scenario-chat@0.4.2`.
    For a named profile, add `--profile "Your profile name"` to the `code` command.
    This checks installation, not activation or successful delivery; the editor window is authoritative.
 1. For a scenario with an existing chat, select **Open scenario chat** in the portal.
@@ -81,7 +92,7 @@ The portal does not approve these prompts or treat a missing acknowledgement as 
 
 | Symptom | Check or action |
 | --- | --- |
-| Extension absent or URI handler unavailable | Build/install the VSIX in the intended local editor and profile. |
+| Extension absent or URI handler unavailable | Install the included VSIX in the intended local editor and profile. |
 | VSIX rejected as incompatible | Check `code --version` and the target window's version; use VS Code 1.143+. |
 | Installed, but acknowledgement times out | Enable it, restart the extension host, and review URI permission prompts. |
 | Wrong editor/window receives the URI | Check the Windows `vscode://` handler and open the trusted repository there. |

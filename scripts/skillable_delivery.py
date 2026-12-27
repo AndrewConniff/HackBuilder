@@ -14,6 +14,7 @@ from typing import BinaryIO
 import resource_policy
 
 DELIVERY_FOLDER = "Skillable Repository"
+VALIDATION_RECORD = "validation-record.json"
 TEMPLATE_NAME = "azuredeploy.json"
 TEMPLATE_SCHEMA = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
 DEPLOY_SCRIPT = (
@@ -91,6 +92,17 @@ def checksum(stream: BinaryIO) -> str:
     digest = hashlib.sha256()
     for chunk in iter(lambda: stream.read(1024 * 1024), b""):
         digest.update(chunk)
+    return digest.hexdigest()
+
+
+def repository_fingerprint(repository: Path) -> str:
+    digest = hashlib.sha256()
+    for name, path in regular_files(repository).items():
+        if name == VALIDATION_RECORD:
+            continue
+        digest.update(name.encode("utf-8") + b"\0")
+        with path.open("rb") as stream:
+            digest.update(bytes.fromhex(checksum(stream)))
     return digest.hexdigest()
 
 

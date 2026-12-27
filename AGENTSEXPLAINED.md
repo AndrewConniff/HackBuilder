@@ -48,8 +48,16 @@ repository; neither pack is pushed without a separate explicit request.
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
 Coach guidance and solutions in this repository are public.
+After validation, the composition agent offers GitHub publication and guides authentication and repository
+selection; creation and publication require explicit confirmation.
 The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
 and `scripts/skillable_delivery.py` define repository validation and the no-deployment boundary.
+
+For explicitly requested delivery of an existing Skillable repository, the scenario orchestrator
+follows the delivery contract without inventing a scenario, approval or deployment evidence.
+The **Skillable Deploy** portal page previews external packages and hands publication review to
+that context. The separate test-data button uses local ignored fixture files. Resource-policy and
+public-content review still apply; delivery does not unlock composition or Azure deployment.
 
 On **2026-10-22**, the former requirements, architecture, diagram, Bicep,
 development, deployment, demonstration and contribution agent bodies were moved
@@ -78,8 +86,8 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | `azure-foundry-hack-builder` | Post-approval challenge/content rules |
 | `skillable-lod-authoring` | Page templates, industry catalog, coach Finale, repository validator |
 | `az-consolidated` | Technical defaults, AVM, synthetic identity catalogs, diagram patterns |
-| `az-scenario-requirements` | Story, industry, services/WAF intake and requirements evidence |
-| `az-scenario-architecture` | Reference design, identity/data flows, SKUs, cost and WAF trade-offs |
+| `az-scenario-requirements` | Story, industry, services and requirements evidence |
+| `az-scenario-architecture` | Reference design, identity/data flows, SKUs and deployment evidence |
 | `az-scenario-bicep` | Governance, AVM-first IaC, azd wiring and local validation |
 | `az-azure-diagrams` | Architecture/runtime and standalone diagrams |
 | `az-webapp-development` | .NET scaffolding and azd application wiring |
@@ -104,7 +112,7 @@ orchestrator, not a separately discoverable `app-creation` skill.
 
 ## Agentic pattern guidance
 
-The portal's **Refine with AI** action hands the actual brief to `az-01-conductor` in scoping-only mode.
+The portal hands imported requirements to `az-01-conductor` in the existing scenario conversation.
 The requirements skill's adaptive prompt review generates scenario-specific follow-ups, not a fixed question bank.
 It preserves original intake, records actual answers/refined scope in local `scoping.md` and stops for confirmation.
 **Confirm brief** sends a fixed continuation to that same scenario conversation, resuming the normal workflow.
@@ -121,7 +129,7 @@ It uses the supplied PDF as background and official Microsoft guidance for techn
 Requirements, architecture templates, app development, validation and demonstration reference the same contract.
 Post-approval composition preserves that behavior while keeping completed solution details private.
 
-Industry and exact business-unit scope drive pattern selection, tools, synthetic data and evidence.
+Industry and any supplied business scope drive pattern selection, tools, synthetic data and evidence.
 Single-agent designs remain valid; multi-agent coordination needs a business justification.
 The patterns describe the generated Foundry runtime, never implementation delegation or additional Copilot contexts.
 Existing scenarios, catalog schemas, approval fingerprints and deployment permissions are not automatically changed.
@@ -130,6 +138,40 @@ Local regression checks establish reference wiring and preserved approval bounda
 They do not prove a live scenario invoked a pattern or that every pattern is a native Foundry/low-code feature.
 Future execution evidence must show actual supported SDK/hosting and correlated runtime success/failure results.
 See also the [prerequisite setup](PREREQUISITES.md) for preparing the toolchain before workers start.
+
+## Sample application development observations
+
+On 2026-12-27, local checkpoints for the Contoso, Proseware and Lamna scenario chats
+reported repeated application work around missing referenced fixtures, account/session setup,
+Foundry initialization and app-to-deployment wiring. One earlier app had been reported complete
+despite placeholder behavior and narrow tests; its status was subsequently corrected. The Proseware
+checkpoint also recorded a .NET 11 template default being changed back to the required .NET 10 target.
+These are reported observations, not comparable timing measurements or proof of a common root cause.
+
+The [application skill](.github/skills/az-webapp-development/SKILL.md#proof-of-concept-delivery)
+now scopes the smallest complete proof of concept, audits input references early, selects the framework
+explicitly and implements a tested vertical slice before optional work. It retains the required security,
+data boundaries, live acceptance and consent gates. Future timing and invocation evidence is needed
+to establish whether these guidance changes improve execution.
+
+## Scenario work tracking and stop checks
+
+The scenario agent maintains coarse, scenario-scoped work reports through
+[`scenario_work.py`](scripts/scenario_work.py), including dependencies, completion evidence and blocker owners.
+The portal shows these reports without scheduling or authorizing work. A normal first stop check can include
+reported dependency-ready candidates, but they may be stale and must be reconciled with actual evidence and the
+latest user request. A new prompt can receive the same advisory candidates, prioritizing local work.
+The portal summarizes the queue and identifies unresolved prerequisites, including reopened completion claims.
+Interrupted stops and the host's second stop are never blocked by this continuation check.
+The hook cannot guarantee continued execution or that the agent follows the reminder; approval and pause
+boundaries always take precedence. Existing dated session observations are not proof that the updated hook ran.
+
+On 2026-12-27, the Proseware session ended normally after reporting unfinished Bicep and application work as
+`handed_off`; the stop hook emitted no reminder because that status was excluded from its continuation predicate.
+The observed ending was not an Azure denial or timeout. The updated predicate includes pending and partial-stage
+handoff reports, and reference reporting rejects new `handed_off` stage reports in favor of explicit pending work.
+Focused regressions cover next-task dependencies, cancellation, second stops and passive portal display.
+These local checks do not guarantee future host hook execution or model compliance.
 
 ## The colleague's `.agents/skills` directory
 
@@ -158,14 +200,15 @@ not an active workflow.
 
 ## Local portal and industry boundary
 
-Industry and `businessUnits` are independent intake dimensions. Use the exact
-[workflow unit IDs and Generic exclusivity](.github/skills/hack-builder-workflow/SKILL.md):
-Generic means an industry workflow without unit targeting. Scope flows into
+Industry and optional `businessUnits` are independent intake dimensions. Preserve
+supplied labels and historical IDs under the
+[workflow scope contract](.github/skills/hack-builder-workflow/SKILL.md):
+Generic means an industry workflow without unit targeting; missing units are not Generic. Scope flows into
 requirements, personas, business story, app/data, tests and learner/coach content.
 
 The portal's read-only catalog discovers
 `generated-scenarios\*\scenario-manifest.json`, schema version 1. Workers curate
-title, summary, industry, businessUnits, services, pillars, domains, reference-only
+title, summary, industry, businessUnits, services, domains, reference-only
 artifact paths and nullable `{scenarioId, manifestDigest}` source provenance via
 `scripts\scenario_catalog.py refresh --metadata`. Inferred entries stay visibly
 `needs-review` until curated. Discovery and source selection grant no consent.
@@ -180,22 +223,16 @@ The [local portal](portal/README.md) is now visualization only. From the reposit
 python scripts\start_portal.py
 ```
 
-The portal saves intake, opens the selected canonical VS Code agent
-(`az-01-conductor`, `HackCreator Agent` or `m365-challenge-builder`),
+The portal saves intake, opens the Azure scenario or composition VS Code agent
+(`az-01-conductor` or `HackCreator Agent`),
 reads `portal_status.py` JSON reports and displays/exports files.
 All actual implementation, permissions, approvals and deployment happen in VS Code.
 It has no Copilot CLI runner, stage scheduler, Azure setup pipeline or portal decision queue.
 The retired runner code and dashboard have been removed; private state remains diagnostic history only.
 No new timing or successful-agent-execution claim is inferred from this implementation change.
 
-New intake requires explicit confirmation of a registered resource-policy/build route.
-The profile registry is `portal/resource-policy-profiles.json`; each Azure profile points to
-its canonical human-readable resource list and machine-readable constraints.
-FBC selects the Frontier Build Challenge policy and requires a separate M365 fallback handoff.
-M365-only intake selects Not Applicable, requires a list of M365 tools and opens
-`m365-challenge-builder` directly. It creates no Azure reference, resources, deployment or Skillable package.
-For FBC, the user chooses whether the M365 handoff is available after brief confirmation or
-after Skillable package validation. A required button starts the separate handoff; polling never dispatches it.
+The portal does not yet offer M365 route selection or an M365 fallback handoff.
+The separate M365 agent can be selected directly in VS Code for an explicit M365 request.
 
 ### Portal cleanup and retained evidence
 

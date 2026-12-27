@@ -33,10 +33,10 @@ A conceptual pattern is not evidence that its SDK, low-code route or hosted impl
 
 ## Select from the business problem
 
-1. Read the prompt, exact industry, selected `businessUnits`, personas and requested outcome.
+1. Read the prompt, exact industry, any supplied `businessUnits`, personas and requested outcome.
    Identify the trigger, business artifact or action, owner and measurable improvement over the current process.
 1. Tailor authoritative documents, entity relationships, terminology, access boundaries and exceptional cases
-   to that industry and those units. Generic means an industry workflow without department targeting.
+   to that industry and business scope. Generic means an industry workflow without department targeting.
 1. Compare a single-agent tool loop with plausible alternatives. Default to one primary pattern;
    add supporting patterns only for an identified dependency, quality, ownership or risk requirement.
    Do not attempt to demonstrate all 18 or create one agent per selected unit.
@@ -196,7 +196,7 @@ Use `01-requirements.md` and `02-architecture-assessment.md`, not a separate pac
 Record:
 
 - Selected pattern IDs/names, optional overlays, business justification and rejected simpler alternative.
-- Exact industry, `businessUnits`, personas, trigger, expected business output and excluded actions.
+- Exact industry, any supplied `businessUnits`, personas, trigger, expected business output and excluded actions.
 - Runtime roles and ownership; entry point; typed input/output, handoff and state contracts;
   context deliberately withheld.
 - Authoritative grounding/tool sources, synthetic fixture schemas and company/person CSV provenance.
