@@ -27,8 +27,8 @@ that a static resource/SKU check cannot prove.
   or deployment script merely because an older skill/example uses one.
 - Audit the complete transitive resource set, including AVM modules, child/extension resources,
   initialization scripts and both learner/reference modes. Existing resources are not an
-  unreviewed route around the policy. Inline ARM deployments are packaging envelopes only,
-  not permission to hide resources, link external templates or deploy across scopes.
+  unreviewed route around the policy. Inline deployments cannot hide resources or link external
+  templates. Only the reference wrapper below may cross from subscription to its reviewed group.
 - Historical evidence stays unchanged. Existing scenarios are not grandfathered for further
   deployment or new composition; assess their current design against this policy.
   Retired IDs remain readable as historical catalog metadata, never as new intake permissions.
@@ -52,6 +52,8 @@ that a static resource/SKU check cannot prove.
 | Key Vault teardown | Disposable-lab settings do not grant permission to purge any vault. |
 | Synthetic identities | Explicit December 22, 2026 policy maintenance permits intake-supplied fictional identities. |
 | App Insights defaults | Dec 24, 2026: only provider-managed Failure Anomalies and its default action group. |
+| Container Apps diagnostics | Dec 27, 2026: one environment setting to the scenario Log Analytics workspace. |
+| Reference group creation | One reviewed group in a bounded subscription-scoped reference wrapper; never Skillable. |
 
 The owner-approved region/model pairing is listed in Microsoft's
 [Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
@@ -151,8 +153,8 @@ Parent permission never implies permission for every child type. In particular:
 - Foundry: AIServices accounts, direct projects/connections, deployments and capability hosts.
 - Automation: accounts, runbooks, schedules and webhooks, not hybrid workers.
 - Identity: user-assigned identities/federated credentials and constrained Azure role assignments.
-- Monitoring: Log Analytics workspaces and workspace-based Application Insights, plus the narrowly bounded
-  provider-managed default alert footprint below; not arbitrary alert declarations.
+- Monitoring: Log Analytics workspaces and workspace-based Application Insights, the bounded Container Apps
+  diagnostic setting below, and the narrowly bounded provider-managed default alert footprint; not arbitrary alerts.
 - Email: communication services, email services and Azure-managed email domains.
 - Logic/Functions: Consumption workflows, FC1 serverfarms and function apps only.
 
@@ -160,13 +162,68 @@ Unlisted supporting resources require a deliberate policy edit, even if they are
 normally generated automatically. A pre-existing Skillable resource group is deployment scope,
 not permission to create another group or other out-of-list infrastructure.
 
-For author-only validation, a new empty resource group may be created as a separate operation
-only after explicit approval of its exact subscription, name and approved region.
-This does not add `Microsoft.Resources/resourceGroups` to the resource allowlist or permit
-group creation inside delivery templates or initialization scripts. Workload deployment,
-role grants, image/agent publication, account initialization and teardown still require their
-own scoped authorization. All workload resource limits remain unchanged; final Skillable
-delivery continues to target a supplied existing resource group.
+### Reference-validation resource group
+
+For an azd/Bicep reference only, the owner explicitly authorized a subscription-scoped template
+to declare one reviewed `Microsoft.Resources/resourceGroups` resource and deploy one inline
+resource-group-scoped workload module into that same group. Its resource group and workload must
+use the approved region; its module must depend on the group and use incremental mode. This also
+supports retries into the same group; it does not authorize assuming all changes are nondestructive.
+The resource group cannot have tags, conditions or extra properties under this exception.
+For an existing group, inspect the actual state and preview, including possible tag or property changes;
+do not assume that redeclaration preserves them or silently replace existing tags.
+An existing-group reference remains supported. Separate author-only creation of an empty group remains
+possible only with explicit matching write authorization.
+
+Microsoft documents [subscription Bicep deployments](
+https://learn.microsoft.com/azure/azure-resource-manager/bicep/deploy-to-subscription) and the separate
+[azd group-scoped option](https://learn.microsoft.com/azure/developer/azure-developer-cli/resource-group-scoped-deployments).
+[What-if requirements and limitations](https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-what-if)
+include deployment-equivalent Azure permissions and incomplete nested previews. These documents do not grant consent.
+
+The exception does not add resource groups to the general resource allowlist, allow cross-group or
+cross-subscription workloads, or permit group creation in Skillable templates or initialization scripts.
+Skillable challenger and coach ARM templates remain resource-group scoped and target their supplied
+existing group. All other resource, SKU and security restrictions remain unchanged.
+The exact subscription, group, region and operations must be reviewed; policy maintenance or preview
+consent is not deployment consent. Workload deployment, role grants, publication and teardown retain
+their separate authorization boundaries.
+
+### Container Apps diagnostic settings
+
+On December 27, 2026, the owner explicitly requested central policy maintenance to permit the missing
+Container Apps platform-log route. Allow `Microsoft.Insights/diagnosticSettings` only within these bounds:
+
+- At most one declaration in each scenario template, counting inline/nested and conditional declarations.
+  Scope it to a scenario-owned `Microsoft.App/managedEnvironments` resource in the same resource group.
+  This does not allow diagnostic settings on other services, individual container apps or subscriptions.
+- Send only to the scenario's existing same-resource-group Log Analytics workspace. Use explicit
+  `resourceId(type, name)` expressions for `scope` and `workspaceId`; names may use ordinary ARM expressions.
+  Cross-group/subscription forms, literal externally supplied IDs and indirect/unproven ID expressions
+  fail the static checker. Verify actual target ownership and resolved IDs before deployment.
+- Require `logAnalyticsDestinationType: 'Dedicated'` and exactly one enabled entry each for
+  `ContainerAppConsoleLogs` and `ContainerAppSystemLogs`. No category groups, duplicate categories or custom logs.
+  An optional single enabled `AllMetrics` entry is permitted.
+- No Storage, Event Hub, partner destinations or other destination properties. No keys or credentials.
+  Entry retention policies must be absent or exactly `{enabled: false, days: 0}`; the workspace's existing
+  30-day retention and daily ingestion cap continue to govern storage and cost.
+- Configure the environment's log destination as `azure-monitor` and explicitly declare this setting
+  through the reviewed Bicep/azd deployment. Unlike the Application Insights defaults below, this setting
+  is not provider-managed-only and is not assumed to appear automatically.
+- Include the route, log content, ingestion costs and resource scope in the deployment review.
+  Do not emit credentials, protected fixtures or sensitive account data into console logs.
+  After authorized deployment, verify the actual setting, destination, categories and arriving system/console logs.
+  Static validation does not prove resource ownership, ingestion, effective permissions or runtime success.
+
+This maintenance permits local policy-compliant authoring and validation, not Azure writes, deployment,
+additional permissions, scenario suitability, event rollout or publication. Other diagnostics remain denied.
+It does not change historical evidence or approval fingerprints. Workspace caps and identity/security rules remain intact.
+
+Microsoft documents the required setting in [Container Apps logging options][container-apps-logs]
+and the extension-resource schema in [Diagnostic Settings ARM/Bicep reference][diagnostic-settings-schema].
+
+[container-apps-logs]: https://learn.microsoft.com/azure/container-apps/log-options
+[diagnostic-settings-schema]: https://learn.microsoft.com/azure/templates/microsoft.insights/diagnosticsettings
 
 ### Application Insights provider-managed monitoring
 
@@ -206,7 +263,7 @@ Use the existing checker with a JSON object whose `resources` array contains the
 actual authorized reads of each component, its rule and default group:
 
 ```powershell
-python scripts\resource_policy.py <compiled-template.json> `
+python scripts\resource_policy.py <compiled-reference.json> --reference `
   --application-insights-inventory <actual-monitoring-inventory.json>
 ```
 
@@ -307,10 +364,13 @@ Keep teardown explicit and scoped to a confirmed disposable lab; never purge aut
 Before deployment and before review/composition, compile the actual Bicep to ARM and run:
 
 ```powershell
-python scripts\resource_policy.py <compiled-template.json>
+python scripts\resource_policy.py <compiled-reference.json> --reference
+python scripts\resource_policy.py <compiled-delivery-template.json>
 ```
 
-Run this for reference and starter/coach templates, including all inline modules.
+The reference option accepts an existing-group template or the bounded subscription wrapper;
+it never authorizes Azure operations or changes delivery validation. The default checker remains
+mandatory for starter/coach and Skillable templates, including all inline modules.
 The checker uses only the repository policy: no prompt override or alternate-policy flag.
 It rejects unlisted resource types, forbidden SKUs, checked cap violations and unresolved
 policy-constrained values. Constrained ARM parameters need bounded `allowedValues`;

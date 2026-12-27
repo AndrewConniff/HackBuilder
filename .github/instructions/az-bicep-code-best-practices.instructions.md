@@ -14,7 +14,7 @@ Unlisted infrastructure, extension resources and weaker security are not authori
 | Rule              | Standard                                                                    |
 | ----------------- | --------------------------------------------------------------------------- |
 | Region            | The policy-approved region; currently `westus3`                             |
-| Resource group    | The reviewed existing resource group; see below                             |
+| Resource group    | Reference wrapper or reviewed existing group; see below                     |
 | Unique suffix     | `var uniqueSuffix = uniqueString(resourceGroup().id)` in main.bicep         |
 | AVM first         | Prefer Azure Verified Modules; use the documented policy-safe fallback below |
 | Tags              | See the [reference tagging rules](../skills/az-scenario-bicep/SKILL.md)    |
@@ -49,11 +49,17 @@ var kvName = 'kv-${take(projectName, 10)}-${environment}-${take(uniqueSuffix, 6)
 
 ## Resource Group Scope
 
-Use the reviewed existing resource group and the policy's resource-group scope.
-Do not create a resource group or a `Microsoft.Resources/tags` extension in a delivery template:
-neither type is on the current allowlist. Creating an author-validation group is a separate,
-explicitly authorized operation subject to the policy. Resource-group tag changes must not
-replace existing tags or bypass the policy or tenant security controls.
+For new azd references, use a subscription-scoped entrypoint declaring the reviewed group and
+one resource-group-scoped inline workload module, within the
+[reference exception](../skills/hack-builder-workflow/references/allowed-azure-resources.md#reference-validation-resource-group).
+Pass the same resolved group name to both, depend on the group, use incremental mode and validate the
+compiled entrypoint with `python scripts\resource_policy.py <compiled-reference.json> --reference`.
+Existing group-scoped references remain supported; do not silently retarget an active scenario.
+The subscription deployment's location is the deployment-record location and must be explicitly reviewed.
+
+Skillable delivery must instead use a separate resource-group-scoped ARM template for its supplied existing group.
+Never include `Microsoft.Resources/resourceGroups` or a `Microsoft.Resources/tags` extension in that template.
+Resource-group tag changes must not replace existing tags or bypass the policy or tenant security controls.
 
 ## Parameters
 
@@ -110,9 +116,14 @@ permitted roles, report the conflict rather than assigning a broader role.
 
 ## Diagnostic Settings Pattern
 
-`Microsoft.Insights/diagnosticSettings` is not currently allowlisted and must not
-be deployed unless the central policy is explicitly maintained.
-Do not disable required logging or use an unapproved shared-key path as a substitute.
+The central policy permits one explicit `Microsoft.Insights/diagnosticSettings` declaration per scenario
+for a scenario-owned Container Apps managed environment and its same-group Log Analytics workspace.
+Follow the [bounded diagnostic-settings rules](
+../skills/hack-builder-workflow/references/allowed-azure-resources.md#container-apps-diagnostic-settings):
+both enabled console/system log categories, Dedicated tables, optional AllMetrics, no other destinations.
+Use direct same-group `resourceId(type, name)` expressions so the checker can prove the resource scopes.
+This is not permission for arbitrary diagnostics or Azure writes. Do not disable required logging or use
+an unapproved shared-key path as a substitute. Validate actual ingestion after authorized deployment.
 
 ## Module Outputs (MANDATORY)
 
@@ -186,7 +197,9 @@ infra:
 ```bash
 bicep build main.bicep
 bicep lint main.bicep
-az deployment group what-if --resource-group rg-example --template-file main.bicep
+python scripts\resource_policy.py <compiled-reference.json> --reference
+# After explicit authorization and parameter resolution, for a subscription-scoped reference:
+az deployment sub what-if --location <reviewed-location> --template-file main.bicep --parameters main.bicepparam
 ```
 
 ## 🚀 To Actually Deploy

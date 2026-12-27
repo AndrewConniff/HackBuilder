@@ -32,7 +32,8 @@ do not install shared SDKs or repair PATH from a scenario worker.
 
 First enforce the [repository resource policy](
 ../hack-builder-workflow/references/allowed-azure-resources.md) against the compiled ARM template:
-`python scripts\resource_policy.py <compiled-template.json>`.
+`python scripts\resource_policy.py <compiled-reference.json> --reference`.
+Use the default checker without `--reference` for Skillable delivery templates.
 This is a local hard gate, not live Azure Policy enforcement. Unresolved regions, versions,
 caps and unprovable constrained expressions block the affected deployment.
 Review script-created resources, ownership, authentication and synthetic data separately.
@@ -182,7 +183,8 @@ Application Insights' [bounded provider-managed defaults](
 ../hack-builder-workflow/references/allowed-azure-resources.md#application-insights-provider-managed-monitoring)
 are allowed by central policy and need not exist before provisioning. Do not declare them in ARM or treat
 their expected automatic creation as an unlisted-resource blocker. After separately authorized provisioning,
-collect actual component/rule/group records and validate with `resource_policy.py --application-insights-inventory`.
+collect actual component/rule/group records and validate with
+`resource_policy.py <compiled-reference.json> --reference --application-insights-inventory <inventory.json>`.
 Verify those records against reviewed targets and deployed outputs; never substitute a static check for live proof.
 Unexpected configurations or unverified reads still block completion.
 
@@ -243,9 +245,12 @@ First resolve [builder-owned resource-group targets](
 ../hack-builder-workflow/SKILL.md#builder-owned-resource-group-targets) using the shared local target helper.
 A new resource-group name is builder-owned configuration, not a required business answer.
 Preserve actual reviewed targets and local azd settings; do not ask the user to invent a name.
-If the planned group does not exist, keep group-scoped validation/what-if pending as an installation dependency
-and disclose it in the consolidated review. Never create a group under read-only authority or report the
-dependency as a missing user input. Use a subscription-scoped preview only within its actual authorized scope.
+If the planned group does not exist, keep an existing group-scoped validation/what-if pending as an
+installation dependency and disclose it in the consolidated review. For a policy-compliant subscription
+reference wrapper, attempt subscription what-if only within its actual authorized scope, with the reviewed
+group name and concrete parameters. It can fail or omit nested changes while the group is absent.
+Never mark omitted, ignored or unresolved changes as passed. Never create a group under read-only authority
+or report the dependency as a missing user input.
 
 Inspect the compiled template and the exact parameter source used by the planned command.
 Resolve every required parameter, including environment-variable references and placeholders
@@ -340,6 +345,13 @@ $providers | ForEach-Object {
 Run Gate 6 only after Gate 4 has verified concrete parameter values for this exact
 template invocation. A successful local build or a parameter file containing environment
 variable placeholders does not prove ARM received valid values.
+Select the command matching the actual template scope and confirmed subscription. Azure what-if may
+require the same Azure permissions as deployment, even though what-if does not itself deploy resources.
+Authorization to preview is not permission to deploy; an azd preview can separately perform initialization
+writes. Review actual `Ignore`, unresolved nested-resource and provider limitations, not just error counts.
+Azure CLI versions before 2.75.0 do not show what-if diagnostics for unanalyzed parts; without
+adequate diagnostics and independently verified coverage, an apparently complete preview is not proof.
+If the exact workload changes cannot be evaluated, keep the dependent readiness gate pending.
 
 ```powershell
 # Resource group scoped
@@ -350,7 +362,7 @@ az deployment group what-if `
 
 # Subscription scoped
 az deployment sub what-if `
-  --location eastus2 `
+  --location {reviewed-deployment-record-location} `
   --template-file generated-scenarios/{project}/infra/main.bicep `
   --parameters generated-scenarios/{project}/infra/main.bicepparam
 ```

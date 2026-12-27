@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import ipaddress
 import itertools
@@ -29,7 +30,10 @@ GLOBAL_TYPES = {
     "microsoft.alertsmanagement/smartdetectoralertrules",
     "microsoft.insights/actiongroups",
 }
-UNLOCATED_TYPES = {"microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions"}
+UNLOCATED_TYPES = {
+    "microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions",
+    "microsoft.insights/diagnosticsettings",
+}
 
 
 class TemplateContext(dict):
@@ -165,8 +169,137 @@ def check_fields(resource: dict, template: dict, rules: dict) -> None:
                         raise ValueError(f"{path}={value} exceeds its allowed policy bounds.")
 
 
+def same_group_resource_type(identifier: object) -> str:
+    """Require an explicit resourceId(type, name) that cannot select another group or subscription."""
+    match = (
+        re.fullmatch(r"\[resourceId\('([^']+)',\s*(.+)\)\]", identifier, re.IGNORECASE)
+        if isinstance(identifier, str) else None
+    )
+    if not match:
+        raise ValueError("Resource scope needs a direct same-group resourceId(type, name) expression.")
+    name = match[2]
+    if "/" in name or "[" in name or "]" in name:
+        raise ValueError("Same-group resource names cannot contain resource paths.")
+    depth = 0
+    quoted = False
+    for character in name:
+        if character == "'":
+            quoted = not quoted
+        elif not quoted:
+            if character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+                if depth < 0:
+                    raise ValueError("Invalid same-group resourceId name expression.")
+            elif character == "," and depth == 0:
+                raise ValueError("Same-group resourceId cannot select another group or subscription.")
+    if quoted or depth != 0 or not name.strip():
+        raise ValueError("Invalid same-group resourceId name expression.")
+    return match[1].lower()
+
+
+def check_diagnostic_settings(resource: dict, template: dict, configuration: dict) -> None:
+    """Bound the explicitly declared Container Apps log route, not arbitrary diagnostics."""
+    scope_type = same_group_resource_type(resource.get("scope"))
+    if scope_type not in {item.lower() for item in configuration["allowedScopeTypes"]}:
+        raise ValueError("Diagnostic settings may target only a scenario Container Apps managed environment.")
+    if any(key in resource for key in ("subscriptionId", "resourceGroup")):
+        raise ValueError("Diagnostic settings cannot override the scenario deployment scope.")
+    properties_options = field_values(resource, "properties", template)
+    for properties in properties_options:
+        for resolved in values(properties, template):
+            if not isinstance(resolved, dict) or set(resolved) - {
+                "workspaceId", "logAnalyticsDestinationType", "logs", "metrics",
+            }:
+                raise ValueError("Diagnostic settings allow only the scenario Log Analytics destination.")
+            if same_group_resource_type(resolved.get("workspaceId")) != "microsoft.operationalinsights/workspaces":
+                raise ValueError("Diagnostic settings must use a same-group Log Analytics workspace.")
+            logs_options = values(resolved["logs"], template)
+            metrics_options = values(resolved.get("metrics", []), template)
+            for options, is_log in ((logs_options, True), (metrics_options, False)):
+                categories = configuration["allowedLogCategories" if is_log else "allowedMetricCategories"]
+                for entries in options:
+                    if not isinstance(entries, list) or len(entries) > (2 if is_log else 1):
+                        raise ValueError("Diagnostic settings permit two log categories and at most one AllMetrics entry.")
+                    for entry in entries:
+                        if (not isinstance(entry, dict) or set(entry) - {"category", "enabled", "retentionPolicy"}
+                                or entry.get("enabled") is not True or entry.get("category") not in categories):
+                            raise ValueError("Diagnostic entries must use explicit enabled categories without category groups.")
+                        retention = entry.get("retentionPolicy", {"enabled": False, "days": 0})
+                        if (not isinstance(retention, dict) or set(retention) != {"enabled", "days"}
+                                or retention["enabled"] is not False or type(retention["days"]) is not int
+                                or retention["days"] != 0):
+                            raise ValueError("Diagnostic retention must remain disabled; workspace retention governs storage.")
+                    if is_log and {item["category"] for item in entries} != set(categories):
+                        raise ValueError("Diagnostic settings need both distinct Container Apps log categories.")
+
+
 def validate_template(template: dict, *, notices: list[str] | None = None) -> None:
     _validate_template(template, load_policy(), author_validation=False, notices=notices)
+
+
+def validate_reference_template(template: dict, *, notices: list[str] | None = None) -> None:
+    """Validate a reference wrapper without extending the delivery allowlist."""
+    policy = load_policy()
+    configuration = policy["referenceDeployment"]
+    schema = template.get("$schema")
+    if schema != configuration["subscriptionSchema"]:
+        if schema not in (None, "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"):
+            raise ValueError("Reference deployment requires a resource-group or subscription ARM template.")
+        _validate_template(template, policy, author_validation=False, notices=notices)
+        return
+    resources = template.get("resources")
+    if not isinstance(resources, list) or not all(isinstance(item, dict) for item in resources):
+        raise ValueError("A subscription reference requires an explicit root resource array.")
+    group_type = configuration["resourceGroupType"].lower()
+    groups = [item for item in resources if str(item.get("type", "")).lower() == group_type]
+    deployments = [item for item in resources if str(item.get("type", "")).lower() == "microsoft.resources/deployments"]
+    if len(groups) != configuration["maximumResourceGroups"] or len(deployments) != 1 or len(resources) != 2:
+        raise ValueError("A subscription reference requires exactly one resource group and one workload module.")
+    group, deployment = groups[0], deployments[0]
+    if set(group) - {"type", "apiVersion", "name", "location"}:
+        raise ValueError("The reference resource group cannot include tags, conditions or extra properties.")
+    name = group.get("name")
+    if not isinstance(name, str) or not name:
+        raise ValueError("The reference resource group requires a name.")
+    match = REFERENCE.fullmatch(name)
+    if name.startswith("["):
+        if not match or match[1].lower() != "parameters":
+            raise ValueError("The reference resource-group name must be a literal or direct string parameter.")
+        parameters = template.get("parameters", {})
+        parameter = parameters.get(match[2], {}) if isinstance(parameters, dict) else {}
+        if not isinstance(parameter, dict) or str(parameter.get("type", "")).lower() != "string":
+            raise ValueError("The reference resource-group name parameter must be declared as a string.")
+        name_expression = name[1:-1]
+    elif re.fullmatch(r"[A-Za-z0-9._()\-]{1,90}", name) and not name.endswith("."):
+        name_expression = f"'{name}'"
+    else:
+        raise ValueError("The literal reference resource-group name is invalid.")
+    if deployment.get("resourceGroup") != name or any(key in deployment for key in ("scope", "subscriptionId")):
+        raise ValueError("The reference workload module must target the one declared resource group.")
+    if set(deployment) - {"type", "apiVersion", "name", "resourceGroup", "dependsOn", "properties"}:
+        raise ValueError("The reference workload module cannot include conditions or extra properties.")
+    dependency = f"[subscriptionResourceId('Microsoft.Resources/resourceGroups', {name_expression})]"
+    dependencies = deployment.get("dependsOn")
+    if not isinstance(dependencies, list) or dependency not in dependencies:
+        raise ValueError("The reference workload module must depend on its declared resource group.")
+    properties = deployment.get("properties")
+    if not isinstance(properties, dict) or not isinstance(properties.get("template"), dict):
+        raise ValueError("The reference workload module must embed its ARM template.")
+    if (set(properties) - {"expressionEvaluationOptions", "mode", "parameters", "template"}
+            or properties.get("mode") != "Incremental"
+            or properties.get("expressionEvaluationOptions") != {"scope": "inner"}):
+        raise ValueError("The reference workload module must use inline, inner-scope incremental deployment.")
+    group_schema = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
+    if properties["template"].get("$schema") != group_schema:
+        raise ValueError("The reference workload module must use the resource-group ARM schema.")
+    normalized = copy.deepcopy(template)
+    for resource in normalized["resources"]:
+        if str(resource.get("type", "")).lower() == "microsoft.resources/deployments":
+            del resource["resourceGroup"]
+    effective = {**policy, "resourceTypes": {**policy["resourceTypes"], configuration["resourceGroupType"]: {}}}
+    _validate_template(normalized, effective, author_validation=False, reference_validation=True, notices=notices)
 
 
 def reference_notices(resource: dict, resource_type: str) -> list[str]:
@@ -204,15 +337,16 @@ def reference_notices(resource: dict, resource_type: str) -> list[str]:
 
 
 def _validate_template(template: dict, policy: dict, *, author_validation: bool,
-                       notices: list[str] | None = None) -> None:
+                       notices: list[str] | None = None, reference_validation: bool = False) -> None:
     if "resources" not in template:
         raise ValueError("A compiled ARM template must declare resources, even when the array is empty.")
     allowed = {name.lower(): rules for name, rules in policy["resourceTypes"].items()}
     storage_count = 0
+    diagnostic_count = 0
     workload_region: str | None = None
 
     def inspect(document: dict, parent_type: str = "") -> None:
-        nonlocal storage_count, workload_region
+        nonlocal storage_count, diagnostic_count, workload_region
         if not author_validation and document.get("metadata", {}).get("fbcPurpose") == "author-validation":
             raise ValueError("Author-validation artifacts are not delivery templates.")
         resources = document.get("resources", [])
@@ -232,6 +366,15 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
             if parent_type and "." not in resource_type.split("/")[0]:
                 resource_type = f"{parent_type}/{resource_type}"
             resource_type = resource_type.lower()
+            if (reference_validation and resource_type == "microsoft.resources/resourcegroups"
+                    and document is not template):
+                raise ValueError("Only the single root reference resource group may be declared.")
+            if reference_validation and any(key in resource for key in ("subscriptionId", "resourceGroup")):
+                raise ValueError("Reference resources cannot target another subscription or resource group.")
+            if reference_validation and "scope" in resource:
+                scope_type = same_group_resource_type(resource["scope"])
+                if scope_type not in allowed or scope_type == "microsoft.resources/resourcegroups":
+                    raise ValueError("Reference resource scope must target an allowed same-group resource.")
             if resource_type == "microsoft.resources/deployments":
                 properties = resource.get("properties", {})
                 if (
@@ -250,6 +393,12 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                         notices.append(notice)
             try:
                 check_fields(resource, document, allowed[resource_type])
+                if resource_type == "microsoft.insights/diagnosticsettings":
+                    diagnostic_count += 1
+                    configuration = policy["diagnosticSettings"]
+                    if diagnostic_count > configuration["maximumDeclarations"]:
+                        raise ValueError("Only one Container Apps diagnostic setting is allowed per scenario template.")
+                    check_diagnostic_settings(resource, document, configuration)
                 regional = resource_type.count("/") == 1 and resource_type not in UNLOCATED_TYPES
                 locations = field_values(resource, "location", document, optional=not regional)
                 for location in locations:
@@ -529,6 +678,8 @@ def validate_author_validation_template(template: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("template", type=Path, help="Compiled ARM JSON, including inline modules.")
+    parser.add_argument("--reference", action="store_true",
+                        help="Validate a reference deployment, including its bounded subscription wrapper.")
     parser.add_argument("--application-insights-inventory", type=Path,
                         help="JSON with actual Application Insights, default alert and action-group resource reads.")
     args = parser.parse_args()
@@ -537,7 +688,10 @@ def main() -> int:
         if not isinstance(template, dict):
             raise ValueError("The compiled ARM template must be an object.")
         notices: list[str] = []
-        validate_template(template, notices=notices)
+        if args.reference:
+            validate_reference_template(template, notices=notices)
+        else:
+            validate_template(template, notices=notices)
         if args.application_insights_inventory:
             inventory = json.loads(args.application_insights_inventory.read_text(encoding="utf-8-sig"))
             if not isinstance(inventory, dict):

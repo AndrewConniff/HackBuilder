@@ -64,8 +64,8 @@ main { min-width: 0; }
 .brief-document[open] .brief-document-heading { border-bottom: 2px dashed var(--line);
   margin-bottom: 18px; padding-bottom: 12px; }
 .brief-document-label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
-.brief-document-label, .brief-document #brief-document-title, .brief-review-cue { display: block; }
-.brief-document #brief-document-title { font-size: 23px; font-weight: 700; }
+.brief-document-label, .brief-document-title, .brief-review-cue { display: block; }
+.brief-document-title { font-size: 23px; font-weight: 700; }
 .brief-review-cue { font-weight: 700; }
 .brief-document[data-attention="true"] { border-top-color: #9a4c13; outline: 2px solid #b7772c; outline-offset: 3px; }
 .brief-document[data-attention="true"] .brief-review-cue { color: #85400f; }
@@ -164,9 +164,12 @@ summary { cursor: pointer; font-weight: 600; }
 .stage-history [data-status="waiting_for_user"] { border: 2px solid var(--accent); }
 .stage-history .milestone-action { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
 .stage-history .milestone-actions { grid-column: 2 / -1; }
+.stage-history .milestone-other-actions { grid-column: 2 / -1; min-width: 0; }
 .stage-history #brief-panel, .stage-history #deployment-review, .stage-history #deployment-summary,
 .stage-history #suitability-review, .stage-history #suitability-unavailable, .stage-history #diagram-panel {
   grid-column: 2 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.stage-history #diagram-panel.brief-document {
+  border-top: 6px solid #8661c5; padding: 28px clamp(16px, 4vw, 36px); }
 .stage-history #diagram-panel figure { margin: 16px 0; }
 .stage-history #diagram-panel figcaption { margin-bottom: 8px; font-weight: 600; }
 .stage-history #diagram-panel img { display: block; max-width: 100%; height: auto; }

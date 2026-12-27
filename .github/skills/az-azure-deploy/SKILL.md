@@ -166,6 +166,20 @@ azd up --no-prompt
 
 When you only need to deploy Bicep templates without application code:
 
+New references use the policy-bounded subscription wrapper and one reviewed group. The module
+and azd parameter values must target that same group; verify the exact deployed template and
+target in the review. Skillable ARM remains a separate group-scoped delivery artifact.
+An authorized subscription what-if may be attempted before group creation, but absent or unresolved
+nested changes are not a successful full preview. What-if can require deployment-equivalent Azure
+permissions; a preview request is not authorization to write.
+
+For a resource-group-scoped template, `azd provision --preview` may offer to create a missing group
+during initialization before ARM what-if runs. This is an Azure write, even though what-if itself is a preview.
+The [azd 1.41 provider](https://github.com/Azure/azure-dev/blob/d277f37ccfe19749cae4b21bd72fc0fbf19c4f5c/cli/azd/pkg/infra/provisioning/bicep/bicep_provider.go#L328-L332)
+and [resource-group prompt](https://github.com/Azure/azure-dev/blob/d277f37ccfe19749cae4b21bd72fc0fbf19c4f5c/cli/azd/pkg/prompt/prompter.go#L291-L367)
+show this behavior. Verify the installed version and target; never allow creation under read-only consent.
+Reuse matching existing write authorization or obtain the narrowly scoped missing authorization first.
+
 ```powershell
 # Preview changes before provisioning
 azd provision --preview

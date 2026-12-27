@@ -33,16 +33,45 @@ the same stage that the latest-status display would otherwise replace. It shows 
 the milestone checklist still retains the latest report for every stage.
 Older stage summaries remain visible without rewriting historical evidence. Unreported activity is never inferred.
 Waiting milestones identify where a response is needed and can open the existing VS Code chat.
-Brief, deployment and suitability reviews appear beside their corresponding milestones.
+Brief and suitability reviews appear beside their corresponding milestones. The deployment review appears under
+Azure deployment, even when the agent reports its pending decision under another milestone; reported statuses remain
+unchanged. If the deployment milestone is unavailable, the review stays beside the reported milestone.
+Readiness preparation, checks and decisions are reported under Azure deployment. Typed authorization reports
+from older agents using Architecture or Local validation are recorded under deployment without changing earlier
+design completion reports. The panel highlights incomplete or unreported preparation without repeating completed
+milestones.
+When equally urgent decisions are pending, a current deployment authorization takes precedence;
+older unresolved reports remain visible.
 When the diagrams milestone is reported complete, its collapsed viewer shows the listed architecture and
 runtime PNGs. Missing files and preview errors are reported without changing the milestone status.
-Request details and stop send directly; request changes opens an editable draft.
+Request details and stop send directly; request changes opens an editable draft. When a deployment review is shown,
+these secondary options are under **Other actions**.
 **Continue within existing approvals** asks the agent to proceed only within previously granted authority.
 It grants nothing new and is not shown alongside a reviewed authorization or summary-response action,
 or while a readiness-authorization request needs clarification.
 For a reviewed scope, use the single **Authorize reviewed read-only checks and continue** or
 **Authorize reviewed Azure deployment and continue** action instead. Its panel appears before secondary
 chat navigation, with the full review below the action. No separate Continue or Open chat action is required.
+First authorize the specifically reviewed read-only checks if needed. The scenario agent performs them and records
+their results, failures and limitations. It reports a deployment-ready decision only after all required
+pre-deployment checks pass and Bicep, application and local validation are reported complete.
+Review those results and the exact scope before the separate deployment action. The portal displays the agent's
+report; it does not independently verify readiness. A deferred or failed check is not a pass and the agent must not
+bypass its required gate. Existing matching consent remains valid and is not routinely requested again.
+Earlier deployment-authorization reports did not assert that all checks passed, so they require an updated agent
+report before the new action is offered. **Ask agent to update readiness results** grants no new authority.
+If a group-scoped what-if needs a missing resource group, it remains pending; `azd provision --preview` may offer
+to create that group first. Any missing write authorization must be obtained separately in chat.
+Checks inherently requiring deployed resources remain post-deployment.
+The deployment report is displayed only for an agent-reported completed or failed attempt. Before then, any
+deployment-details excerpt is labeled as existing agent notes, not proof of readiness or deployment.
+The legacy "Step 5" title was an artifact-template label, not a portal milestone; saved files are unchanged.
+If the pending report does not identify the decision, **Ask agent to prepare readiness checks** sends a
+fingerprint-bound clarification request to the existing chat. It grants no Azure query or deployment authority.
+The deployment panel also shows any workspace-wide System results, which do not establish scenario-specific
+target, permissions, policy, quota or what-if readiness.
+An older portal server cannot offer the updated deployment-approval action: when active work has safely stopped,
+restart the portal and reload the page. The portal never stops it automatically.
 An approval action is available only with the relevant current review. If the agent has not saved one, request
 the details or open VS Code chat; the portal cannot reconstruct the full request from a short status report.
 Earlier running reports are labelled as earlier reports while a later decision is pending; they do not prove
@@ -161,13 +190,10 @@ description, architecture, diagrams, Bicep, application, local tests, Azure depl
 and suitability approval. The four hack-authoring stages appear separately in **Create hack**:
 challenges, participant starter, private coach materials and package validation. Each list has its own completion count.
 Completed stages stay visible beside pending or blocked stages.
-Once Azure deployment is reported, its milestone shows the current `06-deployment-summary.md` inline when available.
-Review the what-if results and stated limitations there; the summary is not proof of deployment or authorization.
-When the deployment stage is waiting for your input and no separate deployment review is available, review and
-confirm the summary, then select its approval button. It sends a response directly to the existing agent,
-approving continuation only within existing authorization, not additional Azure or directory scope.
-If the summary or pending status changes, review the updated document again.
-When a separate deployment review exists, use its approval control instead. Its approval also
+The deployment milestone shows `06-deployment-summary.md` after an agent-reported completed or failed attempt.
+Before then, its deployment-details section may appear as clearly labeled existing notes within the review.
+The notes and summary are not proof of deployment or authorization. Use the current deployment review's
+authorization control instead of approving a historical summary. Its approval also
 authorizes necessary read-only Azure readiness, quota and what-if checks for the reviewed targets, subject to your
 explicit restrictions. It does not authorize separate Entra operations or role assignments or privilege changes
 beyond the reviewed scope.
@@ -175,7 +201,9 @@ When the agent reports a genuinely missing read-only readiness decision with
 `--decision readiness-authorization`, the portal shows a separate read-only action instead of deployment approval
 when the review has a populated `## Read-only readiness authorization` section.
 The agent must first reconcile prior user responses and reuse matching permission; the tag itself grants nothing.
-Existing reports without a decision tag retain their previous display until the agent updates them.
+Deployment approval requires the agent's explicit `deployment-ready-authorization` report and completed
+Bicep, application and local-validation reports. Earlier or untyped reports offer a non-authorizing update
+request instead of guessing that readiness passed.
 The agent completes and reports architecture and design diagrams before changing infrastructure or application
 code. If implementation is reported while a design prerequisite remains incomplete, the portal shows the
 inconsistent reports and a notice; it does not hide work or schedule the agent. Diagrams are checked against

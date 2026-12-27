@@ -144,13 +144,54 @@ class ConversationTests(unittest.TestCase):
         folder = self.studio.folder(self.slug)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "deployment-review.md").write_text("# Reviewed deployment\n", encoding="utf-8")
-        portal_status.report(self.root, self.slug, "architecture", "waiting_for_user", "Review deployment")
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review deployment",
+                             decision="deployment-ready-authorization",
+                             completed_stages={stage: "Verified" for stage in (
+                                 "bicep", "application", "local-validation")})
         data = {**self.data, "deploymentReviewFingerprint": self.studio.deployment_review(self.slug)["fingerprint"]}
         with (patch.object(portal.scenario_chat, "resolve", return_value={"resource": self.resource}),
               patch.object(self.studio, "chat_bridge", side_effect=self.bridge),
               patch.object(portal.hack_workflow, "record_decision") as approve):
             self.assertEqual("dispatched", self.studio.send_message(data)["status"])
             approve.assert_not_called()
+
+    def test_untyped_review_cannot_be_sent_as_deployment_authorization(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "deployment-review.md").write_text("# Reviewed deployment\n", encoding="utf-8")
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review proposal")
+        review = self.studio.deployment_review(self.slug)
+        self.assertFalse(review["canApprove"])
+        with patch.object(self.studio, "chat_bridge") as bridge:
+            with self.assertRaisesRegex(ValueError, "pending decision changed"):
+                self.studio.send_message({**self.data, "deploymentReviewFingerprint": review["fingerprint"]})
+            bridge.assert_not_called()
+
+    def test_deployment_requires_ready_report_and_completed_local_milestones(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "deployment-review.md").write_text("# Reviewed deployment\n", encoding="utf-8")
+        (folder / "06-deployment-summary.md").write_text("# Existing notes\n", encoding="utf-8")
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Legacy decision",
+                             decision="deployment-authorization",
+                             completed_stages={stage: "Verified" for stage in (
+                                 "bicep", "application", "local-validation")})
+        review = self.studio.deployment_review(self.slug)
+        self.assertFalse(review["canApprove"])
+        self.assertFalse(self.studio.deployment_summary(self.slug)["canRespond"])
+        with patch.object(self.studio, "chat_bridge") as bridge:
+            with self.assertRaisesRegex(ValueError, "pending decision changed"):
+                self.studio.send_message({**self.data, "deploymentReviewFingerprint": review["fingerprint"]})
+            bridge.assert_not_called()
+
+        portal_status.report(self.root, self.slug, "application", "failed", "Build failed", preserve_current=True)
+        portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Ready report",
+                             decision="deployment-ready-authorization")
+        self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
+        portal_status.report(self.root, self.slug, "application", "completed", "Build verified", preserve_current=True)
+        self.assertTrue(self.studio.deployment_review(self.slug)["canApprove"])
+        portal_status.report(self.root, self.slug, "requirements", "blocked", "Resolve blocker", preserve_current=True)
+        self.assertFalse(self.studio.deployment_review(self.slug)["canApprove"])
 
     def test_review_hash_is_file_verifiable_and_survives_display_only_reports(self) -> None:
         folder = self.studio.folder(self.slug)
@@ -164,9 +205,12 @@ class ConversationTests(unittest.TestCase):
             ("deploymentSummaryFingerprint", "deployment-summary", self.studio.deployment_summary),
         ):
             with self.subTest(kind=kind):
-                decision = "readiness-authorization" if kind == "readiness" else None
+                decision = {"readiness": "readiness-authorization",
+                            "deployment": "deployment-ready-authorization"}.get(kind)
                 portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Review target",
-                                     decision=decision)
+                                     decision=decision, completed_stages=(
+                                         {stage: "Verified" for stage in ("bicep", "application", "local-validation")}
+                                         if kind == "deployment" else None))
                 review = read_review(self.slug)
                 self.assertEqual(hashlib.sha256(content).hexdigest(), review["fingerprint"])
                 portal_status.report(self.root, self.slug, "deployment", "waiting_for_user", "Still awaiting response",
@@ -214,6 +258,25 @@ class ConversationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "readiness review or pending decision changed"):
                 self.studio.send_message({**data, "requestId": "b" * 32})
             bridge.assert_not_called()
+
+    def test_readiness_scope_allows_nested_headings_but_not_empty_sections(self) -> None:
+        folder = self.studio.folder(self.slug)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / "deployment-review.md"
+        portal_status.report(self.root, self.slug, "architecture", "waiting_for_user", "Authorize readiness",
+                             decision="readiness-authorization")
+        for content in (
+            "## Read-only readiness authorization\n### Scope\nRead selected-target quota.\n## Deployment\n",
+            "## Read-only readiness authorization\r\n### Scope\r\nRead selected-target quota.\r\n## Deployment\r\n",
+        ):
+            path.write_bytes(content.encode("utf-8"))
+            self.assertTrue(self.studio.deployment_review(self.slug)["canAuthorizeReadiness"])
+        for content in (
+            "## Read-only readiness authorization\n### Scope\n## Deployment\nRead quota.\n",
+            "## Read-only readiness authorization\n## Deployment\nRead quota.\n",
+        ):
+            path.write_text(content, encoding="utf-8")
+            self.assertFalse(self.studio.deployment_review(self.slug)["canAuthorizeReadiness"])
 
     def test_pending_continuation_rejects_changed_stage_or_phase(self) -> None:
         portal_status.report(self.root, self.slug, "architecture", "waiting_for_user", "Continue?")

@@ -12,15 +12,20 @@ let diagramSignature = "";
 let selectionVersion = 0;
 let reviewContext = null;
 let reviewSignature = "";
+let readinessEvidenceSignature = "";
+let preparationOutcomesSignature = "";
+let scopingContentSignature = "";
 let deploymentSummaryContext = null;
 let deploymentSummarySignature = "";
 let deploymentSummarySupported = false;
 let readinessDecisionSupported = false;
+let deploymentDecisionSupported = false;
 let milestoneActionsSupported = false;
 let suitabilityContext = null;
 let suitabilitySupported = false;
 const suitabilityRequests = new Map();
 const milestoneRequests = new Map();
+const expandedMilestoneActions = new Set();
 let scopingDraftSlug = "";
 let scopingPendingSlug = "";
 let briefDisplayKey = "";
@@ -28,6 +33,8 @@ let systemBusy = false;
 let systemReport = null;
 let systemIdentity = null;
 let projectSignature = "";
+const boardSignatures = new Map();
+const milestoneSignatures = new Map();
 let viewVersion = 0;
 let reuseDiscoveryEnabled = false;
 let briefMatchContext = "";
@@ -61,8 +68,8 @@ let conversationKey = "";
 let conversationSignature = "";
 let conversationSending = "";
 const views = ["create", "build", "hack", "test", "system"];
-const startAtHome = location.hash === "#create";
-const startAtDeploy = ["#deploy", "#test"].includes(location.hash);
+const initialFragment = location.hash.slice(1);
+const explicitStartView = views.includes(["deploy", "test"].includes(initialFragment) ? "test" : initialFragment);
 const referenceStages = ["requirements", "architecture", "diagrams", "bicep", "application",
   "local-validation", "deployment", "live-validation", "review"];
 
@@ -700,6 +707,12 @@ function drawBoard() {
 }
 function drawScenarioBoard(items, id, hack = false) {
   const classify = hack ? hackGroup : group;
+  const signature = JSON.stringify([selected, items.map((item) => [
+    item.projectSlug, classify(item), activityConcern(item), item.progress.stage, item.progress.status,
+    item.progress.summary,
+  ])]);
+  if (boardSignatures.get(id) === signature) return;
+  boardSignatures.set(id, signature);
   const names = hack ? ["Ready for hack creation", "Building hack", "Completed hack creation",
     "Needs attention", "Status unavailable"]
     : ["Needs attention", "Waiting for you", "Building", "Starting",
@@ -778,6 +791,7 @@ async function refresh() {
 async function select(slug) {
   selectionVersion++;
   selected = slug;
+  milestoneSignatures.clear();
   writeActiveStorage(activeScenarioKey, slug);
   fileSignature = "";
   diagramSignature = "";
@@ -786,6 +800,9 @@ async function select(slug) {
   $("diagram-files").textContent = "Checking generated diagram files...";
   reviewContext = null;
   reviewSignature = "";
+  readinessEvidenceSignature = "";
+  preparationOutcomesSignature = "";
+  scopingContentSignature = "";
   deploymentSummaryContext = null;
   deploymentSummarySignature = "";
   $("deployment-summary").hidden = true;
@@ -900,9 +917,25 @@ function renderMilestones(stages, listId, countId, item = null) {
     unconfirmed: "Status unconfirmed",
     brief_confirmed: "Brief confirmed", changes_requested: "Changes saved - revision pending",
     not_reported: "Pending" };
+  const reviewStage = stages.some((stage) => stage.id === "deployment") ? "deployment" : item?.progress.stage;
+  const deploymentReview = $("deployment-review");
+  const deploymentSummary = $("deployment-summary");
+  const readinessApproval = $("readiness-approval-action");
+  const deploymentApproval = $("deployment-approval-action");
+  const summaryAction = $("deployment-summary-action");
   $(countId).textContent = stages.length
     ? `${stages.filter((stage) => stage.status === "completed").length} of ${stages.length} milestones completed`
     : "No stage history available";
+  const signature = JSON.stringify([
+    stages, item?.projectSlug, item?.progress, item?.pendingFingerprint,
+    item?.scoping?.available, item?.scoping?.canRespond, reviewContext, suitabilityContext,
+    deploymentSummaryContext, deploymentReview.hidden, deploymentSummary.hidden,
+    readinessApproval.hidden, deploymentApproval.hidden, summaryAction.hidden,
+    $("suitability-review").hidden, $("suitability-unavailable").hidden,
+    milestoneActionsSupported, [...milestoneRequests], conversations.get(`${item?.projectSlug}:scenario`)?.messages,
+  ]);
+  if (milestoneSignatures.get(listId) === signature) return;
+  milestoneSignatures.set(listId, signature);
   if (listId === "stage-history") {
     for (const id of ["brief-panel", "diagram-panel", "deployment-review", "deployment-summary", "suitability-review",
       "suitability-unavailable"]) $("milestone-panels").append($(id));
@@ -945,15 +978,32 @@ function renderMilestones(stages, listId, countId, item = null) {
       li.append(notice);
     }
     const currentStage = listId === "stage-history" && item?.progress.stage === stage.id;
-    const reviewedAuthorization = currentStage && !$("deployment-review").hidden
-      && (!$("readiness-approval-action").hidden || !$("deployment-approval-action").hidden);
-    const summaryResponse = currentStage && stage.id === "deployment" && !$("deployment-summary").hidden
-      && !$("deployment-summary-action").hidden;
-    if (currentStage && !$("deployment-review").hidden) li.append($("deployment-review"));
-    if (summaryResponse) li.append($("deployment-summary"));
+    const reviewedAuthorization = currentStage && !deploymentReview.hidden
+      && (!readinessApproval.hidden || !deploymentApproval.hidden);
+    const deploymentReviewPending = currentStage && !deploymentReview.hidden && !suitabilityContext;
+    const summaryResponse = currentStage && stage.id === "deployment" && !deploymentSummary.hidden
+      && !summaryAction.hidden;
+    if (listId === "stage-history" && stage.id === reviewStage && !deploymentReview.hidden) {
+      li.append(deploymentReview);
+    }
+    if (summaryResponse) li.append(deploymentSummary);
     if (stage.status === "waiting_for_user") {
+      if (currentStage && stage.id !== reviewStage && !deploymentReview.hidden) {
+        const notice = document.createElement("p");
+        const link = document.createElement("a");
+        link.href = "#deployment-review";
+        link.textContent = "Review the Azure deployment request";
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          deploymentReview.scrollIntoView({ behavior: "smooth", block: "start" });
+          $("deployment-review-title").focus({ preventScroll: true });
+        });
+        notice.append(link, " under Azure deployment. This milestone remains as reported by the agent.");
+        li.append(notice);
+      }
       if (item?.progress.stage === stage.id && item.pendingFingerprint && milestoneActionsSupported
-          && !reviewedAuthorization && !summaryResponse && item.progress.decision !== "readiness-authorization") {
+          && !reviewedAuthorization && !deploymentReviewPending && !summaryResponse
+          && item.progress.decision !== "readiness-authorization") {
         const resume = document.createElement("button");
         const result = document.createElement("p");
         result.setAttribute("role", "status");
@@ -985,7 +1035,7 @@ function renderMilestones(stages, listId, countId, item = null) {
         const actions = document.createElement("div");
         actions.className = "actions milestone-actions";
         const deploymentReady = reviewContext?.slug === item.projectSlug
-          && reviewContext.canApprove !== false
+          && reviewContext.canApprove === true
           && ["architecture", "local-validation", "deployment"].includes(stage.id);
         const readinessReady = reviewContext?.slug === item.projectSlug && reviewContext.canAuthorizeReadiness;
         const suitabilityReady = stage.id === "review" && suitabilityContext?.slug === item.projectSlug;
@@ -1008,12 +1058,29 @@ function renderMilestones(stages, listId, countId, item = null) {
         const help = document.createElement("p");
         help.textContent = "Request details or a stop directly. Request changes opens a draft for your edits. "
           + (item.progress.decision === "readiness-authorization"
-            ? "Review the read-only request in this milestone; ask for details if the scope is incomplete."
+            ? stage.id === reviewStage
+              ? "Review the read-only request in this milestone; ask for details if the scope is incomplete."
+              : "Review the read-only request under Azure deployment; ask for details if the scope is incomplete."
             : !deploymentReady && !suitabilityReady && !summaryReady
             ? "Approval requires the full current review. The portal cannot see all options in VS Code chat."
             : "Review the document and its limitations before responding.")
           + " A stop request does not interrupt a running tool.";
-        li.append(actions, replyStatus, help);
+        if (deploymentReviewPending) {
+          const otherActions = document.createElement("details");
+          otherActions.className = "milestone-other-actions";
+          const actionsKey = `${item.projectSlug}:${stage.id}`;
+          otherActions.open = expandedMilestoneActions.has(actionsKey);
+          otherActions.addEventListener("toggle", () => {
+            if (otherActions.open) expandedMilestoneActions.add(actionsKey);
+            else expandedMilestoneActions.delete(actionsKey);
+          });
+          const otherActionsSummary = document.createElement("summary");
+          otherActionsSummary.textContent = "Other actions";
+          otherActions.append(otherActionsSummary, actions, replyStatus, help);
+          li.append(otherActions);
+        } else {
+          li.append(actions, replyStatus, help);
+        }
       }
     }
     if (listId === "stage-history") {
@@ -1021,8 +1088,8 @@ function renderMilestones(stages, listId, countId, item = null) {
         li.append($("brief-panel"));
       }
       if (stage.id === "diagrams" && stage.status === "completed") li.append($("diagram-panel"));
-      if (stage.id === "deployment" && !$("deployment-summary").hidden && !summaryResponse) {
-        li.append($("deployment-summary"));
+      if (stage.id === "deployment" && !deploymentSummary.hidden && !summaryResponse) {
+        li.append(deploymentSummary);
       }
       if (stage.id === "review") {
         if (!$("suitability-unavailable").hidden) li.append($("suitability-unavailable"));
@@ -1086,8 +1153,12 @@ async function detail() {
     : "Chat activity: unknown. No linked chat signal is available; check the existing chat.";
   const stages = item.stages || [];
   $("scoping-notes").hidden = !item.scoping?.available;
-  if (item.scoping?.available) renderMarkdown($("scoping-content"), item.scoping.text);
-  else $("scoping-content").replaceChildren();
+  const scopingSignature = JSON.stringify([item.projectSlug, item.scoping?.available, item.scoping?.text]);
+  if (scopingContentSignature !== scopingSignature) {
+    if (item.scoping?.available) renderMarkdown($("scoping-content"), item.scoping.text);
+    else $("scoping-content").replaceChildren();
+    scopingContentSignature = scopingSignature;
+  }
   if (scopingDraftSlug !== selected) {
     $("scoping-changes").value = "";
     $("scoping-editor").hidden = true;
@@ -1313,17 +1384,54 @@ function fileGroups(files, audiences, slug) {
 }
 async function showDeploymentReview(item, slug, version) {
   reviewContext = null;
+  const outcomes = [["bicep", "Bicep"], ["application", "Application"], ["local-validation", "Local validation"]]
+    .map(([id, label]) => {
+      const step = item.stages?.find((stage) => stage.id === id);
+      return step?.status === "completed" ? null
+        : step ? `${label}: ${step.status.replaceAll("_", " ")} - ${step.summary}` : `${label}: not reported`;
+    }).filter(Boolean);
+  $("deployment-preparation-attention").hidden = !outcomes.length;
+  const outcomesSignature = JSON.stringify([slug, outcomes]);
+  if (outcomesSignature !== preparationOutcomesSignature) {
+    $("deployment-preparation-outcomes").replaceChildren(...outcomes.map((text) => {
+      const line = document.createElement("li");
+      line.textContent = text;
+      return line;
+    }));
+    preparationOutcomesSignature = outcomesSignature;
+  }
   if (item.progress.status !== "waiting_for_user") {
     $("deployment-review").hidden = true;
+    $("readiness-approval-action").hidden = true;
+    $("deployment-approval-action").hidden = true;
+    $("prepare-readiness-action").hidden = true;
     reviewSignature = "";
     return;
   }
   const review = await api(`/api/review?project=${encodeURIComponent(slug)}`);
   if (version !== selectionVersion) return;
-  $("deployment-review").hidden = !review.available;
+  const canRequestPreparation = milestoneActionsSupported && Boolean(item.pendingFingerprint)
+    && !suitabilityContext && ["architecture", "local-validation", "deployment", "review"].includes(item.progress.stage);
+  $("deployment-review").hidden = !review.available
+    && !(canRequestPreparation && item.progress.stage === "deployment");
   if (!review.available) {
     reviewSignature = "";
-    if (item.progress.decision === "readiness-authorization") {
+    $("review-content").replaceChildren();
+    $("review-path").textContent = "The agent has not saved the current deployment review.";
+    $("readiness-approval-action").hidden = true;
+    $("deployment-approval-action").hidden = true;
+    $("prepare-readiness-action").hidden = $("deployment-review").hidden || !canRequestPreparation;
+    $("prepare-readiness").textContent = item.progress.decision?.includes("deployment")
+      ? "Ask agent to update readiness results" : "Ask agent to prepare readiness checks";
+    if (!$("deployment-review").hidden) {
+      $("deployment-review-title").textContent = "Prepare Azure deployment";
+      $("deployment-review-origin").hidden = true;
+      $("next-action").textContent = item.progress.decision?.includes("deployment")
+        ? "The agent requests deployment approval, but the review is missing. Ask it to save the current "
+          + "results and deployment scope before deciding."
+        : "Ask the agent to prepare the readiness request and deployment review. "
+          + "This does not authorize Azure checks or deployment.";
+    } else if (item.progress.decision === "readiness-authorization") {
       $("next-action").textContent = "The agent is requesting read-only readiness authorization, not deployment "
         + "approval. Review the request and respond in the portal conversation.";
     } else if (!suitabilityContext
@@ -1333,86 +1441,110 @@ async function showDeploymentReview(item, slug, version) {
     }
     return;
   }
-  if (review.fingerprint !== reviewSignature) {
+  const signature = `${review.fingerprint}:${item.progress.decision || ""}:${item.progress.stage}`;
+  if (signature !== reviewSignature) {
     renderMarkdown($("review-content"), review.text);
     $("review-path").textContent = review.path;
     $("deployment-approval-status").textContent = "";
     $("readiness-approval-status").textContent = "";
     $("deployment-confirm").checked = false;
     $("readiness-confirm").checked = false;
-    reviewSignature = review.fingerprint;
+    reviewSignature = signature;
   }
-  const canApprove = readinessDecisionSupported && review.canApprove !== false
-    && item.progress.decision !== "readiness-authorization";
+  const canApprove = deploymentDecisionSupported && review.canApprove === true
+    && item.progress.decision === "deployment-ready-authorization";
   const canAuthorizeReadiness = milestoneActionsSupported && review.canAuthorizeReadiness === true;
   reviewContext = { slug, fingerprint: review.fingerprint, path: review.path, canApprove, canAuthorizeReadiness };
   const deploymentDecision = ["architecture", "local-validation", "deployment"].includes(item.progress.stage);
+  const deploymentMilestone = item.stages?.some((stage) => stage.id === "deployment");
+  const reportedStage = item.stages?.find((stage) => stage.id === item.progress.stage)?.label || item.progress.stage;
+  $("deployment-review-origin").hidden = !deploymentMilestone || item.progress.stage === "deployment";
+  $("deployment-review-origin").textContent = `The agent's pending report is under ${reportedStage}; `
+    + "the reported milestone status is unchanged.";
   $("deployment-approval-action").hidden = !deploymentDecision || !canApprove;
   $("readiness-approval-action").hidden = !deploymentDecision || !canAuthorizeReadiness;
+  $("prepare-readiness-action").hidden = !canRequestPreparation
+    || (deploymentDecision && (canApprove || canAuthorizeReadiness));
+  $("prepare-readiness").textContent = item.progress.decision?.includes("deployment")
+    ? "Ask agent to update readiness results" : "Ask agent to prepare readiness checks";
   $("deployment-review-title").textContent = item.progress.decision === "readiness-authorization"
     ? "Read-only Azure readiness authorization"
     : deploymentDecision && canApprove ? "Azure deployment authorization" : "Deployment review and next decision";
-  $("next-action").textContent = deploymentDecision
-    ? !readinessDecisionSupported
-      ? "Restart the portal server and reload before preparing a deployment approval."
-      : !canApprove
-      ? "The agent is requesting read-only readiness authorization, not deployment approval. "
-        + (canAuthorizeReadiness ? "Review the scope in the Read-only Azure readiness authorization panel, "
-          + "check its confirmation, then select Authorize reviewed read-only checks and continue. "
-          + "That single action sends your authorization and asks the existing agent to continue; it does not deploy."
-          : "Request review details: the review must describe the exact targets and checks under "
-            + "'Read-only readiness authorization' before the portal can offer this action.")
-      : "Review the scope in the Azure deployment authorization panel, check its confirmation, "
-      + "then select Authorize reviewed Azure deployment and continue. No separate Continue action is needed. "
-      + "Matching prior consent is reused; only unresolved scope needs a response."
-    : "Read the review below, then respond in the existing scenario conversation.";
+  if (canAuthorizeReadiness && deploymentDecision) {
+    $("next-action").textContent = "Step 1: select Authorize reviewed read-only checks and continue after reviewing "
+      + "the exact scope. This is read-only readiness authorization, not deployment approval.";
+  } else if (canApprove && deploymentDecision) {
+    $("next-action").textContent = "Step 2: review the current agent-reported results and deployment scope. "
+      + "Resolve failed, unknown or missing checks before deciding. The portal does not independently verify the checks.";
+  } else if (!deploymentDecisionSupported && item.progress.decision?.includes("deployment")) {
+    $("next-action").textContent = "When active work is safely stopped, restart the portal server and reload "
+      + "to use the updated deployment authorization action. You can review the existing VS Code chat meanwhile.";
+  } else if (item.progress.decision?.includes("deployment")) {
+    $("next-action").textContent = "Deployment approval is unavailable until the agent reports all required "
+      + "checks passed and Bicep, application and local validation completed. Ask the agent to update the "
+      + "current results and explain any blockers; the portal does not independently verify those reports.";
+  } else if (canRequestPreparation) {
+    $("next-action").textContent = "Under Azure deployment, ask the agent to prepare readiness checks and "
+      + "clarify the next decision. This request does not authorize checks or deployment.";
+  } else {
+    $("next-action").textContent = "Review the deployment information and respond in the existing scenario chat.";
+  }
 }
 async function showDeploymentSummary(item, slug, version) {
   deploymentSummaryContext = null;
   const stage = item.stages?.find((entry) => entry.id === "deployment");
   if (!stage || ["not_reported", "available"].includes(stage.status)) {
+    $("deployment-readiness-evidence").hidden = true;
     $("deployment-summary").hidden = true;
     deploymentSummarySignature = "";
     return;
   }
-  $("deployment-summary").hidden = false;
+  const finalReport = ["completed", "failed"].includes(stage.status);
+  if (finalReport || $("deployment-review").hidden) $("deployment-readiness-evidence").hidden = true;
+  $("deployment-summary").hidden = !finalReport;
+  $("deployment-summary-action").hidden = true;
   if (!deploymentSummarySupported) {
-    $("deployment-summary-path").textContent = "Restart the portal server and reload to view the deployment summary here.";
+    $("deployment-readiness-evidence").hidden = true;
+    if (finalReport) $("deployment-summary-path").textContent =
+      "Restart the portal server and reload to view the deployment report here.";
     $("deployment-summary-content").replaceChildren();
-    $("deployment-summary-action").hidden = true;
     return;
   }
   const summary = await api(`/api/deployment-summary?project=${encodeURIComponent(slug)}`);
   if (version !== selectionVersion) return;
   if (!summary.available) {
-    $("deployment-summary-path").textContent = "The agent has not saved a deployment summary yet.";
+    $("deployment-readiness-evidence").hidden = true;
+    if (finalReport) $("deployment-summary-path").textContent = "The agent has not saved a deployment report yet.";
     $("deployment-summary-content").replaceChildren();
-    $("deployment-summary-action").hidden = true;
     deploymentSummarySignature = "";
     return;
   }
+  if (!finalReport) {
+    const details = summary.text.match(/^##[ \t]+Deployment Details[ \t]*\r?\n([\s\S]*?)(?=^##[ \t]+|(?![\s\S]))/im);
+    if (details && !$("deployment-review").hidden) {
+      const signature = JSON.stringify([slug, details[1]]);
+      if (signature !== readinessEvidenceSignature) {
+        renderMarkdown($("deployment-readiness-evidence-content"), details[1]);
+        readinessEvidenceSignature = signature;
+      }
+      $("deployment-readiness-evidence").hidden = false;
+    } else $("deployment-readiness-evidence").hidden = true;
+    return;
+  }
+  $("deployment-summary-title").textContent = stage.status === "completed"
+    ? "Azure deployment report" : "Azure deployment attempt report";
   if (summary.fingerprint !== deploymentSummarySignature) {
-    renderMarkdown($("deployment-summary-content"), summary.text);
+    renderMarkdown($("deployment-summary-content"), summary.text.replace(
+      /^# Step 5: Deployment Summary\b/im, "# Deployment Summary"));
     $("deployment-summary-path").textContent = summary.path;
     $("deployment-summary-status").textContent = "";
     $("summary-confirm").checked = false;
     deploymentSummarySignature = summary.fingerprint;
   }
-  const canRespond = readinessDecisionSupported && summary.canRespond
-    && item.progress.decision !== "readiness-authorization";
-  deploymentSummaryContext = { slug, fingerprint: summary.fingerprint, path: summary.path, canRespond };
-  const formalApprovalAvailable = Boolean(reviewContext) && !$("deployment-approval-action").hidden;
-  $("deployment-summary-action").hidden = !canRespond || formalApprovalAvailable;
-  if (!readinessDecisionSupported && summary.canRespond) {
-    $("next-action").textContent = "Restart the portal server and reload before preparing a deployment response.";
-  } else if (canRespond && !formalApprovalAvailable) {
-    $("next-action").textContent = "Review the deployment summary in the Azure deployment milestone. "
-      + "You can approve continuation within existing authorization there.";
-  }
 }
 function milestoneDecision(kind, item, stage) {
   const context = kind === "summary" ? deploymentSummaryContext : reviewContext;
-  if (["continue", "details", "stop"].includes(kind)) {
+  if (["continue", "details", "stop", "prepare-readiness"].includes(kind)) {
     if (!item?.pendingFingerprint || item.progress.stage !== stage) return null;
     const messages = {
       continue: "Reconcile my actual prior responses and reuse matching authority. This grants no new Azure, directory, "
@@ -1422,6 +1554,17 @@ function milestoneDecision(kind, item, stage) {
         + "For readiness, list exact targets, checks and exclusions under '## Read-only readiness authorization' "
         + "in deployment-review.md; for deployment, save the full scope there. "
         + "Do not perform operations beyond my existing authorization.",
+      "prepare-readiness": "Prepare the Azure deployment review and reconcile my actual prior scoped consent. "
+        + "Continue independent authorized work. If read-only readiness authority is genuinely missing, describe "
+        + "the exact targets, checks and exclusions under '## Read-only readiness authorization' in "
+        + "deployment-review.md and report --stage deployment --status waiting_for_user "
+        + "--decision readiness-authorization. Report readiness checks and blockers under deployment, not "
+        + "architecture or review. Do not query Azure beyond existing authority. Reconcile existing preparation "
+        + "and readiness evidence into the review, including failures, unknowns and deferred what-if. Report "
+        + "completed Bicep, application and local validation only if verified. Only after every required readiness "
+        + "check passes, request genuinely missing deployment approval with --decision deployment-ready-authorization "
+        + "at the waiting deployment stage. Otherwise explain blockers and the next decision; continue independent "
+        + "authorized work. This request grants no consent to checks, writes or deployment.",
       stop: "Stop work on this scenario. Do not deploy, make further cloud changes, start hack composition or publish. "
         + "Confirm when you have stopped.",
     };
@@ -1450,7 +1593,8 @@ function milestoneDecision(kind, item, stage) {
         + "Azure readiness, quota and what-if checks for those reviewed targets, subject to my explicit restrictions. "
         + "This does not approve separate directory operations, role assignments or privilege changes beyond the "
         + "reviewed scope, event deployment, publication or scenario suitability. Verify the review is current "
-        + "and obtain any other required approvals before proceeding." };
+        + "and obtain any other required approvals before proceeding. Recheck affected prerequisites and target "
+        + "when changed; stop for failed, unknown or mismatched required checks rather than deploying." };
   }
   if (kind === "summary" && context.canRespond) {
     return { ...context, phase: "scenario", payload: { deploymentSummaryFingerprint: context.fingerprint },
@@ -1481,6 +1625,12 @@ function decisionStatus(status) {
 function updateMilestoneControls() {
   const item = scenarios.find((entry) => entry.projectSlug === selected);
   const scope = conversationScope();
+  const prepare = milestoneDecision("prepare-readiness", item, item?.progress.stage);
+  const prepareRequest = milestoneRequest("prepare-readiness", item, item?.progress.stage);
+  $("prepare-readiness").disabled = !prepare || !scope || scope.slug !== item?.projectSlug
+    || scope.phase !== prepare.phase || !conversations.get(scope.key)?.canSend || busy || Boolean(conversationSending)
+    || Boolean(prepareRequest && prepareRequest.status !== "failed");
+  $("prepare-readiness-status").textContent = prepareRequest ? decisionStatus(prepareRequest.status) : "";
   for (const [kind, button, check, status] of [
     ["readiness", "approve-readiness", "readiness-confirm", "readiness-approval-status"],
     ["deployment", "prepare-deployment-approval", "deployment-confirm", "deployment-approval-status"],
@@ -1644,6 +1794,12 @@ function systemButtons() {
 function setSystemStatus(text) {
   $("system-status").textContent = text;
   $("system-nav-status").textContent = text;
+  $("deployment-system-tools").textContent = systemReport
+    ? `Shared tool checks: ${systemReport.ready ? "passed" : "need attention"} (${systemReport.checkedAtUtc}).`
+    : `Shared tool checks: ${["Check failed", "Needs attention"].includes(text) ? "check failed; see System" : "not checked"}.`;
+  $("deployment-system-identity").textContent = !systemIdentity ? "Shared Azure sign-in check: not checked."
+    : systemIdentity.status === "ready" ? `Shared Azure sign-in check: passed (${systemIdentity.checkedAtUtc}).`
+    : "Shared Azure sign-in check: needs attention; see System.";
 }
 function updateSystemReadiness() {
   setSystemStatus(systemReport?.ready === false || systemIdentity?.status === "failed" ? "Needs attention"
@@ -2204,6 +2360,7 @@ async function initialize() {
   testPublicationChatSupported = catalog.backendEngineVersion >= 32;
   deploymentSummarySupported = catalog.backendEngineVersion >= 34;
   readinessDecisionSupported = catalog.backendEngineVersion >= 35;
+  deploymentDecisionSupported = catalog.backendEngineVersion >= 43;
   milestoneActionsSupported = catalog.backendEngineVersion >= 36;
   if (!testSupported) $("test-status").textContent = "Restart the portal runtime to enable Skillable Deploy.";
   $("import-submit").disabled = !importSupported;
@@ -2283,7 +2440,7 @@ async function initialize() {
     $("test-publication-active").hidden = false;
     $("test-publication-active").textContent =
       "Restored publication review. Continue the confirmation in VS Code.";
-    if (!startAtHome) navigate("test");
+    if (!explicitStartView) navigate("test");
   } else {
     if (readActiveStorage(testPublicationPendingKey) === "true") {
       $("test-publication-details").hidden = false;
@@ -2291,16 +2448,17 @@ async function initialize() {
       $("test-publication-active").hidden = false;
       $("test-publication-active").textContent =
         "Restored an in-progress publication handoff. Continue in VS Code and wait for the review report.";
-      if (!startAtHome) navigate("test");
+      if (!explicitStartView) navigate("test");
     }
     const savedView = readActiveStorage(activeViewKey);
-    if (!startAtHome && !startAtDeploy && views.includes(savedView)) navigate(savedView);
-    const savedScenario = readActiveStorage(activeScenarioKey);
-    if (savedScenario) {
-      void refresh().then(async () => {
-        if (scenarios.some((item) => item.projectSlug === savedScenario)) await select(savedScenario);
-      }).catch(error);
-    }
+    if (!explicitStartView && readActiveStorage(testPublicationPendingKey) !== "true"
+        && views.includes(savedView)) navigate(savedView);
+  }
+  const savedScenario = readActiveStorage(activeScenarioKey);
+  if (savedScenario) {
+    void refresh().then(async () => {
+      if (scenarios.some((item) => item.projectSlug === savedScenario)) await select(savedScenario);
+    }).catch(error);
   }
   void refreshTestPublication();
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
@@ -2320,6 +2478,11 @@ async function initialize() {
     $(id).addEventListener("change", updateMilestoneControls);
   }
   $("approve-readiness").addEventListener("click", () => { void sendMilestoneDecision("readiness"); });
+  $("prepare-readiness").addEventListener("click", () => {
+    const item = scenarios.find((entry) => entry.projectSlug === selected);
+    void sendMilestoneDecision("prepare-readiness", item?.progress.stage,
+      $("prepare-readiness-status"), $("prepare-readiness"));
+  });
   $("prepare-deployment-approval").addEventListener("click", () => { void sendMilestoneDecision("deployment"); });
   $("prepare-summary-response").addEventListener("click", () => { void sendMilestoneDecision("summary"); });
   $("conversation-input").addEventListener("input", () => {

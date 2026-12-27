@@ -29,8 +29,9 @@ Only an explicit policy-maintenance request may edit the policy; never amend it 
 Keep stronger security requirements. Report incompatible requirements instead of silently adding
 infrastructure, weakening security or offering a per-hack exception.
 
-Compile the actual IaC and run `python scripts\resource_policy.py <compiled-template.json>`
-before deployment, suitability review and composition. Inspect initialization scripts and identity/ownership
+Compile the actual IaC and run `python scripts\resource_policy.py <compiled-reference.json> --reference`
+for references, and the same command without `--reference` for delivery templates, before deployment,
+suitability review and composition. Inspect initialization scripts and identity/ownership
 requirements separately; a static ARM check cannot prove those behaviors.
 Skillable delivery build/validation applies the same checker automatically, including conditional resources.
 Unresolved policy fields are blockers, not inferred permissions. Preserve historical evidence unchanged.
@@ -124,11 +125,17 @@ an externally managed group that cannot be resolved within existing authority.
 
 Check group existence only within authorized read scope. A nonexistent planned group is an installation
 dependency, not a naming question. Do not create an empty group during read-only preparation.
-If group-scoped what-if requires it to exist, keep that check pending and explain the dependency in the
-consolidated review. A subscription-scoped preview of group creation and the reference is an option only
-when the actual template, policy and user-authorized preview scope support it; never silently widen scope.
+For a new azd reference, the policy permits a bounded subscription-scoped Bicep wrapper that declares the
+reviewed group and deploys an inline workload into it; it does not apply to Skillable ARM delivery.
+An authorized subscription-scoped what-if can be attempted for that exact template when the group is absent.
+It may fail or leave nested changes unresolved; inspect and report the actual output and blockers.
+For an existing group-scoped reference, keep group-scoped what-if pending if the group is absent.
+Never silently widen an existing authorization or target.
 Continue independent authorized checks and local work. Include any required creation in the reviewed deployment,
 and do not mark the unavailable what-if passed or reinterpret readiness consent as deployment consent.
+An `azd provision --preview` can initialize a resource-group-scoped Bicep deployment by offering to create
+the missing group before the preview. Treat that creation as a write, not a read-only what-if; verify actual azd
+version and behavior, and reuse or obtain matching scoped write authority before allowing it.
 
 - Continue local analysis, public-documentation research, design/cost proposals, code and tests within the user's
   existing local scope. Do not ask permission merely to prepare a repair or price an unapproved addition.
@@ -208,6 +215,19 @@ separate report. Never infer completion from a later stage or artifacts alone.
 Close an earlier review report only after checking the actual response; it is not suitability approval.
 Once a user responds to an architecture/deployment review, update its waiting report promptly, preserving
 any newer active stage. A suitability review is completed only after its fingerprinted approval is recorded.
+For missing read-only readiness authority, use `--decision readiness-authorization` and describe the exact
+targets, checks and exclusions in the deployment review. Report readiness preparation, checks, blockers and
+authorization under `deployment`, not `architecture` or `review`; preserve previously verified design reports.
+Keep proposed resources, targets, local build outcomes and current readiness findings in `deployment-review.md`;
+reconcile any findings previously recorded in the deployment summary without changing historical evidence.
+After reporting verified Bicep, application and local-validation completion and all required pre-deployment checks
+passed, use `--decision deployment-ready-authorization` when requesting genuinely missing deployment approval.
+Neither marker grants authority or independently proves readiness. Failed, unknown or dependency-deferred
+pre-deployment checks block that ready report; explain the specific blocker and next action instead.
+If an existing group-scoped what-if requires resource-group creation, request any missing, narrowly scoped
+write authority separately in chat; do not create it under read-only consent. Do not revoke existing matching authority or
+mislabel inherently post-deployment checks as passed. Record deployment attempts, failures and actual results in
+`06-deployment-summary.md`; report deployment complete only after success, then proceed to live validation.
 
 The retired CLI runner has been removed. Its saved state and diagnostics remain historical,
 not current instructions or a reason to reproduce background-worker errors.

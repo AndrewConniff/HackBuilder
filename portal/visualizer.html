@@ -259,15 +259,19 @@
         from verified work. Check that it is not already working. Recovery does not grant deployment or suitability approval.</p>
       <p id="recovery-status" role="status" hidden></p>
       <div id="milestone-panels">
-      <details id="diagram-panel" hidden>
-        <summary>View architecture and runtime diagrams</summary>
+      <details id="diagram-panel" class="brief-document" hidden>
+        <summary class="brief-document-heading">
+          <span class="brief-document-label">From the agent's design desk</span>
+          <span class="brief-document-title">Architecture and runtime diagrams</span>
+          <span class="brief-review-cue">View generated diagrams</span>
+        </summary>
         <div id="diagram-files"><p>Checking generated diagram files...</p></div>
       </details>
       <section id="brief-panel">
       <details id="scoping-notes" class="brief-document" hidden open>
         <summary class="brief-document-heading">
           <span class="brief-document-label">From the agent's typewriter</span>
-          <span id="brief-document-title">Your scenario brief</span>
+          <span id="brief-document-title" class="brief-document-title">Your scenario brief</span>
           <span id="brief-review-cue" class="brief-review-cue" role="status"></span>
         </summary>
         <p class="muted">Agent-written interpretation, answers, assumptions and open points.
@@ -315,10 +319,10 @@
         <p class="muted">Reports may be outdated; artifacts are not proof of a passed test.</p>
         <ol id="stage-history" class="stage-history"></ol>
         <section id="deployment-summary" hidden aria-labelledby="deployment-summary-title">
-          <h3 id="deployment-summary-title">Azure deployment summary</h3>
+          <h3 id="deployment-summary-title">Azure deployment report</h3>
           <p id="deployment-summary-path" class="muted"></p>
-          <p class="muted">Review the recorded what-if results and their limitations. This document may not cover
-            every deployment operation and is not proof of deployment or authorization.</p>
+          <p class="muted">Agent-reported results may include earlier attempts or plans. This document alone is
+            not proof of deployment, authorization or runtime validation.</p>
           <article id="deployment-summary-content" class="markdown"></article>
           <div id="deployment-summary-action" hidden>
             <label><input id="summary-confirm" type="checkbox"> I reviewed this summary and its limitations.</label>
@@ -349,10 +353,34 @@
         <p id="suitability-status" role="status"></p>
       </section>
       <section id="deployment-review" hidden aria-labelledby="deployment-review-title">
-        <h3 id="deployment-review-title">Deployment review and next decision</h3>
+        <h3 id="deployment-review-title" tabindex="-1">Deployment review and next decision</h3>
         <p id="review-path" class="muted"></p>
+        <p id="deployment-review-origin" class="muted" hidden></p>
+        <section id="deployment-preparation-attention" hidden>
+          <p><strong>Preparation needs attention</strong> <span class="muted">(agent-reported)</span></p>
+          <ul id="deployment-preparation-outcomes"></ul>
+        </section>
+        <p><strong>Two steps:</strong> authorize the specific read-only checks, then review their results and
+          separately authorize deployment. Existing matching consent is reused.</p>
+        <p id="deployment-system-tools">Shared tool checks: not checked.</p>
+        <p id="deployment-system-identity">Shared Azure sign-in check: not checked.</p>
+        <p class="muted">These workspace-wide observations can be reviewed in <a href="#system">System</a>.
+          They do not prove this scenario's target, access, quota, policy or what-if readiness.
+          The scenario agent performs those checks and reports their actual results below.</p>
+        <section id="deployment-readiness-evidence" hidden aria-labelledby="deployment-readiness-evidence-title">
+          <h4 id="deployment-readiness-evidence-title">Existing agent-reported preparation details</h4>
+          <p class="muted">Extracted from the existing deployment report. These notes may be outdated or conflict
+            with the review below; ask the agent to reconcile them. They are not independent readiness verification.</p>
+          <article id="deployment-readiness-evidence-content" class="markdown"></article>
+        </section>
+        <div id="prepare-readiness-action" hidden>
+          <p>Ask the existing agent to reconcile prior consent, update readiness results or prepare missing
+            read-only checks, and report the next decision. This request does not authorize checks or deployment.</p>
+          <button id="prepare-readiness" type="button" disabled>Ask agent to prepare readiness checks</button>
+          <p id="prepare-readiness-status" role="status"></p>
+        </div>
         <div id="readiness-approval-action" hidden>
-          <p>Review the exact targets and read-only checks below, then authorize them here
+          <p><strong>Step 1: authorize checks.</strong> Review the exact targets and read-only checks below, then authorize them here
             to continue in the existing agent chat.</p>
           <label><input id="readiness-confirm" type="checkbox">
             I reviewed the specific targets and read-only checks below.</label>
@@ -361,9 +389,11 @@
           <p id="readiness-approval-status" role="status"></p>
         </div>
         <div id="deployment-approval-action" hidden>
-          <p>Review the deployment scope below, then authorize it here to continue in the existing agent chat.</p>
+          <p><strong>Step 2: review results and authorize deployment.</strong> The agent reports that required
+            readiness checks have passed. Review its current results and deployment scope below. The portal
+            does not independently verify them; do not treat unknown or pending checks as passed.</p>
           <label><input id="deployment-confirm" type="checkbox">
-            I reviewed the proposed targets, operations and limitations below.</label>
+            I reviewed the current agent-reported checks, targets, operations and limitations below.</label>
           <button id="prepare-deployment-approval" type="button" disabled>Authorize reviewed Azure deployment and continue</button>
           <p class="muted">Sends your approval to the existing scenario agent. It also authorizes the necessary read-only Azure readiness,
             quota and what-if checks for those targets, subject to your explicit restrictions.
