@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Scenario Studio | FBC Builder</title>
+  <title>FBC Builder</title>
   <link rel="stylesheet" href="/visualizer.css">
   <script src="/markdown.js" defer></script>
   <script src="/visualizer.js" defer></script>
@@ -21,6 +21,9 @@
   </header>
   <div class="workspace">
   <nav class="workflow-nav" aria-label="Workflow">
+    <a id="nav-flow" href="#flow" aria-label="Overview">
+      <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h5v16H3z M10 4h5v10h-5z M17 4h4v13h-4z"/></svg></span>
+      <span class="nav-label"><strong>Overview</strong></span></a>
     <a id="nav-create" href="#create" aria-label="1 Create scenario" aria-current="page">
       <span class="nav-step" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z M14 3v5h5 M12 11v6 M9 14h6"/></svg><span class="nav-index">1</span></span>
       <span class="nav-label"><strong>Create scenario</strong></span></a>
@@ -44,12 +47,25 @@
       <label>Working scenario
         <select id="active-project" disabled><option value="">Choose a scenario</option></select>
       </label>
-      <p id="scenarios-loading" class="loading-status" role="status">
-        <span class="loading-spinner" aria-hidden="true"></span>Loading scenarios...</p>
-      <p id="scenarios-unavailable" role="status" hidden>Scenarios could not be loaded. Refresh or reload the page to retry.</p>
       <button id="open-agent" type="button" hidden>Open scenario chat</button>
       <p id="scenario-chat-link-status" class="muted"></p>
     </div>
+    <p id="scenarios-loading" class="loading-status" role="status">
+      <span class="loading-spinner" aria-hidden="true"></span>Loading scenarios...</p>
+    <p id="scenarios-unavailable" role="status" hidden>Scenarios could not be loaded. Refresh or reload the page to retry.</p>
+    <section id="view-flow" hidden aria-labelledby="overview-title">
+      <div class="section-heading">
+        <h2 id="overview-title" tabindex="-1">Overview</h2>
+        <button id="refresh" type="button" class="secondary">Refresh</button>
+      </div>
+      <p>All scenarios, from intake through reference validation, hack creation and publication.</p>
+      <p id="flow-summary" class="muted" role="status" hidden></p>
+      <p class="muted">Select a card to open its current workspace. Status reflects reported evidence, not live activity.
+        Highlighted cards need updates, approval or input. Cards update automatically;
+        moving between views never starts work or grants approval.</p>
+      <div id="board" class="board flow-board" hidden></div>
+      <p id="flow-empty" hidden>No scenarios yet. <a href="#create">Create a scenario</a> to get started.</p>
+    </section>
     <details id="editor-permissions" class="permissions-reminder" hidden>
       <summary>VS Code permissions <span class="muted">Check in chat</span></summary>
       <p>The portal cannot check permission settings or pending prompts for this scenario.
@@ -66,6 +82,7 @@
       <h2 id="test-title" tabindex="-1">Skillable Deploy</h2>
       <p>Preview and publish an existing Skillable repository, including one built by someone else.
         Publication does not deploy the application or certify its behavior or Skillable import.</p>
+      <p>Completed scenario packages appear under Existing scenario once their validation is current.</p>
       <label>Package source
         <select id="test-kind">
           <option value="https">Public GitHub repository or HTTPS ZIP</option>
@@ -79,6 +96,7 @@
       <label id="test-scenario-label" hidden>Scenario
         <select id="test-scenario"><option value="">Choose a scenario</option></select>
       </label>
+      <div id="workflow-test-slot"></div>
       <div class="actions">
         <button id="test-preview" type="button">Preview package</button>
         <button id="test-fixture" type="button" class="secondary">Test with Test Data</button>
@@ -91,6 +109,9 @@
         <ul id="test-warnings"></ul>
         <details id="test-resource-details"><summary>ARM resources</summary><ul id="test-resources"></ul></details>
         <details id="test-file-details" open><summary>Repository files</summary><ul id="test-files" class="file-tree"></ul></details>
+        <p id="test-workflow-publication" hidden>For this scenario, review and approve GitHub publication
+          with the existing scenario agent using the publication progress above.</p>
+        <section id="test-destination-form">
         <h3>GitHub destination</h3>
         <p>Coach solutions are visible to everyone if the repository is public.
           The agent reviews the exact destination and any replacements in chat before publishing.</p>
@@ -110,6 +131,7 @@
         <p class="muted">Publish opens an agent review in the existing chat. Your username is not a login;
           GitHub CLI may need a separate GitHub sign-in.
           Final confirmation happens in chat; a handoff does not mean publication succeeded.</p>
+        </section>
       </section>
       <details id="test-publication-details" hidden>
         <summary id="test-publication-heading">Publication review</summary>
@@ -228,12 +250,44 @@
     <section id="view-build" hidden aria-labelledby="build-title">
       <h2 id="build-title" tabindex="-1">Build &amp; validate</h2>
       <p class="muted">Select a scenario to see its progress, review decisions and browse reference files.</p>
-    <section aria-labelledby="scenarios-title">
-      <div class="section-heading"><h3 id="scenarios-title">Scenarios</h3>
-        <button id="refresh" type="button" class="secondary">Refresh</button></div>
-      <p class="muted">Agent-reported status; not a live activity indicator.</p>
-      <div id="board" class="board" hidden></div>
-    </section>
+      <div id="workflow-build-slot">
+        <section id="agent-workflow" class="panel agent-workflow" hidden aria-labelledby="agent-workflow-title">
+          <h3 id="agent-workflow-title">Scenario progress</h3>
+          <p id="workflow-description" class="muted">Statuses are reported updates, not a live activity indicator or proof of success.
+            Review any requested decisions below.</p>
+          <p id="workflow-updated" class="muted"></p>
+          <section class="workflow-overview" aria-label="Current scenario status">
+            <div class="section-heading">
+              <strong id="workflow-current"></strong><span id="workflow-status" class="tag"></span>
+            </div>
+            <p id="workflow-latest"></p>
+            <p id="workflow-chat-update" hidden></p>
+            <p id="workflow-next" role="status"></p>
+            <ul id="workflow-issues" hidden></ul>
+            <section id="workflow-continuation" aria-label="Continue unfinished work" hidden></section>
+            <div class="actions">
+              <button id="workflow-current-stage" type="button">View current stage</button>
+              <button id="workflow-open-chat" class="secondary" type="button">Open scenario conversation</button>
+              <div id="workflow-management"></div>
+            </div>
+          </section>
+          <details id="workflow-observed-activity" class="workflow-activity" hidden>
+            <summary>Recent activity</summary>
+            <div id="workflow-observed-list"></div>
+          </details>
+          <p id="workflow-error" role="alert" hidden></p>
+          <details id="workflow-task-board" open>
+            <summary>Stages and status</summary>
+            <ul id="workflow-tasks" class="workflow-tasks"></ul>
+          </details>
+          <section id="workflow-review-section">
+            <h4 id="workflow-review-heading">Other review requests</h4>
+            <p>Review the full scope and evidence before responding. Native permissions remain in VS Code.
+              Approval delivery is not proof that the agent recorded it or executed work.</p>
+            <div id="workflow-reviews" class="workflow-reviews"></div>
+          </section>
+        </section>
+      </div>
     <section id="scenario" class="panel" hidden aria-labelledby="scenario-title">
       <div class="section-heading"><h2 id="scenario-title"></h2><span id="scenario-status" class="tag"></span></div>
       <div id="summary-panel">
@@ -242,6 +296,11 @@
         <p id="handoff-guidance" hidden>VS Code was asked to open the agent chat, but this does not confirm
           the agent has started. If no update appears, use Check status in VS Code below to review the chat
           and any permission prompts.</p>
+        <div id="handoff-permissions" class="handoff-permissions" hidden>
+          <p>Tool approval may be pending in VS Code; the portal cannot detect permission prompts.</p>
+          <button id="handoff-permissions-open-chat" type="button" class="secondary">
+            Check VS Code permissions</button>
+        </div>
       </div>
       <p id="agent-next-action" hidden></p>
       <p id="independent-work" hidden></p>
@@ -254,7 +313,7 @@
       </details>
       <div class="section-heading">
         <p id="updated" class="muted"></p>
-        <div class="actions scenario-controls">
+        <div id="scenario-management" class="actions scenario-controls">
           <button id="recover-scenario" type="button" class="recovery" hidden disabled>Recover scenario</button>
           <button id="delete-scenario" class="danger" type="button">Delete scenario</button>
         </div>
@@ -320,7 +379,7 @@
             neither action grants new Azure or Entra permissions, deploys resources or starts hack composition.</p>
         </section>
       </section>
-      <section aria-labelledby="stage-history-title">
+      <section id="scenario-milestones" aria-labelledby="stage-history-title">
         <div class="section-heading"><h3 id="stage-history-title">Scenario milestones</h3>
           <span id="stage-count" class="tag"></span></div>
         <p class="muted">Reports may be outdated; artifacts are not proof of a passed test.</p>
@@ -412,27 +471,26 @@
       </section>
       </div>
       <p id="scenario-handoff-status" role="status"></p>
-      <details><summary>Agent-reported steps</summary><ul id="steps"></ul></details>
-      <h3>Reference files</h3>
-      <div id="files" class="file-groups"></div>
+      <details id="technical-steps"><summary>Agent-reported steps</summary><ul id="steps"></ul></details>
+      <section id="reference-files" aria-labelledby="reference-files-title">
+        <h3 id="reference-files-title">Reference files</h3>
+        <div id="files" class="file-groups"></div>
+      </section>
     </section>
     </section>
     <section id="view-hack" hidden aria-labelledby="hack-title-heading">
       <h2 id="hack-title-heading" tabindex="-1">Create hack</h2>
       <p>Turn an approved, working reference into learner challenges, a minimum starter and private coach materials.</p>
-      <section aria-labelledby="hack-scenarios-title">
-        <div class="section-heading"><h3 id="hack-scenarios-title">Scenarios</h3>
-          <button id="refresh-hack" type="button" class="secondary">Refresh</button></div>
-        <p class="muted">Status reflects reports and validation, not live activity.</p>
-        <div id="hack-board" class="board" hidden></div>
+      <div id="workflow-hack-slot"></div>
+      <section aria-label="Scenario selection">
         <p id="hack-empty" hidden>No eligible scenarios yet. Complete the reference and obtain current suitability approval in
           <a href="#build">Build &amp; validate</a>.</p>
-        <p id="hack-select" hidden>Select a scenario card or use Working scenario to see its hack creation details.</p>
+        <p id="hack-select" hidden>Use Working scenario to select a hack, or open a card in <a href="#flow">Overview</a>.</p>
       </section>
       <section id="hack-detail" class="panel" hidden>
-      <div class="section-heading"><h3 id="hack-project-title"></h3><span id="hack-status" class="tag"></span></div>
+      <div id="legacy-hack-heading" class="section-heading"><h3 id="hack-project-title"></h3><span id="hack-status" class="tag"></span></div>
       <p id="hack-guidance" role="status"></p>
-      <section aria-labelledby="hack-stage-history-title">
+      <section id="hack-milestones" aria-labelledby="hack-stage-history-title">
         <div class="section-heading"><h3 id="hack-stage-history-title">Hack creation milestones</h3>
           <span id="hack-stage-count" class="tag"></span></div>
         <ol id="hack-stage-history" class="stage-history"></ol>
@@ -486,7 +544,7 @@
   </div>
   <dialog id="recovery-dialog" aria-labelledby="recovery-title" aria-describedby="recovery-description">
     <h2 id="recovery-title">Confirm scenario recovery</h2>
-    <p id="recovery-description">Recovery asks the existing agent to diagnose and potentially modify local files
+    <p id="recovery-description">This request asks the existing agent to diagnose and potentially modify local files
       and, within existing authorization, Azure resources. First check the existing chat and background work;
       the portal cannot verify whether work is active. This does not grant new permissions or approvals.</p>
     <p>Scenario name: <strong id="recovery-name"></strong></p>

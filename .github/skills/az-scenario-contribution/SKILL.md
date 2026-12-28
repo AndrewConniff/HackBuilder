@@ -8,6 +8,12 @@ description: >
 
 # Optional scenario publication
 
+The conductor owns the publication gate under the
+[delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+For the normal composed-package flow, require current package receipts and the package+policy-bound
+publication decision before GitHub writes. Review the full sanitized destination and replacements.
+Standalone existing-repository delivery retains its explicit delivery exception; do not fabricate package evidence.
+
 1. Confirm an explicit publication request, intended account, repository name,
    visibility and exact sanitized publication scope. This is separate from
    scenario approval, package authoring and event deployment.

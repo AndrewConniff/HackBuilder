@@ -42,7 +42,9 @@ class BrandingTests(unittest.TestCase):
                 self.assertIn("FBC Builder", (ROOT / relative).read_text(encoding="utf-8"))
         html = (ROOT / "portal" / "visualizer.html").read_text(encoding="utf-8")
         self.assertIn("<title>FBC Builder</title>", html)
-        self.assertIn("<h1>FBC Builder</h1>", html)
+        heading = re.search(r"<h1>(.*?)</h1>", html, re.DOTALL)
+        self.assertIsNotNone(heading)
+        self.assertTrue(re.sub(r"<[^>]+>", "", heading[1]).strip().startswith("FBC Builder"))
 
     def test_editor_identity_commands_and_uri_match(self) -> None:
         package = json.loads((ROOT / "tools" / "vscode-chat-bridge" / "package.json").read_text(encoding="utf-8"))

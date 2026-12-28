@@ -5,7 +5,6 @@ description: >
   Defaults to Copilot Chat and Microsoft 365 apps; agents and other new tools require an explicit request.
   Do not use for general Azure or Foundry requests.
 user-invocable: true
-agents: []
 tools: [read, search, edit, execute]
 ---
 
@@ -38,6 +37,10 @@ requirements also work. The portal does not yet select this builder or expose fe
 - For a new cohort, run the new-delivery command (fresh codes), rebuild, and push both again.
 
 ## Boundaries
+- Apply [phase persistence and repair](
+  ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair)
+  to owned M365 build/check failures. Follow this independent builder's scope and approval rules, not the Azure DAG.
+  Do not delegate or update the conductor's shared workflow/progress.
 - Do not deploy Azure resources. A lab platform gets the learner repo only; live Skillable import and M365 tenant
   provisioning need separate authorization and validation.
 - Unlock codes, keys and coach material go only to the private coach repo.

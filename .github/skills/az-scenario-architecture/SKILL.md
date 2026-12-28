@@ -3,10 +3,14 @@ name: az-scenario-architecture
 description: >
   Use when designing the reference architecture, Azure SKUs, identity/data paths,
   agentic runtime patterns and allowed resource choices for a Foundry business scenario.
-  Runs directly in the scenario orchestrator context, without specialist agents.
+  Used by az-03-architecture in a bounded conductor task after completed requirements.
 ---
 
 # Reference architecture
+
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Own the contracted design outputs; return results, costs and unresolved blockers to the conductor.
+Do not delegate, write shared progress or ask routine architecture approval.
 
 1. Read the imported requirements, any sibling `request.json`, and the mandatory allowed-resource policy.
    Do not ask users to choose, prioritize or reconfirm a budget or region, or present SKU as an architecture
@@ -25,11 +29,11 @@ description: >
 1. Trace industry and any supplied business scope into personas, data ownership, app workflows,
    handoffs and acceptance. Units are optional; Generic means a workflow without unit targeting.
    For adaptations, source architecture is read-only guidance, not inherited
-   deployment state, scopes, approvals or runtime evidence. Confirm the new target design.
+   deployment state, scopes, approvals or runtime evidence. Complete a fresh target design.
 1. Reconcile the requirements' [learner and coach provisioning inventory](
    ../hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) with the actual resource/data design.
    Confirm each audience's starting resources, support apps, fixtures, identities, setup and readiness checks in the
-   existing architecture/deployment review. Include required support app hosting and initialization in cost and policy
+   existing deployment scope review. Include required support app hosting and initialization in cost and policy
    checks; do not assume learners will build a missing data-test app without an explicit task and usable instructions.
    This inventory does not create challenge plans or packages before suitability approval.
 1. Use current Microsoft Foundry guidance and AVM metadata. Prefer the simplest
@@ -88,15 +92,58 @@ description: >
    Do not preprovide the full management setup to learners by default or create a hack plan before approval.
    Post-approval composition may turn private access into a bounded challenge without removing coach access.
 1. Write `02-architecture-assessment.md` using the artifact template.
-   Capture service alternatives, resource-policy compliance and unresolved decisions.
+   Capture selected services and their purposes in the resource recommendations table, as well as alternatives,
+   resource-policy compliance and unresolved decisions. Describe relationships in prose rather than drawing diagrams;
+   the subsequent diagram specialist owns all diagrams, including embedded diagrams.
    For Application Insights, include the [permitted provider-managed default alert footprint](
    ../hack-builder-workflow/references/allowed-azure-resources.md#application-insights-provider-managed-monitoring)
    and its notification behavior in the reviewed scope. Do not invent a pre-provisioning policy blocker
    for those defaults; actual post-provisioning inventory remains required.
-1. Use `az-azure-diagrams` directly for diagrams and persist all decisions.
+1. Perform the architecture validation gate below before reporting completion.
+1. Persist all decisions and return the design to the conductor for the subsequent `az-04-diagrams` task.
    This is the complete private reference architecture, not a learner starter.
+
+## Architecture validation gate
+
+Validate the actual proposed design, not just template headings or the presence of an inventory.
+Record a traceability matrix in the assessment with requirement/source, selected design path,
+applicable policy constraint, evidence, disposition (`pass`, `blocked` or `deferred`) and next action.
+
+- Reconcile every mandatory input requirement with the completed brief. Do not discard a requirement because
+  the brief omitted it. Trace each through entry point, processing, data access, external integrations,
+  human decisions, outputs and failure/recovery behavior.
+- Check the complete transitive resource inventory against the canonical policy document and JSON constraints:
+  exact types, child/extension resources, SKUs, caps, region/model, ownership, authentication and operational
+  restrictions. Include supporting connectors, connections, callback hosts, initialization and provider-generated
+  dependencies. Permission for a parent service does not permit every connector or child resource.
+- Check each public/private network setting against supplied security requirements and policy. Describe the
+  actual operator, workload and automation access paths, DNS/reachability and authentication.
+  Synthetic data, sample accounts and a public front end do not justify enabling public backend access,
+  dropping private-access requirements or adding unlisted management infrastructure.
+- For Teams or another required approval integration, verify current official support for the exact
+  send/approve/callback path, connection resource types, authentication, tenant consent and licensing dependencies.
+  Explain how the designated approver is authenticated and authorized, how the response returns to the app,
+  and how an attributable receipt prevents unauthorized release. Cover rejection, timeout, duplicate callbacks
+  and notification failure. A box labelled "Teams approval" is not evidence of a supported path.
+  Do not substitute an in-app approval screen for explicitly required Teams approval without a user decision.
+- Check consistency across resource recommendations, identity/access matrices, network choices, costs,
+  learner/coach starting states and implementation handoff. Resolve contradictions before diagrams or Bicep.
+  Use current official documentation for unresolved compatibility questions; reuse unchanged dated evidence.
+
+Local policy and mandatory-requirement compatibility must pass before architecture is `completed`.
+Return `blocked` for an incompatible or unverified essential design path; identify the conflicting requirement,
+policy clause or missing support evidence and the narrow next action. Do not mark completion with these
+conflicts hidden as limitations or defer their discovery to implementation. Continue independent local preparation.
+Do not amend policy, weaken security or silently substitute services to obtain a passing result.
+
+Live subscription quota, tenant permissions and runtime checks may remain explicitly `deferred` when they require
+authorized reads or provisioned resources. Separate these from locally detectable incompatibilities; record
+their owner and the later gate where they must pass. Do not claim deployment readiness or perform unauthorized probes.
+Record exact commands and outcomes for actual local checks; a traceability review is design evidence, not a
+runtime test. The compiled-reference resource-policy check remains required in the Bicep/validation stage;
+do not generate infrastructure or fabricate compiled evidence merely to validate this design.
 
 Read [preserved technical detail](./references/historical-architecture.md)
 for assessment patterns. Its old roles, tool declarations and handoffs are
-historical only. Execute directly using the
-[workflow contract](../hack-builder-workflow/SKILL.md), without delegation.
+historical only. Execute the bounded architecture task using the
+[workflow contract](../hack-builder-workflow/SKILL.md), without nested delegation.

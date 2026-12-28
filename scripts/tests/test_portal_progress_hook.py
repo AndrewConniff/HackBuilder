@@ -80,6 +80,22 @@ class PortalProgressHookTests(unittest.TestCase):
         self.assertEqual("block", portal_progress_hook.handle(self.root, self.event, "stop")["decision"])
         self.assertEqual("stop-blocked", json.loads(path.read_text(encoding="utf-8"))["signal"])
 
+    def test_long_running_stage_reminds_once_without_claiming_activity(self) -> None:
+        self.report("running", "requirements")
+        status_path = self.folder / "status.json"
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        status["updatedAtUtc"] = "2020-01-01T00:00:00+00:00"
+        portal_status.write_json(status_path, status)
+        before = status_path.read_bytes()
+        result = portal_progress_hook.handle(self.root, self.event, "tool")
+        self.assertIn("observed meaningful new progress", result["additionalContext"])
+        self.assertIn("Do not invent activity", result["additionalContext"])
+        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "tool"))
+        self.assertEqual(before, status_path.read_bytes())
+        self.report("blocked", "requirements")
+        self.assertNotIn("recent progress update",
+                         portal_progress_hook.handle(self.root, self.event, "tool").get("additionalContext", ""))
+
     def test_command_hook_outputs_json_without_recording_the_prompt(self) -> None:
         self.report("waiting_for_user")
         input_stream = io.StringIO(json.dumps({**self.event, "prompt": "private conversation text"}))
@@ -142,7 +158,7 @@ class PortalProgressHookTests(unittest.TestCase):
         self.assertIn("local-integration", reason)
         self.assertIn("not completion of the user's request", reason)
         self.assertIn("bounded maintenance task", reason)
-        self.assertIn("do not launch a worker", reason)
+        self.assertIn("do not launch CLI workers", reason)
         self.assertIn("local-integration", portal_progress_hook.handle(
             self.root, self.event, "prompt",
         )["additionalContext"])
@@ -151,6 +167,21 @@ class PortalProgressHookTests(unittest.TestCase):
         self.assertEqual(before, path.read_bytes())
         path.unlink()
         self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "stop"))
+
+    def test_integrated_hack_tasks_continue_without_a_second_composition_chat(self) -> None:
+        portal_status.write_json(self.folder / "agent-workflow.json", {"schemaVersion": 1})
+        self.report("completed", "hack-content")
+        with patch.object(portal_progress_hook.agent_workflow, "overview", return_value={
+            "tasks": [{"id": "hack-starter", "ready": True}],
+        }):
+            reason = portal_progress_hook.handle(self.root, self.event, "stop")["reason"]
+            self.assertIn("native specialist delegation", reason)
+            self.assertIn("permission and approval boundaries", reason)
+        self.assertFalse((self.folder / "composition-chat-started.json").exists())
+        self.report("waiting_for_user", "hack-validation")
+        with patch.object(portal_progress_hook.agent_workflow, "overview") as overview:
+            portal_progress_hook.handle(self.root, self.event, "stop")
+            overview.assert_not_called()
 
     def test_completed_subtask_exposes_the_next_task_only_after_its_dependencies_complete(self) -> None:
         self.report("pending", "bicep")

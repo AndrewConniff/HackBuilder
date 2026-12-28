@@ -138,7 +138,7 @@ Adapt entities, fields, relationships, documents and acceptance prompts to the
 supplied business context. Carry the same scope into the approved hack's learner and coach
 content. Catalog adaptations treat source architecture as read-only guidance,
 adapt the app to the imported target data, refresh technical evidence and obtain new
-design confirmation, validation and approval; never inherit deployment state,
+target design, deployment scope approval and validation; never inherit deployment state,
 secrets, scopes, approvals, packages or runtime success.
 
 ### Region Selection
@@ -180,7 +180,7 @@ var uniqueSuffix = uniqueString(resourceGroup().id)
 | `supportsHttpsTrafficOnly` | `true`           | Storage accounts                  |
 | `minimumTlsVersion`        | `'TLS1_2'`       | All services                      |
 | `allowBlobPublicAccess`    | `false`          | Storage accounts                  |
-| `publicNetworkAccess`      | `'Disabled'`     | Data services                     |
+| `publicNetworkAccess`      | `'Enabled'`     | Data services                     |
 | Authentication             | Managed Identity | Prefer over keys/strings          |
 | SQL Auth                   | Azure AD-only    | `azureADOnlyAuthentication: true` |
 
@@ -472,8 +472,9 @@ generated-scenarios/{project}/
 
 ### Execution
 
-The scenario orchestrator generates both diagrams directly; do not invoke a second diagram
-stage. Save and execute the architecture source and a temporary runtime source:
+The `az-04-diagrams` task generates both diagrams after architecture completion.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md);
+do not duplicate diagram generation in architecture/bicep tasks. Save and execute the sources:
 
 ```bash
 python3 generated-scenarios/{project}/03-architect-diagram.py

@@ -70,7 +70,14 @@ The product has three deliberately separate phases:
 
 Publication is another explicit user choice, not a phase-completion side effect.
 Deployment consent does not approve suitability. Suitability does not authorize an event or publication.
-The agents implement their work directly through skills; neither delegates or launches nested orchestrators.
+The conductor delegates bounded native specialist tasks through existing skills in the same conversation.
+Only conductor exposes Copilot-native `task` and scoped portal startup/status hooks.
+Seven hidden specialists plus compatible HackCreator have no delegation tools or model pins.
+No nested conductor or CLI workers are permitted; Local-only `agents` allowlists are not Copilot security.
+Exactly three normal approval gates: Azure deployment scope, functional suitability and GitHub publication.
+Complete imported input has no routine brief/architecture/challenge approval.
+Missing requirements, actual permissions and policy conflicts still stop affected work.
+After actual suitability approval, serial composition runs automatically; manual HackCreator remains supported.
 The portal opens real VS Code conversations and displays agent-authored reports.
 It never calls a model endpoint itself.
 
@@ -87,14 +94,14 @@ Python: scripts\portal_visualizer.py / Studio
                                             |
                                             v
                                 Existing native VS Code chat
-                                  |-- agent + skills + native tools
+                                  |-- conductor + native task + specialist skills
                                   |-- writes generated reference/packages
                                   |-- writes portal_status.py reports
                                   `-- authorized Azure/Foundry runtime work
 ```
 
 The generated business application may itself use one or several Foundry agents.
-That runtime architecture is independent of the two Copilot implementation contexts.
+That runtime architecture is independent of the fixed Copilot implementation-specialist roster.
 Selecting an agentic pattern does not request additional Copilot build agents.
 
 Scenario work reports are stored separately from milestones in the local portal state by
@@ -129,7 +136,7 @@ HackBuilder\
   fictitious_company_names.csv      Synthetic company identities
   fictitious_people_names.csv       Synthetic people identities
   .github\
-    agents\                        Exactly two canonical custom agents
+    agents\                        One conductor, seven specialists, compatible HackCreator
     skills\                        Canonical procedures, references and templates
     instructions\                  File-scoped standards
     copilot-instructions.md         Repository Copilot defaults
@@ -157,6 +164,7 @@ Key source modules:
 | [portal_status.py][status] | Atomic display reports and bounded intermediate events |
 | [scenario_chat.py][chat] | Associate scenario/phase with verified native session identity |
 | [hack_workflow.py][guard] | Reference validation, review fingerprints, approval, package receipts |
+| [agent_workflow.py](scripts/agent_workflow.py) | Fixed DAG, native contracts, results and review-bound decisions |
 | [scenario_catalog.py][catalog] | Manifest validation, inference, discovery, portable catalog index |
 | [scenario_match.py][matching] | Technical sidecars, freshness, deterministic matching, curation |
 | [scenario_adapt.py][adapt] | Source snapshots, late selection, allowlisted copy, reconciliation |
@@ -270,9 +278,18 @@ Canonical agents:
 | Definition | Stable name | Scope |
 | --- | --- | --- |
 | [az-01-conductor.agent.md][conductor] | `az-01-conductor` | Reference and separately requested rollout |
+| `az-02-requirements.agent.md` | `az-02-requirements` | Requirements; optional selected-source adaptation |
+| `.github\agents\az-03-architecture.agent.md` | `az-03-architecture` | Reference design, identity/data, costs |
+| `.github\agents\az-04-diagrams.agent.md` | `az-04-diagrams` | Architecture/runtime diagrams |
+| `.github\agents\az-05-bicep.agent.md` | `az-05-bicep` | Infra/azure.yaml and infrastructure scripts |
+| `az-06-application.agent.md` | `az-06-application` | Src/tests/data and app scripts; shared wiring proposal |
+| `.github\agents\az-07-deployment.agent.md` | `az-07-deployment` | Prepare scope or authorized azd deployment |
+| `.github\agents\az-08-validation.agent.md` | `az-08-validation` | Local/live acceptance, demo and evidence |
 | [az-09-hackcreator.agent.md][creator] | `HackCreator Agent` | Approved-reference authoring only |
 
-Both use `agents: []`, expose read/search/edit/execute/web/todo tools, and inherit the host model preference.
+Only conductor exposes native `task` and hooks; specialists are hidden from the user picker and never delegate.
+Conductor and compatible manual HackCreator are user-invocable. All inherit configured models without pins.
+Local-only `agents` frontmatter is not a Copilot allowlist or security boundary.
 The numeric filename of HackCreator is not a third lifecycle stage or an agent registry ID.
 The conductor's inline `sessionStart` hook opens the portal; there is no separate shipped hooks directory.
 Hosts that do not execute scoped hooks use the documented first-interactive-action fallback.
@@ -347,12 +364,15 @@ Late source selection adds an explicit reviewed-selection step before confirmati
 
 ### Reference implementation and deployment
 
-The conductor creates requirements, architecture, diagrams, Bicep, app, fixtures and local tests.
+The conductor delegates requirements -> architecture -> diagrams -> bicep/application -> local-validation.
+Bicep/application may run in parallel only after completed design/diagrams and with disjoint writable paths.
+Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts and returns shared wiring proposals.
+The conductor serializes integration and shared progress; validation owns demo/evidence and returns component defects.
 It reuses valid existing observations and actual same-scenario authorization.
 It prepares local repairs and cost/security proposals without a preliminary cloud-permission questionnaire.
 Unauthorized Azure/Entra reads/writes remain pending.
 
-In the existing VS Code conversation it presents one consolidated architecture/deployment review:
+In the existing VS Code conversation it presents one consolidated Azure deployment scope review:
 exact identity and targets, operations, authorized what-if/readiness, costs, access paths and limitations.
 The portal displays this review at the relevant milestone and relays the user's explicit decision directly.
 For missing read-only readiness authority, the agent adds a populated `## Read-only readiness authorization`
@@ -389,21 +409,25 @@ or silently widen the preview scope. Disclose that installation dependency in th
 instead of requesting a name or fabricating a passing preview.
 The installed azd version's preview initialization may offer to create the group before running what-if;
 verify its behavior and require matching group-write authorization before allowing creation.
-After authorization it deploys and repairs in-scope issues, proves runtime behavior and operator access,
+After authorization it delegates deployment and live validation, repairs only affected components,
+and proves runtime behavior and operator access,
 then prepares a review snapshot and demonstration.
 It stops for explicit suitability approval.
 
 ### Composition, exports and optional rollout
 
-HackCreator checks approval before either planning or packaging.
+After actual suitability approval, the conductor automatically delegates serial HackCreator tasks
+in the same conversation.
+HackCreator checks approval before either planning or packaging; its manual compatibility entry uses the same guard.
 It derives the minimum starter and sanitized coach solution from the approved reference.
-It authors five outcome-led challenges with 150 build minutes in a three-hour event.
+It authors the four canonical challenge pages with 150 build minutes in a three-hour event.
 Full architecture, detailed answers and Finale coaching remain private.
 
 Successful local package checks are recorded, then the workflow helper issues a bound validation receipt.
 Only current validation with no reported build in progress enables portal exports.
 Creating folders, reporting a completed stage or opening File Explorer does not validate packages.
-Coach/team deployment and publication remain separate explicit requests.
+Coach/team deployment requires a separate explicit request.
+After validation the conductor offers publication now/later and waits for the exact destination/scope decision.
 
 ### Existing scenarios and authorization continuity
 
@@ -720,12 +744,14 @@ Packaging and manual setup are documented in the [bridge README][bridge].
 
 ### Display reports are not workflow authority
 
-The ordered stages are:
+Only the conductor updates workflow/progress; specialists return results without concurrent state writes.
+The dependency graph is:
 
 ```text
-requirements -> architecture -> diagrams -> bicep -> application -> local-validation
+requirements -> architecture -> diagrams -> [bicep + application] -> local-validation
 -> deployment -> live-validation -> review
 hack-content -> hack-starter -> hack-coach -> hack-validation
+-> publication
 ```
 
 This is display order, not an executable dependency scheduler.
@@ -750,6 +776,57 @@ reopened prerequisites invalidate reported descendant completion without rewriti
 Queue counts never prove runtime results or authorize Azure operations. Refresh never dispatches tasks.
 After a verified subtask, the agent reconciles the next dependency-ready task and continues in the same
 context within the latest request and existing authority; questions, pauses and real approval boundaries remain intact.
+
+### Native task contracts and three decisions
+
+See the [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md)
+for ownership, all stages, review schemas and stop rules.
+Only the conductor uses `scripts\agent_workflow.py`:
+
+```powershell
+python scripts\agent_workflow.py <slug> init
+python scripts\agent_workflow.py <slug> plan
+python scripts\agent_workflow.py <slug> start <stage>
+python scripts\agent_workflow.py <slug> finish <stage> --result <JSON-file>
+python scripts\agent_workflow.py <slug> reopen <stage> --reason "Observed component failure"
+python scripts\agent_workflow.py <slug> review <kind> --file <JSON-file>
+python scripts\agent_workflow.py <slug> decision <kind> --fingerprint <review-fingerprint> `
+  --message "Actual user response"
+python scripts\agent_workflow.py <slug> check-decision <kind>
+```
+
+`kind` is deployment/suitability/publication. State is under
+`.fbcbuilder-portal\scenarios\<slug>\agent-workflow.json`; task contracts are in
+`agent-tasks\<stage>\contract.json` beneath the same scenario state.
+`start` returns agent/skills/inputs/intakePath/writablePaths/stopRules/inputFingerprint/resultShape for the native task.
+Its `running` state only reserves a prepared contract; independently observe actual native invocation.
+`finish` validates completed/blocked/failed status, summary, artifacts within the stage's owned relative paths,
+nonempty successful `{name, command, exitCode}` checks (integer exitCode), string limitations
+and nextAction for blocked/failed results. It checks current input/prerequisite fingerprints held in state,
+not invented result fingerprint fields. The conductor inspects actual artifacts/results, not just the returned claim.
+Reopen only the affected component and stale dependents; material design changes reopen architecture/diagrams first.
+Tracking a graph does not authorize a pre-suitability package plan.
+
+Deployment decision binds reference+policy; publication binds current packages+policy.
+Suitability retains the existing snapshot/approve guard.
+Review JSON includes title, summary, details and relative artifacts.
+Deployment details directly include account/tenantId/subscriptionId/resourceGroup/region,
+resources/cost/operations/limitations. Publication details include owner/repository/branch/visibility/destination,
+scope/replacements/limitations. Review artifacts must be a nonempty list of existing relative file paths.
+Use the current review fingerprint with `decision --fingerprint`, not the task's inputFingerprint.
+Chat decisions use the actual response; explicit portal buttons persist review-bound user messages,
+which the conductor verifies before recording. Polling is read-only; reports cannot create consent.
+Deployment start requires its decision; composition requires current reference approval;
+publication requires current packages and its decision. Changed fingerprints require a fresh affected review.
+These are audit guards, not authenticated proof, filesystem isolation or cloud authorization by themselves.
+Completed `deployment-result.json` is immutable; live validation may propose summary changes to the conductor
+but does not rewrite deployment evidence.
+Only the immutable result belongs in completed deployment artifacts; do not hash the evolving summary into that receipt.
+Publication returns `result.publication` with `status: "published"`, exact reviewed GitHub URL and branch,
+plus nonempty successful gh/git checks. Save the result only in portal state: no reference/package artifact
+or `publication-result.json` in the scenario, because that would invalidate approval/package receipts.
+No routine brief, architecture or challenge approvals interrupt complete imported input.
+Missing requirements, actual permissions and policy conflicts still stop affected work.
 
 ### Reference review guard
 
@@ -784,7 +861,8 @@ See the exact exclusion constants in [hack_workflow.py][guard] before changing f
 A fingerprint is a change guard, not a credential scrubber, signature or tamper-proof approval service.
 
 After actual validation, the conductor uses `snapshot`.
-Only after the user's actual affirmative suitability response does it use `approve --message`.
+Only after the user's actual affirmative suitability response does it record `decision suitability --message`,
+which preserves the existing `approve --message` guard. Manual compatibility uses the same approval check.
 `check-approval` revalidates the reference, matching snapshot, phase and recorded decision.
 Material covered-file changes require revalidation, snapshot and renewed user review.
 Do not automate affirmative approval text or manufacture a decision in a test against real state.
@@ -934,7 +1012,8 @@ Reconciliation requires one explicit action/reason for every baseline file:
 
 The reconciliation report hashes the resulting files and explicitly states `runtimeValidated: false`.
 Regenerate target-domain app/data only as needed while preserving fitting implementation.
-Then obtain target design confirmation, fresh cloud evidence, runtime validation and suitability approval.
+Then complete fresh target design and obtain deployment scope approval, fresh cloud evidence,
+runtime validation and suitability.
 
 ## 12. Diagnostics, setup and Azure context
 
@@ -1064,7 +1143,7 @@ packages\
 
 Requirements and architecture must contain the confirmed [learner/coach provisioning inventory](
 .github/skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory) for every new scenario.
-Confirm provided resources, apps, data, access, setup and explicit learner-built work at the existing design review.
+Confirm provided resources, apps, data, access, setup and explicit learner-built work in the deployment scope review.
 The starter provides required support apps and test-data tooling unless building them is an explicitly instructed task.
 No instructions means the builder supplies a required data-test app; minimum does not mean missing prerequisites.
 Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
@@ -1084,7 +1163,9 @@ Preserve these invariants during maintenance:
 
 1. No arbitrary shell/process/Azure execution API in the portal.
 1. No token retention or automatic login/default switching.
-1. No suitability-approval endpoint, automatic affirmative response or composition scheduling.
+1. No portal-authored affirmative response, task scheduling or cloud command execution.
+   Explicit review-bound decision endpoints relay actual user actions; the conductor verifies and records them.
+   Composition is automatic only in the native conductor after actual suitability approval.
 1. No replacement native conversation on missing/ambiguous identity.
 1. No automatic replay after uncertain delivery.
 1. Learner exports exclude coach files; coach content in the public Skillable repository is publicly accessible.

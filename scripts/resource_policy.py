@@ -170,7 +170,7 @@ def check_fields(resource: dict, template: dict, rules: dict) -> None:
 
 
 def same_group_resource_type(identifier: object) -> str:
-    """Require an explicit resourceId(type, name) that cannot select another group or subscription."""
+    """Require an explicit resourceId with exactly one name per resource type segment."""
     match = (
         re.fullmatch(r"\[resourceId\('([^']+)',\s*(.+)\)\]", identifier, re.IGNORECASE)
         if isinstance(identifier, str) else None
@@ -180,9 +180,14 @@ def same_group_resource_type(identifier: object) -> str:
     name = match[2]
     if "/" in name or "[" in name or "]" in name:
         raise ValueError("Same-group resource names cannot contain resource paths.")
+    type_segments = match[1].split("/")
+    if len(type_segments) < 2 or not all(type_segments):
+        raise ValueError("Invalid same-group resourceId resource type.")
     depth = 0
     quoted = False
-    for character in name:
+    parts = []
+    start = 0
+    for index, character in enumerate(name):
         if character == "'":
             quoted = not quoted
         elif not quoted:
@@ -193,9 +198,13 @@ def same_group_resource_type(identifier: object) -> str:
                 if depth < 0:
                     raise ValueError("Invalid same-group resourceId name expression.")
             elif character == "," and depth == 0:
-                raise ValueError("Same-group resourceId cannot select another group or subscription.")
-    if quoted or depth != 0 or not name.strip():
+                parts.append(name[start:index].strip())
+                start = index + 1
+    parts.append(name[start:].strip())
+    if quoted or depth != 0 or any(not part for part in parts):
         raise ValueError("Invalid same-group resourceId name expression.")
+    if len(parts) != len(type_segments) - 1:
+        raise ValueError("Same-group resourceId cannot select another group or subscription.")
     return match[1].lower()
 
 

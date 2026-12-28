@@ -92,7 +92,7 @@ The machine-readable evidence file must contain:
 Requirements, architecture, Bicep, package and deployment procedures must read
 the same evidence file. They must not replace its selected region from memory
 or from a static default.
-The scenario agent performs these checks through the validation/deployment skills and records actual results.
+The conductor delegates these checks through validation/deployment specialists and integrates actual results.
 The portal displays their status; it does not impose a second evidence schema or repeat the service research.
 Read-only target discovery alone is not this validation. Unknown or failing eligibility must not be called passed.
 
@@ -119,13 +119,19 @@ A complete coach solution includes all of these outcomes:
 
 Do not create an Azure-hosted progress-tracking application. The repository's
 lightweight LOCAL visualization portal is tooling, not the scenario app.
-It hands the brief to the real VS Code custom agent, displays agent-written JSON status
-and serves files/ZIP exports. It never runs agents, approves scenarios or deploys an event.
+It hands the brief to the real VS Code conductor, displays conductor-written JSON status
+and serves files/ZIP exports. Explicit decision controls relay actual review-bound user responses;
+the conductor verifies and records them. The portal never executes tasks, approves on behalf of a user or deploys.
 This does not remove a solution application participants build in the challenges.
 
 Foundry runtime orchestrator/specialist agents mentioned below are deployed
-business-solution components, not Copilot implementation subagents. The two
-Copilot agents execute all implementation and authoring directly through skills.
+business-solution components, distinct from the fixed Copilot implementation-specialist roster.
+Follow the [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md):
+only the conductor uses native `task`, specialists use existing skills without nested delegation.
+Only the conductor updates shared state and integrates evidence; no routine architecture/challenge approval.
+The normal gates are Azure deployment scope, functional suitability and GitHub publication.
+Composition runs automatically in the same orchestrator conversation only after actual suitability approval.
+Task contracts/reports and static tests do not prove live Foundry calls, permissions or actual agent invocation.
 
 Do not accept a placeholder-only coach chatbot. Missing project endpoint,
 model deployment, agent ID, or agent automation is a failed completion gate.

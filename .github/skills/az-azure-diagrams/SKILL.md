@@ -3,10 +3,13 @@ name: az-azure-diagrams
 description: >
   Use when generating architecture or runtime diagrams, or an explicitly
   requested standalone Azure diagram. Uses the existing Python diagram library
-  and references directly; no diagrammer agent or extra orchestration pass.
+  and references in the bounded az-04-diagrams task or a standalone diagram request.
 ---
 
 # Architecture and runtime diagrams
+
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Own only contracted diagram outputs; return generation/design checks to the conductor without shared progress writes.
 
 1. Read requirements and the completed architecture. Inspect existing IaC read-only when adapting or repairing
    an existing reference, but do not require new implementation before completing design diagrams.
@@ -26,5 +29,5 @@ description: >
 
 Use [preserved diagram patterns](./references/historical-diagrammer.md)
 as technical reference only. Its retired tools, agent roles and handoffs do not
-authorize delegation. The scenario orchestrator performs this procedure directly
+authorize nested delegation. The diagram specialist performs its bounded task
 under the [workflow contract](../hack-builder-workflow/SKILL.md).

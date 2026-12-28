@@ -29,9 +29,12 @@ Before any hack authoring, run `scripts/hack_workflow.py check-approval` for
 the scenario. Missing or stale approval blocks authoring, even for direct use.
 This skill owns content rules, not orchestration or deployment.
 
-The hack composition agent executes this skill directly in its own context,
+The hack composition agent executes this skill in its bounded conductor subagent task or manual compatibility context,
 using the [composition procedure](./references/composition-procedure.md).
-Do not invoke implementation or deployment agents.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Do not invoke nested implementation/deployment agents or write shared workflow/progress.
+Return stage results to the conductor, which automatically starts composition only after actual suitability approval.
+No routine challenge/starter approval is required. Do not alter the approved reference.
 
 Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
 alongside the Foundry-specific portal and SDK paths, templates and approval rules below.

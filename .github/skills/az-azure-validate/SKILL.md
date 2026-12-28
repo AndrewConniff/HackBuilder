@@ -13,7 +13,10 @@ metadata:
 
 Pre-deployment and post-deployment validation gates that ensure Azure
 infrastructure is ready for deployment and correctly provisioned afterward.
-Executed directly by the scenario orchestrator as hard gates before deployment.
+Executed by `az-08-validation` as local-validation or authorized live-validation under the conductor.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Own demo/evidence, inspect other components read-only and return defects to their owners through the conductor.
+Do not delegate, deploy, rewrite infrastructure/application files or update shared progress.
 Use the [workflow contract](../hack-builder-workflow/SKILL.md). Initial portal
 preparation grants no cloud authority. Before requesting it, reconcile actual earlier
 user responses in the existing scenario conversation and reuse matching scoped grants.

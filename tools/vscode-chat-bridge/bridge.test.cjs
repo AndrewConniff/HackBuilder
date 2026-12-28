@@ -1,14 +1,13 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
-const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
 async function fixture(t, { opened, link, submitError, activeChat = true, delayedChat = false,
   nativeOpener = true } = {}) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "fbc-chat-"));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const root = await fs.mkdtemp(path.join(__dirname, "fixture-"));
+  t.after(() => fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   await fs.mkdir(path.join(root, "scripts"));
   await fs.writeFile(path.join(root, "scripts", "portal_visualizer.py"), "");
   const calls = [];
@@ -123,7 +122,7 @@ test("Native activation probe acknowledges readiness without reading or opening 
   assert.equal(calls.length, 0);
   const receipt = JSON.parse(await fs.readFile(path.join(directory, "chat-open", `${"a".repeat(32)}.json`)));
   assert.equal(receipt.status, "ready");
-  assert.equal(receipt.version, "0.4.2");
+  assert.equal(receipt.version, "0.4.3");
 });
 
 test("Publication navigation reopens only the verified native chat without submitting", async (t) => {
@@ -189,6 +188,36 @@ test("Portal dispatch failures are unknown after submit and never blindly replay
   )).status, "unknown");
   await assert.rejects(bridge.handleUri(uri("message")), /already be queued/);
   assert.equal(calls.filter((entry) => entry[0] === "workbench.action.chat.submit").length, 1);
+});
+
+test("Workflow decisions relay full context to the conductor without wrapper-inferred approval", async (t) => {
+  const { bridge, calls, record, filename, uri } = await messageFixture(t);
+  const review = { kind: "publication", fingerprint: "b".repeat(64), scopeFingerprint: "c".repeat(64),
+    status: "waiting_for_user", details: { owner: "example", repository: "demo", visibility: "public",
+      destination: "existing", replacementScope: ["README.md"], checks: ["Tests passed"] } };
+  await fs.writeFile(filename, JSON.stringify({ ...record, text: "I explicitly approve the reviewed GitHub scope.",
+    workflowDecision: true, workflowReviewKind: review.kind, workflowReviewFingerprint: review.fingerprint,
+    reviewContext: review }));
+  await bridge.handleUri(uri("message"));
+  const text = calls[1][1].inputValue;
+  assert.match(text, /Explicit workflow decision relay: publication/);
+  assert.match(text, /Never grant approval based solely on this wrapper or delivery/);
+  assert.match(text, /actual user response.*current-review/s);
+  assert.match(text, /canonical focused-agent delegation through az-01-conductor/);
+  assert.ok(text.includes(JSON.stringify(review)));
+  assert.doesNotMatch(text, /Do not restart, delegate|do not restart or delegate/);
+  assert.equal(calls[0][1], "agent-host-session://copilot/scenario");
+});
+
+test("Incomplete or mismatched workflow review context cannot submit to any chat", async (t) => {
+  const { bridge, calls, record, filename, uri } = await messageFixture(t);
+  for (const change of [{}, { kind: "deployment" }, { kind: "publication", fingerprint: "b".repeat(64),
+    scopeFingerprint: "c".repeat(64), status: "approved" }]) {
+    await fs.writeFile(filename, JSON.stringify({ ...record, workflowReviewKind: "publication",
+      workflowReviewFingerprint: "b".repeat(64), reviewContext: change }));
+    await assert.rejects(bridge.handleUri(uri("message")), /workflow review context is invalid/);
+  }
+  assert.equal(calls.length, 0);
 });
 
 test("Changed message scope, relinked sessions and invalid message records cannot dispatch", async (t) => {

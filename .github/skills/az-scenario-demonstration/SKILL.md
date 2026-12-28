@@ -3,10 +3,13 @@ name: az-scenario-demonstration
 description: >
   Use when creating a reference scenario demonstration, business walkthrough,
   runbook, audience talking points, screenshots or failure/recovery playbook.
-  The scenario orchestrator performs the demonstration procedure directly.
+  Used by az-08-validation to produce truthful demonstration/evidence for conductor review.
 ---
 
 # Demonstrate the working reference
+
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Own contracted demo/evidence; do not delegate, update shared progress or approve suitability.
 
 1. Read the approved requirements, actual implementation, deployment summary
    and runtime evidence. A local-only design is not a deployed demonstration.
@@ -26,10 +29,10 @@ description: >
    A Run Command-only automation path is not proof of browser administration.
    Capture screenshots with Playwright when available and
    provide an explicitly labeled screenshot fallback, not fake live acceptance.
-1. Persist checks and recovery commands. Present the complete scenario for
-   suitability review and stop; do not compose hack challenges.
+1. Persist checks and recovery commands. Return the complete scenario review material to the conductor,
+   which asks for suitability approval; do not compose hack challenges.
 
 Use [preserved demonstration detail](./references/historical-demoguide.md)
 for runbook patterns. Historical personas, tool declarations and handoffs are
 inactive. Follow the [current workflow](../hack-builder-workflow/SKILL.md)
-directly in the scenario context without delegation.
+within the bounded validation task without nested delegation.

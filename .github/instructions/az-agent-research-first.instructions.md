@@ -21,9 +21,11 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
   scenario deployment. Local technical scenario generation requires current public service
   evidence; subscription quota/capacity evidence is required before authorized deployment,
   not before provisional local design.
-- The two Azure workflow agents perform their work directly through skills.
-  The separate M365 builder follows its own skill directly. None delegates,
-  fans out specialists or treats historical skill references as handoff rules.
+- The conductor delegates bounded native specialist tasks using existing skills and the
+  [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md).
+  Specialists do not delegate or launch CLI workers. Reuse returned dated evidence rather than repeating research.
+  Do not turn historical skill references into active agent definitions or handoff instructions.
+- The independent M365 builder follows its own skill directly, without specialist delegation or Azure phase execution.
 - When required context is missing, report the exact gap and obtain the
   necessary decision; do not invent requirements to avoid a checkpoint.
 
@@ -40,10 +42,17 @@ workflow. Do not copy Foundry-specific gates into an unrelated platform.
 
 ## Workflow and failure boundaries
 
-Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for hack
-work. Never create challenge plans or packages before explicit scenario approval.
-The scenario orchestrator owns implementation and deployment procedures.
-The composition agent owns approved-reference authoring only. Neither delegates.
+Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for Azure/Foundry hack
+work. Never create Foundry challenge plans or packages before explicit scenario approval.
+The conductor owns the fixed DAG, shared progress, result integration and user decisions.
+Specialists own contracted components; composition owns approved-reference authoring only.
+Bicep/application run in parallel only after architecture/diagrams complete with disjoint files.
+The conductor serializes shared azure.yaml/progress writes and reopens only affected stale components.
+Complete imported input has exactly three normal approval gates: Azure deployment scope, functional scenario
+suitability and GitHub publication. No routine brief/architecture/challenge approval is required.
+Actual missing requirements, policy conflicts and permissions still block affected work.
+After actual suitability approval, composition runs automatically as a subagent in the same orchestrator conversation.
+Agent reports and local structural checks are audit claims, not proof of native invocation or runtime acceptance.
 
 Persist completed work and its validation before returning. Report material
 blockers promptly. Deployment is required to prove the reference scenario, but

@@ -10,6 +10,10 @@ description: >
 Follow the [workflow contract](../hack-builder-workflow/SKILL.md) and check the
 recorded scenario approval before planning or authoring a hack. Package
 validation does not authorize an event deployment or GitHub publication.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md) for conductor tasks.
+Composition runs serially after actual suitability approval, with no routine challenge/starter approval.
+Return results/publication readiness to the conductor; only it writes shared workflow/progress and records decisions.
+Manual HackCreator remains supported with the same reference approval and publication-consent requirements.
 Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
 alongside the Foundry-specific page, audience and validation requirements below.
 

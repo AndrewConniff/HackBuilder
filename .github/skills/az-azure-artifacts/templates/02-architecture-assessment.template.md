@@ -82,27 +82,8 @@ Missing access or a missing human management path blocks completion; managed-ide
 
 ### Recommended Architecture
 
-```mermaid
-flowchart TB
-    User["Users"] --> FD["Front Door / CDN"]
-    FD --> App["App Service"]
-    App --> DB[("Database")]
-    App --> KV["Key Vault"]
-    App --> Storage["Storage"]
-    App --> Monitor["Monitor"]
-
-    subgraph Security
-        KV
-        NSG["NSG"]
-    end
-
-    subgraph Data
-        DB
-        Storage
-    end
-```
-
-> Replace the above with actual architecture for the project.
+Describe the selected services and components, their purposes and connections, and the identity and data paths.
+Explain important choices and exclusions in plain language. The separate diagram stage creates the visualizations.
 
 ---
 
