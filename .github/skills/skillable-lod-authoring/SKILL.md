@@ -14,6 +14,8 @@ Follow the [delegation contract](../hack-builder-workflow/references/delegation-
 Composition runs serially after actual suitability approval, with no routine challenge/starter approval.
 Return results/publication readiness to the conductor; only it writes shared workflow/progress and records decisions.
 Manual HackCreator remains supported with the same reference approval and publication-consent requirements.
+Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
+alongside the Foundry-specific page, audience and validation requirements below.
 
 ## Required inputs and research
 

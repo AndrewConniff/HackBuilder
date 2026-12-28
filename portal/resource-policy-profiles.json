@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "fbc",
+      "name": "Frontier Build Challenge (FBC) Azure Resource Policy",
+      "kind": "azure",
+      "description": "Use the FBC-approved Azure resource types, SKUs, regions, ownership and limits. This profile applies to the complete Azure scenario and its packages.",
+      "resourceList": ".github/skills/hack-builder-workflow/references/allowed-azure-resources.md",
+      "constraints": ".github/skills/hack-builder-workflow/assets/allowed-azure-resources.json",
+      "requiredServices": ["foundry"],
+      "m365Fallback": "required"
+    },
+    {
+      "id": "not-applicable",
+      "name": "Not Applicable",
+      "kind": "m365-only",
+      "description": "For a Microsoft 365 Copilot agents-only request. No Azure resources or Azure deployment are in scope; use the M365 fallback builder.",
+      "m365Fallback": "required"
+    }
+  ]
+}

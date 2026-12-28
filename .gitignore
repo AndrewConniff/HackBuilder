@@ -50,6 +50,13 @@ secrets/
 *.pem
 *.pfx
 
+# M365 challenge build secrets and private exports
+**/spec/gate.json
+**/spec/.levelkeys.json
+**/spec/deliveries.json
+*- coach (private).zip
+*DRAFT*.zip
+
 # Temporary
 tmp/
 temp/

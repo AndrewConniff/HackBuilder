@@ -25,6 +25,7 @@ Only `az-01-conductor` owns the user workflow and exposes Copilot-native `task` 
 Seven specialist agents are `user-invocable: false`, have no delegation tools or startup hooks,
 and inherit configured model preferences without pins.
 `HackCreator Agent` remains manually user-invocable for compatibility and is also the composition subagent.
+The independent `m365-challenge-builder` is user-invocable, uses its own skill directly and has no delegation or hooks.
 The Local-only `agents` allowlist is not used or claimed as Copilot security.
 
 | Stable agent name | Visible role and responsibility | Phase |
@@ -38,6 +39,7 @@ The Local-only `agents` allowlist is not used or claimed as Copilot security.
 | `az-07-deployment` | Exact-scope preparation or authorized azd deployment | A; requested C |
 | `az-08-validation` | Local/live acceptance, demo and evidence | A; requested C |
 | `HackCreator Agent` | Approved reference to starter/content/coach/validation, serial tasks | B |
+| `m365-challenge-builder` | Independent Copilot-first M365 experience with Skillable and CIE output | Separate M365 path |
 
 The [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md)
 defines the fixed DAG, ownership, task-result validation and three normal approval gates:
@@ -51,6 +53,24 @@ Validation owns demo/evidence. Repairs reopen affected components and stale depe
 Specialists use existing skills without nested delegation, a nested conductor or CLI workers.
 After actual fingerprint-bound suitability approval, serial composition starts automatically in the same
 orchestrator conversation. Manual HackCreator remains available but is not a required second chat.
+
+The M365 builder is independent of the Azure reference and Skillable composition
+phases. It writes under `generated-scenarios/<slug>/m365-fallback/` and always
+produces a learner pack for a learner repository plus a coach pack for a private
+coach repository. The learner pack includes Skillable Markdown and a `CIE/` site;
+the public coach checklist has no private codes or answers. It defaults to Copilot
+Chat and Microsoft 365 apps, while agents, Cowork, other new tools and preview
+features require an explicit request. Feature selection and M365 routing are not
+yet available in the portal. Both repositories are separate from the Azure deployment
+repository; neither pack is pushed without a separate explicit request.
+
+Both authoring paths use the
+[shared challenge authoring standard](.github/skills/hack-builder-workflow/references/challenge-authoring.md)
+for core/bonus structure and clear learner and coach content. Platform-specific
+formats, audience boundaries and existing checks remain in their respective skills.
+The standard is applied during authoring; it adds no separate review gate.
+New challenge-authoring entry points must link to and apply the same standard,
+including skills that can be invoked without their associated agent.
 
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
@@ -92,6 +112,7 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | `hack-builder-workflow` | Phase boundaries and approval; invoked for "build a hack" |
 | `azure-foundry-hack-builder` | Post-approval challenge/content rules |
 | `skillable-lod-authoring` | Page templates, industry catalog, coach Finale, repository validator |
+| `copilot-agent-challenge-builder` | Independent M365 Copilot learner/private coach packs and CIE site |
 | `az-consolidated` | Technical defaults, AVM, synthetic identity catalogs, diagram patterns |
 | `az-scenario-requirements` | Story, industry, services and requirements evidence |
 | `az-scenario-architecture` | Reference design, identity/data flows, SKUs and deployment evidence |
@@ -238,6 +259,9 @@ Explicit review-bound decision buttons relay actual user messages to the conduct
 polling never executes tasks or cloud commands.
 The retired runner code and dashboard have been removed; private state remains diagnostic history only.
 No new timing or successful-agent-execution claim is inferred from this implementation change.
+
+The portal does not yet offer M365 route selection or an M365 fallback handoff.
+The separate M365 agent can be selected directly in VS Code for an explicit M365 request.
 
 ### Portal cleanup and retained evidence
 

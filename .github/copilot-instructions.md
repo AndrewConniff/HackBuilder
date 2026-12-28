@@ -12,8 +12,8 @@ Do not silently substitute services or weaken security to pass; report the incom
 
 ## Entry point and workflow
 
-When a technical user asks to **build a hack**, use `az-01-conductor` as the
-scenario orchestrator and read
+When a technical user asks to **build an Azure/Foundry hack**, use
+`az-01-conductor` as the scenario orchestrator and read
 [the canonical workflow](skills/hack-builder-workflow/SKILL.md).
 
 1. Build the Foundry-oriented story and complete technical reference scenario:
@@ -36,12 +36,22 @@ Genuine missing requirements, policy conflicts and permissions still stop affect
 Never create a package plan before actual suitability approval.
 Existing packages and selected services are not authorization.
 
+For an explicitly requested Microsoft 365 Copilot agents version or M365 fallback
+from the shared intake brief, use `m365-challenge-builder`. It checks platform fit
+first and writes to `generated-scenarios\<projectSlug>\m365-fallback\`. This is a
+separate M365 path, not an Azure workflow phase: every build creates a learner
+pack for a learner repository and a coach pack for a private coach repository,
+separate from the Azure deployment repository. Do not push either pack or deploy
+Azure resources without a separate explicit request. Plain Azure/Foundry hack
+requests remain with `az-01-conductor`.
+
 ## Customization ownership
 
 - Product branding is FBC Builder. Stable agent names, canonical skill folder
   identifiers, executable script names and environment variables remain compatibility APIs.
 - `.github/agents/*.agent.md`: one user-facing conductor, seven hidden specialists (`az-02` through `az-08`)
-  and `HackCreator Agent` with manual compatibility visibility.
+  and `HackCreator Agent` with manual compatibility visibility, plus the independent
+  user-invocable `m365-challenge-builder`.
   Only conductor has native `task` and startup/status hooks.
   No model pins or nested delegation. `agents` allowlists are Local-only, not Copilot security boundaries.
 - `.github/skills/*/SKILL.md`: canonical reusable skills.
@@ -72,7 +82,8 @@ The helper starts or reuses a healthy local server; it does not start a scenario
 For hosts without scoped-hook execution, the agent runs the helper once as its
 first interactive action. For a portal handoff the browser is already open; proceed directly.
 
-Use `generated-scenarios\{projectSlug}` and perform the existing skill flow in the real VS Code session.
+For Azure/Foundry work, use `generated-scenarios\{projectSlug}` and perform the existing skill flow
+in the real VS Code session.
 Handle actual permissions and the deployment scope approval in chat; no duplicate portal checkpoints.
 Only the conductor writes workflow/progress through `scripts\agent_workflow.py` and `scripts\portal_status.py`.
 It serializes shared files/results and follows requirements -> architecture -> diagrams -> bicep/application ->
@@ -82,6 +93,9 @@ Ensure any legacy worker has stopped before editing the same scenario.
 After runtime proof obtain explicit suitability approval in chat and record the reviewed fingerprint.
 The conductor starts composition automatically after actual approval. The portal only displays and relays explicit
 review-bound decisions; polling is read-only and never executes tasks or cloud commands.
+
+The portal's current import flow opens the Azure scenario agent. It does not yet
+provide an M365 route or fallback handoff; use the M365 agent directly when explicitly requested.
 
 Industry intake is repository `microsoft_industry_verticals.csv`; Skillable supports
 eight industry slugs. Unsupported industries block composition pending an

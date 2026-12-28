@@ -916,7 +916,7 @@ class CustomizationTests(unittest.TestCase):
             "az-08-validation": ("az-azure-validate", "az-scenario-demonstration"),
         }
         self.assertEqual(
-            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md",
+            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "m365-challenge-builder.agent.md",
              *(f"{name}.agent.md" for name in specialists)},
             {path.name for path in agents.glob("*.agent.md")},
         )
@@ -931,6 +931,20 @@ class CustomizationTests(unittest.TestCase):
                 self.assertIn("stop after this bounded task", text)
                 for link in re.findall(r"\]\(([^)]+\.md)\)", text):
                     self.assertTrue((agents / link).resolve().is_file(), link)
+
+    def test_m365_builder_is_independent_and_reuses_shared_authoring_rules(self) -> None:
+        agent = (ROOT / ".github/agents/m365-challenge-builder.agent.md").read_text(encoding="utf-8")
+        frontmatter = agent.split("---", 2)[1]
+        self.assertIn("name: m365-challenge-builder\n", frontmatter)
+        self.assertIn("copilot-agent-challenge-builder/SKILL.md", agent)
+        self.assertIn("Do not deploy Azure resources", agent)
+        self.assertIn("private coach repo", agent)
+        self.assertNotRegex(frontmatter, r"(?m)^(?:agents|hooks|model|handoffs):")
+        shared = "../hack-builder-workflow/references/challenge-authoring.md"
+        for skill in ("azure-foundry-hack-builder", "skillable-lod-authoring", "copilot-agent-challenge-builder"):
+            with self.subTest(skill=skill):
+                text = (ROOT / ".github/skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn(shared, text)
 
     def test_all_agents_share_phase_persistence_without_weakening_failure_boundaries(self) -> None:
         relative = ".github/skills/hack-builder-workflow/references/delegation-contract.md"
@@ -982,7 +996,9 @@ class CustomizationTests(unittest.TestCase):
                 frontmatter = path.read_text(encoding="utf-8").split("---", 2)[1]
                 self.assertNotRegex(frontmatter, r"(?m)^model:")
                 self.assertNotIn("user-invokable:", frontmatter)
-                visible = path.name in {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md"}
+                visible = path.name in {
+                    "az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "m365-challenge-builder.agent.md",
+                }
                 self.assertIn(f"user-invocable: {str(visible).lower()}", frontmatter)
                 self.assertNotRegex(frontmatter, r"(?m)^(?:model|reasoning-effort|handoffs):")
 

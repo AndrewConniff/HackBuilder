@@ -36,6 +36,9 @@ Do not invoke nested implementation/deployment agents or write shared workflow/p
 Return stage results to the conductor, which automatically starts composition only after actual suitability approval.
 No routine challenge/starter approval is required. Do not alter the approved reference.
 
+Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
+alongside the Foundry-specific portal and SDK paths, templates and approval rules below.
+
 Industry intake uses repository `microsoft_industry_verticals.csv`; Skillable's
 catalog supports eight slugs, including `media-communications`. Check the recorded industry against
 `skillable-lod-authoring/assets/industry-catalog.json` before any authoring.

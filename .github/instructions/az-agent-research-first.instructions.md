@@ -25,13 +25,25 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
   [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md).
   Specialists do not delegate or launch CLI workers. Reuse returned dated evidence rather than repeating research.
   Do not turn historical skill references into active agent definitions or handoff instructions.
+- The independent M365 builder follows its own skill directly, without specialist delegation or Azure phase execution.
 - When required context is missing, report the exact gap and obtain the
   necessary decision; do not invent requirements to avoid a checkpoint.
 
+## New challenge builders
+
+When adding a platform, format, agent or skill that authors FBC Builder
+challenges, make its authoring entry point explicitly link to and instruct the
+author to apply the [shared challenge authoring standard](
+../skills/hack-builder-workflow/references/challenge-authoring.md).
+If a skill can be invoked independently, put the instruction in that skill;
+do not rely only on an agent or another builder loading it. Keep platform-specific
+instructions, audience boundaries and existing approval rules in their owning
+workflow. Do not copy Foundry-specific gates into an unrelated platform.
+
 ## Workflow and failure boundaries
 
-Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for hack
-work. Never create challenge plans or packages before explicit scenario approval.
+Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for Azure/Foundry hack
+work. Never create Foundry challenge plans or packages before explicit scenario approval.
 The conductor owns the fixed DAG, shared progress, result integration and user decisions.
 Specialists own contracted components; composition owns approved-reference authoring only.
 Bicep/application run in parallel only after architecture/diagrams complete with disjoint files.

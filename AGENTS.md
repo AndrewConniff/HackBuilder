@@ -23,6 +23,11 @@ diagnose and repair owned failures until acceptance passes. The conductor coordi
 revalidation and resumption; ordinary technical errors are not routine user decisions.
 Never repeat unchanged failures indefinitely or bypass stops, policy, ownership, permissions or approval guards.
 
+The separate `m365-challenge-builder` handles explicitly requested M365 Copilot experiences.
+One build generates Skillable Markdown and a CIE site, with a separate private coach pack.
+It defaults to Copilot Chat and Microsoft 365 apps; agents, Cowork and other new tools require an
+explicit request, as do preview features. The portal does not yet provide builder or feature selection.
+
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical
 generated scenarios as authorization to bypass approval.
@@ -37,6 +42,10 @@ generated scenarios as authorization to bypass approval.
   Preserve historical chat-trace recognition, deployed identity ownership markers and original scenario evidence.
   Never rewrite saved scenario evidence or approval fingerprints for branding.
 - Canonical agents and skills live under `.github/`.
+- New challenge-authoring types must link their independently invocable authoring
+  entry points to the [shared challenge authoring standard](
+  .github/skills/hack-builder-workflow/references/challenge-authoring.md).
+  Keep platform-specific content and approval rules in their own workflows.
 - Former procedural agent bodies are preserved as historical skill references,
   not discoverable agents or executable handoff rules.
 - `.agents/skills/` contains thin manual launchers or scenario inputs only.
@@ -127,6 +136,10 @@ Use crisp, plain-text documentation headings and navigation. No decorative emoji
 in prose; preserve functional badges, Markdown checkboxes and alert callouts.
 
 ## Validation
+
+The M365 delivery tests require `openpyxl`, `cryptography` and Node.js 18+ in the test environment.
+See the [M365 setup guidance](.github/skills/copilot-agent-challenge-builder/references/platform-github-copilot.md).
+Use an isolated Python environment rather than changing a shared interpreter.
 
 The conductor follows the fixed requirements -> architecture -> diagrams -> bicep/application ->
 local-validation -> authorized deployment -> live-validation DAG and repairs only affected components.

@@ -19,6 +19,9 @@ Read the [delegation contract](references/delegation-contract.md) for the fixed 
 workflow tracking, review binding and testing limitations. Specialists never delegate or start portal hooks.
 Only the conductor updates shared workflow/progress and integrates results; no nested conductor or CLI workers.
 
+The separate `m365-challenge-builder` handles explicit M365 requests independently through its own skill;
+it is not part of this Azure DAG. Its portal route and handoff are not yet integrated.
+
 There are exactly three normal approval gates: Azure deployment scope, functional scenario suitability,
 and GitHub publication. Complete imported input has no routine brief, architecture or challenge approval.
 Genuine missing requirements, actual permission blockers, policy conflicts and material scope changes still stop
