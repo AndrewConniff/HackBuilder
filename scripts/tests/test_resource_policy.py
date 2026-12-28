@@ -199,6 +199,35 @@ class ResourcePolicyTests(unittest.TestCase):
         })
         policy.validate_reference_template(template)
 
+    def test_reference_allows_same_group_child_resource_scope(self) -> None:
+        template = subscription_reference()
+        template["resources"][1]["properties"]["template"]["resources"].append({
+            "type": "Microsoft.Authorization/roleAssignments",
+            "scope": "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', "
+                     "format('st{0}', variables('suffix')), 'default', 'protected')]",
+        })
+        policy.validate_reference_template(template)
+
+    def test_child_resource_scopes_reject_cross_group_and_malformed_ids(self) -> None:
+        identifiers = (
+            "[resourceId('other-group', 'Microsoft.Storage/storageAccounts/blobServices/containers', "
+            "'account', 'default', 'protected')]",
+            "[resourceId('other-subscription', 'other-group', "
+            "'Microsoft.Storage/storageAccounts/blobServices/containers', 'account', 'default', 'protected')]",
+            "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', "
+            "'account', 'default', 'protected', 'extra')]",
+            "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', 'account', 'default')]",
+            "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', 'account', , 'protected')]",
+            "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', "
+            "'account', 'default', 'protected/other')]",
+            "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', "
+            "format('st{0}', variables('suffix'), 'default', 'protected')]",
+            "[resourceId('Microsoft.Storage/storageAccounts', 'other-group', 'account')]",
+        )
+        for identifier in identifiers:
+            with self.subTest(identifier=identifier), self.assertRaises(ValueError):
+                policy.same_group_resource_type(identifier)
+
     def test_allowed_resources_and_bounded_variables_pass_but_every_sku_option_is_checked(self) -> None:
         resource = storage()
         resource["sku"] = "[variables('storageSku')]"

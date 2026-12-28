@@ -8,7 +8,10 @@ description: >-
 
 # Start from existing scenario
 
-Execute directly inside `az-01-conductor`; this is a skill, not another agent or a parallel workflow.
+Use in the bounded `az-02-requirements` task under `az-01-conductor`.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md);
+return source/target assessment to the conductor without nested delegation or shared progress writes.
+Component owners reconcile their contracted target files; this is not a parallel orchestration workflow.
 Read the [workflow contract](../hack-builder-workflow/SKILL.md) and use the existing requirements,
 architecture, implementation, validation and demonstration skills. Do not start hack composition.
 
@@ -45,7 +48,10 @@ architecture, implementation, validation and demonstration skills. Do not start 
 
 ## Prepare and reconcile the existing artifacts
 
-After brief confirmation, continue normal scenario execution in this same conversation:
+For the legacy scoping flow, continue after actual brief confirmation in the same orchestrator conversation.
+Complete imported input needs no routine new brief approval; preserve the helper's source/target fingerprint checks.
+If an imported reuse path lacks required helper confirmation, report the affected compatibility blocker rather than
+fabricating a confirmation or bypassing source checks. Prepare only target files assigned by the conductor:
 
 ```powershell
 .\scripts\New-AzdScenarioWorkspace.ps1 -ProjectName '<new-target-slug>'
@@ -94,6 +100,6 @@ If source inputs changed, reload the source and review the revised brief before 
    use the helper's explicit `review` operation only after inspecting its feature/code evidence.
    This metadata lives outside the reference folder, so it does not change suitability fingerprints.
    Preserve source provenance and leave the source untouched.
-1. Obtain fresh target design/deployment decisions where needed. Deploy only within actual target authority,
+1. Complete fresh target design and obtain deployment scope decisions where needed. Deploy only within actual authority,
    prove runtime behavior, demonstrate the scenario and wait for explicit target suitability approval.
    Brief confirmation, copied artifacts and source approval never grant these authorities.

@@ -7,12 +7,21 @@ First prove a complete deployed business scenario. Obtain explicit approval of
 its usability, then derive a minimum learner starter and outcome-led challenges.
 Event rollout and publication are separate user choices.
 
-Exactly two active agent contexts exist: scenario orchestrator `az-01-conductor`
-and hack composition `HackCreator Agent`. Each performs its work directly through
-skills with no specialist delegation or agent fanout. The scenario context owns
-story, requirements, architecture, Bicep, app, authorized deployment/runtime checks
-and demonstration. Composition only distills the approved reference and authors
-the starter, challenges, learner and private coach materials.
+One user-facing `az-01-conductor` delegates fixed native specialist tasks using existing skills.
+Seven hidden specialists (`az-02-requirements` through `az-08-validation`) own contracted components;
+`HackCreator Agent` composes automatically as a subagent after actual suitability approval,
+with its standalone manual compatibility entry preserved.
+Only conductor has the Copilot-native `task` tool and portal startup/status hooks; no nested agents or model pins.
+`agents` frontmatter allowlists are Local-only, not Copilot security.
+Read the [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md).
+Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.
+Complete imported input needs no routine brief/architecture/challenge approval; genuine missing requirements,
+actual permissions and policy blockers still stop affected work.
+Every agent follows [phase persistence and repair](
+.github/skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair):
+diagnose and repair owned failures until acceptance passes. The conductor coordinates cross-owner repairs,
+revalidation and resumption; ordinary technical errors are not routine user decisions.
+Never repeat unchanged failures indefinitely or bypass stops, policy, ownership, permissions or approval guards.
 
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical
@@ -57,10 +66,12 @@ to the existing scenario conversation. Confirmation resumes the normal workflow;
 These user actions do not grant Azure/Entra, deployment or suitability authority.
 Polling never dispatches work, and missing acknowledgement is not proof of agent execution.
 
-Use the real VS Code agents and skills for all execution. Discuss architecture/deployment approval and
+Use the real VS Code agents and skills for all execution. Discuss deployment scope approval and
 working-scenario suitability approval in that chat, not a second portal decision queue.
 Use `generated-scenarios\{projectSlug}` and preserve explicit restrictions and real security/permission gates.
-Agents report display-only stage progress with `scripts\portal_status.py`; reporting grants no authority.
+Only the conductor reports display-only progress with `scripts\portal_status.py` and updates
+`scripts\agent_workflow.py` state. It verifies results/fingerprints and serializes shared writes.
+Task reports and file declarations are audit guards, not authenticated proof or filesystem sandboxes.
 The retired CLI runner and its execution gates have been removed. Retain historical records and ensure any old
 worker has stopped before editing its scenario. Status refresh never executes work.
 
@@ -69,11 +80,14 @@ The explicit `delete the selected scenario` command opens the same name-confirma
 Deletion removes only that local scenario and portal history, not Azure resources or editor chats.
 It preserves the boards, milestones and latest-status displays, while retaining concise intermediate agent reports.
 It never mirrors private tool transcripts or reasoning, creates a replacement session or grants approval.
-Polling remains read-only. Native permissions and formal architecture/deployment and suitability decisions stay in chat.
+Polling remains read-only. Native permissions and deployment, suitability and publication decisions stay in chat.
+Explicit portal buttons relay review-bound user responses; the conductor verifies and records the actual action.
+The portal never executes tasks or cloud commands.
 
 After the user's actual suitability approval, record the reviewed fingerprint through `hack_workflow.py`.
-The portal checks that approval before opening a separate HackCreator VS Code context, but never records it
-or auto-starts composition. Event rollout and publication remain separate requests.
+The conductor then automatically delegates serial composition in the same conversation.
+The portal never records or invents approval or schedules composition; manual HackCreator remains supported.
+Event rollout needs a separate explicit request; publication needs its exact-scope decision.
 
 Industry intake uses repository `microsoft_industry_verticals.csv`. Skillable
 currently supports eight industry slugs; unsupported industries block composition
@@ -100,8 +114,9 @@ workflow without unit targeting, not a selection of every unit.
 Catalog discovery reads `generated-scenarios\*\scenario-manifest.json` only.
 Workers maintain curated metadata through `scripts\scenario_catalog.py refresh`
 with `--metadata`; inferred manifests remain visibly `needs-review`.
-Use `az-scenario-adapt` for start-from-existing requests in the same scenario context.
-After brief confirmation, copy allowlisted code/design into a separate workspace containing at most
+Use `az-scenario-adapt` in the bounded requirements task for start-from-existing requests.
+After source assessment (and legacy scoping confirmation where required), copy allowlisted code/design
+into a separate workspace containing at most
 the imported input folder, and reconcile
 keep/change/remove decisions; preserve fitting code instead of regenerating everything.
 The source stays read-only. Never inherit deployment state, secrets,
@@ -112,6 +127,12 @@ Use crisp, plain-text documentation headings and navigation. No decorative emoji
 in prose; preserve functional badges, Markdown checkboxes and alert callouts.
 
 ## Validation
+
+The conductor follows the fixed requirements -> architecture -> diagrams -> bicep/application ->
+local-validation -> authorized deployment -> live-validation DAG and repairs only affected components.
+Bicep/application may run in parallel only after architecture/diagrams complete, with disjoint writable paths.
+Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts, returning shared wiring proposals.
+Validation owns demo/evidence. Composition stages share files and run serially after actual approval.
 
 For a user-confirmed historical deployment in a deleted, inaccessible one-off environment, follow
 the workflow's `attest-history` path. Preserve null unavailable endpoints/test times and empty checks;
@@ -139,3 +160,7 @@ for the deployment scope authorized by the user.
 
 No package manager manifest or artifact-template lint npm task currently ships
 in this repository. Do not claim those commands passed or retry them.
+
+Configuration and helper tests establish structural/local behavior, not actual native specialist invocation,
+Azure deployment/runtime acceptance or GitHub publication. Reload customizations and manually verify discovery,
+one bounded native task and an end-to-end imported scenario through the three decisions before claiming live proof.

@@ -21,9 +21,10 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
   scenario deployment. Local technical scenario generation requires current public service
   evidence; subscription quota/capacity evidence is required before authorized deployment,
   not before provisional local design.
-- Both canonical agents perform all work in their own context through skills.
-  Do not invoke research or implementation subagents, fan out specialists or
-  turn historical skill references into delegation instructions.
+- The conductor delegates bounded native specialist tasks using existing skills and the
+  [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md).
+  Specialists do not delegate or launch CLI workers. Reuse returned dated evidence rather than repeating research.
+  Do not turn historical skill references into active agent definitions or handoff instructions.
 - When required context is missing, report the exact gap and obtain the
   necessary decision; do not invent requirements to avoid a checkpoint.
 
@@ -31,8 +32,15 @@ subscription capacity before deployment. Never guess SDKs, models or quotas.
 
 Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for hack
 work. Never create challenge plans or packages before explicit scenario approval.
-The scenario orchestrator owns implementation and deployment procedures.
-The composition agent owns approved-reference authoring only. Neither delegates.
+The conductor owns the fixed DAG, shared progress, result integration and user decisions.
+Specialists own contracted components; composition owns approved-reference authoring only.
+Bicep/application run in parallel only after architecture/diagrams complete with disjoint files.
+The conductor serializes shared azure.yaml/progress writes and reopens only affected stale components.
+Complete imported input has exactly three normal approval gates: Azure deployment scope, functional scenario
+suitability and GitHub publication. No routine brief/architecture/challenge approval is required.
+Actual missing requirements, policy conflicts and permissions still block affected work.
+After actual suitability approval, composition runs automatically as a subagent in the same orchestrator conversation.
+Agent reports and local structural checks are audit claims, not proof of native invocation or runtime acceptance.
 
 Persist completed work and its validation before returning. Report material
 blockers promptly. Deployment is required to prove the reference scenario, but

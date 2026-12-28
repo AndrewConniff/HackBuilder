@@ -10,6 +10,7 @@ import unittest
 import uuid
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import portal_status
@@ -90,6 +91,84 @@ class ScenarioChatTests(unittest.TestCase):
         self.assertEqual(f"agent-host-session://ahp-session/{editor_id}?connectionAuthority=local", result["resource"])
         self.assertEqual(before, database.read_bytes())
         self.assertNotIn("content", json.dumps(result))
+
+    def test_activity_reads_only_verified_chat_metadata_and_follows_appended_events(self) -> None:
+        editor_id, sdk_id = self.add_session(trace="a" * 32)
+        session = {"editorSessionId": editor_id, "sdkSessionId": sdk_id, "traceId": "a" * 32}
+        other_editor, other_sdk = self.add_session(slug="other-scenario")
+        reader = scenario_chat.ActivityReader()
+        path = self.history / sdk_id / "events.jsonl"
+        events = [
+            {"type": "assistant.message", "timestamp": "2026-01-01T00:00:00Z",
+             "data": {"content": "Private transcript", "reasoningText": "Private reasoning"}},
+            {"type": "tool.execution_start", "timestamp": "2026-01-01T00:01:00Z",
+             "agentId": "specialist", "data": {"toolName": "view", "arguments": {"path": "private-path"}}},
+            {"type": "tool.execution_complete", "timestamp": "2026-01-01T00:02:00Z",
+             "data": {"result": {"content": "private output"}}},
+        ]
+        with path.open("a", encoding="utf-8") as stream:
+            for event in events:
+                stream.write(json.dumps(event) + "\n")
+        before = path.read_bytes()
+        first = reader.observe(self.root, "test-scenario", session, storage=self.storage, history=self.history)
+        self.assertEqual([{"summary": "Reviewing solution information", "observedAtUtc": "2026-01-01T00:01:00+00:00"}],
+                         first["events"])
+        self.assertEqual(before, path.read_bytes())
+        self.assertNotIn("private", json.dumps(first).lower())
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({"type": "tool.execution_start", "timestamp": "2026-01-01T00:03:00Z",
+                                     "data": {"toolName": "apply_patch", "arguments": "private edit"}}))
+        with patch.object(scenario_chat, "history_evidence", side_effect=AssertionError("Do not rescan history")):
+            second = reader.observe(self.root, "test-scenario", session, storage=self.storage, history=self.history)
+            self.assertEqual(first, second)
+            with path.open("a", encoding="utf-8") as stream:
+                stream.write("\n")
+            third = reader.observe(self.root, "test-scenario", session, storage=self.storage, history=self.history)
+        self.assertEqual("Updating the solution", third["events"][-1]["summary"])
+        self.assertEqual(2, len(third["events"]))
+        with self.assertRaisesRegex(ValueError, "handoff evidence"):
+            reader.observe(self.root, "test-scenario", {"editorSessionId": other_editor, "sdkSessionId": other_sdk},
+                           storage=self.storage, history=self.history)
+        with self.assertRaisesRegex(ValueError, "identity"):
+            reader.observe(self.root, "test-scenario", {**session, "editorSessionId": other_editor},
+                           storage=self.storage, history=self.history)
+
+    def test_activity_includes_only_safe_current_public_conductor_commentary(self) -> None:
+        editor_id, sdk_id = self.add_session()
+        session = {"editorSessionId": editor_id, "sdkSessionId": sdk_id}
+        reader = scenario_chat.ActivityReader()
+        path = self.history / sdk_id / "events.jsonl"
+
+        def append(kind: str, content: str, *, phase: str = "commentary", agent: str | None = None) -> None:
+            event = {"type": kind, "timestamp": "2026-01-01T00:01:00Z",
+                     "data": {"phase": phase, "content": content, "reasoningText": "private reasoning"}}
+            if agent:
+                event["agentId"] = agent
+            with path.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(event) + "\n")
+
+        def observe() -> dict:
+            return reader.observe(self.root, "test-scenario", session, storage=self.storage, history=self.history)
+
+        append("assistant.message", "Testing the repaired deployment.")
+        observed = observe()
+        self.assertEqual("Testing the repaired deployment.", observed["latestCommentary"]["summary"])
+        self.assertNotIn("reasoning", json.dumps(observed))
+        append("assistant.message", "Specialist private update.", agent="child")
+        self.assertEqual("Testing the repaired deployment.", observe()["latestCommentary"]["summary"])
+        for unsafe in ("See https://example.com", "password is not shown", "Read C:\\private\\file",
+                       "Contact test@example.com", "a" * 60, "multiline\ncontent"):
+            append("assistant.message", unsafe)
+            self.assertEqual("Testing the repaired deployment.", observe()["latestCommentary"]["summary"])
+            self.assertNotIn(unsafe, json.dumps(observe()))
+        append("assistant.message", "Reviewing the current work.")
+        append("user.message", "Please stop")
+        self.assertNotIn("latestCommentary", observe())
+        append("assistant.message", "The operation is complete.", phase="final")
+        self.assertNotIn("latestCommentary", observe())
+        append("assistant.message", "Reviewing another request.")
+        append("assistant.message", "Completed.", phase="final_answer")
+        self.assertNotIn("latestCommentary", observe())
 
     def test_publication_requires_both_exact_handoff_attachments_and_unique_session(self) -> None:
         identifier = "a" * 32
@@ -183,6 +262,21 @@ class ScenarioChatTests(unittest.TestCase):
         self.assertEqual(expected, self.resolve()["editorSessionId"])
         self.assertEqual(expected, self.resolve()["editorSessionId"])
 
+    def test_integrated_scenario_chat_retains_hack_progress_without_creating_composition_session(self) -> None:
+        directory = portal_status.scenario_state(self.root, "test-scenario")
+        portal_status.write_json(directory / "agent-workflow.json", {"schemaVersion": 1})
+        editor_id, sdk_id = self.add_session(reported="2026-12-27T19:00:00Z")
+        path = self.history / sdk_id / "events.jsonl"
+        events = [json.loads(line) for line in path.read_text().splitlines()]
+        report = json.loads(events[-1]["data"]["result"]["content"])
+        report["stage"] = "hack-content"
+        events[-1]["data"]["result"]["content"] = json.dumps(report)
+        path.write_text("".join(json.dumps(event) + "\n" for event in events))
+        result = self.resolve()
+        self.assertEqual(editor_id, result["editorSessionId"])
+        self.assertEqual("2026-12-27T19:00:00+00:00", result["lastReportedAtUtc"])
+        saved = json.loads((directory / "chat-sessions.json").read_text())
+        self.assertNotIn("composition", saved["sessions"])
     def test_other_scenarios_workspaces_and_maintenance_conversations_are_excluded(self) -> None:
         self.add_session(slug="test-scenario-other")
         self.add_session(workspace=self.base / "other-workspace")

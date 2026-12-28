@@ -18,30 +18,45 @@ not implicitly approved. The helper in
 [`scripts/hack_workflow.py`](scripts/hack_workflow.py) fingerprints the reference
 and rejects missing or stale approval before authoring.
 
-## Exactly two canonical agents
+## One conductor and bounded native specialists
 
-All active definitions live in [`.github/agents/`](.github/agents/). Both are
-user-invocable, have `agents: []`, expose no delegation tool, and inherit the
-host's configured model preferences without pins.
+All active definitions live in [`.github/agents/`](.github/agents/).
+Only `az-01-conductor` owns the user workflow and exposes Copilot-native `task` plus portal startup/status hooks.
+Seven specialist agents are `user-invocable: false`, have no delegation tools or startup hooks,
+and inherit configured model preferences without pins.
+`HackCreator Agent` remains manually user-invocable for compatibility and is also the composition subagent.
+The Local-only `agents` allowlist is not used or claimed as Copilot security.
 
 | Stable agent name | Visible role and responsibility | Phase |
 | --- | --- | --- |
 | `az-01-conductor` | Scenario orchestrator: story through live demonstration | A; explicitly requested C |
-| `HackCreator Agent` | Hack composition: approved reference to starter and materials | B only |
+| `az-02-requirements` | Requirements and optional selected-source adaptation | A |
+| `az-03-architecture` | Reference design, identity/data paths, policy and costs | A |
+| `az-04-diagrams` | Verified architecture/runtime diagrams | A |
+| `az-05-bicep` | AVM-first infra/azure.yaml and infrastructure lifecycle scripts | A |
+| `az-06-application` | src/tests/data and application scripts; shared wiring proposal | A |
+| `az-07-deployment` | Exact-scope preparation or authorized azd deployment | A; requested C |
+| `az-08-validation` | Local/live acceptance, demo and evidence | A; requested C |
+| `HackCreator Agent` | Approved reference to starter/content/coach/validation, serial tasks | B |
 
-The scenario orchestrator owns requirements, architecture, AVM-first Bicep, both
-diagrams, application development, authorized deployment, runtime acceptance and
-demonstration. The composition agent distills the minimum starter and authors
-challenges, learner content and coach materials only after approval.
-Each performs every procedure directly in its own context through skills.
-There is no specialist fanout, deployment agent, nested conductor or automatic
-cross-agent handoff. Scenario jobs stop at review; they never auto-start composition.
+The [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md)
+defines the fixed DAG, ownership, task-result validation and three normal approval gates:
+Azure deployment scope, functional scenario suitability and GitHub publication.
+Complete imported input has no routine brief/architecture/challenge approval.
+Genuine missing requirements, policy conflicts and actual permissions still stop affected work.
+The conductor serializes workflow/progress/shared-file writes and integrates returned results.
+Bicep/application run in parallel only after architecture and diagrams complete with disjoint files;
+application returns azure.yaml wiring proposals for serialized integration.
+Validation owns demo/evidence. Repairs reopen affected components and stale dependents, not the entire workflow.
+Specialists use existing skills without nested delegation, a nested conductor or CLI workers.
+After actual fingerprint-bound suitability approval, serial composition starts automatically in the same
+orchestrator conversation. Manual HackCreator remains available but is not a required second chat.
 
 Final composition also produces the public-ready `packages/Skillable Repository/`.
 It contains separate challenger and coach deployment assets and instruction folders.
 Coach guidance and solutions in this repository are public.
-After validation, the composition agent offers GitHub publication and guides authentication and repository
-selection; creation and publication require explicit confirmation.
+After validation, the conductor offers GitHub publication and reviews authentication, destination and replacement scope;
+creation and publication require a current package+policy-bound explicit decision.
 The [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md)
 and `scripts/skillable_delivery.py` define repository validation and the no-deployment boundary.
 
@@ -123,7 +138,7 @@ Post-approval composition preserves that behavior while keeping completed soluti
 
 Industry and any supplied business scope drive pattern selection, tools, synthetic data and evidence.
 Single-agent designs remain valid; multi-agent coordination needs a business justification.
-The patterns describe the generated Foundry runtime, never implementation delegation or additional Copilot contexts.
+The patterns describe the generated Foundry runtime, not the fixed Copilot implementation-specialist roster.
 Existing scenarios, catalog schemas, approval fingerprints and deployment permissions are not automatically changed.
 
 Local regression checks establish reference wiring and preserved approval boundaries.
@@ -148,7 +163,7 @@ to establish whether these guidance changes improve execution.
 
 ## Scenario work tracking and stop checks
 
-The scenario agent maintains coarse, scenario-scoped work reports through
+The conductor maintains coarse, scenario-scoped work reports through
 [`scenario_work.py`](scripts/scenario_work.py), including dependencies, completion evidence and blocker owners.
 The portal shows these reports without scheduling or authorizing work. A normal first stop check can include
 reported dependency-ready candidates, but they may be stale and must be reconciled with actual evidence and the
@@ -216,9 +231,11 @@ python scripts\start_portal.py
 ```
 
 The portal saves intake, opens `code chat --mode az-01-conductor` (or `HackCreator Agent`),
-reads `portal_status.py` JSON reports and displays/exports files.
+reads conductor-written `portal_status.py` JSON reports and displays/exports files.
 All actual implementation, permissions, approvals and deployment happen in VS Code.
-It has no Copilot CLI runner, stage scheduler, Azure setup pipeline or portal decision queue.
+It has no Copilot CLI runner, stage scheduler, Azure setup pipeline or autonomous approval engine.
+Explicit review-bound decision buttons relay actual user messages to the conductor for verification and recording;
+polling never executes tasks or cloud commands.
 The retired runner code and dashboard have been removed; private state remains diagnostic history only.
 No new timing or successful-agent-execution claim is inferred from this implementation change.
 
@@ -357,8 +374,8 @@ in a fresh chat against an explicitly authorized Azure target.
 
 ## Start-from-existing scenario skill
 
-The canonical [az-scenario-adapt skill](.github/skills/az-scenario-adapt/SKILL.md) runs directly inside
-`az-01-conductor`; it adds no agent context or delegation.
+The canonical [az-scenario-adapt skill](.github/skills/az-scenario-adapt/SKILL.md) runs in the bounded
+requirements specialist task under `az-01-conductor`; it adds no parallel orchestration workflow.
 The portal's source picker preloads editable intake and the source brief, then uses the existing
 scoping conversation and brief confirmation. After confirmation, the conductor prepares an isolated,
 fingerprint-bound artifact copy and reconciles keep/change/remove decisions through the normal workflow.
@@ -368,3 +385,32 @@ Source files stay read-only; source cloud state, consent, approvals and runtime 
 The new skill is discoverable and explicitly referenced by adaptation handoffs and the workflow contract.
 Local automated tests and browser checks verify these integration surfaces, not actual skill invocation,
 scenario-agent execution or cloud deployment.
+
+## December 27 native-delegation redesign
+
+On **2026-12-27**, the customization contract was changed incrementally from two direct contexts to
+one conductor and seven bounded specialists plus compatible HackCreator.
+Historical agent bodies and October invocation findings above remain unchanged historical evidence;
+they do not describe this new roster's execution or authorize restoring old agent bodies wholesale.
+The active definitions link existing skills, not duplicate their implementation procedures.
+
+`scripts\agent_workflow.py` issues native-task contracts and validates returned status, relative artifacts,
+successful nonempty command/integer-exitCode checks and current input/prerequisite fingerprints.
+Prepared `start` state is not observed native invocation; inspect the actual task call independently.
+The conductor alone records review/decision state and display progress.
+Deployment uses reference+policy fingerprints; publication uses current packages+policy.
+Suitability retains the existing snapshot/approval guard.
+Contracts, reports and configured tool lists are audit guards, not authenticated proof or filesystem sandboxes.
+Decisions require the exact review `--fingerprint` and actual user response.
+Completed `deployment-result.json` stays immutable; live validation returns summary-update proposals to the conductor.
+Publication returns `result.publication` and successful gh/git checks into portal state only,
+not reference/package artifacts that would invalidate receipts.
+
+Local tests check configuration, tool declarations, DAG/ownership and guard behavior.
+They do not establish actual discovery/invocation in VS Code, native `task` execution, model compliance,
+Azure deployment/runtime acceptance, GitHub publication or performance improvements.
+Reload customizations and manually verify one bounded specialist call and a complete imported-input run
+through the three decisions, including an affected-component repair. Retain dated actual invocation evidence.
+Official guidance checked on December 27:
+[Copilot subagents](https://code.visualstudio.com/docs/agents/run/subagents) and
+[custom agents](https://code.visualstudio.com/docs/agent-customization/custom-agents).

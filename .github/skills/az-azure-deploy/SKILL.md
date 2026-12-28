@@ -16,10 +16,12 @@ via Bicep templates and the Azure Developer CLI (azd). Covers the full
 deployment lifecycle: pre-flight checks, execution strategies, post-deployment
 validation, rollback, and cleanup.
 
-## Direct execution and scope
+## Bounded deployment execution and scope
 
-The scenario orchestrator executes this procedure in its own context. Deployment
-is not a separate agent. Read the
+`az-07-deployment` executes the preparation-only or authorized deployment task issued by the conductor.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Return scope/results to the conductor; do not delegate, rewrite infra/app files or update shared progress.
+Read the
 [workflow contract](../hack-builder-workflow/SKILL.md) and
 [preserved deployment detail](./references/historical-deployment.md) as needed.
 Historical personas, tool declarations and handoffs are inactive.
@@ -41,8 +43,10 @@ Do not defer those dependencies to undocumented learner work or apply historical
 Preserve the intended incomplete agent exercises; working support behavior is not proof of completed learner agents.
 
 The portal only hands off to VS Code and visualizes progress. Perform authorized readiness/what-if in that session.
-Present exact targets, actual what-if, cost and required directory operations in the architecture review in chat.
-**Approve architecture & deploy** authorizes the complete reference installation; do not ask again to deploy.
+Return exact targets, actual what-if, cost and required directory operations
+for the conductor's deployment scope review.
+**Approve Azure deployment scope** authorizes only the reviewed installation; do not ask again for in-scope retries.
+Preparation-only tasks perform no cloud writes; deployment tasks require the current review-bound deployment decision.
 Honor existing explicit local-only or otherwise restricted instructions.
 Do not execute Azure operations outside recorded scope/permission.
 Apply [authorization continuity and consolidated review](
@@ -54,6 +58,23 @@ Review only missing authority or material additions, including any new private e
 In a noninteractive job, persist **decision required** and stop if consent,
 authentication or target details are missing; never infer a decision from
 `--no-ask-user` or tool-permission flags.
+
+### Failed deployment and portal retry
+
+Distinguish an in-scope retry inside the current authorized task from a failed/blocked task returned to the conductor.
+Apply [phase persistence and repair](
+../hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair).
+Continue evidence-based in-scope diagnosis, repair and retries until deployment acceptance passes, without another
+routine approval. Bound individual waits/backoff, not the number of useful repairs; never repeat an unchanged
+failure indefinitely or bypass denials. A correctable failure is not itself a reason to end the task.
+For a returned failure, preserve the actual azd error and partial-resource observations, and provide a concrete
+repair proposal. The conductor delegates code/infra repairs to their owners and reruns affected local validation.
+Only after repair and current local validation, prepare a fresh deployment review with `details.retry` containing
+the failure, repair and validation summary, plus complete current targets, resources, cost, operations and limitations.
+The conductor posts that review to the portal and waits for its new fingerprint-bound user approval before
+starting the repaired deployment. A prior approval or delivered message must not approve the fresh review.
+If repair is still blocked by permissions, policy or capacity, report the blocker; do not offer a success-shaped
+retry review. Scope expansion always needs its explicit current review and real host/Azure permissions.
 
 Apply [sample application accounts and Azure resource access](
 ../hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).
@@ -365,24 +386,25 @@ Deployment failed?
 ## 6. Common Deployment Errors
 
 > [!IMPORTANT]
-> If auto-remediation fails, the scenario orchestrator must present the error and the actual blocker.
+> If a repair fails, diagnose its result and continue with the next evidence-based repair.
+> Return cross-owner fixes or genuine external blockers to the conductor for coordinated recovery.
 > Request a decision only when genuinely needed; do not ask users to choose a budget or region.
 > Never silently skip deployment or generate a dry-run summary.
 
-| Error                             | Cause                                      | Auto-Fix Attempt                                      | If Auto-Fix Fails                    |
-| --------------------------------- | ------------------------------------------ | ----------------------------------------------------- | ------------------------------------ |
-| `AuthorizationFailed`             | Insufficient RBAC permissions              | Suggest `Contributor` role assignment                 | **Ask the user**                     |
-| `InvalidTemplateDeployment`       | Bicep template has errors                  | Run `bicep build` to surface details                  | **Ask the user**                     |
-| `QuotaExceeded`                   | SKU or region quota limit reached          | Diagnose within the approved design and target       | Report the blocker; do not offer an unapproved region |
-| `ResourceGroupNotFound`           | RG doesn't exist for RG-scoped deploy      | Create with `az group create`                         | **Ask the user**                     |
-| `DeploymentFailed` (nested)       | A module within the template failed        | Check `az deployment operation group list`            | **Ask the user**                     |
-| `NameNotAvailable`                | Globally unique name already taken         | Verify `uniqueSuffix` is applied correctly            | **Ask the user**                     |
-| `ResourceProviderNotRegistered`   | Service not enabled in subscription        | `az provider register --namespace {ns}`               | **Ask the user**                     |
-| `MissingSubscriptionRegistration` | Same as above                              | `az provider register --namespace {ns}`               | **Ask the user**                     |
-| `LinkedAuthorizationFailed`       | Cross-scope role assignment failed         | Verify managed identity exists before assigning roles | **Ask the user**                     |
-| `Conflict`                        | Resource state doesn't allow the operation | Wait and retry                                        | **Ask the user**                     |
-| Azure CLI broken/extension error  | CLI extension permission or corruption     | Try removing extension or running repair              | **Ask the user**                     |
-| Bicep CLI missing                 | Bicep not installed                        | Try `az bicep install`                                | **Ask the user** to install manually |
+| Error | Diagnose and repair | Escalate only for |
+| --- | --- | --- |
+| `AuthorizationFailed` | Check exact identity, scope and required role | Missing authority or actual denial |
+| `InvalidTemplateDeployment` | Bicep owner repairs, builds/lints and revalidates | Required design/scope decision |
+| `QuotaExceeded` | Verify exact quota/capacity in the approved target | External capacity; no silent target change |
+| `ResourceGroupNotFound` | Reconcile reviewed group creation through Bicep/azd | Missing creation authority |
+| `DeploymentFailed` (nested) | Inspect failed operations; route root cause to its owner | Genuine external blocker |
+| `NameNotAvailable` | Owner reconciles naming and partial state | Material scope change; preserve owned resources |
+| `ResourceProviderNotRegistered` | Check registration and existing authority | Missing registration authority |
+| `MissingSubscriptionRegistration` | Same registration diagnosis | Missing registration authority |
+| `LinkedAuthorizationFailed` | Check identity, ordering, propagation and scope | Missing cross-scope authority |
+| `Conflict` | Inspect existing operation/state; wait with backoff or repair ordering | Persistent external blocker |
+| Azure CLI/extension failure | Reuse verified tooling; diagnose the exact fault | Shared installation/repair consent |
+| Bicep CLI missing | Recheck the selected environment and Azure CLI component | Coordinated authorized setup |
 
 ### Detailed Error Investigation
 

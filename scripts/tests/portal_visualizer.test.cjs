@@ -51,14 +51,16 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 45, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 46, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
   scopingFailure = false, scopingWait = null, hash = "", conversation = { messages: [], canSend: true },
-  messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, recommendations = { matches: [], errors: [] },
+  messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, workflowDecision = {},
+  recommendations = { matches: [], errors: [] },
   recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
-  saveFailure = null, fileReadFailure = false, importFailure = null, testPreviewWait = null, testSavedPublication = null,
+  saveFailure = null, fileReadFailure = false, filePreviewFailure = false, importFailure = null,
+  testPreviewWait = null, testSavedPublication = null,
   savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
   testStatusWait = null, testPublicationFailure = false,
@@ -106,7 +108,9 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   let systemReport = null;
   let systemIdentity = null;
   const findElement = (id) => {
-    const element = get(id);
+    const find = (element) => element.id === id ? element
+      : element.children.filter((child) => child instanceof Element).map(find).find(Boolean);
+    const element = [...elements.values()].map(find).find(Boolean) || get(id);
     for (let parent = element.parentNode; parent; parent = parent.parentNode) {
       if (parent.tag === "li" && !parent.parentNode) return null;
     }
@@ -149,6 +153,9 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url.startsWith("/api/file?") && filePreviewFailure) {
+        return { ok: false, status: 404 };
+      }
       if (url === "/api/catalog") {
         if (catalogWait) await catalogWait;
         if (catalogFailure) return { ok: false, json: async () => ({ error: "Catalog unavailable." }) };
@@ -214,6 +221,13 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         }
         return { ok: true, json: async () => ({ status: messageStatus,
           ...(messageStatus !== "dispatched" ? { error: "Delivery uncertain; check VS Code." } : {}) }) };
+      }
+      if (url === "/api/workflow/decision") {
+        if (workflowDecision.wait) await workflowDecision.wait;
+        if (workflowDecision.httpStatus) return { ok: false, status: workflowDecision.httpStatus,
+          json: async () => ({ error: "The workflow review changed." }) };
+        return { ok: true, json: async () => ({ status: workflowDecision.status || "dispatched",
+          error: workflowDecision.error }) };
       }
       if (url === "/api/handoff" && handoffFailure) {
         return { ok: false, json: async () => ({ error: "Agent chat launcher unavailable." }) };
@@ -287,10 +301,14 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     const input = group.find((entry) => entry.checked);
     if (input.listeners.change) input.listeners.change();
   };
-  return { get, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh, preview, render,
+  return { get: findElement, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh,
+    preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
     setNow: (value) => vm.runInContext(`Date.now = () => ${value}`, context),
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
+    approveWorkflow: (kind) => vm.runInContext(
+      `approveWorkflow([...workflowControls.keys()].find(key => key.includes(":${kind}:")))`, context),
+    selectSlug: (slug) => vm.runInContext(`select(${JSON.stringify(slug)})`, context),
     recoverScenario: () => vm.runInContext("recoverScenario()", context),
     legacyRecoveryText: () => vm.runInContext("recoveryText", context),
     deleteScenario: () => vm.runInContext("deleteScenario()", context),
@@ -316,10 +334,11 @@ test("Scenario loading is visible throughout startup and does not interrupt late
   assert.equal(ui.get("scenarios-loading").hidden, false);
   assert.equal(ui.get("active-project").disabled, true);
   assert.equal(ui.get("board").hidden, true);
+  assert.equal(ui.get("flow-summary").hidden, true);
   ui.navigate("hack");
   assert.equal(ui.get("scenarios-loading").hidden, false);
   assert.equal(ui.get("hack-empty").hidden, true);
-  assert.equal(ui.get("hack-board").hidden, true);
+  assert.equal(ui.get("flow-empty").hidden, true);
 
   releaseCatalog();
   await new Promise(setImmediate);
@@ -329,7 +348,10 @@ test("Scenario loading is visible throughout startup and does not interrupt late
   assert.equal(ui.get("scenarios-loading").hidden, true);
   assert.equal(ui.get("active-project").disabled, false);
   assert.equal(ui.get("hack-empty").hidden, false);
-  assert.equal(ui.get("hack-board").hidden, false);
+  ui.navigate("flow");
+  assert.equal(ui.get("board").hidden, false);
+  assert.equal(ui.get("flow-summary").hidden, false);
+  assert.equal(ui.get("flow-empty").hidden, true);
   ui.navigate("build");
   assert.equal(ui.get("board").hidden, false);
   assert.ok(ui.get("active-project").children.some((option) => option.value === "test-scenario"));
@@ -1553,6 +1575,9 @@ test("A new handoff highlights the first report and clears the notice when progr
   assert.equal(ui.get("summary-panel").dataset.handoff, "true");
   assert.equal(ui.get("handoff-heading").hidden, false);
   assert.equal(ui.get("handoff-guidance").hidden, false);
+  assert.equal(ui.get("handoff-permissions").hidden, false);
+  assert.match(html, /Tool approval may be pending.*cannot detect permission prompts/);
+  assert.match(html, /Check VS Code permissions/);
   assert.match(html, /Waiting for the first agent update/);
   assert.match(html, /does not confirm\s+the agent has started/);
   assert.match(css, /#summary-panel\[data-handoff="true"\][^{]*\{[^}]*border-left-width/);
@@ -1565,7 +1590,19 @@ test("A new handoff highlights the first report and clears the notice when progr
   assert.equal(ui.get("summary-panel").dataset.handoff, "false");
   assert.equal(ui.get("handoff-heading").hidden, true);
   assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("handoff-permissions").hidden, true);
   assert.equal(ui.get("summary").textContent, "Reviewing the imported requirements.");
+});
+
+test("The first-report permissions action opens only the existing scenario chat", async () => {
+  const ui = await portal({ items: [scenario("handed_off")] });
+  ui.navigate("build");
+  await ui.choose();
+  await ui.get("handoff-permissions-open-chat").listeners.click();
+  const opens = ui.requests.filter((entry) => entry.url === "/api/chat-open");
+  assert.equal(opens.length, 1);
+  assert.deepEqual(JSON.parse(opens[0].options.body), { projectSlug: "test-scenario", phase: "scenario" });
+  assert.equal(ui.requests.some((entry) => ["/api/handoff", "/api/conversation/send"].includes(entry.url)), false);
 });
 
 test("Handoff notice preserves scoping-only wording and does not hide a pending brief decision", async () => {
@@ -1575,11 +1612,13 @@ test("Handoff notice preserves scoping-only wording and does not hide a pending 
   ui.navigate("build");
   await ui.choose();
   assert.equal(ui.get("summary-panel").dataset.handoff, "true");
+  assert.equal(ui.get("handoff-permissions").hidden, false);
   assert.match(ui.get("summary").textContent, /scoping only/);
   item.scoping = { canRespond: true, available: true, responseCurrent: false, text: "# Scenario brief" };
   await ui.refresh();
   assert.equal(ui.get("summary-panel").dataset.handoff, "false");
   assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("handoff-permissions").hidden, true);
   assert.match(ui.get("next-action").textContent, /Review Your scenario brief/);
 });
 
@@ -1592,14 +1631,17 @@ test("Handoff notice follows the selected scenario", async () => {
   ui.navigate("build");
   await ui.choose();
   assert.equal(ui.get("handoff-guidance").hidden, false);
+  assert.equal(ui.get("handoff-permissions").hidden, false);
   ui.get("active-project").value = "blocked-scenario";
   await ui.get("active-project").listeners.change();
   assert.equal(ui.get("summary-panel").dataset.handoff, "false");
   assert.equal(ui.get("handoff-guidance").hidden, true);
+  assert.equal(ui.get("handoff-permissions").hidden, true);
   assert.equal(ui.get("summary").textContent, "An explicit decision is needed.");
   ui.get("active-project").value = "test-scenario";
   await ui.get("active-project").listeners.change();
   assert.equal(ui.get("handoff-guidance").hidden, false);
+  assert.equal(ui.get("handoff-permissions").hidden, false);
 });
 
 test("Reported activity, existing artifacts and incomplete milestone data do not auto-open permissions", async () => {
@@ -1720,7 +1762,7 @@ test("Old or ambiguous chat signals never imply stopped work or hide blockers", 
   assert.equal(ui.get("recover-scenario").hidden, false);
 });
 
-test("A two-minute-old signal flags unverified activity without automatically dispatching work", async () => {
+test("A two-minute-old signal stays advisory without changing Building to Needs attention", async () => {
   const now = Date.parse("2026-12-27T04:40:00Z");
   const item = scenario("running");
   item.progress.updatedAtUtc = new Date(now - 300000).toISOString();
@@ -1733,9 +1775,9 @@ test("A two-minute-old signal flags unverified activity without automatically di
   assert.equal(ui.get("recover-scenario").hidden, false);
   ui.setNow(now + 1);
   await ui.refresh();
-  assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+  assert.equal(ui.get("scenario-status").textContent, "Building");
   assert.match(ui.get("recovery-help").textContent, /at least 2 minutes.*activity is unknown.*may still be working/);
-  assert.match(ui.get("board").children[0].children[1].children[1].textContent, /Activity unverified/);
+  assert.match(elementText(ui.get("board").children[0].children[1]), /Activity unverified/);
   assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff"].includes(entry.url)), false);
   item.progress.status = "waiting_for_user";
   item.progress.nextAction = "Respond in the existing chat.";
@@ -1758,7 +1800,7 @@ test("Missing chat signals still offer explicit, guarded recovery without a new 
     ui.setNow(Date.parse("2026-12-27T04:40:00Z"));
     ui.navigate("build");
     await ui.choose();
-    assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+    assert.equal(ui.get("scenario-status").textContent, "Building");
     assert.match(ui.get("recovery-help").textContent, dated ? /at least 2 minutes/ : /No dated progress report/);
     await ui.refresh();
     assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
@@ -2224,7 +2266,7 @@ test("Homepage cards navigate to workspace views without dispatching work", asyn
   assert.equal(ui.requests.length, requestCount);
 });
 
-test("Four workflow views preserve the upload and selection without triggering execution", async () => {
+test("Workspace views preserve the upload and selection without triggering execution", async () => {
   const ui = await portal({ items: [scenario("running")] });
   assert.equal(ui.get("view-create").hidden, false);
   assert.equal(ui.get("view-build").hidden, true);
@@ -2233,9 +2275,9 @@ test("Four workflow views preserve the upload and selection without triggering e
   ui.navigate("build");
   await ui.choose();
   const requestCount = ui.requests.length;
-  for (const view of ["hack", "system", "create", "build"]) {
+  for (const view of ["hack", "flow", "system", "create", "build"]) {
     ui.navigate(view);
-    for (const name of ["create", "build", "hack", "system"]) {
+    for (const name of ["flow", "create", "build", "hack", "system"]) {
       assert.equal(ui.get(`view-${name}`).hidden, name !== view);
       assert.equal(ui.get(`nav-${name}`)["aria-current"], name === view ? "page" : "false");
     }
@@ -3324,7 +3366,1157 @@ function scenario(status, actions = {}) {
     actions: { canContinue: false, canCompose: false, canExport: false, ...actions } };
 }
 
-test("Create hack board groups eligible scenarios by current hack evidence", async () => {
+function multiAgentScenario() {
+  const item = scenario("waiting_for_user");
+  item.workflow = { schemaVersion: 1, initialized: true, limitations: ["Native activity is unknown."],
+    tasks: [{ id: "application", agent: "az-06-application", skills: ["az-webapp-development"],
+      status: "blocked", dependsOn: ["bicep"], blockedBy: ["bicep"], summary: "Awaiting infrastructure.",
+      checks: [{ name: "build", status: "failed" }], artifacts: ["src\\App\\Program.cs"],
+      updatedAtUtc: "2026-12-27T20:00:00Z", ready: false }],
+    reviews: ["deployment", "suitability", "publication"].map((kind, index) => ({
+      kind, title: "Current review", summary: "Review the full scope.",
+      status: ["waiting_for_user", "approved", "stale"][index], fingerprint: String(index + 1).repeat(64),
+      scopeFingerprint: "b".repeat(64), details: { warning: "<script>never execute</script>",
+        limitations: ["Deployment scope not verified."],
+        owner: "example", repository: "demo", branch: "main", visibility: "public", destination: "new" },
+      artifacts: ["06-deployment-summary.md", "..\\secrets.json"],
+    })) };
+  return item;
+}
+
+function elementText(element) {
+  return typeof element === "string" ? element
+    : [element.textContent, ...(element.children || []).map(elementText)].join(" ");
+}
+
+test("A newer architecture restart removes old completion badges and invalidates completed dependents", async () => {
+  const item = multiAgentScenario();
+  const first = "2026-12-28T00:00:00Z";
+  item.workflow.reviews = [];
+  item.workflow.tasks = [
+    { id: "requirements", status: "completed", updatedAtUtc: first },
+    { id: "architecture", status: "completed", updatedAtUtc: first, dependsOn: ["requirements"] },
+    { id: "diagrams", status: "completed", updatedAtUtc: first, dependsOn: ["architecture"] },
+    { id: "bicep", status: "completed", updatedAtUtc: first, dependsOn: ["diagrams"] },
+    { id: "application", status: "completed", updatedAtUtc: first, dependsOn: ["diagrams"] },
+  ];
+  item.progress = { stage: "architecture", status: "completed", updatedAtUtc: first, events: [
+    { stage: "architecture", status: "completed", summary: "Initial design complete", updatedAtUtc: first },
+  ] };
+  item.reportedProgress = item.progress;
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const statuses = () => ui.get("workflow-tasks").children.map((task) => task.dataset.status);
+  assert.deepEqual(statuses(), ["completed", "completed", "completed", "completed", "completed"]);
+  item.progress.steps = { architecture: { status: "running", summary: "Revising the architecture.",
+    updatedAtUtc: "2026-12-28T01:00:00Z" } };
+  item.progress.stage = "architecture";
+  item.progress.status = "running";
+  item.progress.updatedAtUtc = "2026-12-28T01:00:00Z";
+  item.progress.summary = "Revising the architecture.";
+  item.progress.events.push({ stage: "architecture", status: "running", summary: item.progress.summary,
+    updatedAtUtc: item.progress.updatedAtUtc });
+  const before = JSON.stringify(item);
+  await ui.refresh();
+  assert.deepEqual(statuses(), ["completed", "running", "stale", "stale", "stale"]);
+  assert.match(elementText(ui.get("workflow-tasks").children[1]), /Restart reported:.*Revising the architecture/);
+  assert.match(elementText(ui.get("workflow-tasks").children[2]), /upstream stage was restarted/);
+  assert.doesNotMatch(elementText(ui.get("workflow-tasks").children[1]), /Create diagrams \(Completed\)/);
+  await ui.refresh();
+  assert.deepEqual(statuses(), ["completed", "running", "stale", "stale", "stale"]);
+  assert.equal(JSON.stringify(item), before, "Display must not overwrite completion evidence");
+  item.progress.status = "completed";
+  item.progress.updatedAtUtc = "2026-12-28T01:27:52Z";
+  item.progress.steps.architecture = { status: "completed", updatedAtUtc: item.progress.updatedAtUtc };
+  item.progress.events.push({ stage: "architecture", status: "completed", summary: "Revised design complete",
+    updatedAtUtc: item.progress.updatedAtUtc });
+  item.workflow.tasks[1] = { ...item.workflow.tasks[1], status: "completed",
+    updatedAtUtc: "2026-12-28T01:27:51Z" };
+  for (const task of item.workflow.tasks.slice(2)) task.status = "pending";
+  await ui.refresh();
+  assert.deepEqual(statuses(), ["completed", "completed", "pending", "pending", "pending"]);
+  assert.match(elementText(ui.get("workflow-tasks").children[1]), /Updated work completed:/);
+  assert.equal(ui.requests.some((entry) => ["/api/workflow/decision", "/api/handoff",
+    "/api/conversation/send"].includes(entry.url)), false);
+});
+
+test("Older progress and completion reports cannot overwrite task evidence", async () => {
+  const item = multiAgentScenario();
+  item.workflow.reviews = [];
+  item.workflow.tasks = [{ id: "architecture", status: "completed", updatedAtUtc: "2026-12-28T01:27:51Z" }];
+  item.progress = { stage: "architecture", status: "running", summary: "Old restart report",
+    updatedAtUtc: "2026-12-28T01:17:45Z" };
+  item.reportedProgress = item.progress;
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("workflow-tasks").children[0].dataset.status, "completed");
+  assert.match(elementText(ui.get("workflow-tasks").children[0]), /Completed:/);
+  item.workflow.tasks[0].status = "running";
+  item.workflow.tasks[0].updatedAtUtc = "2026-12-28T01:30:00Z";
+  item.progress.status = "completed";
+  item.progress.updatedAtUtc = "2026-12-28T01:35:00Z";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-tasks").children[0].dataset.status, "running",
+    "A progress-only completion cannot complete the task");
+});
+
+test("Three reported running scenarios stay Building despite old signals and historical blockers", async () => {
+  const now = Date.parse("2026-12-28T01:18:00Z");
+  const items = ["contoso", "proseware", "harbor"].map((slug, index) => {
+    const item = multiAgentScenario();
+    item.projectSlug = slug;
+    const stage = ["requirements", "deployment", "architecture"][index];
+    item.progress = { stage, status: "running", summary: `${slug} current work`,
+      updatedAtUtc: index === 1 ? "2026-12-27T23:18:03Z" : "2026-12-28T01:17:45Z" };
+    item.reportedProgress = { ...item.progress };
+    item.chatActivity = { status: "unknown" };
+    item.workflow.tasks = [{ id: stage, status: "running", updatedAtUtc: "2026-12-28T01:17:45Z",
+      summary: "Contract prepared; native task invocation is not yet proven." }];
+    item.workflow.reviews = [];
+    if (index === 2) {
+      item.progress = { ...item.progress, stage: "bicep", status: "blocked", summary: "Old infrastructure blocker" };
+      item.workflow.tasks.push({ id: "bicep", status: "pending" });
+    }
+    return item;
+  });
+  const before = JSON.stringify(items);
+  const ui = await portal({ items });
+  ui.setNow(now);
+  ui.navigate("build");
+  await ui.refresh();
+  assert.deepEqual(ui.get("board").children.map((column) => column.children[0].textContent), ["In progress (3)"]);
+  for (const item of items) {
+    await ui.selectSlug(item.projectSlug);
+    assert.equal(ui.get("workflow-status").textContent, "In progress");
+    assert.equal(ui.get("scenario").hidden, true);
+    assert.equal(ui.get("summary").textContent, item.reportedProgress.summary);
+    assert.equal(ui.get("agent-next-action").hidden, true);
+  }
+  ui.setNow(now + 600000);
+  await ui.refresh();
+  assert.deepEqual(ui.get("board").children.map((column) => column.children[0].textContent), ["In progress (3)"]);
+  assert.equal(JSON.stringify(items), before, "Display reconciliation must not rewrite source reports");
+  assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff",
+    "/api/workflow/decision"].includes(entry.url)), false);
+});
+
+test("Current blockers, decisions and workflow errors remain visible alongside running tasks", async () => {
+  const item = multiAgentScenario();
+  item.progress = { stage: "architecture", status: "running", summary: "Architecture repair",
+    updatedAtUtc: "2026-12-28T01:17:45Z" };
+  item.reportedProgress = { ...item.progress };
+  item.workflow.tasks = [{ id: "architecture", status: "running", updatedAtUtc: item.progress.updatedAtUtc }];
+  item.workflow.reviews = [];
+  const ui = await portal({ items: [item] });
+  ui.setNow(Date.parse("2026-12-28T01:18:00Z"));
+  ui.navigate("build");
+  await ui.choose();
+  item.workflow.tasks.push({ id: "application", status: "failed", summary: "Application tests failed",
+    nextAction: "Application owner repairs the failing test" });
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "In progress - updates needed");
+  assert.match(elementText(ui.get("workflow-issues")), /Application and sample data: failed/);
+  assert.match(ui.get("workflow-next").textContent, /Application owner/);
+  item.workflow.tasks.pop();
+  item.workflow.reviews = [{ kind: "deployment", status: "waiting_for_user", fingerprint: "c".repeat(64),
+    summary: "Review the repaired deployment", details: {} }];
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "Your approval needed");
+  assert.match(ui.get("workflow-latest").textContent, /Review the repaired deployment/);
+  item.workflow.reviews = [];
+  item.reportedProgress = { ...item.reportedProgress, status: "blocked", summary: "New permission denial",
+    updatedAtUtc: "2026-12-28T01:18:00Z" };
+  item.progress = { ...item.reportedProgress };
+  await ui.refresh();
+  assert.equal(ui.get("scenario-status").textContent, "Needs attention");
+  assert.match(ui.get("workflow-latest").textContent, /New permission denial/);
+  item.workflow.error = "Unreadable workflow state";
+  item.progress.status = "running";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "Status unavailable");
+});
+
+test("An old chat stop does not override a newer running task report", async () => {
+  const item = multiAgentScenario();
+  item.progress = { stage: "deployment", status: "running", updatedAtUtc: "2026-12-28T01:10:00Z" };
+  item.reportedProgress = { ...item.progress };
+  item.workflow.tasks = [{ id: "deployment", status: "running", updatedAtUtc: "2026-12-28T01:17:00Z" }];
+  item.workflow.reviews = [];
+  item.chatActivity = { lastSignal: "stop", observedAtUtc: "2026-12-28T01:15:00Z" };
+  const ui = await portal({ items: [item] });
+  ui.setNow(Date.parse("2026-12-28T01:18:00Z"));
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("workflow-status").textContent, "In progress");
+  item.chatActivity.observedAtUtc = "2026-12-28T01:18:00Z";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "In progress");
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/conversation/send"), false);
+});
+
+test("Scenario reviews remain in the existing chat without appearing in hack creation", async () => {
+  const item = multiAgentScenario();
+  const ui = await portal({ items: [item], review: { available: true }, suitability: { available: true } });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("agent-workflow").hidden, false);
+  assert.equal(ui.get("agent-workflow").parentNode, ui.get("workflow-build-slot"));
+  assert.equal(ui.get("technical-steps").hidden, true);
+  assert.equal(ui.get("reference-files").hidden, true);
+  assert.equal(ui.get("scenario-milestones").hidden, true);
+  assert.equal(ui.get("hack-milestones").hidden, true);
+  const task = ui.get("workflow-tasks").children[0];
+  assert.equal(task.children[0].children[0].textContent, "Application and sample data");
+  assert.equal(task.children[0].children[1].textContent, "Agent action needed");
+  assert.equal(task.dataset.status, "blocked");
+  assert.equal(task.children[1].textContent, "Awaiting infrastructure.");
+  assert.equal(task.children[2].children[0].textContent, "Stage details");
+  assert.equal(task.children[2].children.some((child) => child.textContent === "Related files"), false);
+  assert.equal(ui.get("workflow-reviews").children.length, 2);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  assert.equal(ui.get("workflow-approve-suitability").disabled, true);
+  assert.equal(ui.get("deployment-review").hidden, true);
+  assert.equal(ui.get("suitability-review").hidden, true);
+  const review = ui.get("workflow-reviews").children[0];
+  assert.match(elementText(review), /<script>never execute<\/script>/);
+  assert.match(elementText(review), /Deployment scope not verified/);
+  assert.doesNotMatch(elementText(review), /06-deployment-summary\.md|secrets\.json|fingerprints/);
+  ui.navigate("hack");
+  await new Promise(setImmediate);
+  assert.equal(ui.get("agent-workflow").hidden, true);
+  assert.equal(ui.get("active-project").children.length, 1);
+  assert.equal(ui.get("hack-empty").hidden, false);
+  assert.equal(ui.get("conversation").hidden, true);
+  assert.equal(ui.get("open-composition").hidden, true);
+  await ui.refresh();
+  assert.equal(ui.requests.some((entry) => ["/api/workflow/decision", "/api/conversation/send",
+    "/api/handoff", "/api/scoping-response"].includes(entry.url)), false);
+});
+
+test("Each walkthrough view shows its own stages and only current finished packages are selectable", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [
+    { id: "requirements", status: "completed" },
+    { id: "application", status: "completed" },
+    { id: "hack-content", status: "completed" },
+    { id: "hack-starter", status: "completed" },
+    { id: "hack-coach", status: "completed" },
+    { id: "hack-validation", status: "running" },
+    { id: "publication", status: "pending" },
+  ];
+  item.composition = { status: "not_recorded" };
+  item.workflow.reviews[2].status = "waiting_for_user";
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const titles = () => ui.get("workflow-tasks").children.map((task) => task.children[0].children[0].textContent);
+  assert.deepEqual(titles(), ["Scenario brief", "Application and sample data"]);
+  assert.equal(ui.get("test-scenario").children.length, 1);
+  ui.navigate("hack");
+  assert.deepEqual(titles(), ["Hack challenges", "Learner starter", "Coach materials", "Validate hack package"]);
+  assert.equal(ui.get("workflow-status").textContent, "In progress");
+  const hackColumn = ui.get("board").children.find(column => column.children[0].textContent === "In progress (1)");
+  assert.ok(hackColumn);
+  assert.equal(hackColumn.children[1].children[1].textContent, "Create hack / Validate hack package: In progress");
+  assert.match(ui.get("active-project").children.find(option => option.value === item.projectSlug).textContent,
+    /In progress$/);
+  assert.equal(ui.get("legacy-hack-heading").hidden, true);
+  assert.equal(ui.get("hack-guidance").hidden, true);
+  assert.equal(ui.get("workflow-review-section").hidden, true);
+  item.workflow.tasks[5].status = "completed";
+  item.composition = { status: "packages_validated" };
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "Completed");
+  assert.ok(ui.get("board").children.some(column => column.children[0].textContent === "Your approval needed (1)"));
+  assert.deepEqual(ui.get("test-scenario").children.map((option) => option.value), ["", "test-scenario"]);
+  ui.navigate("test");
+  ui.get("test-kind").value = "scenario";
+  ui.get("test-kind").listeners.change();
+  ui.get("test-scenario").value = "test-scenario";
+  ui.get("test-scenario").listeners.change();
+  assert.equal(ui.get("agent-workflow").parentNode, ui.get("workflow-test-slot"));
+  assert.equal(ui.get("workflow-status").textContent, "Your approval needed");
+  assert.match(ui.get("active-project").children.find(option => option.value === item.projectSlug).textContent,
+    /Your approval needed$/);
+  assert.deepEqual(titles(), ["GitHub publication"]);
+  assert.equal(ui.get("workflow-reviews").children.length, 0);
+  assert.equal(ui.get("workflow-tasks").children[0].children.at(-1).className, "workflow-review");
+  assert.equal(ui.get("workflow-review-section").hidden, true);
+  assert.equal(ui.get("test-destination-form").hidden, true);
+  assert.equal(ui.get("test-publish").disabled, true);
+  const confirm = ui.get("workflow-confirm-publication");
+  confirm.checked = true;
+  confirm.listeners.change();
+  assert.equal(ui.get("workflow-approve-publication").disabled, false);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/workflow/decision"), false);
+  await ui.approveWorkflow("publication");
+  const decisions = ui.requests.filter((entry) => entry.url === "/api/workflow/decision");
+  assert.equal(decisions.length, 1);
+  assert.equal(JSON.parse(decisions[0].options.body).kind, "publication");
+  item.composition.status = "stale";
+  await ui.refresh();
+  assert.deepEqual(ui.get("test-scenario").children.map((option) => option.value), [""]);
+  assert.equal(ui.get("test-scenario").value, "");
+  assert.equal(ui.get("agent-workflow").hidden, true);
+  assert.equal(ui.get("test-status").textContent, "Source changed. Preview the package again.");
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/workflow/decision").length, 1);
+});
+
+test("Deployment approval is shown inside the Azure deployment stage", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [
+    { id: "requirements", status: "completed" },
+    { id: "architecture", status: "completed" },
+    { id: "diagrams", status: "completed" },
+    { id: "bicep", status: "completed" },
+    { id: "application", status: "completed" },
+    { id: "local-validation", status: "completed" },
+    { id: "deployment", status: "pending" },
+    { id: "live-validation", status: "pending" },
+  ];
+  item.workflow.reviews = [
+    { ...item.workflow.reviews[0], kind: "deployment", status: "waiting_for_user", title: "Deployment scope" },
+    { ...item.workflow.reviews[1], kind: "suitability", status: "waiting_for_user", title: "Scenario suitability" },
+  ];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const deploymentStage = ui.get("workflow-tasks").children.find((task) => task.dataset.taskId === "deployment");
+  const suitabilityStage = ui.get("workflow-tasks").children.find((task) => task.dataset.taskId === "live-validation");
+  assert.equal(deploymentStage.children.at(-1).className, "workflow-review");
+  assert.match(deploymentStage.children.at(-1).children[0].textContent, /Deploy Azure/);
+  assert.equal(suitabilityStage.children.at(-1).className, "workflow-review");
+  assert.match(suitabilityStage.children.at(-1).children[0].textContent, /Scenario functional and suitable/);
+  assert.equal(ui.get("workflow-reviews").children.length, 0);
+  assert.equal(ui.get("workflow-review-section").hidden, true);
+});
+
+test("Deployment review shows target, resources, cost and full considerations instead of files or JSON", async () => {
+  const item = multiAgentScenario();
+  item.workflow.reviews = [{ ...item.workflow.reviews[0], details: {
+    account: "Azure operator", tenantId: "test-tenant", subscriptionId: "test-subscription",
+    subscriptionName: "Test subscription", resourceGroup: "rg-scenario", region: "westus3",
+    resources: ["Microsoft Foundry", { name: "Application", type: "Microsoft.App/containerApps", sku: "Consumption" }],
+    cost: "$20 estimated per month", operations: ["Create resources", "Assign scoped data access"],
+    limitations: ["Quota remains unverified."], incrementalCost: "$5", securityImpact: "Private data access",
+    checks: [{ name: "What-if", status: "pending" }],
+  } }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const review = ui.get("workflow-reviews").children[0];
+  const text = elementText(review);
+  for (const value of ["Resource group", "rg-scenario", "Test subscription", "Subscription ID", "test-subscription",
+    "westus3", "Microsoft Foundry", "Application", "Consumption", "$20 estimated per month",
+    "Assign scoped data access", "Quota remains unverified.", "$5", "Private data access", "What-if", "pending"]) {
+    assert.ok(text.includes(value), value);
+  }
+  assert.doesNotMatch(text, /06-deployment-summary\.md|fingerprint|"resourceGroup"/);
+  assert.equal(review.children[3].className, "workflow-review-summary");
+});
+
+test("Explicit workflow approval resolves the existing chat without requiring a saved canSend flag", async () => {
+  const item = multiAgentScenario();
+  const ui = await portal({ items: [item], conversation: { messages: [], canSend: false } });
+  ui.navigate("build");
+  await ui.choose();
+  const checkbox = ui.get("workflow-confirm-deployment");
+  assert.equal(checkbox.disabled, false);
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/workflow/decision"), false);
+  assert.doesNotMatch(elementText(ui.get("workflow-reviews")), /Open the existing scenario conversation/);
+  checkbox.checked = true;
+  checkbox.listeners.change();
+  assert.equal(ui.get("workflow-approve-deployment").disabled, false);
+  await ui.approveWorkflow("deployment");
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/workflow/decision").length, 1);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+});
+
+test("Unavailable approval delivery is shown without claiming success or retrying automatically", async () => {
+  const item = multiAgentScenario();
+  const ui = await portal({ items: [item], conversation: { messages: [], canSend: false },
+    workflowDecision: { status: "failed", error: "The existing scenario chat could not be found." } });
+  ui.navigate("build");
+  await ui.choose();
+  const checkbox = ui.get("workflow-confirm-deployment");
+  checkbox.checked = true;
+  checkbox.listeners.change();
+  await ui.approveWorkflow("deployment");
+  assert.match(elementText(ui.get("workflow-reviews")), /Not delivered: The existing scenario chat could not be found/);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, false);
+  await ui.refresh();
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/workflow/decision").length, 1);
+});
+
+test("Workflow stages show clear reported statuses without exposing implementation details", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [
+    { id: "requirements", status: "running", summary: "Contract prepared; native task invocation is not yet proven.",
+      agent: "az-02-requirements", skills: ["az-scenario-requirements"] },
+    { id: "architecture", status: "pending", blockedBy: ["requirements"] },
+    { id: "diagrams", status: "completed", summary: "Diagrams are ready." },
+    { id: "bicep", status: "blocked", summary: "A required tool is unavailable.",
+      nextAction: "Install the required tool.", limitations: ["The template has not been validated."] },
+    { id: "application", status: "failed" },
+    { id: "local-validation", status: "stale" },
+    { id: "deployment", status: "waiting_for_user" },
+    { id: "review", status: "unexpected" },
+  ];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const tasks = ui.get("workflow-tasks").children;
+  assert.deepEqual(tasks.map((task) => task.children[0].children[1].textContent),
+    ["In progress", "Pending", "Completed", "Agent action needed", "Failed", "Needs update",
+      "Your input needed", "Unknown"]);
+  assert.equal(tasks[0].children[1].children[0].textContent, "Stage details");
+  assert.match(tasks[0].children[1].children[1].textContent, /business goal/);
+  assert.equal(tasks[0].children[1].children[2].textContent, "No further update has been reported yet.");
+  assert.match(tasks[1].children[1].children[1].textContent, /services and components/);
+  assert.equal(tasks[3].children[2].textContent, "Next action: Install the required tool.");
+  assert.equal(tasks[3].children[3].children.some((child) => child.textContent === "Things to know"), false);
+  assert.equal(tasks[5].children[1].children[3].textContent, "Earlier results need to be updated.");
+  assert.match(html, /Statuses are reported updates, not a live activity indicator or proof of success/);
+  assert.match(css, /\.workflow-tasks > \[data-status="running"\]/);
+  assert.match(css, /\.workflow-tasks > \[data-status="completed"\] \.workflow-task-status/);
+  assert.match(css, /\.workflow-tasks > \[data-status="blocked"\]/);
+});
+
+test("The completed scenario brief displays the reported overview without exposing file links", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "requirements", status: "completed", summary: "Brief created.",
+    artifacts: ["01-requirements.md"], limitations: [
+      "No Azure or deployment evidence is claimed.",
+      "Heldback and protected fixture answers were not reproduced in public artifacts.",
+    ] }];
+  const ui = await portal({ items: [item], fileText: "# Brief\n\n## Project Overview\n\n"
+    + "| Field | Value |\n| --- | --- |\n| Business Outcome | Help customers |\n\n"
+    + "### Personas and scope\n\nSynthetic data only.\n\n## Functional Requirements\n\nTechnical detail." });
+  ui.navigate("build");
+  await ui.choose();
+  const detail = ui.get("workflow-tasks").children[0].children[1];
+  assert.equal(ui.requests.some((request) => request.url.startsWith("/api/file?")), false);
+  detail.open = true;
+  detail.listeners.toggle();
+  await new Promise(setImmediate);
+  const brief = detail.children[2];
+  assert.equal(brief.className, "brief-document workflow-brief");
+  assert.equal(brief.children[1].textContent, "Scenario brief");
+  assert.equal(brief.children[2].textContent, "The business goal, people, and scope for your scenario.");
+  assert.equal(detail.children.some((child) => child.textContent === "Things to know"), false);
+  const overview = brief.children[3];
+  assert.equal(overview.children[0].tag, "table");
+  assert.equal(overview.children[1].tag, "h3");
+  assert.equal(overview.children[2].children[0], "Synthetic data only.");
+  assert.equal(overview.children.length, 3);
+  assert.equal(ui.requests.filter((request) => request.url.startsWith("/api/file?")).length, 1);
+  assert.equal(brief.children.some((child) => child.tag === "a"), false);
+  item.workflow.tasks[0].summary = "Brief updated.";
+  await ui.refresh();
+  const refreshed = ui.get("workflow-tasks").children[0].children[1];
+  assert.equal(refreshed.open, true);
+  await new Promise(setImmediate);
+  assert.equal(refreshed.children[2].children[3].children[0].tag, "table");
+});
+
+test("A missing scenario overview is reported without fabricating brief details", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "requirements", status: "completed", artifacts: ["01-requirements.md"] }];
+  const ui = await portal({ items: [item], fileText: "# Brief\n\n## Other section\n\nText" });
+  ui.navigate("build");
+  await ui.choose();
+  const detail = ui.get("workflow-tasks").children[0].children[1];
+  detail.open = true;
+  detail.listeners.toggle();
+  await new Promise(setImmediate);
+  assert.equal(detail.children[2].children[3].textContent,
+    "The reported brief does not contain a project overview yet.");
+});
+
+test("A scenario overview load failure is visible and only retried explicitly", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "requirements", status: "completed", artifacts: ["01-requirements.md"] }];
+  const ui = await portal({ items: [item], filePreviewFailure: true });
+  ui.navigate("build");
+  await ui.choose();
+  const detail = ui.get("workflow-tasks").children[0].children[1];
+  detail.open = true;
+  detail.listeners.toggle();
+  await new Promise(setImmediate);
+  assert.match(detail.children[2].children[3].textContent, /could not be loaded \(HTTP 404\).*retry/);
+  await ui.refresh();
+  assert.equal(ui.requests.filter((request) => request.url.startsWith("/api/file?")).length, 1);
+  detail.open = false;
+  detail.listeners.toggle();
+  detail.open = true;
+  detail.listeners.toggle();
+  await new Promise(setImmediate);
+  assert.equal(ui.requests.filter((request) => request.url.startsWith("/api/file?")).length, 2);
+});
+
+test("Architecture lists proposed services separately from the diagram stage", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [
+    { id: "architecture", status: "completed", summary: "Technical architecture evidence.",
+      artifacts: ["02-architecture-assessment.md"] },
+    { id: "diagrams", status: "running", dependsOn: ["architecture"] },
+  ];
+  const ui = await portal({ items: [item], fileText: "# Design\n\n## Resource SKU Recommendations\n\n"
+    + "| Service | Recommended SKU | Configuration |\n| --- | --- | --- |\n"
+    + "| Microsoft Foundry | S0 | Project |\n| Storage account | Standard | Data |\n"
+    + "| Teams | Existing | Approval |\n\n## Next\n\n| Service | Other |\n" });
+  ui.navigate("build");
+  await ui.choose();
+  const [architecture, diagrams] = ui.get("workflow-tasks").children;
+  assert.equal(architecture.children[1].textContent, "Next stages: Create diagrams (Running).");
+  const details = architecture.children[2];
+  assert.equal(details.children[2].textContent, "Proposed services and components");
+  assert.equal(ui.requests.some((request) => request.url.startsWith("/api/file?")), false);
+  details.open = true;
+  details.listeners.toggle();
+  await new Promise(setImmediate);
+  assert.deepEqual(details.children[3].children[0].children.map((entry) => entry.textContent),
+    ["Microsoft Foundry", "Storage account", "Teams"]);
+  assert.equal(details.children.some((child) => child.textContent.includes("Technical architecture evidence")), false);
+  assert.equal(diagrams.children[0].children[0].textContent, "Create diagrams");
+  assert.match(diagrams.children[1].children[1].textContent, /Creates pictures/);
+});
+
+test("Missing or unavailable architecture service lists are reported without inventing resources", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "architecture", status: "completed",
+    artifacts: ["02-architecture-assessment.md"] }];
+  for (const options of [{ fileText: "## Other\n\n| Service | SKU |\n| --- | --- |\n| Not selected | A |" },
+    { filePreviewFailure: true }]) {
+    const ui = await portal({ items: [item], ...options });
+    ui.navigate("build");
+    await ui.choose();
+    const details = ui.get("workflow-tasks").children[0].children[1];
+    details.open = true;
+    details.listeners.toggle();
+    await new Promise(setImmediate);
+    assert.match(details.children[3].textContent, options.filePreviewFailure
+      ? /could not be loaded \(HTTP 404\).*retry/ : /does not list proposed services/);
+  }
+});
+
+test("Completed design diagrams appear within stage details without file names", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "diagrams", status: "completed",
+    artifacts: ["03-architect-diagram.png", "04-runtime-diagram.png"] }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const details = ui.get("workflow-tasks").children[0].children[1];
+  const figures = details.children.filter((child) => child.tag === "figure");
+  assert.deepEqual(figures.map((figure) => figure.children[0].textContent),
+    ["Solution architecture", "How the solution works"]);
+  assert.match(figures[0].children[1].src, /^\/api\/file\?project=test-scenario&path=/);
+  assert.equal(figures[0].children[1].alt, "Solution architecture");
+  figures[0].children[1].listeners.error();
+  assert.equal(figures[0].children[1].hidden, true);
+  assert.equal(figures[0].children[2].hidden, false);
+});
+
+test("Deployment experience has one status, one latest update and a clear revalidation action", async () => {
+  const item = multiAgentScenario();
+  item.progress = { stage: "deployment", status: "running", summary: "Waiting for the Azure operation result.",
+    updatedAtUtc: "2026-12-28T01:30:10Z" };
+  item.reportedProgress = { ...item.progress, events: [{ ...item.progress }] };
+  item.workflow.tasks = [
+    { id: "bicep", status: "stale", summary: "Earlier infrastructure changed." },
+    { id: "local-validation", status: "stale", summary: "Earlier checks need revalidation." },
+    { id: "deployment", status: "running", summary: "Contract prepared; native task invocation is not yet proven.",
+      updatedAtUtc: "2026-12-28T01:11:30Z" },
+  ];
+  item.workflow.reviews = [{ kind: "deployment", status: "stale", fingerprint: "a".repeat(64),
+    details: {}, summary: "Old deployment scope." }];
+  item.chatActivity = { source: "linked-chat", events: [{ summary: "Updating the solution",
+    observedAtUtc: "2026-12-28T01:52:48Z" }] };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario").hidden, true);
+  assert.equal(ui.get("workflow-status").textContent, "In progress - updates needed");
+  assert.deepEqual(ui.get("board").children.map(column => column.children[0].textContent),
+    ["In progress (1)"]);
+  assert.equal(ui.get("board").children[0].children[1].dataset.attention, "updates");
+  assert.equal(ui.get("workflow-current").textContent, "Current focus: Azure deployment");
+  assert.match(ui.get("workflow-latest").textContent, /Waiting for the Azure operation result/);
+  assert.match(ui.get("workflow-chat-update").textContent, /Latest observed action.*Updating the solution/);
+  assert.match(ui.get("workflow-next").textContent, /Work is continuing.*repair or revalidate.*fresh review/);
+  assert.match(elementText(ui.get("workflow-issues")), /Azure infrastructure.*needs revalidation.*Local validation/);
+  const stage = ui.get("workflow-tasks").children.find(task => task.dataset.taskId === "deployment");
+  assert.equal(stage.children[0].children[1].textContent, "In progress");
+  assert.match(stage.children[0].children[2].textContent, /Last reported milestone/);
+  assert.doesNotMatch(stage.children[0].children[2].textContent, /5:11:30/);
+  assert.match(elementText(stage), /needs updating before another attempt/);
+  assert.equal(stage.children.find(child => child.className === "workflow-review").children[0].textContent,
+    "Deploy Azure / Previous review");
+  const earlierScope = stage.children.find(child => child.className === "workflow-review")
+    .children.find(child => child.tag === "details");
+  assert.equal(earlierScope.children[0].textContent, "Earlier scope (no longer current)");
+  assert.notEqual(earlierScope.open, true);
+  assert.equal(stage.children.find(child => child.className === "workflow-task-details").open, false);
+  assert.equal(ui.get("workflow-observed-activity").open, undefined);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  const before = JSON.stringify(item);
+  item.chatActivity.events.push({ summary: "Reviewing solution information", observedAtUtc: "2026-12-28T01:53:00Z" });
+  await ui.refresh();
+  assert.match(ui.get("workflow-chat-update").textContent, /Reviewing solution information/);
+  assert.equal(ui.get("workflow-status").textContent, "In progress - updates needed");
+  for (const task of item.workflow.tasks.slice(0, 2)) task.status = "completed";
+  item.workflow.reviews[0] = { ...item.workflow.reviews[0], status: "waiting_for_user",
+    fingerprint: "b".repeat(64), summary: "Review the repaired deployment.", updatedAtUtc: "2026-12-28T01:54:00Z" };
+  item.workflow.tasks[2].status = "pending";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "Your approval needed");
+  assert.match(ui.get("workflow-next").textContent, /highlighted stage.*submit your decision/);
+  assert.match(ui.get("workflow-latest").textContent, /Review the repaired deployment/);
+  assert.equal(ui.get("workflow-confirm-deployment").checked, false);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  assert.notEqual(JSON.stringify(item), before, "Only deliberate test changes alter source evidence");
+  assert.equal(ui.requests.some(entry => ["/api/workflow/decision", "/api/conversation/send"].includes(entry.url)), false);
+});
+
+test("Managed overview preserves conversation and management actions without duplicate legacy panels", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "application", status: "running", summary: "Updating the sample application." },
+    { id: "bicep", status: "blocked", summary: "Waiting for application wiring.",
+      nextAction: "Application team updates the wiring, then infrastructure can continue." }];
+  item.workflow.reviews = [];
+  const legacy = scenario("running");
+  legacy.projectSlug = "legacy";
+  const ui = await portal({ items: [item, legacy] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("scenario").hidden, true);
+  assert.equal(ui.get("conversation").hidden, false);
+  assert.equal(ui.get("delete-scenario").parentNode, ui.get("workflow-management"));
+  assert.equal(ui.get("workflow-status").textContent, "In progress - updates needed");
+  assert.match(ui.get("workflow-next").textContent, /Application team/);
+  ui.get("workflow-task-board").open = false;
+  ui.get("workflow-current-stage").listeners.click();
+  assert.equal(ui.get("workflow-task-board").open, true);
+  assert.equal(ui.get("workflow-tasks").children[0].scrolled, true);
+  await ui.selectSlug("legacy");
+  assert.equal(ui.get("scenario").hidden, false);
+  assert.equal(ui.get("agent-workflow").hidden, true);
+  assert.equal(ui.get("delete-scenario").parentNode, ui.get("scenario-management"));
+  assert.equal(ui.requests.some(entry => ["/api/conversation/send", "/api/workflow/decision",
+    "/api/scenarios/delete"].includes(entry.url)), false);
+});
+
+test("Unfinished managed stages expose continuation beside the next step without a hidden action collection", async () => {
+  for (const status of ["blocked", "pending"]) {
+    const item = multiAgentScenario();
+    item.progress = { stage: "bicep", status, summary: "Lifecycle verification remains incomplete." };
+    item.workflow.tasks = [{ id: "bicep", status, summary: item.progress.summary,
+      nextAction: "Infrastructure owner: verify first-run image interpolation." }];
+    item.workflow.reviews = [];
+    const ui = await portal({ items: [item] });
+    ui.navigate("build");
+    await ui.choose();
+    assert.equal(ui.get("workflow-continuation").hidden, false);
+    assert.equal(ui.get("recover-scenario").hidden, false);
+    assert.equal(ui.get("recover-scenario").disabled, false);
+    assert.equal(ui.get("recover-scenario").textContent, "Continue work");
+    assert.equal(ui.get("recover-scenario").parentNode, ui.get("workflow-continuation"));
+    assert.match(ui.get("workflow-next").textContent, /No workflow approval.*Select Continue work/);
+    if (status === "blocked") assert.match(ui.get("workflow-next").textContent, /Infrastructure owner/);
+    assert.doesNotMatch(html, /workflow-more-actions|<summary>More actions<\/summary>/);
+    await ui.refresh();
+    assert.equal(ui.requests.some(entry => entry.url === "/api/conversation/send"), false);
+  }
+});
+
+test("Managed continuation preserves evidence and drafts, and prevents duplicate delivery across reloads", async () => {
+  for (const messageStatus of ["dispatched", "unknown", "failed"]) {
+    const item = multiAgentScenario();
+    item.workflow.reviews = [];
+    const conversation = { messages: [], canSend: true };
+    const ui = await portal({ items: [item], conversation, messageStatus });
+    ui.navigate("build");
+    await ui.choose();
+    const evidence = JSON.stringify(item);
+    ui.get("conversation-input").value = "My unsent question";
+    ui.get("conversation-input").listeners.input();
+    await confirmRecovery(ui);
+    assert.equal(ui.get("recovery-title").textContent, "Continue unfinished scenario work");
+    const requests = () => ui.requests.filter(entry => entry.url === "/api/conversation/send")
+      .map(entry => JSON.parse(entry.options.body));
+    const body = requests()[0];
+    assert.equal(body.phase, "scenario");
+    assert.match(body.text, /repair and rerun acceptance until the phase passes/);
+    assert.match(body.text, /Do not duplicate in-flight work/);
+    assert.match(body.text, /grants no new Azure/);
+    assert.equal(JSON.stringify(item), evidence);
+    assert.equal(ui.get("conversation-input").value, "My unsent question");
+    if (messageStatus === "failed") {
+      assert.equal(ui.get("recover-scenario").textContent, "Retry continuation");
+      await confirmRecovery(ui);
+      assert.equal(requests()[1].requestId, body.requestId);
+    } else {
+      assert.equal(ui.get("recover-scenario").disabled, true);
+      assert.equal(ui.get("recover-scenario").textContent,
+        messageStatus === "dispatched" ? "Continuation requested" : "Check continuation delivery");
+      await ui.recoverScenario();
+      assert.equal(requests().length, 1);
+      conversation.messages.push({ id: body.requestId, role: "user", text: body.text, status: messageStatus,
+        updatedAtUtc: new Date().toISOString() });
+      const reloaded = await portal({ items: [item], conversation });
+      reloaded.navigate("build");
+      await reloaded.choose();
+      assert.equal(reloaded.get("recover-scenario").disabled, true);
+      assert.match(reloaded.get("recovery-status").textContent, /Continuation was requested/);
+      assert.equal(reloaded.requests.some(entry => entry.url === "/api/conversation/send"), false);
+    }
+  }
+});
+
+test("Continuation is not offered instead of a current decision or running work, and needs an existing chat", async () => {
+  for (const kind of ["review", "input", "running", "completed", "no-chat"]) {
+    const item = multiAgentScenario();
+    item.workflow.reviews = [];
+    if (kind === "review") item.workflow.reviews = [{ kind: "deployment", status: "waiting_for_user",
+      fingerprint: "a".repeat(64), summary: "Review this scope.", details: {} }];
+    if (["input", "running", "completed"].includes(kind)) {
+      item.workflow.tasks = [{ id: "application", status: kind === "input" ? "waiting_for_user" : kind }];
+    }
+    const ui = await portal({ items: [item], conversation: { messages: [], canSend: kind !== "no-chat" } });
+    ui.navigate("build");
+    await ui.choose();
+    if (kind === "no-chat") {
+      assert.equal(ui.get("workflow-continuation").hidden, false);
+      assert.equal(ui.get("recover-scenario").disabled, true);
+    } else assert.equal(ui.get("workflow-continuation").hidden, true, kind);
+    await ui.recoverScenario();
+    assert.equal(ui.requests.some(entry => entry.url === "/api/conversation/send"), false);
+  }
+});
+
+test("A changed workflow invalidates an open continuation even when the stage report is unchanged", async () => {
+  for (const change of ["summary", "running"]) {
+    const item = multiAgentScenario();
+    item.workflow.reviews = [];
+    const ui = await portal({ items: [item] });
+    ui.navigate("build");
+    await ui.choose();
+    ui.get("recover-scenario").listeners.click();
+    ui.get("recovery-confirmation").value = "test-scenario";
+    ui.get("recovery-confirmation").listeners.input();
+    assert.equal(ui.get("recovery-confirm").disabled, false);
+    if (change === "summary") item.workflow.tasks[0].summary = "A different failure now needs investigation.";
+    else item.workflow.tasks[0].status = "running";
+    await ui.refresh();
+    assert.equal(ui.get("recovery-confirm").disabled, true);
+    if (change === "running") assert.equal(ui.get("workflow-continuation").hidden, true);
+    await ui.recoverScenario();
+    assert.equal(ui.requests.some(entry => entry.url === "/api/conversation/send"), false);
+  }
+});
+
+test("A newer public chat update supplements the stage report without changing task status", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "bicep", status: "running", summary: "Checking the infrastructure.",
+    updatedAtUtc: "2026-12-28T01:00:00Z" }];
+  item.workflow.reviews = [];
+  item.reportedProgress = { stage: "bicep", status: "running", summary: "Checking the infrastructure.",
+    updatedAtUtc: "2026-12-28T01:00:00Z" };
+  item.chatActivity = { latestCommentary: { summary: "Rechecking the preview after a repair.",
+    observedAtUtc: "2026-12-28T01:05:00Z" }, events: [
+    { summary: "Processing a solution task", observedAtUtc: "2026-12-28T01:06:00Z" },
+  ] };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.match(ui.get("workflow-latest").textContent, /Checking the infrastructure/);
+  assert.match(ui.get("workflow-chat-update").textContent, /Recent chat update.*Rechecking the preview/);
+  assert.equal(ui.get("workflow-status").textContent, "In progress");
+  assert.equal(ui.get("workflow-tasks").children[0].dataset.status, "running");
+  item.chatActivity.latestCommentary = null;
+  await ui.refresh();
+  assert.match(ui.get("workflow-chat-update").textContent, /Latest observed action.*Processing a solution task/);
+});
+
+test("Reported deployment completion is visible without overriding a pending workflow receipt", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [
+    { id: "deployment", status: "pending", updatedAtUtc: "2026-12-28T01:00:00Z",
+      gateError: "The deployment review changed. Prepare and review its current scope." },
+    { id: "live-validation", status: "pending", updatedAtUtc: "2026-12-28T01:00:00Z" },
+  ];
+  item.workflow.reviews = [{ kind: "deployment", status: "stale", fingerprint: "a".repeat(64), details: {} }];
+  item.reportedProgress = { stage: "live-validation", status: "blocked", summary: "Foundry returned HTTP 403.",
+    updatedAtUtc: "2026-12-28T01:03:00Z",
+    nextAction: "Resolve the Foundry access failure.",
+    steps: { deployment: { status: "completed", summary: "The app revision was deployed.",
+      updatedAtUtc: "2026-12-28T01:02:00Z" } } };
+  const original = JSON.stringify(item);
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const deployment = ui.get("workflow-tasks").children.find(task => task.dataset.taskId === "deployment");
+  assert.equal(ui.get("workflow-status").textContent, "Needs attention");
+  assert.equal(deployment.dataset.status, "verification_pending");
+  assert.equal(deployment.children[0].children[1].textContent, "Deployed (reported)");
+  assert.equal(deployment.children[0].children[2].textContent,
+    `Completion reported: ${new Date("2026-12-28T01:02:00Z").toLocaleString()}.`);
+  assert.match(elementText(deployment), /Agent reported completion.*app revision was deployed.*needs verification/);
+  assert.match(elementText(deployment), /Workflow verification: The deployment review changed/);
+  assert.match(elementText(deployment), /Do not repeat a completed deployment/);
+  assert.match(ui.get("workflow-latest").textContent, /Foundry returned HTTP 403/);
+  assert.equal(ui.get("workflow-tasks").children[1].dataset.status, "blocked");
+  assert.match(elementText(ui.get("workflow-issues")), /completion reported; current workflow needs verification/);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  assert.equal(JSON.stringify(item), original);
+  item.reportedProgress.steps.deployment.updatedAtUtc = "2026-12-28T00:59:00Z";
+  await ui.refresh();
+  assert.doesNotMatch(elementText(ui.get("workflow-tasks").children[0]), /Agent reported completion/);
+  assert.equal(ui.get("workflow-tasks").children[0].dataset.status, "pending");
+  assert.equal(ui.get("workflow-tasks").children[0].children[0].children[1].textContent, "Pending");
+  item.workflow.tasks[0].status = "completed";
+  item.workflow.tasks[0].updatedAtUtc = "2026-12-28T01:04:00Z";
+  delete item.workflow.tasks[0].gateError;
+  item.workflow.reviews[0].status = "approved";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-tasks").children[0].dataset.status, "completed");
+  assert.equal(ui.get("workflow-tasks").children[0].children[0].children[1].textContent, "Completed");
+  assert.equal(ui.get("workflow-tasks").children[1].dataset.status, "blocked");
+  assert.equal(ui.requests.some(entry => ["/api/conversation/send", "/api/workflow/decision",
+    "/api/handoff"].includes(entry.url)), false);
+});
+
+test("Non-deployment completion reports require verification without claiming an Azure deployment", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "application", status: "pending", updatedAtUtc: "2026-12-28T01:00:00Z" }];
+  item.workflow.reviews = [];
+  item.progress = { stage: "application", status: "completed", summary: "The app build and tests passed.",
+    updatedAtUtc: "2026-12-28T01:02:00Z" };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const task = ui.get("workflow-tasks").children[0];
+  assert.equal(task.dataset.status, "verification_pending");
+  assert.equal(task.children[0].children[1].textContent, "Completion reported");
+  assert.doesNotMatch(elementText(task), /Deployed \(reported\)/);
+  assert.equal(item.workflow.tasks[0].status, "pending");
+});
+
+test("Observed chat actions refresh independently without claiming stage progress or dispatching", async () => {
+  const item = multiAgentScenario();
+  item.chatActivity = { source: "linked-chat", lastSignal: "tool", observedAtUtc: "2026-12-28T01:42:00Z",
+    events: [{ summary: "Updating the solution", observedAtUtc: "2026-12-28T01:42:00Z" }] };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("workflow-observed-activity").hidden, false);
+  assert.equal(ui.get("workflow-observed-activity").open, undefined);
+  assert.match(elementText(ui.get("workflow-observed-list")), /Updating the solution/);
+  const originalTasks = JSON.stringify(item.workflow.tasks);
+  item.chatActivity.events.push({ summary: "Reviewing solution information", observedAtUtc: "2026-12-28T01:43:00Z" });
+  await ui.refresh();
+  assert.match(elementText(ui.get("workflow-observed-list")), /Reviewing solution information/);
+  assert.match(elementText(ui.get("workflow-observed-list")), /not stage completion/);
+  assert.equal(JSON.stringify(item.workflow.tasks), originalTasks);
+  assert.equal(ui.requests.some(entry => ["/api/conversation/send", "/api/workflow/decision"].includes(entry.url)), false);
+  item.chatActivity = { status: "unknown", error: "Linked chat activity is unavailable." };
+  await ui.refresh();
+  assert.match(elementText(ui.get("workflow-observed-list")), /could not be read/);
+});
+
+test("Running stages show recent reported progress and timestamped activity without leaking tool data", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "requirements", status: "running",
+    summary: "Contract prepared; native task invocation is not yet proven." }];
+  item.workflow.reviews = [];
+  item.progress = { stage: "requirements", status: "running", summary: "Reviewing the supplied data.",
+    updatedAtUtc: "2026-12-28T01:17:00Z", events: [
+      { stage: "requirements", status: "running", summary: "Reading the business brief.",
+        updatedAtUtc: "2026-12-28T01:15:00Z" },
+      { stage: "architecture", status: "running", summary: "Other stage.",
+        updatedAtUtc: "2026-12-28T01:16:00Z" },
+      { stage: "requirements", status: "running", summary: "Reviewing the supplied data.",
+        updatedAtUtc: "2026-12-28T01:17:00Z" },
+    ] };
+  item.reportedProgress = item.progress;
+  item.chatActivity = { lastSignal: "tool", observedAtUtc: "2026-12-28T01:18:00Z",
+    toolInput: "private tool details" };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  let task = ui.get("workflow-tasks").children[0];
+  assert.match(elementText(task), /Earlier stage reports.*Reading the business brief/);
+  assert.equal((elementText(task).match(/Reviewing the supplied data/g) || []).length, 1);
+  assert.doesNotMatch(elementText(task), /Last observed activity:/);
+  assert.equal(task.children.find(child => child.className === "workflow-task-details").open, false);
+  assert.doesNotMatch(elementText(task), /Other stage|private tool details|No further update/);
+  item.progress.events.push({ stage: "requirements", status: "running",
+    summary: "Checking the required information.", updatedAtUtc: "2026-12-28T01:19:00Z" });
+  item.chatActivity.observedAtUtc = "2026-12-28T01:20:00Z";
+  await ui.refresh();
+  task = ui.get("workflow-tasks").children[0];
+  assert.match(elementText(task), /Checking the required information/);
+  assert.equal(ui.requests.some((entry) => ["/api/conversation/send", "/api/handoff"].includes(entry.url)), false);
+  item.chatActivity = { status: "unknown" };
+  await ui.refresh();
+  assert.doesNotMatch(elementText(ui.get("workflow-tasks").children[0]), /Last observed activity/);
+});
+
+test("Next-step highlights distinguish user actions from information and active agent repairs", async () => {
+  const item = multiAgentScenario();
+  item.progress = { stage: "application", status: "running", summary: "Implementing the application." };
+  item.workflow.tasks = [{ id: "application", status: "running" }];
+  item.workflow.reviews = [];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const next = ui.get("workflow-next");
+  assert.equal(next.dataset.action, "informational");
+  assert.match(next.textContent, /No action needed from you/);
+  item.workflow.tasks.push({ id: "bicep", status: "blocked", summary: "Repairing infrastructure wiring." });
+  await ui.refresh();
+  assert.equal(next.dataset.action, "informational");
+  assert.match(next.textContent, /Work is continuing/);
+  for (const kind of ["deployment", "suitability"]) {
+    item.workflow.reviews = [{ kind, status: "waiting_for_user", fingerprint: "a".repeat(64),
+      summary: "Review the proposed scope.", details: {} }];
+    await ui.refresh();
+    assert.equal(next.dataset.action, "required");
+    assert.match(next.textContent, /submit your decision/);
+  }
+  item.workflow.reviews = [{ kind: "publication", status: "waiting_for_user" }];
+  await ui.refresh();
+  assert.equal(next.dataset.action, "informational", "Another phase's review must not request user action here");
+  item.workflow.reviews = [];
+  item.workflow.tasks = [{ id: "application", status: "waiting_for_user", nextAction: "Confirm the supplied input." }];
+  await ui.refresh();
+  assert.equal(next.dataset.action, "required");
+  assert.match(next.textContent, /Confirm the supplied input/);
+  for (const status of ["pending", "blocked"]) {
+    item.workflow.tasks[0].status = status;
+    await ui.refresh();
+    assert.equal(next.dataset.action, "required");
+    assert.match(next.textContent, /Select Continue work/);
+  }
+  item.workflow.tasks[0].status = "completed";
+  await ui.refresh();
+  assert.equal(next.dataset.action, "informational");
+  assert.match(next.textContent, /This phase is complete/);
+  item.workflow.error = "Unable to read workflow state.";
+  await ui.refresh();
+  assert.equal(next.dataset.action, "required");
+  assert.match(next.textContent, /Refresh the portal/);
+  delete item.workflow.error;
+  item.workflow.tasks[0].status = "running";
+  await ui.refresh();
+  assert.equal(next.dataset.action, "informational");
+  assert.equal(ui.requests.some(entry => ["/api/conversation/send", "/api/workflow/decision",
+    "/api/handoff"].includes(entry.url)), false);
+});
+
+test("A newer Proseware-style input report marks the focus as user action until the task receipt catches up", async () => {
+  const item = multiAgentScenario();
+  item.workflow.reviews = [];
+  item.workflow.tasks = [
+    { id: "live-validation", status: "completed", summary: "Earlier validation result.",
+      updatedAtUtc: "2026-12-28T07:04:20Z" },
+  ];
+  item.reportedProgress = { stage: "live-validation", status: "waiting_for_user",
+    summary: "The suitability decision has not been recorded.", nextAction: "Provide the requested attestation.",
+    updatedAtUtc: "2026-12-28T07:42:16Z" };
+  item.progress = { ...item.reportedProgress };
+  const original = JSON.stringify(item);
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("workflow-status").textContent, "Your input needed");
+  assert.equal(ui.get("workflow-current").textContent, "Current focus: Test the deployed scenario");
+  assert.match(ui.get("workflow-latest").textContent, /The suitability decision has not been recorded/);
+  assert.match(ui.get("workflow-next").textContent, /Provide the requested attestation/);
+  assert.equal(ui.get("workflow-next").dataset.action, "required");
+  assert.equal(JSON.stringify(item), original, "Reading a newer waiting report must not rewrite workflow evidence");
+
+  item.progress = { ...item.reportedProgress, updatedAtUtc: "2026-12-28T07:03:00Z" };
+  item.reportedProgress = { ...item.progress };
+  await ui.refresh();
+  assert.equal(ui.get("workflow-status").textContent, "Completed",
+    "A stale wait report must not override the newer completed task receipt");
+  assert.equal(ui.get("workflow-next").dataset.action, "informational");
+  assert.equal(ui.requests.some(entry => ["/api/conversation/send", "/api/workflow/decision",
+    "/api/handoff"].includes(entry.url)), false);
+});
+
+test("Stage updates show reported progress and next stages without inventing a handoff", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [
+    { id: "requirements", status: "running" },
+    { id: "architecture", status: "pending", dependsOn: ["requirements"] },
+  ];
+  item.progress = { stage: "requirements", status: "running", summary: "Reviewing the business goals." };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  let task = ui.get("workflow-tasks").children[0];
+  assert.equal(task.children[1].textContent, "Reviewing the business goals.");
+  assert.equal(task.children.some((child) => child.textContent.startsWith("Next stages:")), false);
+  item.workflow.tasks[0].status = "completed";
+  item.progress = { stage: "architecture", status: "running", summary: "Designing the solution." };
+  await ui.refresh();
+  task = ui.get("workflow-tasks").children[0];
+  assert.equal(task.children[0].children[1].textContent, "Completed");
+  assert.equal(task.children[1].textContent, "Next stages: Architecture design (Pending).");
+  assert.equal(ui.get("workflow-tasks").children[1].children.length, 2);
+  item.workflow.tasks[1].status = "running";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-tasks").children[0].children[1].textContent,
+    "Next stages: Architecture design (Running).");
+  assert.equal(ui.get("workflow-tasks").children[1].children[1].textContent,
+    "Designing the solution.");
+});
+
+test("Workflow approval is explicit, survives read-only polls, and never retries unknown delivery", async () => {
+  const item = multiAgentScenario();
+  const ui = await portal({ items: [item], workflowDecision: { status: "unknown", error: "Check VS Code." } });
+  ui.navigate("build");
+  await ui.choose();
+  const checkbox = ui.get("workflow-confirm-deployment");
+  checkbox.checked = true;
+  checkbox.listeners.change();
+  assert.equal(ui.get("workflow-approve-deployment").disabled, false);
+  await ui.refresh();
+  assert.equal(ui.get("workflow-confirm-deployment"), checkbox);
+  assert.equal(checkbox.checked, true);
+  await ui.approveWorkflow("deployment");
+  await ui.refresh();
+  await ui.approveWorkflow("deployment");
+  const sent = ui.requests.filter((entry) => entry.url === "/api/workflow/decision");
+  assert.equal(sent.length, 1);
+  assert.deepEqual(Object.keys(JSON.parse(sent[0].options.body)).sort(),
+    ["confirmed", "fingerprint", "kind", "projectSlug", "requestId"]);
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  assert.equal(ui.get("workflow-reviews").children[0].children.at(-1).textContent.includes("No automatic retry"), true);
+});
+
+test("Recorded approval replaces the sent label without cached delivery masking it", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "deployment", status: "pending" }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("workflow-confirm-deployment").checked = true;
+  ui.get("workflow-confirm-deployment").listeners.change();
+  await ui.approveWorkflow("deployment");
+  assert.equal(ui.get("workflow-approve-deployment").textContent, "Approval sent");
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  item.workflow.reviews[0].status = "approved";
+  item.workflow.tasks[0].status = "running";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-approve-deployment").textContent, "Deployment approved");
+  assert.equal(ui.get("workflow-confirm-deployment").checked, true);
+  const stage = ui.get("workflow-tasks").children[0];
+  assert.match(elementText(stage), /Your approval has been recorded/);
+  assert.doesNotMatch(elementText(stage), /approval recording are not confirmed/);
+  item.workflow.tasks[0].status = "completed";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-approve-deployment").textContent, "Deployment approved");
+  item.workflow.reviews[0].status = "stale";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-approve-deployment").textContent, "Updated review needed");
+  assert.match(elementText(ui.get("workflow-tasks")), /This review is stale/);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/workflow/decision").length, 1);
+});
+
+test("Deployment failure waits for a repaired review and a new explicit retry approval", async () => {
+  const item = multiAgentScenario();
+  item.workflow.tasks = [{ id: "deployment", status: "pending" }];
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  ui.get("workflow-confirm-deployment").checked = true;
+  ui.get("workflow-confirm-deployment").listeners.change();
+  await ui.approveWorkflow("deployment");
+  item.workflow.reviews[0].status = "approved";
+  item.workflow.tasks[0].status = "failed";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-approve-deployment").textContent, "Deployment needs repair");
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  assert.match(elementText(ui.get("workflow-tasks")), /repair and revalidate it/);
+  item.workflow.reviews[0] = { ...item.workflow.reviews[0],
+    status: "waiting_for_user", fingerprint: "c".repeat(64), details: {
+      ...item.workflow.reviews[0].details, retry: { failure: "Image publication failed.",
+        repair: "Image wiring corrected.", validation: "Focused checks passed." },
+    } };
+  item.workflow.tasks[0].status = "pending";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-confirm-deployment").checked, false);
+  assert.equal(ui.get("workflow-approve-deployment").textContent, "Approve: Retry Azure deployment");
+  assert.equal(ui.get("workflow-approve-deployment").disabled, true);
+  assert.match(elementText(ui.get("workflow-tasks")), /What was fixed.*Image wiring corrected/);
+  await ui.approveWorkflow("deployment");
+  await ui.refresh();
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/workflow/decision").length, 1);
+  ui.get("workflow-confirm-deployment").checked = true;
+  ui.get("workflow-confirm-deployment").listeners.change();
+  await ui.approveWorkflow("deployment");
+  const sent = ui.requests.filter((entry) => entry.url === "/api/workflow/decision")
+    .map((entry) => JSON.parse(entry.options.body));
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].fingerprint, "c".repeat(64));
+  assert.notEqual(sent[0].requestId, sent[1].requestId);
+});
+
+test("Changed scope and selection clear workflow confirmation; failed delivery retries only explicitly", async () => {
+  const item = multiAgentScenario(), workflowDecision = { status: "failed", error: "Not submitted." };
+  const ui = await portal({ items: [item, { ...scenario("running"), projectSlug: "other-scenario" }], workflowDecision });
+  ui.navigate("build");
+  await ui.choose();
+  let checkbox = ui.get("workflow-confirm-deployment");
+  checkbox.checked = true;
+  checkbox.listeners.change();
+  item.workflow.reviews[0].details.owner = "changed-owner";
+  await ui.refresh();
+  assert.equal(ui.get("workflow-confirm-deployment").checked, false);
+  checkbox = ui.get("workflow-confirm-deployment");
+  checkbox.checked = true;
+  checkbox.listeners.change();
+  await ui.approveWorkflow("deployment");
+  assert.equal(ui.get("workflow-approve-deployment").disabled, false,
+    `Failed delivery enables explicit retry: checked=${ui.get("workflow-confirm-deployment").checked}; `
+      + ui.get("workflow-reviews").children[0].children.at(-1).textContent);
+  await ui.refresh();
+  assert.equal(ui.get("workflow-approve-deployment").disabled, false, "Read-only polling preserves retry");
+  workflowDecision.status = "dispatched";
+  await ui.approveWorkflow("deployment");
+  const sent = ui.requests.filter((entry) => entry.url === "/api/workflow/decision");
+  assert.equal(sent.length, 2);
+  assert.equal(JSON.parse(sent[0].options.body).requestId, JSON.parse(sent[1].options.body).requestId);
+  await ui.selectSlug("other-scenario");
+  assert.equal(ui.get("agent-workflow").hidden, true);
+  checkbox.checked = true;
+  checkbox.listeners.change();
+  await ui.approveWorkflow("deployment");
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/workflow/decision").length, 2);
+});
+
+test("Unreadable multi-agent state is an explicit error, not a legacy approval fallback", async () => {
+  const item = multiAgentScenario();
+  item.workflow = { initialized: null, error: "Cannot read multi-agent workflow: corrupt JSON",
+    tasks: [], reviews: [], limitations: [] };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  assert.equal(ui.get("workflow-error").hidden, false);
+  assert.match(ui.get("workflow-error").textContent, /corrupt JSON/);
+  assert.equal(ui.get("workflow-reviews").children.length, 0);
+  assert.equal(ui.get("open-composition").hidden, true);
+  assert.equal(ui.requests.some((entry) => ["/api/workflow/decision", "/api/conversation/send",
+    "/api/handoff", "/api/scoping-response"].includes(entry.url)), false);
+});
+
+test("Overview groups reference and hack scenarios together by their current evidence", async () => {
   const ready = scenario("approved", { canCompose: true });
   const building = scenario("in_progress");
   building.projectSlug = "building";
@@ -3341,16 +4533,19 @@ test("Create hack board groups eligible scenarios by current hack evidence", asy
   stale.composition = { status: "stale" };
   const unapproved = scenario("running");
   unapproved.projectSlug = "unapproved";
-  const ui = await portal({ items: [ready, building, completed, blocked, stale, unapproved], hash: "#hack" });
-  const columns = () => ui.get("hack-board").children;
+  const ui = await portal({ items: [ready, building, completed, blocked, stale, unapproved], hash: "#flow" });
+  const columns = () => ui.get("board").children;
   assert.deepEqual(columns().map((column) => column.children[0].textContent), [
-    "Ready for hack creation (1)", "Building hack (1)", "Completed hack creation (1)", "Needs attention (2)",
+    "Building (1)", "Pending (2)", "Ready for hack creation (1)",
+    "Building hack (1)", "Completed hack creation (1)",
   ]);
+  assert.ok(columns()[1].children.slice(1).every(card => card.dataset.attention === "updates"));
   assert.equal(ui.get("hack-empty").hidden, true);
   assert.equal(ui.get("hack-select").hidden, false);
-  assert.equal(columns()[1].children[1].children[0].textContent, "building");
-  assert.match(columns()[1].children[1].children[1].textContent, /step completed; work may continue/);
-  await columns()[2].children[1].listeners.click();
+  assert.equal(columns()[3].children[1].children[0].textContent, "Test scenario");
+  assert.match(columns()[3].children[1].children[1].textContent, /Create hack \/ Learner starter: Building hack/);
+  await columns()[4].children[1].listeners.click();
+  assert.equal(ui.location.hash, "#hack");
   assert.equal(ui.get("active-project").value, "completed");
   assert.equal(ui.get("hack-status").textContent, "Completed hack creation");
   assert.equal(ui.get("hack-select").hidden, true);
@@ -3360,9 +4555,185 @@ test("Create hack board groups eligible scenarios by current hack evidence", asy
   completed.actions.canExport = false;
   completed.composition = { status: "packages_validated" };
   completed.progress.stage = "hack-validation";
-  await ui.get("refresh-hack").listeners.click();
-  assert.equal(columns()[1].children[0].textContent, "Building hack (2)");
-  assert.equal(columns()[2].children[0].textContent, "Completed hack creation (0)");
+  await ui.get("refresh").listeners.click();
+  assert.ok(columns().some(column => column.children[0].textContent === "Building hack (2)"));
+  assert.equal(columns().some(column => column.children[0].textContent === "Completed hack creation (0)"), false);
+});
+
+test("Overview merges running work and clears update highlights when issues are repaired", async () => {
+  const items = ["normal", "updates"].map((slug) => {
+    const item = multiAgentScenario();
+    item.projectSlug = slug;
+    item.title = slug;
+    item.progress = { stage: "application", status: "running", summary: "Implementing sample data." };
+    item.workflow.reviews = [];
+    item.workflow.tasks = [
+      { id: "bicep", status: slug === "updates" ? "stale" : "completed", summary: "Check infrastructure wiring." },
+      { id: "application", status: "running", summary: "Implementing sample data." },
+    ];
+    return item;
+  });
+  const original = JSON.stringify(items);
+  const ui = await portal({ items, hash: "#flow" });
+  const columns = () => ui.get("board").children;
+  assert.deepEqual(columns().map(column => column.children[0].textContent), ["In progress (2)"]);
+  const [normal, updates] = columns()[0].children.slice(1);
+  assert.equal(normal.dataset.attention, undefined);
+  assert.equal(updates.dataset.attention, "updates");
+  assert.equal(updates.children.find(child => child.className === "card-attention").textContent, "Updates needed");
+  assert.match(updates.children[1].textContent, /Application and sample data: In progress$/);
+  assert.equal(JSON.stringify(items), original);
+  items[1].workflow.tasks[0].status = "completed";
+  await ui.refresh();
+  assert.deepEqual(columns().map(column => column.children[0].textContent), ["In progress (2)"]);
+  const repaired = columns()[0].children[2];
+  assert.notEqual(repaired, updates);
+  assert.equal(repaired.dataset.attention, undefined);
+  assert.equal(repaired.children.some(child => child.className === "card-attention"), false);
+  assert.equal(ui.requests.some(entry => ["/api/handoff", "/api/conversation/send",
+    "/api/workflow/decision"].includes(entry.url)), false);
+});
+
+test("Overview keeps non-running repairs in Pending without hiding approval, input or unreadable state", async () => {
+  const items = ["pending", "blocked", "failed", "approval", "input", "unavailable"].map((slug) => {
+    const item = multiAgentScenario();
+    item.projectSlug = slug;
+    item.title = slug;
+    const status = slug === "input" ? "waiting_for_user"
+      : ["blocked", "failed"].includes(slug) ? slug : "pending";
+    item.progress = { stage: "application", status, summary: `${slug} stage report.` };
+    item.workflow.reviews = [];
+    item.workflow.tasks = [{ id: "application", status, summary: item.progress.summary }];
+    return item;
+  });
+  items[3].workflow.reviews = [{ kind: "deployment", status: "waiting_for_user", fingerprint: "a".repeat(64),
+    summary: "Review the proposed deployment scope.", details: {} }];
+  items[5].workflow.error = "Unable to read workflow state.";
+  items[5].workflow.tasks = [];
+  const original = JSON.stringify(items);
+  const ui = await portal({ items, hash: "#flow" });
+  const columns = ui.get("board").children;
+  assert.deepEqual(columns.map(column => column.children[0].textContent), [
+    "Your approval needed (1)", "Your input needed (1)", "Pending (3)", "Status unavailable (1)",
+  ]);
+  const cards = new Map(columns.flatMap(column => column.children.slice(1))
+    .map(card => [card.children[0].textContent, card]));
+  assert.equal(cards.get("pending").dataset.attention, undefined);
+  for (const slug of ["blocked", "failed"]) {
+    assert.equal(cards.get(slug).dataset.attention, "updates");
+    assert.match(cards.get(slug).children[1].textContent, /Application and sample data: Pending$/);
+    assert.equal(cards.get(slug).children.find(child => child.className === "card-attention").textContent,
+      "Updates needed");
+  }
+  assert.equal(cards.get("approval").dataset.attention, "approval");
+  assert.equal(cards.get("approval").children.find(child => child.className === "card-attention").textContent,
+    "Approval needed");
+  assert.equal(cards.get("input").dataset.attention, "input");
+  assert.equal(cards.get("input").children.find(child => child.className === "card-attention").textContent,
+    "Input needed");
+  assert.equal(cards.get("unavailable").dataset.attention, "unavailable");
+  assert.match(elementText(cards.get("unavailable")), /Progress could not be read/);
+  assert.equal(JSON.stringify(items), original);
+  assert.equal(ui.requests.some(entry => ["/api/handoff", "/api/conversation/send",
+    "/api/workflow/decision"].includes(entry.url)), false);
+});
+
+test("Overview preserves legacy hack input requests when regrouping attention cards", async () => {
+  const item = scenario("waiting_for_user", { canCompose: true });
+  item.progress.stage = "hack-coach";
+  const ui = await portal({ items: [item], hash: "#flow" });
+  assert.deepEqual(ui.get("board").children.map(column => column.children[0].textContent), ["Waiting for you (1)"]);
+  const card = ui.get("board").children[0].children[1];
+  assert.equal(card.dataset.attention, "input");
+  assert.equal(card.children.find(child => child.className === "card-attention").textContent, "Input needed");
+  assert.match(card.children[1].textContent, /Create hack \/ Coach materials: Waiting for you$/);
+});
+
+test("Overview preserves existing links with a single board, loading feedback and an empty state", async () => {
+  const ui = await portal({ hash: "#flow" });
+  assert.equal(ui.get("view-flow").hidden, false);
+  assert.equal(ui.get("nav-flow")["aria-current"], "page");
+  assert.equal(ui.get("project-switch").hidden, true);
+  assert.equal(ui.get("conversation").hidden, true);
+  assert.equal(ui.get("flow-empty").hidden, false);
+  assert.equal(ui.get("flow-summary").textContent, "0 scenarios across all workspaces.");
+  assert.equal((html.match(/id="board"/g) || []).length, 1);
+  assert.doesNotMatch(html, /id="hack-board"|id="refresh-hack"|id="scenarios-title"/);
+  const flow = html.slice(html.indexOf('id="view-flow"'), html.indexOf('id="editor-permissions"'));
+  assert.match(flow, /id="board"/);
+  ui.navigate("build");
+  ui.navigate("flow");
+  assert.equal(ui.get("overview-title").focused, true);
+  assert.equal(ui.storage.get("fbcbuilder-active-view"), "flow");
+  const restored = await portal({ savedView: "flow" });
+  assert.equal(restored.get("view-flow").hidden, false);
+  ui.location.hash = "#system";
+  ui.listeners.hashchange();
+  assert.equal(ui.get("view-flow").hidden, true);
+  ui.location.hash = "#flow";
+  ui.listeners.hashchange();
+  assert.equal(ui.get("view-flow").hidden, false);
+  assert.equal(ui.requests.some(entry => ["/api/handoff", "/api/conversation/send",
+    "/api/workflow/decision"].includes(entry.url)), false);
+});
+
+test("Overview follows the current phase without advertising unstarted hack tasks as pending hacks", async () => {
+  const item = multiAgentScenario();
+  item.progress = { stage: "application", status: "running", summary: "Implementing sample data." };
+  item.workflow.reviews = [];
+  item.workflow.tasks = [
+    ...["requirements", "architecture", "diagrams", "bicep", "application", "local-validation",
+      "deployment", "live-validation"].map(id => ({ id, status: id === "application" ? "running" : "completed" })),
+    ...["hack-content", "hack-starter", "hack-coach", "hack-validation", "publication"]
+      .map(id => ({ id, status: "pending" })),
+  ];
+  const evidence = JSON.stringify(item);
+  const ui = await portal({ items: [item], hash: "#flow" });
+  const card = () => ui.get("board").children.flatMap(column => column.children.slice(1))[0];
+  assert.equal(ui.get("flow-summary").textContent, "1 scenario across all workspaces.");
+  assert.match(elementText(card()), /Build & validate \/ Application and sample data: In progress/);
+  assert.equal(JSON.stringify(item), evidence);
+  ui.navigate("hack");
+  assert.equal(ui.get("active-project").children.length, 1);
+  assert.equal(ui.get("hack-empty").hidden, false);
+  assert.equal(ui.get("agent-workflow").hidden, true);
+  ui.navigate("flow");
+  await card().listeners.click();
+  assert.equal(ui.location.hash, "#build");
+  assert.equal(ui.get("active-project").value, item.projectSlug);
+  item.workflow.tasks.find(task => task.id === "application").status = "completed";
+  item.progress.status = "completed";
+  await ui.refresh();
+  assert.match(elementText(card()), /Build & validate \/ Test the deployed scenario: Pending/);
+  item.approval = { approved: true };
+  item.stages = ["requirements", "architecture", "diagrams", "bicep", "application", "local-validation",
+    "deployment", "live-validation", "review"].map(id => ({ id, status: "completed" }));
+  await ui.refresh();
+  assert.match(elementText(card()), /Create hack \/ Hack challenges: Pending/);
+  await card().listeners.click();
+  assert.equal(ui.location.hash, "#hack");
+  item.workflow.tasks.find(task => task.id === "hack-content").status = "running";
+  await ui.refresh();
+  assert.match(elementText(card()), /Create hack \/ Hack challenges: In progress/);
+  for (const task of item.workflow.tasks) if (task.id.startsWith("hack-")) task.status = "completed";
+  item.composition = { status: "packages_validated" };
+  await ui.refresh();
+  assert.match(elementText(card()), /Create hack \/ Validate hack package: Completed/);
+  item.workflow.reviews = [{ kind: "publication", status: "waiting_for_user", summary: "Review publication.",
+    fingerprint: "a".repeat(64), details: {} }];
+  await ui.refresh();
+  assert.match(elementText(card()), /GitHub publication \/ GitHub publication: Your approval needed/);
+  await card().listeners.click();
+  assert.equal(ui.location.hash, "#deploy");
+  assert.equal(ui.get("test-kind").value, "scenario");
+  assert.equal(ui.get("test-scenario").value, item.projectSlug);
+  assert.equal(ui.get("agent-workflow").parentNode, ui.get("workflow-test-slot"));
+  item.workflow.tasks.find(task => task.id === "publication").status = "completed";
+  item.workflow.reviews[0].status = "approved";
+  await ui.refresh();
+  assert.match(elementText(card()), /GitHub publication \/ GitHub publication: Completed/);
+  assert.equal(ui.requests.some(entry => ["/api/handoff", "/api/conversation/send",
+    "/api/workflow/decision", "/api/test-preview", "/api/test-publication"].includes(entry.url)), false);
 });
 
 test("Create hack lists only approved references with every prerequisite completed", async () => {
@@ -3412,12 +4783,11 @@ test("Validated hacks move to Create hack even when legacy granular reference re
     { id: "hack-validation", status: "completed" }];
   const ui = await portal({ items: [item], hash: "#build" });
   assert.equal(ui.get("active-project").children.length, 1);
-  assert.equal(ui.get("board").children.length, 0);
-  assert.equal(ui.get("hack-board").children.length, 3);
-  assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (1)");
+  assert.equal(ui.get("board").children.length, 1);
+  assert.equal(ui.get("board").children[0].children[0].textContent, "Completed hack creation (1)");
   ui.navigate("hack");
   assert.equal(ui.get("active-project").children[1].value, "test-scenario");
-  await ui.get("hack-board").children[2].children[1].listeners.click();
+  await ui.get("board").children[0].children[1].listeners.click();
   assert.equal(ui.get("hack-detail").hidden, false);
   ui.navigate("build");
   assert.equal(ui.get("active-project").value, "");
@@ -3430,18 +4800,17 @@ test("Validated hacks move to Create hack even when legacy granular reference re
     item.stages[0].status = status;
     await ui.refresh();
     assert.equal(ui.get("active-project").children.length, 1);
-    assert.equal(ui.get("hack-board").children.length, 3);
-    assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (0)");
     assert.equal(ui.get("board").children.length, 1);
+    assert.doesNotMatch(ui.get("board").children[0].children[0].textContent, /Completed hack creation/);
   }
   item.stages[0].status = "available";
   item.approval.approved = false;
   await ui.refresh();
-  assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (0)");
+  assert.doesNotMatch(ui.get("board").children[0].children[0].textContent, /Completed hack creation/);
   item.approval.approved = true;
   item.composition.status = "stale";
   await ui.refresh();
-  assert.equal(ui.get("hack-board").children[2].children[0].textContent, "Completed hack creation (0)");
+  assert.doesNotMatch(ui.get("board").children[0].children[0].textContent, /Completed hack creation/);
 });
 
 test("Create hack hides an ineligible selection and restores it in Build & validate", async () => {
@@ -3471,8 +4840,8 @@ test("Polling adds completed references and removes newly blocked or stale appro
   assert.equal(ui.get("active-project").value, "test-scenario");
   assert.equal(ui.get("hack-detail").hidden, false);
   assert.equal(ui.get("open-agent").hidden, false);
-  assert.equal(ui.get("board").children.length, 0);
-  assert.equal(ui.get("hack-board").children[0].children[0].textContent, "Ready for hack creation (1)");
+  assert.equal(ui.get("board").children.length, 1);
+  assert.equal(ui.get("board").children[0].children[0].textContent, "Ready for hack creation (1)");
   item.stages.find((stage) => stage.id === "live-validation").status = "blocked";
   await ui.refresh();
   assert.equal(ui.get("active-project").children.length, 1);
@@ -3480,7 +4849,7 @@ test("Polling adds completed references and removes newly blocked or stale appro
   assert.equal(ui.get("hack-detail").hidden, true);
   assert.equal(ui.get("open-agent").hidden, true);
   assert.equal(ui.get("board").children.length, 1);
-  assert.equal(ui.get("hack-board").children[0].children[0].textContent, "Ready for hack creation (0)");
+  assert.doesNotMatch(ui.get("board").children[0].children[0].textContent, /Ready for hack creation/);
   item.stages.find((stage) => stage.id === "live-validation").status = "completed";
   item.approval.approved = false;
   await ui.refresh();

@@ -3,10 +3,15 @@ name: az-scenario-bicep
 description: >
   Use when planning or generating governance-aware AVM-first Bicep, azd wiring,
   identity/RBAC, policy checks or local infrastructure validation for a reference.
-  The scenario orchestrator implements directly; deployment is a separate skill.
+  Used by az-05-bicep after design and diagrams; deployment is a separate authorized task.
 ---
 
 # Reference infrastructure
+
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
+Own contracted infra/azure.yaml and infrastructure scripts, not application files or shared progress.
+Application owns src/tests/data and app scripts; it returns azure.yaml wiring proposals for serialized integration.
+Parallel work is allowed only after architecture/diagrams complete with disjoint files.
 
 Enforce the [mandatory resource policy](../hack-builder-workflow/references/allowed-azure-resources.md)
 across the entire compiled resource set, including AVM dependencies and child resources.
@@ -56,6 +61,35 @@ do not claim a Bicep compilation automatically removes the tag. Verify each deli
 See [Azure tag template behavior](
 https://learn.microsoft.com/azure/azure-resource-manager/management/tag-resources-templates).
 
+## RBAC reconciliation and verification
+
+Carry the architecture's required workload and deploying-user permissions into an implementation
+inventory: principal, operation, role definition, exact resource scope, assignment mechanism,
+installation order and verification. Include the app's managed identity and its Foundry project
+operations explicitly; do not assume an account-level OpenAI role grants project agent operations.
+Confirm the needed role against current official guidance and the complete role definition, including
+actions, data actions, wildcards, exclusions and scope. Use only roles allowed by the resource policy;
+avoid assuming an exact-string search proves a permission is absent. Account for the full privileges
+of a role, not just the missing action.
+
+Implement each required grant once through policy-compliant Bicep or, where necessary, a separately
+reviewed installation step wired into the authorized lifecycle. For Bicep use stable assignment IDs;
+for existing deployments inspect actual assignments within authorized scope, including inherited
+assignments, conditions and applicable denies, before choosing whether to reuse or create a grant.
+Do not treat matching names, principal client IDs, or a proposed assignment as proof of effective access.
+On an assignment conflict, reconcile the actual principal, role definition, scope and assignment ID;
+never delete or omit a required grant merely to make provisioning pass. If equivalence, policy compliance
+or authority cannot be established, leave the affected operation blocked and report the evidence.
+
+Any non-Bicep installer must use actual deployment outputs rather than stale resource-name assumptions,
+have a read-only verification mode and fail explicitly when a required assignment is missing or cannot
+be inspected. Verify CLI argument combinations and error handling. Include its precise grants and
+authorization in the deployment review; an ARM what-if cannot show non-ARM role writes.
+Add focused local tests for missing, existing and conflicting assignments, exact principal/role/scope,
+and lifecycle ordering. These tests must not create cloud resources. Report local checks separately
+from authorized live verification: confirm effective access and the actual managed-identity Foundry
+operation after deployment. A successful build, provision or role-list query alone does not prove access.
+
 ## Implementation and evidence
 
 Complete and report architecture and both design diagrams before creating or changing infrastructure.
@@ -101,12 +135,12 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
    it does not detect every placeholder, indirect expression or logging path. Inspect the actual platform and
    application log paths, including provider-generated resources and keys.
    An unapproved shared-key path or unlisted required diagnostic resource blocks deployment, not monitoring.
-   Use `az-webapp-development` directly for application integration.
+   Integrate the application specialist's returned wiring proposal serially through the conductor.
    Apply [sample application accounts and Azure resource access](
    ../hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).
    Provision separate least-privilege workload managed-identity and deploying-admin RBAC assignments,
    including the data-plane roles needed for complete initialization and acceptance.
-   Resolve the deployer's object ID automatically, make assignments idempotent and include them in what-if.
+   Resolve the deployer's object ID automatically, make assignments idempotent and include ARM assignments in what-if.
    Implement the complete [deployment-user full scenario access](
    ../hack-builder-workflow/SKILL.md#deployment-user-full-scenario-access) matrix from architecture:
    administrative control-plane roles plus full data-plane roles/service-native grants for every component.
@@ -133,7 +167,8 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
    Wire the actual connected execution host into publishing/initialization/test automation and deployment ordering;
    a jump VM alone does not move local hooks into the VNet. Preserve private-only service settings.
    Include management infrastructure in what-if/cost review; do not add it as an unauthorized deployment repair.
-1. During local validation, use `az-azure-diagrams` to check the design diagrams against the implementation.
+1. Return implementation evidence for validation to check design/diagrams;
+   return material design changes to the conductor.
 1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is available.
    Before reporting Bicep or local validation complete, run the scenario-specific checks above against
    the final artifacts. A successful build, policy checker or what-if alone is not deployment readiness.
@@ -144,6 +179,6 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
 
 The [preserved infrastructure procedure](./references/historical-bicep.md)
 retains governance and implementation detail. Historical roles, tool declarations
-and handoffs are not active instructions. Perform the full procedure yourself;
-use `az-azure-deploy` only within the authorized
-[workflow phase](../hack-builder-workflow/SKILL.md), never a deployment agent.
+and handoffs are not active instructions. Perform the contracted infrastructure task yourself;
+return authorized deployment preparation to the conductor for `az-07-deployment` under the
+[workflow phase](../hack-builder-workflow/SKILL.md). Do not delegate or deploy from this task.

@@ -1,13 +1,16 @@
 :root { color-scheme: light; scrollbar-gutter: stable; --bg: #f4f3f5; --panel: #fff; --text: #091f2c; --muted: #394e59;
-  --accent: #8661c5; --accent-text: #704ba8; --line: #c5b4e3; --surface: #f4f3f5; --error: #b4233b; }
+  --accent: #8661c5; --accent-text: #704ba8; --line: #c5b4e3; --surface: #f4f3f5; --error: #b4233b; --warning: #9c4600;
+  --next-info: #0b6158; --next-action: #a3213d; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { color-scheme: dark;
     --bg: #091f2c; --panel: #142d3c; --text: #fff; --muted: #e8e6df; --accent: #c5b4e3; --accent-text: #c5b4e3;
-    --line: #73628f; --surface: #223b47; --error: #ff9bad; }
+    --line: #73628f; --surface: #223b47; --error: #ff9bad; --warning: #ffc17b;
+    --next-info: #65d8c6; --next-action: #ff9bad; }
 }
 :root[data-theme="dark"] { color-scheme: dark;
   --bg: #091f2c; --panel: #142d3c; --text: #fff; --muted: #e8e6df; --accent: #c5b4e3; --accent-text: #c5b4e3;
-  --line: #73628f; --surface: #223b47; --error: #ff9bad; }
+  --line: #73628f; --surface: #223b47; --error: #ff9bad; --warning: #ffc17b;
+  --next-info: #65d8c6; --next-action: #ff9bad; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); }
@@ -87,11 +90,63 @@ header, .section-heading { justify-content: space-between; }
 h1, h2, h3, p { margin: 0 0 12px; }
 h1 { font-size: 25px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 .panel { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.agent-workflow { margin: 20px 0; border-left: 5px solid var(--accent); min-width: 0; }
+.workflow-tasks { list-style: none; padding: 0; display: grid; gap: 12px; }
+.workflow-tasks > li, .workflow-review { padding: 14px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.workflow-task-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 8px 12px; }
+.workflow-task-time { flex-basis: 100%; }
+.workflow-overview { padding: 16px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.workflow-overview p { margin: 10px 0; }
+.workflow-overview ul { padding-left: 22px; }
+#workflow-next { color: var(--next-info); font-weight: 600; overflow-wrap: anywhere; }
+#workflow-next[data-action="required"] { color: var(--next-action); }
+#workflow-more-actions { margin-top: 12px; }
+.workflow-history { margin-top: 12px; }
+.workflow-tasks > li > p, .workflow-tasks > li > details { margin: 10px 0 0; }
+.workflow-task-details > p { margin: 10px 0; }
+.workflow-activity { margin-top: 12px; }
+.workflow-activity ul { margin: 6px 0 0; padding-left: 22px; }
+.workflow-activity li { margin: 4px 0; }
+.workflow-task-details figure { margin: 16px 0; }
+.workflow-task-details figcaption { font-weight: 600; }
+.workflow-task-details img { display: block; max-width: 100%; height: auto; }
+.workflow-brief { margin: 14px 0 0; }
+.workflow-task-status { background: var(--panel); border: 1px solid var(--muted); font-weight: 600; }
+.workflow-tasks > [data-status="running"] { border-color: var(--accent); box-shadow: inset 4px 0 var(--accent); }
+.workflow-tasks > [data-status="running"] .workflow-task-status {
+  background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.workflow-tasks > [data-status="completed"] .workflow-task-status {
+  background: #217346; border-color: #217346; color: #fff; }
+.workflow-tasks > [data-status="blocked"], .workflow-tasks > [data-status="failed"] { border-color: var(--error); }
+.workflow-tasks > [data-status="blocked"] .workflow-task-status,
+.workflow-tasks > [data-status="failed"] .workflow-task-status { color: var(--error); border-color: var(--error); }
+.workflow-tasks > [data-status="verification_pending"] { border-color: var(--warning); border-style: dashed; }
+.workflow-tasks > [data-status="verification_pending"] .workflow-task-status {
+  color: var(--warning); border-color: var(--warning); }
+.workflow-tasks > [data-status="waiting_for_user"], .workflow-tasks > [data-status="stale"] {
+  border-color: var(--accent); }
+.workflow-reviews { display: grid; gap: 14px; margin-bottom: 16px; }
+.workflow-review[data-status="waiting_for_user"] { border: 2px solid var(--accent); }
+.workflow-review[data-status="stale"], #workflow-error { border: 2px solid var(--error); }
+#workflow-error { padding: 12px; overflow-wrap: anywhere; }
+.agent-workflow pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 520px; overflow: auto;
+  padding: 12px; background: var(--panel); font: 13px/1.5 ui-monospace, monospace; }
+.workflow-artifacts { padding-left: 20px; }
+.workflow-artifacts a { color: var(--accent-text); margin-right: 12px; }
+.workflow-review label { margin: 14px 0; }
+.workflow-review-summary dt { font-weight: 600; margin-top: 12px; }
+.workflow-review-summary dd { margin: 4px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.workflow-review-summary ul { padding-left: 22px; }
+.workflow-review-summary li { margin-bottom: 6px; }
 #summary-panel[data-handoff="true"] { margin-bottom: 16px; padding: 14px 16px;
   border: 1px solid var(--accent); border-left-width: 5px; border-radius: 8px; background: var(--surface); }
 #handoff-heading { display: block; margin-bottom: 4px; font-size: 16px; }
 #summary-panel[data-handoff="true"] #summary { margin-bottom: 6px; }
 #handoff-guidance { margin: 0; color: var(--muted); }
+.handoff-permissions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.handoff-permissions p { margin: 0; color: var(--muted); }
 main > section { margin-bottom: 24px; }
 .editor-notice { padding: 18px; border: 2px solid #9c4600; border-left-width: 6px;
   border-radius: 8px; background: var(--surface); }
@@ -130,6 +185,9 @@ summary { cursor: pointer; font-weight: 600; }
 .muted { color: var(--muted); font-size: 13px; }
 .tag { background: var(--surface); padding: 5px 10px; border-radius: 20px; font-size: 12px; }
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+.flow-board { align-items: start; }
+.flow-board .column { min-height: 240px; min-width: 0; }
+.flow-board .card-summary { white-space: normal; }
 .column { padding: 12px; border-radius: 8px; background: var(--surface); }
 .column h3 { font-size: 14px; }
 .card { width: 100%; text-align: left; background: var(--panel); color: var(--text);
@@ -137,6 +195,14 @@ summary { cursor: pointer; font-weight: 600; }
 .card strong, .card small { display: block; }
 .card small { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .card[aria-pressed="true"] { border: 2px solid var(--accent); }
+.card[data-attention] { --card-highlight: var(--accent-text); border-color: var(--card-highlight);
+  background: color-mix(in srgb, var(--card-highlight) 10%, var(--panel));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--card-highlight) 18%, transparent),
+    0 0 16px color-mix(in srgb, var(--card-highlight) 24%, transparent); }
+.card[data-attention="updates"] { --card-highlight: var(--warning); }
+.card[data-attention="unavailable"] { --card-highlight: var(--error); }
+.card .card-attention { display: table; max-width: 100%; padding: 3px 7px; border: 1px solid currentColor;
+  border-radius: 12px; color: var(--card-highlight); font-weight: 700; }
 .stage-history { list-style: none; padding: 0; margin: 16px 0 24px; display: grid; gap: 12px; }
 .stage-history > li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 12px;
   align-content: start; align-items: center; border: 1px solid var(--line); border-radius: 8px;
@@ -224,7 +290,8 @@ img { max-width: 100%; }
 .system-checks .passed { border-left: 3px solid #389a91; padding-left: 12px; }
 @media (max-width: 850px) {
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .workflow-nav { position: static; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .workflow-nav { position: static; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .workflow-nav a { width: 100%; max-width: 52px; }
   #conversation { grid-column: 1; }
 }
 @media (max-width: 600px) {
@@ -288,6 +355,7 @@ header .appearance select { color: #fff; background: #091f2c; border-color: #c5b
 .workflow-nav small { color: #e8e6df; }
 .workflow-nav a:hover { background: #ffffff19; }
 #nav-create, .flow-steps li:nth-child(1) { --step-color: #c5b4e3; }
+#nav-flow { --step-color: #e8e6df; }
 #nav-build, .flow-steps li:nth-child(2) { --step-color: #49c5b1; }
 #nav-hack, .flow-steps li:nth-child(3) { --step-color: #0078d4; }
 #nav-test, .flow-steps li:nth-child(4) { --step-color: #c03bc4; }

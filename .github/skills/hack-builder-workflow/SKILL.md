@@ -3,28 +3,44 @@ name: hack-builder-workflow
 description: >
   Use when asked to build a hack, create a Foundry scenario, resume FBC Builder,
   approve a scenario, author hack packages, or deploy a hack event. Defines the
-  scenario-first workflow, explicit approval boundary, minimal learner starter,
-  and separate optional team rollout.
+  native specialist delegation, scenario-first DAG, three normal approval gates,
+  automatic post-suitability composition, minimal learner starter and separate optional team rollout.
 ---
 
 # FBC Builder workflow contract
 
 The user first needs proof that the story and technology work. A hack is derived
 from an approved deployed reference solution, not built in parallel with it.
-Exactly two Copilot agents own the workflow: `az-01-conductor` is the scenario
-orchestrator and `HackCreator Agent` is the hack composition agent. Each performs
-all implementation in its own context through skills. Neither delegates to
-specialists, invokes the other agent, or starts a subagent fanout.
+`az-01-conductor` is the single user-facing workflow owner. It delegates bounded work through the
+Copilot-native `task` tool to the fixed specialist roster using existing skills.
+`HackCreator Agent` composes as a subagent automatically after actual suitability approval;
+its standalone manual compatibility entry remains supported.
+Read the [delegation contract](references/delegation-contract.md) for the fixed DAG, ownership, result schema,
+workflow tracking, review binding and testing limitations. Specialists never delegate or start portal hooks.
+Only the conductor updates shared workflow/progress and integrates results; no nested conductor or CLI workers.
+
+There are exactly three normal approval gates: Azure deployment scope, functional scenario suitability,
+and GitHub publication. Complete imported input has no routine brief, architecture or challenge approval.
+Genuine missing requirements, actual permission blockers, policy conflicts and material scope changes still stop
+affected work. Explicit scoping-only/legacy source-selection requests stay bounded; they are not new routine gates.
+
+## Phase persistence and repair
+
+All agents apply [phase persistence and repair](references/delegation-contract.md#phase-persistence-and-repair).
+Own correctable failures through diagnosis, repair and passing validation instead of returning the first error
+to the user. The conductor coordinates cross-owner repairs and resumes affected phases without routine
+continuation questions. Progress checkpoints and per-operation retry windows are not phase-abandonment limits.
+Real stops, permissions, policy, scope decisions and existing review/approval guards remain binding.
 
 ## Mandatory allowed-resource policy
 
 Read [the canonical allowed-resource policy](references/allowed-azure-resources.md)
 before scoping or choosing resources. It applies to every phase, all resources/dependencies,
-both agent contexts, reused scenarios and all learner/coach/event modes.
+all agent contexts, reused scenarios and all learner/coach/event modes.
 The portal identifies this currently sole profile as **FBC Resource Restrictions** (`fbc`),
 selected by default. Its selection applies globally to the scenario and all deliverables.
 Its deny-by-default types, SKUs and caps override older examples and service preferences.
-Brief confirmation, architecture/deployment consent and suitability approval do not override it.
+Brief confirmation, deployment consent and suitability approval do not override it.
 Only an explicit policy-maintenance request may edit the policy; never amend it to satisfy a hack prompt.
 Keep stronger security requirements. Report incompatible requirements instead of silently adding
 infrastructure, weakening security or offering a per-hack exception.
@@ -66,7 +82,8 @@ The normal user flow is:
    The agent must resolve missing information and pending approvals without assuming consent.
    An imported industry matching one unique catalog sub-industry maps to its parent industry;
    ambiguous or unknown industries require user confirmation.
-   Optional existing-scenario reuse retains its separate source review and confirmation.
+   Explicit source selection retains fingerprint/source-safety checks; complete imported scope needs no routine
+   brief confirmation. Legacy scoping-only reuse retains its explicit review/confirmation contract.
    Legacy portal briefs continue to use their existing scoping controls.
    Previously, users could enter a scenario brief directly in the portal.
    For legacy briefs, **Refine with AI** uses
@@ -93,10 +110,12 @@ The normal user flow is:
    allowlist; retain applicable security requirements, deployment cost review and technical guidance.
    Before architecture, apply the same adaptive gap review to normal build requests; reuse answers,
    ask no questions when the brief is sufficient, and carry the clarified scope into requirements/design.
-1. In that VS Code chat, approve the architecture and reviewed deployment scope once.
-1. The agent deploys, repairs in-scope errors and proves real application behavior.
+1. In that VS Code chat, approve the reviewed Azure deployment scope once; architecture is technical work,
+   not an intermediate approval gate.
+1. The conductor delegates deployment and validation, repairs only affected components and proves real behavior.
 1. Approve the working scenario's suitability in chat; record the reviewed fingerprint.
-   Open the separate `HackCreator Agent` context to produce and validate hack materials.
+   The conductor automatically delegates serial composition to `HackCreator Agent` in this same conversation.
+   No separate composition chat or challenge approval is required; manual HackCreator remains available.
 1. Receive the final GitHub-ready Skillable repository with independent challenger and coach deployments
    and separate instruction folders. Coach material in that repository is public.
    The portal's separate learner/coach exports remain available.
@@ -123,7 +142,7 @@ This is a local naming proposal, not proof that the group exists or permission t
 Never borrow another scenario's group or change a previously authorized target silently.
 
 Do not ask the user to invent a new group name or report a missing proposed name as a blocker.
-Carry the resolved name consistently through the architecture/deployment review, parameter and azd wiring,
+Carry the resolved name consistently through the deployment scope review, parameter and azd wiring,
 and exact what-if command. Ask only about actual conflicting targets or an explicit requirement to reuse
 an externally managed group that cannot be resolved within existing authority.
 
@@ -185,7 +204,8 @@ continue matching authorized work in the same context. Event rollout, publicatio
 
 ### Display-only progress
 
-At stage start, completion, a real blocker and a user review boundary, write a short report:
+At stage start, completion, a real blocker and a user review boundary, the conductor alone writes a short report.
+Specialists return progress/results to it; do not concurrently update workflow, status or shared work lists.
 
 ```powershell
 python scripts\portal_status.py <projectSlug> --stage bicep --status running --summary "Creating infrastructure"
@@ -269,7 +289,7 @@ merely to make the portal consistent. For verified completions,
 use `--completed-stage "bicep=<verified result>"` on the current report or `--preserve-current` on a
 separate report. Never infer completion from a later stage or artifacts alone.
 Close an earlier review report only after checking the actual response; it is not suitability approval.
-Once a user responds to an architecture/deployment review, update its waiting report promptly, preserving
+Once a user responds to a deployment scope review, update its waiting report promptly, preserving
 any newer active stage. A suitability review is completed only after its fingerprinted approval is recorded.
 For missing read-only readiness authority, use `--decision readiness-authorization` and describe the exact
 targets, checks and exclusions in the deployment review. Report readiness preparation, checks, blockers and
@@ -326,7 +346,7 @@ Scripts/bin directory on the command's PATH and verify the resolved CLI, not an 
 Re-run affected checks after changes, then report and validate the actual scenario work in the existing chat.
 
 The checker allows requirements/design while later gates fail. Do not require a browser launch or a temporary
-.NET build before writing a story. After architecture confirmation, update manifest services and check
+.NET build before writing a story. After architecture completion, update manifest services and check
 new dependencies before using them. Actual scenario builds/tests remain required, but the portal does not
 repeat them after the agent has run them. Dashboard reports do not require a separate timed machine-audit receipt.
 Report all failed checks and affected stages together in chat; block only before an affected operation.
@@ -356,11 +376,12 @@ Never infer successful deployment or validation from existing files or a success
 
 For local-only work, account, subscription quota and budget are deferred deployment concerns.
 Use current public evidence for provisional region/model choices and label unresolved live checks.
-Complete local implementation and authorized preparation, then obtain a concise architecture/deployment approval in chat.
+Complete local implementation and authorized preparation,
+then obtain one concise Azure deployment scope approval in chat.
 This checkpoint is not deployed-scenario suitability approval. Reuse answered choices and
 continue backend implementation without unnecessary handoffs. Required service substitution,
 material security exceptions or unresolved business requirements need explicit structured decisions.
-Architecture approval includes deployment consent.
+Architecture completion is not consent; the reviewed Azure deployment scope requires actual user approval.
 Present one coherent end-to-end deployment scope, including necessary directory installation and cost.
 Use azd lifecycle hooks for dependency ordering; do not turn foundation, image publication,
 agent initialization and app rollout into separate routine user approvals.
@@ -449,7 +470,7 @@ An ARM deployment succeeding does not prove the execution host can reach private
 - Include management resources, exact SKUs/region constraints, compute quota, ongoing VM/disk/Bastion/VPN
   costs, patching, shutdown and cleanup in the architecture, diagrams and consolidated deployment review.
   VM shutdown does not remove disk or Bastion charges. Suggest a concrete preferred option and alternatives
-  at the existing design checkpoint, not a new portal wizard or a routine prerequisite questionnaire.
+  in the existing deployment scope review, not a new portal wizard or a routine prerequisite questionnaire.
 - Wire the selected path into IaC and installation automation. Order provisioning so the execution host and
   private DNS exist before dependent publishing/initialization. Avoid a bootstrap dependency where installing
   the management path itself requires access that only that path provides.
@@ -495,7 +516,7 @@ access path it must first create. Keep complete topology and recovery instructio
 
 For every new scenario or adaptation, list the intended learner and coach starting environments in
 `01-requirements.md` and reconcile them with `02-architecture-assessment.md` before reference implementation.
-Confirm what is created for each audience in the existing architecture/deployment review; reuse already confirmed
+Confirm what is created for each audience in the existing deployment scope review; reuse already confirmed
 decisions rather than adding a second approval gate. Mark proposals, confirmations and unresolved dependencies clearly.
 This is scenario readiness design, not a challenge plan or permission to create packages before suitability approval.
 
@@ -759,8 +780,8 @@ approval records and authorization scopes from catalog artifacts. Paths must res
 inside the reference workspace; never include absolute paths or traversal.
 `manifestDigest` identifies the selected source manifest, not a runtime-success receipt.
 
-The worker maintains the target manifest explicitly at local preparation checkpoints
-and after reference changes, honoring writer leases and revision checks:
+The conductor maintains the target manifest explicitly at local preparation checkpoints
+and after reference changes, serializing shared writes and preserving source/fingerprint checks:
 
 ```powershell
 python scripts\scenario_catalog.py refresh generated-scenarios\<slug>
@@ -770,7 +791,7 @@ python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata
 Write the reviewed metadata fields into `reviewed-metadata.json`, including business scope
 and `metadataStatus: "curated"`. Source provenance is maintained from the normalized adaptation request.
 The initial refresh can infer a
-`needs-review` entry; the worker must review and complete it with `--metadata`,
+`needs-review` entry; the conductor must review and complete it with `--metadata`,
 then verify the saved manifest. Do not hand-edit catalog state or make discovery a writer.
 The portable repository index is `scenarios/catalog.json`; rebuild it through the same helper.
 Remote-only index entries remain unavailable until their reference folders and manifests are local.
@@ -800,18 +821,20 @@ unchanged manual Start from existing prefill. Existing Refine with AI performs d
 After refinement, an explicit source decision stays separate from immutable intake and requires assessment plus
 a freshly confirmed revised brief. No source state, approval, runtime result or deployment authority carries over.
 
-For **start from existing scenario**, load [az-scenario-adapt](../az-scenario-adapt/SKILL.md)
-directly in the existing scenario agent. The portal shows the source brief for review and uses
-normal scoping/brief confirmation. After confirmation, prepare the input-only target using the fingerprint-bound
+For **start from existing scenario**, the requirements specialist loads
+[az-scenario-adapt](../az-scenario-adapt/SKILL.md) in its bounded task.
+The portal's legacy scoping flow retains source review/brief confirmation.
+For complete imported input, assess the explicitly selected source without a routine new brief gate.
+Prepare the input-only target using the fingerprint-bound
 allowlisted source artifacts, then reconcile the copied files against the revised brief.
 Preserve fitting architecture and code; adapt the business application to the imported synthetic data, personas, grounding
 and tests for the target industry and supplied business scope. A rename of source branding is not an adaptation.
 The source remains read-only. Validate explicit keep/change/remove decisions against baseline hashes;
 do not rebuild every artifact or start a separate orchestration flow.
-Refresh current technical evidence and obtain a new design confirmation, validation
+Refresh current technical evidence, complete a fresh target design and obtain deployment scope approval, validation
 and suitability approval. Never inherit deployment state, secrets, authorization
 scopes, approvals, packages or runtime success. Source region/quota/runtime evidence
-is not target deployment proof. Do not modify the source or auto-start composition.
+is not target deployment proof. Do not modify the source or start composition before target suitability approval.
 
 ## Phase A: scenario implementation and review
 
@@ -943,7 +966,8 @@ Carry the evidence limitation into private coach/release notes; do not present a
 This permits authoring, not future deployment, event rollout, publication or runtime certification.
 
 After the user explicitly approves the presented scenario and its reviewed
-fingerprint is unchanged, the interactive owner or portal backend records:
+fingerprint is unchanged, the conductor records the actual suitability decision through `agent_workflow.py`.
+Standalone HackCreator compatibility uses the same existing approval guard:
 
 ```powershell
 python scripts\hack_workflow.py approve generated-scenarios\{project} `
@@ -955,9 +979,12 @@ The helper records the response, timestamp and reference fingerprint in
 audit guard against accidental progression, not an authentication boundary.
 Keep operational state out of public learner packages.
 
-The scenario process must not start composition automatically. Record the user's actual suitability response
-in VS Code against the reviewed fingerprint. The portal's HackCreator handoff checks approval but never records
-or invents it. Open the separate composition context only after approval.
+The conductor starts composition automatically only after actual suitability approval is recorded
+against the reviewed fingerprint and `check-approval` passes.
+Delegate serial hack-content, hack-starter, hack-coach and hack-validation tasks to `HackCreator Agent`
+in this same orchestrator conversation. The portal never invents or records suitability approval or schedules tasks;
+it relays explicit review-bound user decisions for the conductor to verify and record.
+The manual HackCreator handoff remains an optional compatibility path, never a required extra chat.
 
 If the user requests revision or stops the scenario, record that response with
 the `reject` command and `--message`. This clears any previous authorization;
@@ -990,11 +1017,11 @@ authorize hack authoring, Azure deployment or any change to approval or receipt 
 
 Only after `check-approval` passes:
 
-1. The composition context `plan` creates `08-hack-package-contract.md` and `nextsteps.MD`.
+1. The automatically delegated composition `plan` creates `08-hack-package-contract.md` and `nextsteps.MD`.
    Reuse reference data and tests instead of regenerating them. Record which
    runtime resources are preprovided, learner-built, or coach-only, and why, using the confirmed
    [learner and coach provisioning inventory](#learner-and-coach-provisioning-inventory).
-1. The composition context `package` creates `packages/coach/`, `packages/participant/`,
+1. The serial composition `package` tasks create `packages/coach/`, `packages/participant/`,
    `packages/hack/`, and `packages/coach-guide/`, plus the event manifest.
 1. Build/lint both IaC projects and test the starter's intended incomplete state.
    The approved reference tests remain the complete-solution baseline.
@@ -1007,6 +1034,8 @@ Only after `check-approval` passes:
    if needed and selecting a new public repository or an existing public repository.
    Follow the [publication procedure](../skillable-lod-authoring/references/skillable-deployment-package.md#github-destination-and-publication),
    including explicit confirmation before creating a repository or publishing.
+   The conductor records the current package+policy-bound publication review/decision before native GitHub operations.
+   Review the complete sanitized destination and replacement scope; no routine challenge approval is needed.
 1. Present actual publication and validation status and **event not deployed**.
 
 The coach is a sanitized deployable copy of the approved solution, not a second
@@ -1040,8 +1069,8 @@ mandatory click-by-click solution disclosure. Keep complete answers in Finale.
 
 Creating a manifest or specifying a future team count is not deployment consent.
 Only a **separate explicit event-deployment request** authorizes this phase.
-The scenario orchestrator executes the deployment and multi-team skills directly
-in its own context and confirms actual targets after what-if.
+The conductor prepares event scope through the multi-team skill and delegates authorized deployment/validation
+to the same bounded specialists, confirming actual targets after what-if.
 Validate coach once and each requested team independently. Report rollout
 completion separately from scenario and package completion.
 
@@ -1059,9 +1088,10 @@ packages that actually include a deployed application.
 - Research each open technical question once and persist evidence in its owning
   artifact. Refresh subscription capacity before deployment and after capacity
   failures; do not repeat unchanged templates/docs at every stage.
-- Each of the two agents performs its phase directly using skills. No nested
-  conductor, specialist subagents, agent fanout or automatic cross-agent handoff.
-  Independent local commands may run in parallel only when safe.
+- The conductor delegates the fixed DAG through native `task`; specialists use existing skills directly
+  with no nested agents. No nested conductor or CLI worker is permitted.
+  Bicep/application may run in parallel only after architecture/diagrams complete and with disjoint writable paths.
+  Serialize shared azure.yaml integration, progress and composition stages.
 - Report completed artifacts/checks at each phase change. Record step start/end,
   tool/deployment waits, failures and retries in the scenario README or summary.
 - At 15 minutes without a persisted result, report the blocker and next action;

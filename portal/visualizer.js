@@ -27,6 +27,12 @@ let suitabilitySupported = false;
 const suitabilityRequests = new Map();
 const milestoneRequests = new Map();
 const expandedMilestoneActions = new Set();
+const workflowRequests = new Map();
+const openWorkflowTasks = new Set();
+const workflowControls = new Map();
+let workflowSignature = "";
+let workflowTaskSignature = "";
+let workflowSending = "";
 let scopingDraftSlug = "";
 let scopingPendingSlug = "";
 let briefDisplayKey = "";
@@ -65,10 +71,17 @@ const recoveryText = "Please recover this scenario in this existing conversation
   + "composition or publication approval. Report the findings, next action and actual progress to the portal.";
 const recoveryConfirmedText = (slug) => `${recoveryText} `
   + `The user typed the exact scenario name ${slug} in the portal recovery confirmation dialog.`;
+const continuationText = (slug) => `${recoveryConfirmedText(slug)} `
+  + "Continue the unfinished agent-owned work: diagnose, repair and rerun acceptance until the phase passes. "
+  + "Coordinate fixes with the responsible specialists and resume dependent work after revalidation. "
+  + "Do not stop after a partial repair or ask the user to debug ordinary technical failures. "
+  + "Change strategy instead of repeating an unchanged failure. Do not duplicate in-flight work. "
+  + "If an external dependency, permission, policy or approval genuinely blocks progress, report the exact "
+  + "missing action and its owner in the portal. Existing authorization and all review guards still apply.";
 let conversationKey = "";
 let conversationSignature = "";
 let conversationSending = "";
-const views = ["create", "build", "hack", "test", "system"];
+const views = ["flow", "create", "build", "hack", "test", "system"];
 const initialFragment = location.hash.slice(1);
 const explicitStartView = views.includes(["deploy", "test"].includes(initialFragment) ? "test" : initialFragment);
 const referenceStages = ["requirements", "architecture", "diagrams", "bicep", "application",
@@ -86,7 +99,7 @@ function showView(view, focus = false) {
   drawBoard();
   updateSelectionVisibility();
   if (focus) {
-    const title = { create: "intake-title", build: "build-title", hack: "hack-title-heading",
+    const title = { flow: "overview-title", create: "intake-title", build: "build-title", hack: "hack-title-heading",
       test: "test-title", system: "system-title" }[view];
     $(title).focus();
   }
@@ -108,7 +121,7 @@ function initializeNavigation() {
       event.preventDefault();
       navigate(view);
     });
-    $(`flow-${view}`).addEventListener("click", (event) => {
+    if (view !== "flow") $(`flow-${view}`).addEventListener("click", (event) => {
       event.preventDefault();
       if (view === "create") $("import-heading").focus();
       else navigate(view);
@@ -181,11 +194,174 @@ async function api(url, body) {
   return value;
 }
 function error(value, id = "error") { $(id).textContent = value.message; $(id).hidden = false; }
+function displayScenario(item) {
+  if (!multiAgent(item) || item.workflow.error) return item;
+  const progress = item.reportedProgress || item.progress;
+  const reports = [...Object.entries(progress?.steps || {}).map(([stage, report]) => ({ ...report, stage })),
+    ...(Array.isArray(progress?.events) ? progress.events : []), progress]
+    .filter((report) => report && Number.isFinite(Date.parse(report.updatedAtUtc)));
+  const restarted = new Set();
+  const tasksWithReports = (item.workflow.tasks || []).map((task) => {
+    const latest = reports.filter((report) => report.stage === task.id)
+      .sort((left, right) => Date.parse(right.updatedAtUtc) - Date.parse(left.updatedAtUtc))[0];
+    if (!latest || !["running", "pending", "blocked", "failed", "waiting_for_user"].includes(latest.status)
+        || !Number.isFinite(Date.parse(task.updatedAtUtc))
+        || Date.parse(latest.updatedAtUtc) <= Date.parse(task.updatedAtUtc)) return task;
+    if (["completed", "stale"].includes(task.status)) restarted.add(task.id);
+    return { ...task, status: latest.status, summary: latest.summary, nextAction: latest.nextAction,
+      updatedAtUtc: latest.updatedAtUtc, ready: false,
+      restartReported: ["completed", "stale"].includes(task.status) };
+  });
+  let affected = true;
+  while (affected) {
+    affected = false;
+    for (const task of tasksWithReports) {
+      if (!restarted.has(task.id) && task.dependsOn?.some((id) => restarted.has(id))) {
+        restarted.add(task.id);
+        affected = true;
+      }
+    }
+  }
+  item = { ...item, workflow: { ...item.workflow, tasks: tasksWithReports.map((task) =>
+    task.status === "completed" && restarted.has(task.id) ? { ...task, status: "stale", ready: false,
+      summary: "Earlier results need to be checked again after an upstream stage was restarted." } : task) } };
+  const tasks = item.workflow.tasks || [];
+  const running = tasks.filter((task) => task.status === "running")
+    .sort((left, right) => (Date.parse(right.updatedAtUtc) || 0) - (Date.parse(left.updatedAtUtc) || 0));
+  if (!running.length) return item;
+  const reported = item.reportedProgress || item.progress;
+  const attention = tasks.find((task) => ["failed", "blocked", "stale", "waiting_for_user"].includes(task.status));
+  const review = item.workflow.reviews?.find((entry) => entry.status === "waiting_for_user");
+  if (!attention && !review && ["failed", "blocked", "waiting_for_user"].includes(reported.status)
+      && (!reported.updatedAtUtc || !running[0].updatedAtUtc
+        || Date.parse(reported.updatedAtUtc) >= Date.parse(running[0].updatedAtUtc))) return item;
+  const reviewStage = review && {
+    deployment: "deployment", suitability: "live-validation", publication: "publication",
+  }[review.kind];
+  const task = attention || (review && (tasks.find((entry) => entry.id === reviewStage) || { id: reviewStage }))
+    || running[0];
+  const status = attention ? task.status === "stale" ? "blocked" : task.status
+    : review ? "waiting_for_user" : "running";
+  const matchingReport = reported.stage === task.id && reported.status === status;
+  const summary = review && !attention ? review.summary
+    : matchingReport ? reported.summary
+    : task.summary && task.summary !== "Contract prepared; native task invocation is not yet proven."
+      ? task.summary : `${workflowTaskTitles[task.id] || task.id}: ${workflowTaskStatuses[status] || status}.`;
+  return { ...item, reportedProgress: reported, progress: {
+    ...item.progress, stage: task.id, status, summary,
+    updatedAtUtc: review && !attention ? review.updatedAtUtc : task.updatedAtUtc || reported.updatedAtUtc,
+    nextAction: matchingReport ? reported.nextAction : task.nextAction,
+    decision: matchingReport ? reported.decision : undefined,
+    independentWork: matchingReport ? reported.independentWork : undefined,
+  } };
+}
+function latestStageReport(progress, stage) {
+  return [...(Array.isArray(progress?.events) ? progress.events : []),
+    ...(progress?.steps?.[stage] ? [{ ...progress.steps[stage], stage }] : []),
+    ...(progress?.stage === stage ? [progress] : [])]
+    .filter((entry) => entry?.stage === stage && Number.isFinite(Date.parse(entry.updatedAtUtc)))
+    .sort((left, right) => Date.parse(right.updatedAtUtc) - Date.parse(left.updatedAtUtc))[0];
+}
+function pendingCompletionReport(progress, task) {
+  const report = latestStageReport(progress, task.id);
+  return task.status === "pending" && report?.status === "completed"
+    && typeof report.summary === "string" && report.summary.trim()
+    && Date.parse(report.updatedAtUtc) > Date.parse(task.updatedAtUtc) ? report : null;
+}
+function workflowExperience(item, view = "build") {
+  const progress = item.reportedProgress || item.progress || {};
+  const source = item.workflow?.tasks || [];
+  const stages = source.filter((task) => view === "build" ? referenceStages.includes(task.id)
+    : view === "hack" ? task.id.startsWith("hack-") : task.id === "publication").map((task) => {
+    const reports = [...(Array.isArray(progress.events) ? progress.events : []),
+      ...(progress.steps?.[task.id] ? [{ ...progress.steps[task.id], stage: task.id }] : []),
+      ...(progress.stage === task.id ? [progress] : [])]
+      .filter((entry) => entry?.stage === task.id && entry.status === task.status
+        && typeof entry.summary === "string" && entry.summary.trim())
+      .sort((left, right) => (Date.parse(right.updatedAtUtc) || 0) - (Date.parse(left.updatedAtUtc) || 0));
+    const latest = reports[0];
+    const useReport = latest && (!task.updatedAtUtc
+      || Date.parse(latest.updatedAtUtc) >= Date.parse(task.updatedAtUtc)
+      || task.summary === "Contract prepared; native task invocation is not yet proven.");
+    return { ...task, summary: useReport ? latest.summary : task.summary,
+      nextAction: useReport ? latest.nextAction || task.nextAction : task.nextAction,
+      updatedAtUtc: useReport ? latest.updatedAtUtc : task.updatedAtUtc };
+  });
+  const kinds = view === "build" ? ["deployment", "suitability"] : view === "test" ? ["publication"] : [];
+  const reviews = (item.workflow?.reviews || []).filter((review) => kinds.includes(review.kind));
+  const review = reviews.find((entry) => entry.status === "waiting_for_user");
+  const running = stages.filter((task) => task.status === "running");
+  const issues = stages.filter((task) => ["blocked", "failed", "stale"].includes(task.status));
+  const reportedCompletions = stages.map((task) => ({ task, report: pendingCompletionReport(progress, task) }))
+    .filter(({ report }) => report);
+  const staleReviews = reviews.filter((entry) => entry.status === "stale");
+  const waiting = stages.find((task) => task.status === "waiting_for_user") || (() => {
+    if (progress.status !== "waiting_for_user" || !Number.isFinite(Date.parse(progress.updatedAtUtc))) return null;
+    const task = stages.find((entry) => entry.id === progress.stage);
+    if (!task || (Number.isFinite(Date.parse(task.updatedAtUtc))
+        && Date.parse(progress.updatedAtUtc) <= Date.parse(task.updatedAtUtc))) return null;
+    return { ...task, summary: progress.summary, nextAction: progress.nextAction,
+      updatedAtUtc: progress.updatedAtUtc };
+  })();
+  const reviewStage = review && { deployment: "deployment", suitability: "live-validation",
+    publication: "publication" }[review.kind];
+  const current = (review && (stages.find((task) => task.id === reviewStage) || { id: reviewStage })) || waiting
+    || running.find((task) => task.id === progress.stage) || running[0] || issues[0]
+    || stages.find((task) => task.status === "pending")
+    || [...stages].reverse().find((task) => task.status === "completed");
+  const hasIssues = issues.length > 0 || staleReviews.length > 0 || reportedCompletions.length > 0;
+  const status = item.workflow?.error ? "Status unavailable"
+    : review ? "Your approval needed" : waiting ? "Your input needed"
+      : running.length ? hasIssues ? "In progress - updates needed" : "In progress"
+        : hasIssues ? "Needs attention"
+          : stages.length && stages.every((task) => task.status === "completed") ? "Completed" : "Pending";
+  const observed = [...(item.chatActivity?.events || [])]
+    .filter((entry) => typeof entry?.summary === "string" && Number.isFinite(Date.parse(entry.observedAtUtc)))
+    .sort((left, right) => Date.parse(right.observedAtUtc) - Date.parse(left.observedAtUtc));
+  const action = observed[0];
+  const activityIsNewer = action && running.length && !review && !waiting
+    && (!current?.updatedAtUtc || Date.parse(action.observedAtUtc) > Date.parse(current.updatedAtUtc));
+  const summary = item.workflow?.error ? "Progress could not be read. Previous reports cannot establish the current state."
+    : review ? review.summary : waiting ? waiting.summary || progress.summary
+      : current?.summary && current.summary !== "Contract prepared; native task invocation is not yet proven."
+        ? current.summary : current ? workflowTaskDescriptions[current.id] || "Work is being prepared."
+          : "No stage updates have arrived yet.";
+  const commentary = item.chatActivity?.latestCommentary;
+  const chatUpdate = commentary && typeof commentary.summary === "string" && commentary.summary.trim()
+    && Number.isFinite(Date.parse(commentary.observedAtUtc)) && running.length && !review && !waiting
+    && (!current?.updatedAtUtc || Date.parse(commentary.observedAtUtc) > Date.parse(current.updatedAtUtc))
+    ? commentary : activityIsNewer ? action : null;
+  const issueText = [...issues.map((task) => `${workflowTaskTitles[task.id] || task.id}: ${
+    task.status === "stale" ? "needs revalidation" : task.status === "failed" ? "failed" : "blocked; agent action needed"}`),
+  ...reportedCompletions.map(({ task }) =>
+    `${workflowTaskTitles[task.id] || task.id}: completion reported; current workflow needs verification`),
+  ...staleReviews.map((entry) => `${workflowTitles[entry.kind]} review: needs updating`)];
+  let nextAction = item.workflow?.error ? "Refresh the portal. If the error remains, inspect the existing scenario chat."
+    : review ? "Review the request in the highlighted stage below and submit your decision there."
+      : waiting ? waiting.nextAction || "Read the question in this stage and reply in the scenario conversation."
+        : hasIssues ? `${running.length ? "Work is continuing. " : ""}${issues.find((task) => task.nextAction)?.nextAction
+          || "The agent must repair or revalidate the items listed below before dependent work continues."}${
+          staleReviews.length ? " A changed deployment or publication scope needs a fresh review before another attempt." : ""}`
+          : running.length ? "No action needed from you. The agent is working; new reports appear here automatically."
+            : status === "Completed" ? "This phase is complete. Continue to the next available phase."
+              : "Waiting for the agent to start the next stage. No approval is implied.";
+  let needsUserAction = Boolean(item.workflow?.error || review || waiting);
+  if (!item.workflow?.error && !review && !waiting && !running.length && status !== "Completed") {
+    nextAction = `No workflow approval is currently requested. ${hasIssues ? nextAction
+      : "The next stage has not been reported started."} Select Continue work to ask the existing agent to `
+      + "check current activity and resume within existing approvals, or explain the exact external action needed.";
+    needsUserAction = true;
+  }
+  return { stages, status, current, running, issues: issueText, summary, nextAction, needsUserAction, observed, review, chatUpdate,
+    updatedAtUtc: review?.updatedAtUtc || current?.updatedAtUtc, updateLabel: "Latest stage report",
+    chatUpdateLabel: chatUpdate === commentary ? "Recent chat update" : "Latest observed action" };
+}
 function stopObserved(item) {
   const observation = item.chatActivity;
-  const reported = item.reportedProgress || item.progress;
   const stopped = Date.parse(observation?.observedAtUtc);
-  const reportedAt = Date.parse(reported?.updatedAtUtc);
+  const reports = [item.reportedProgress?.updatedAtUtc, item.progress.updatedAtUtc]
+    .map((value) => Date.parse(value)).filter(Number.isFinite);
+  const reportedAt = reports.length ? Math.max(...reports) : NaN;
   return ["running", "in_progress"].includes(item.progress.status)
     && observation?.lastSignal === "stop" && Number.isFinite(stopped) && Number.isFinite(reportedAt)
     && stopped >= reportedAt;
@@ -197,18 +373,21 @@ function activityConcern(item) {
       && (["failed", "dispatched"].includes(item.scoping.response?.continuation?.status)
         || briefConfirmed(item))) return null;
   if (stopObserved(item)) return "stop";
-  const times = [item.progress.updatedAtUtc, item.reportedProgress?.updatedAtUtc, item.chatActivity?.observedAtUtc]
+  const times = [item.progress.updatedAtUtc, item.reportedProgress?.updatedAtUtc, item.chatActivity?.observedAtUtc,
+    ...(item.workflow?.tasks || []).filter((task) => task.status === "running").map((task) => task.updatedAtUtc)]
     .map((value) => Date.parse(value)).filter(Number.isFinite);
   if (!times.length) return item.chatLinks?.scenario ? "missing" : null;
   return Date.now() - Math.max(...times) >= 120000 ? "stale" : null;
 }
-function group(item) {
+function group(item, view = "build") {
+  if (workflowManaged(item)) return workflowExperience(item, view).status;
+  if (item.workflow?.error) return "Needs attention";
   if (item.scoping?.canRespond && item.scoping.responseCurrent
       && item.scoping.response?.continuation?.status === "failed") return "Needs attention";
   if (item.scoping?.canRespond && item.scoping.responseCurrent
       && item.scoping.response?.continuation?.status === "dispatched") return "Starting";
   if (briefConfirmed(item)) return "Ready to start";
-  if (activityConcern(item)) return "Needs attention";
+  if (activityConcern(item) === "stop") return "Needs attention";
   if (item.progress.status === "handed_off" && item.progress.stage) return "Work pending";
   return { running: "Building", in_progress: "Building", pending: "Work pending", handed_off: "Starting",
     waiting_for_user: "Waiting for you", blocked: "Needs attention", failed: "Needs attention",
@@ -217,9 +396,11 @@ function group(item) {
 }
 function recoveryAvailable(item) {
   const category = group(item);
+  if (multiAgent(item)) return ["Needs attention", "Status unavailable", "Pending"].includes(category);
   return category === "Needs attention" || category === "Building";
 }
 function hackGroup(item) {
+  if (workflowManaged(item)) return workflowExperience(item, "hack").status;
   if (item.actions?.canExport) return "Completed hack creation";
   if (["blocked", "failed", "waiting_for_user"].includes(item.progress.status)) return "Needs attention";
   const hackStages = (item.stages || []).filter((stage) => stage.id.startsWith("hack-"));
@@ -238,7 +419,8 @@ function briefConfirmed(item) {
     && item.scoping.canConfirm !== false && item.scoping.response?.decision === "confirmed");
 }
 function renderScopingResponse(item) {
-  const canRespond = item.scoping?.canRespond;
+  const canRespond = !workflowManaged(item) && item.scoping?.canRespond;
+  if (workflowManaged(item)) $("scoping-response").hidden = true;
   const confirmed = briefConfirmed(item);
   const editing = !$("scoping-editor").hidden;
   const draft = $("scoping-changes").value.trim();
@@ -332,28 +514,588 @@ function hackEligible(item) {
   return item.composition?.status === "packages_validated"
     && stages.every((stage) => ["completed", "available", "not_reported"].includes(stage.status));
 }
+function multiAgent(item) { return item?.workflow?.initialized === true; }
+function workflowManaged(item) { return multiAgent(item) || Boolean(item?.workflow?.error); }
+function hackVisible(item) {
+  return Boolean(item && (hackEligible(item) || (multiAgent(item) && item.workflow.tasks?.some((task) =>
+    task.id.startsWith("hack-") && ["running", "completed", "blocked", "failed", "stale", "waiting_for_user"]
+      .includes(task.status)))));
+}
+function packageReady(item) {
+  return item.composition?.status === "packages_validated" && (!workflowManaged(item) || (multiAgent(item)
+    && item.workflow.tasks?.some((task) => task.id === "hack-validation" && task.status === "completed")));
+}
 function updateSelectionVisibility() {
   const item = scenarios.find((entry) => entry.projectSlug === selected);
   const eligible = Boolean(item && hackEligible(item));
-  const visible = Boolean(item && ($("view-hack").hidden || eligible)
-    && ($("view-build").hidden || !eligible));
-  $("scenario").hidden = !visible;
-  const hasHackItems = scenarios.some(hackEligible);
+  const visible = Boolean(item && ($("view-hack").hidden || hackVisible(item))
+    && ($("view-build").hidden || !eligible || workflowManaged(item)));
+  $("scenario").hidden = !visible || workflowManaged(item);
+  const hasHackItems = scenarios.some(hackVisible);
   $("hack-empty").hidden = scenarioLoadState !== "ready" || hasHackItems;
-  $("hack-select").hidden = scenarioLoadState !== "ready" || !hasHackItems || eligible;
-  $("hack-detail").hidden = !eligible;
-  $("open-agent").hidden = !visible;
-  $("scenario-chat-link-status").hidden = !visible;
+  $("hack-select").hidden = scenarioLoadState !== "ready" || !hasHackItems || hackVisible(item);
+  $("hack-detail").hidden = workflowManaged(item) ? !hackVisible(item) || !item.actions?.canExport : !eligible;
+  $("legacy-hack-heading").hidden = workflowManaged(item);
+  $("hack-guidance").hidden = workflowManaged(item);
+  $("open-agent").hidden = !visible || workflowManaged(item);
+  $("scenario-chat-link-status").hidden = !visible || workflowManaged(item);
   renderConversation();
+  renderWorkflow(item);
 }
 
 function conversationScope() {
   const item = scenarios.find((entry) => entry.projectSlug === selected);
-  if (!item || (!$("view-hack").hidden && !hackEligible(item))
-      || (!$("view-build").hidden && hackEligible(item))
-      || ($("view-build").hidden && $("view-hack").hidden)) return null;
-  const phase = $("view-hack").hidden ? "scenario" : "composition";
+  const packageView = !$("view-test").hidden && $("test-kind").value === "scenario"
+    && $("test-scenario").value === selected && workflowManaged(item);
+  if (!item || (!$("view-hack").hidden && !hackVisible(item))
+      || (!$("view-build").hidden && hackEligible(item) && !workflowManaged(item))
+      || ($("view-build").hidden && $("view-hack").hidden && !packageView)) return null;
+  const phase = $("view-hack").hidden || workflowManaged(item) ? "scenario" : "composition";
   return { slug: selected, phase, key: `${selected}:${phase}` };
+}
+const workflowTitles = { deployment: "Deploy Azure", suitability: "Scenario functional and suitable",
+  publication: "Push to GitHub" };
+const workflowTaskTitles = {
+  requirements: "Scenario brief", architecture: "Architecture design", diagrams: "Create diagrams",
+  bicep: "Azure infrastructure", application: "Application and sample data", "local-validation": "Local validation",
+  deployment: "Azure deployment", "live-validation": "Test the deployed scenario", "hack-content": "Hack challenges",
+  "hack-starter": "Learner starter", "hack-coach": "Coach materials", "hack-validation": "Validate hack package",
+  publication: "GitHub publication",
+};
+const workflowTaskStatuses = {
+  pending: "Pending", running: "Running", completed: "Completed", blocked: "Blocked", failed: "Failed",
+  stale: "Needs update", waiting_for_user: "Waiting for your input", verification_pending: "Verification needed",
+};
+const workflowTaskDescriptions = {
+  requirements: "Defines the business goal, people involved, and what the scenario covers.",
+  architecture: "Selects the services and components needed for your scenario.",
+  diagrams: "Creates pictures showing the planned services and how the solution works.",
+  bicep: "Prepares the Azure resources needed for the solution.",
+  application: "Builds the application and adapts it to the supplied sample data.",
+  "local-validation": "Checks the solution locally before deployment.",
+  deployment: "Deploys the reviewed solution to Azure after your approval.",
+  "live-validation": "Tests the deployed solution and its expected behavior.",
+  "hack-content": "Creates challenges based on the approved working scenario.",
+  "hack-starter": "Prepares the starting materials for participants.",
+  "hack-coach": "Prepares the materials and guidance for coaches.",
+  "hack-validation": "Checks the hack materials before publication.",
+  publication: "Publishes the reviewed package to the approved GitHub destination.",
+};
+async function loadScenarioOverview(slug, target) {
+  if (target.dataset.loading === "true" || target.dataset.loaded === "true") return;
+  target.dataset.loading = "true";
+  target.textContent = "Loading the scenario overview...";
+  try {
+    const url = `/api/file?project=${encodeURIComponent(slug)}&path=${encodeURIComponent("01-requirements.md")}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`The scenario overview could not be loaded (HTTP ${response.status}).`);
+    const text = (await response.text()).replace(/\r\n?/g, "\n");
+    const overview = /^##[ \t]+Project Overview[ \t]*\n([\s\S]*?)(?=^##[ \t]+|(?![\s\S]))/im.exec(text);
+    if (!overview || !overview[1].trim()) {
+      target.textContent = "The reported brief does not contain a project overview yet.";
+    } else {
+      renderMarkdown(target, overview[1].trim());
+    }
+    target.dataset.loaded = "true";
+  } catch (value) {
+    target.textContent = `${value.message} Close and reopen this section to retry.`;
+  } finally {
+    target.dataset.loading = "false";
+  }
+}
+async function loadArchitectureServices(slug, target) {
+  if (target.dataset.loading === "true" || target.dataset.loaded === "true") return;
+  target.dataset.loading = "true";
+  target.textContent = "Loading the proposed services...";
+  try {
+    const url = `/api/file?project=${encodeURIComponent(slug)}&path=${encodeURIComponent("02-architecture-assessment.md")}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`The proposed services could not be loaded (HTTP ${response.status}).`);
+    const text = (await response.text()).replace(/\r\n?/g, "\n");
+    const section = /^##[ \t]+Resource SKU Recommendations[ \t]*\n([\s\S]*?)(?=^##[ \t]+|(?![\s\S]))/im.exec(text);
+    const lines = section?.[1].split("\n") || [];
+    const header = lines.findIndex((line, index) => /^\s*\|\s*(?:azure\s+)?service\s*\|/i.test(line)
+      && /^\s*\|\s*:?-{3,}/.test(lines[index + 1] || ""));
+    const services = [];
+    if (header >= 0) {
+      for (const line of lines.slice(header + 2)) {
+        const cell = /^\s*\|\s*((?:\\.|[^|])*)\|/.exec(line);
+        if (!cell) break;
+        const name = cell[1].replace(/\\\|/g, "|").replace(/[`*]/g, "").trim();
+        if (name) services.push(name);
+      }
+    }
+    if (!services.length) {
+      target.textContent = "The reported design does not list proposed services in the expected section yet.";
+    } else {
+      const list = document.createElement("ul");
+      for (const service of services) {
+        const entry = document.createElement("li");
+        entry.textContent = service;
+        list.append(entry);
+      }
+      target.replaceChildren(list);
+    }
+    target.dataset.loaded = "true";
+  } catch (value) {
+    target.textContent = `${value.message} Close and reopen this section to retry.`;
+  } finally {
+    target.dataset.loading = "false";
+  }
+}
+function workflowText(value) {
+  return typeof value === "string" ? value : JSON.stringify(value ?? null, null, 2);
+}
+function workflowParagraph(text, className = "") {
+  const p = document.createElement("p");
+  p.textContent = text;
+  p.className = className;
+  return p;
+}
+const workflowReviewLabels = {
+  account: "Azure account", tenantId: "Directory (tenant)", subscriptionName: "Subscription",
+  subscriptionId: "Subscription ID", resourceGroup: "Resource group", region: "Azure region",
+  resources: "Resources to deploy", cost: "Estimated cost", operations: "Access and changes included",
+  retry: "Deployment retry", failure: "What went wrong", repair: "What was fixed",
+  limitations: "Important considerations", owner: "GitHub owner", repository: "Repository", branch: "Branch",
+  visibility: "Visibility", destination: "New or existing repository", scope: "Publication scope",
+  replacements: "Files replaced or deleted", checks: "Validation results", applicationUrl: "Application address",
+};
+function workflowReviewValue(value) {
+  const element = document.createElement(Array.isArray(value) ? "ul" : value && typeof value === "object" ? "dl" : "span");
+  if (Array.isArray(value)) {
+    if (!value.length) {
+      const li = document.createElement("li");
+      li.textContent = "None reported.";
+      element.append(li);
+    }
+    for (const entry of value) {
+      const li = document.createElement("li");
+      li.append(workflowReviewValue(entry));
+      element.append(li);
+    }
+  } else if (value && typeof value === "object") {
+    for (const [key, entry] of Object.entries(value)) {
+      const label = document.createElement("dt");
+      label.textContent = workflowReviewLabels[key] || key.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ");
+      const description = document.createElement("dd");
+      description.append(workflowReviewValue(entry));
+      element.append(label, description);
+    }
+  } else {
+    element.textContent = value === null || value === undefined || value === ""
+      ? "Not supplied in this review." : typeof value === "boolean" ? value ? "Yes" : "No" : String(value);
+  }
+  return element;
+}
+function workflowReviewSummary(review) {
+  const section = document.createElement("section");
+  section.className = "workflow-review-summary";
+  const title = document.createElement("h4");
+  title.textContent = { deployment: "What will be deployed", suitability: "Working scenario review",
+    publication: "What will be published" }[review.kind];
+  const fields = review.kind === "deployment"
+    ? ["resourceGroup", "subscriptionName", "subscriptionId", "region", "resources", "cost", "account", "tenantId"]
+    : review.kind === "publication" ? ["owner", "repository", "branch", "visibility", "destination", "scope", "replacements"]
+      : [];
+  const details = review.details || {};
+  const ordered = {};
+  for (const key of fields) {
+    if (key === "subscriptionName" && !(key in details)) continue;
+    ordered[key] = details[key];
+  }
+  for (const [key, value] of Object.entries(details)) if (!(key in ordered)) ordered[key] = value;
+  section.append(title, workflowReviewValue(ordered));
+  return section;
+}
+function workflowKey(slug, review) { return `${slug}:${review.kind}:${review.fingerprint}`; }
+function workflowRequest(slug, review) {
+  const key = workflowKey(slug, review);
+  if (!workflowRequests.has(key)) {
+    const saved = [...(conversations.get(`${slug}:scenario`)?.messages || [])].reverse().find((message) =>
+      message.role === "user" && message.workflowReviewKind === review.kind
+      && message.workflowReviewFingerprint === review.fingerprint);
+    if (saved) workflowRequests.set(key, { requestId: saved.id, status: saved.status, error: saved.error });
+  }
+  return workflowRequests.get(key);
+}
+function updateWorkflowControls() {
+  const scope = conversationScope();
+  const item = scenarios.find((entry) => entry.projectSlug === selected);
+  for (const control of workflowControls.values()) {
+    const { slug, review, checkbox, button, status, version, signature } = control;
+    const current = item?.workflow?.reviews?.find((value) => value.kind === review.kind);
+    const request = workflowRequest(slug, review);
+    const changed = selected !== slug || version !== selectionVersion
+      || JSON.stringify(current) !== signature || Boolean(item?.workflow?.error);
+    const unavailable = busy || Boolean(conversationSending) || Boolean(workflowSending) || changed
+      || !scope || scope.slug !== slug || scope.phase !== "scenario"
+      || review.status !== "waiting_for_user";
+    checkbox.disabled = unavailable || Boolean(request && request.status !== "failed");
+    button.disabled = checkbox.disabled || !checkbox.checked;
+    const deploymentFailed = review.kind === "deployment"
+      && ["failed", "blocked"].includes(item?.workflow?.tasks?.find((task) => task.id === "deployment")?.status);
+    if (review.status === "approved") {
+      checkbox.checked = true;
+      button.textContent = deploymentFailed ? "Deployment needs repair"
+        : { deployment: "Deployment approved", suitability: "Scenario approved",
+          publication: "Publication approved" }[review.kind];
+    } else if (review.status === "stale") {
+      button.textContent = "Updated review needed";
+    } else if (request && request.status !== "failed") {
+      button.textContent = request.status === "dispatched" ? "Approval sent"
+        : request.status === "dispatching" ? "Sending approval..." : "Approval delivery unconfirmed";
+    } else {
+      const title = review.kind === "deployment" && review.details?.retry
+        ? "Retry Azure deployment" : workflowTitles[review.kind];
+      button.textContent = `${request?.status === "failed" ? "Retry approval: " : "Approve: "}${title}`;
+    }
+    status.textContent = review.status === "approved"
+      ? deploymentFailed
+        ? "The deployment did not complete. The agent must repair and revalidate it, then provide a fresh retry review."
+        : "Your approval has been recorded. Follow the stage progress above."
+      : review.status === "stale"
+      ? "This review is stale. The agent must report the updated scope before approval."
+      : request?.status === "failed"
+      ? `Not delivered: ${request.error || "Editor delivery failed."} You may explicitly retry the same request.`
+      : request?.status === "dispatched"
+      ? "Delivered to the existing scenario chat. Agent execution and approval recording are not confirmed."
+      : request ? `Delivery ${request.status === "rejected" ? "rejected" : "unconfirmed"}. `
+        + `${request.error || "Check the existing VS Code chat."} No automatic retry will occur.`
+      : "Review the details above, then select the confirmation box and approve. "
+        + "The portal sends your decision to the agent working on this scenario.";
+  }
+}
+function renderWorkflow(item) {
+  const panel = $("agent-workflow");
+  const view = !$("view-build").hidden ? "build" : !$("view-hack").hidden ? "hack"
+    : !$("view-test").hidden && $("test-kind").value === "scenario"
+      && $("test-scenario").value === item?.projectSlug ? "test" : "";
+  const visible = workflowManaged(item) && Boolean(view) && (view !== "hack" || hackVisible(item));
+  panel.hidden = !visible;
+  if (!visible) {
+    for (const id of ["recover-scenario", "delete-scenario", "recovery-help", "recovery-status"]) {
+      $("scenario-management").append($(id));
+    }
+    return;
+  }
+  $(`workflow-${view}-slot`).append(panel);
+  $("agent-workflow-title").textContent = { build: "Scenario progress", hack: "Hack creation progress",
+    test: "Publication progress" }[view];
+  $("workflow-description").textContent = "Follow the current status and next step below. "
+    + "Approval requests stay inside their related stage; completed work requires a verified result.";
+  const workflow = item.workflow;
+  const experience = workflowExperience(item, view);
+  const tasks = experience.stages;
+  $("workflow-current-stage").disabled = !tasks.some(task => task.id === experience.current?.id);
+  $("workflow-current-stage").dataset.stageId = experience.current?.id || "";
+  $("workflow-current").textContent = experience.current
+    ? `Current focus: ${workflowTaskTitles[experience.current.id] || experience.current.id}` : "Current phase";
+  $("workflow-status").textContent = experience.status;
+  $("workflow-latest").textContent = `${experience.updateLabel}${experience.updatedAtUtc
+    ? ` (${new Date(experience.updatedAtUtc).toLocaleString()})` : ""}: ${experience.summary}`;
+  $("workflow-chat-update").hidden = !experience.chatUpdate;
+  $("workflow-chat-update").textContent = experience.chatUpdate
+    ? `${experience.chatUpdateLabel} (${new Date(experience.chatUpdate.observedAtUtc).toLocaleString()}): `
+      + experience.chatUpdate.summary : "";
+  $("workflow-next").textContent = `Next step: ${experience.nextAction}`;
+  $("workflow-next").dataset.action = experience.needsUserAction ? "required" : "informational";
+  $("workflow-issues").hidden = !experience.issues.length;
+  $("workflow-issues").replaceChildren(...experience.issues.map((text) => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    return li;
+  }));
+  $("workflow-continuation").hidden = !recoveryAvailable(item);
+  for (const id of ["recover-scenario", "recovery-help", "recovery-status"]) {
+    $("workflow-continuation").append($(id));
+  }
+  $("workflow-management").append($("delete-scenario"));
+  const kinds = view === "build" ? ["deployment", "suitability"] : view === "test" ? ["publication"] : [];
+  $("workflow-error").hidden = !workflow.error;
+  $("workflow-error").textContent = workflow.error || "";
+  $("workflow-updated").textContent = "The portal refreshes automatically. Activity is observational; it does not confirm success.";
+  const observedPanel = $("workflow-observed-activity");
+  const observed = experience.observed.slice(0, 5);
+  const observedList = $("workflow-observed-list");
+  observedPanel.hidden = !observed.length && !item.chatActivity?.error;
+  observedList.replaceChildren();
+  if (observed.length) {
+    const list = document.createElement("ul");
+    for (const entry of observed) {
+      const li = document.createElement("li");
+      li.textContent = `${new Date(entry.observedAtUtc).toLocaleTimeString()} — ${entry.summary}`;
+      list.append(li);
+    }
+    observedList.append(workflowParagraph(
+      "Observed actions from the scenario conversation; not stage completion.", "muted"), list);
+  } else if (item.chatActivity?.error) {
+    observedList.append(workflowParagraph("Scenario activity could not be read. Stage reports remain available."));
+  }
+  const taskSignature = JSON.stringify([view, item.projectSlug, workflow.tasks, workflow.reviews,
+    workflow.limitations, item.reportedProgress, item.progress, item.chatActivity]);
+  const tasksChanged = taskSignature !== workflowTaskSignature;
+  if (tasksChanged) {
+    $("workflow-tasks").replaceChildren(...tasks.map((task) => {
+      const progress = item.reportedProgress || item.progress;
+      const completionReport = pendingCompletionReport(progress, task);
+      const li = document.createElement("li");
+      li.dataset.taskId = task.id;
+      li.dataset.status = completionReport ? "verification_pending"
+        : Object.hasOwn(workflowTaskStatuses, task.status) ? task.status : "unknown";
+      const heading = document.createElement("div");
+      heading.className = "workflow-task-heading";
+      const title = document.createElement("strong");
+      title.textContent = workflowTaskTitles[task.id] || task.id;
+      const status = document.createElement("span");
+      status.className = "tag workflow-task-status";
+      status.textContent = completionReport ? task.id === "deployment" ? "Deployed (reported)" : "Completion reported"
+        : { running: "In progress", blocked: "Agent action needed", failed: "Failed",
+          waiting_for_user: "Your input needed" }[li.dataset.status]
+          || workflowTaskStatuses[li.dataset.status] || "Unknown";
+      heading.append(title, status);
+      const displayTime = completionReport?.updatedAtUtc || task.updatedAtUtc;
+      if (Number.isFinite(Date.parse(displayTime))) {
+        const timestamp = document.createElement("small");
+        timestamp.className = "muted workflow-task-time";
+        const events = (item.reportedProgress || item.progress)?.events;
+        const ordered = (Array.isArray(events) ? events : []).filter((entry) =>
+          entry?.stage === task.id && Number.isFinite(Date.parse(entry.updatedAtUtc)))
+          .sort((left, right) => Date.parse(left.updatedAtUtc) - Date.parse(right.updatedAtUtc));
+        const firstCompletion = ordered.find((entry) => entry.status === "completed");
+        const updatedWork = firstCompletion && ordered.some((entry) => entry.status === "running"
+          && Date.parse(entry.updatedAtUtc) > Date.parse(firstCompletion.updatedAtUtc)
+          && Date.parse(entry.updatedAtUtc) <= Date.parse(task.updatedAtUtc));
+        const label = completionReport ? "Completion reported"
+          : task.status === "completed" ? updatedWork ? "Updated work completed" : "Completed"
+            : task.restartReported ? "Restart reported" : task.status === "stale" ? "Earlier result" : "Last reported milestone";
+        timestamp.textContent = `${label}: ${new Date(displayTime).toLocaleString()}.`;
+        heading.append(timestamp);
+      }
+      li.append(heading);
+      const reports = (Array.isArray(progress?.events) ? progress.events : [])
+        .filter((entry) => entry?.stage === task.id && typeof entry.summary === "string"
+          && entry.summary.trim() && Number.isFinite(Date.parse(entry.updatedAtUtc))
+          && !(entry.summary === task.summary && entry.updatedAtUtc === task.updatedAtUtc))
+        .slice(-5).reverse();
+      const hasSummary = task.summary && task.summary !== "Contract prepared; native task invocation is not yet proven.";
+      if (hasSummary && !["completed", "pending"].includes(task.status)) li.append(workflowParagraph(
+        task.status === "stale" ? `Earlier result (needs revalidation): ${task.summary}` : task.summary));
+      if (completionReport) {
+        li.append(workflowParagraph(`Agent reported completion (${new Date(completionReport.updatedAtUtc).toLocaleString()}): `
+          + `${completionReport.summary} Current workflow completion still needs verification.`));
+        if (task.gateError) li.append(workflowParagraph(`Workflow verification: ${task.gateError}`));
+        li.append(workflowParagraph("The agent must reconcile this report with the current workflow and approval scope. "
+          + (task.id === "deployment" ? "Do not repeat a completed deployment just to update portal status." : "")));
+      }
+      const staleReview = (workflow.reviews || []).find((review) => review.status === "stale" && {
+        deployment: "deployment", suitability: "live-validation", publication: "publication",
+      }[review.kind] === task.id);
+      if (staleReview) li.append(workflowParagraph(
+        "The review for this stage needs updating before another attempt. The agent must prepare a fresh review."));
+      const history = document.createElement("section");
+      history.className = "workflow-activity";
+      if (reports.length) {
+        const heading = document.createElement("strong");
+        heading.textContent = "Earlier stage reports";
+        const list = document.createElement("ul");
+        for (const report of reports) {
+          const entry = document.createElement("li");
+          entry.textContent = `${new Date(report.updatedAtUtc).toLocaleTimeString()} — ${report.summary}`;
+          list.append(entry);
+        }
+        history.append(heading, list);
+      }
+      if (task.status === "completed") {
+        const next = tasks.filter((entry) => entry.dependsOn?.includes(task.id));
+        if (next.length) {
+          li.append(workflowParagraph(`Next stages: ${next.map((entry) =>
+            `${workflowTaskTitles[entry.id] || entry.id} (${workflowTaskStatuses[entry.status] || "Unknown"})`
+          ).join("; ")}.`));
+        }
+      }
+      const details = document.createElement("details");
+      details.className = "workflow-task-details";
+      let briefContent = null;
+      let architectureContent = null;
+      const detailTitle = document.createElement("summary");
+      detailTitle.textContent = "Stage details";
+      details.append(detailTitle, workflowParagraph(workflowTaskDescriptions[task.id]
+        || "Follow the reported status and any action needed for this stage."));
+      const needsAttention = ["blocked", "failed", "waiting_for_user"].includes(task.status);
+      const hasBrief = task.id === "requirements" && task.status === "completed"
+        && task.artifacts?.includes("01-requirements.md");
+      const hasArchitecture = task.id === "architecture" && task.status === "completed"
+        && task.artifacts?.includes("02-architecture-assessment.md");
+      if (!hasBrief && !hasArchitecture) {
+        if (hasSummary && ["completed", "pending"].includes(task.status)) {
+          details.append(workflowParagraph(task.summary));
+        } else if (!hasSummary && !reports.length) {
+          details.append(workflowParagraph("No further update has been reported yet."));
+        }
+      }
+      if (reports.length) details.append(history);
+      if (task.status === "stale") details.append(workflowParagraph("Earlier results need to be updated."));
+      if (task.nextAction) (needsAttention ? li : details).append(workflowParagraph(`Next action: ${task.nextAction}`));
+      if (hasBrief) {
+        const brief = document.createElement("section");
+        brief.className = "brief-document workflow-brief";
+        const label = document.createElement("span");
+        label.className = "brief-document-label";
+        label.textContent = "Your scenario";
+        const briefTitle = document.createElement("strong");
+        briefTitle.className = "brief-document-title";
+        briefTitle.textContent = "Scenario brief";
+        const note = workflowParagraph("The business goal, people, and scope for your scenario.", "muted");
+        briefContent = document.createElement("div");
+        briefContent.className = "markdown";
+        brief.append(label, briefTitle, note, briefContent);
+        details.append(brief);
+      }
+      if (hasArchitecture) {
+        const heading = document.createElement("strong");
+        heading.textContent = "Proposed services and components";
+        architectureContent = document.createElement("div");
+        details.append(heading, architectureContent);
+      }
+      if (task.id === "diagrams" && task.status === "completed") {
+        const diagrams = [
+          ["03-architect-diagram.png", "Solution architecture"],
+          ["04-runtime-diagram.png", "How the solution works"],
+        ];
+        for (const [path, label] of diagrams) {
+          if (!task.artifacts?.includes(path)) continue;
+          const figure = document.createElement("figure");
+          const caption = document.createElement("figcaption");
+          caption.textContent = label;
+          const image = document.createElement("img");
+          image.alt = label;
+          image.loading = "lazy";
+          image.src = `/api/file?project=${encodeURIComponent(item.projectSlug)}&path=${encodeURIComponent(path)}`;
+          const notice = workflowParagraph("This diagram could not be displayed.");
+          notice.hidden = true;
+          notice.setAttribute("role", "status");
+          image.addEventListener("error", () => { image.hidden = true; notice.hidden = false; });
+          figure.append(caption, image, notice);
+          details.append(figure);
+        }
+      }
+      if (task.publication?.url) {
+        const publication = workflowParagraph(`Published to ${task.publication.url}`);
+        details.append(publication);
+      }
+      const detailKey = `${item.projectSlug}:${task.id}`;
+      details.open = openWorkflowTasks.has(detailKey);
+      if (details.open && briefContent) void loadScenarioOverview(item.projectSlug, briefContent);
+      if (details.open && architectureContent) void loadArchitectureServices(item.projectSlug, architectureContent);
+      details.addEventListener("toggle", () => {
+        if (details.open) {
+          openWorkflowTasks.add(detailKey);
+          if (briefContent) void loadScenarioOverview(item.projectSlug, briefContent);
+          if (architectureContent) void loadArchitectureServices(item.projectSlug, architectureContent);
+        }
+        else openWorkflowTasks.delete(detailKey);
+      });
+      li.append(details);
+      return li;
+    }));
+    if (!tasks.length) $("workflow-tasks").append(workflowParagraph("No stage updates available."));
+    workflowTaskSignature = taskSignature;
+  }
+  const signature = JSON.stringify([view, item.projectSlug, workflow.reviews, workflow.error]);
+  if (signature !== workflowSignature || tasksChanged) {
+    const previous = new Map(workflowControls);
+    workflowControls.clear();
+    $("workflow-reviews").replaceChildren(...(workflow.reviews || [])
+      .filter((review) => kinds.includes(review.kind)).map((review) => {
+      const kind = review.kind;
+      const article = document.createElement("section");
+      article.className = "workflow-review";
+      article.dataset.status = review.status || "not_reported";
+      article.dataset.reviewKind = kind;
+      const title = document.createElement("h4");
+      title.textContent = review.status === "stale" ? `${workflowTitles[kind]} / Previous review`
+        : `${workflowTitles[kind]}${review.title ? ` / ${review.title}` : ""}`;
+      article.append(title);
+      article.append(workflowParagraph(review.status === "waiting_for_user" ? "Your approval is needed."
+        : review.status === "approved" ? "Your approval has been recorded."
+          : "This review needs to be updated before you can approve."));
+      if (review.status === "stale") {
+        const history = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Earlier scope (no longer current)";
+        history.append(summary, workflowParagraph(workflowText(review.summary)), workflowReviewSummary(review));
+        article.append(history);
+      } else {
+        article.append(workflowParagraph(workflowText(review.summary)), workflowReviewSummary(review));
+      }
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = `workflow-confirm-${kind}`;
+      const label = document.createElement("label");
+      label.append(checkbox, "I reviewed the proposed changes and important considerations above.");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = `workflow-approve-${kind}`;
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      const key = workflowKey(item.projectSlug, review);
+      const reviewSignature = JSON.stringify(review);
+      const prior = previous.get(key);
+      checkbox.checked = Boolean(prior?.checkbox.checked && prior.signature === reviewSignature
+        && prior.version === selectionVersion);
+      workflowControls.set(key, { slug: item.projectSlug, review, checkbox, button, status,
+        version: selectionVersion, signature: reviewSignature });
+      checkbox.addEventListener("change", updateWorkflowControls);
+      button.addEventListener("click", () => { void approveWorkflow(key); });
+      article.append(label, button, status);
+      return article;
+    }));
+    const reviewStages = { deployment: "deployment", suitability: "live-validation", publication: "publication" };
+    for (const article of [...$("workflow-reviews").children]) {
+      const stage = tasks.find((task) => task.id === reviewStages[article.dataset.reviewKind]);
+      const stageCard = stage && Array.from($("workflow-tasks").children)
+        .find((element) => element.dataset.taskId === stage.id);
+      if (stageCard) stageCard.append(article);
+    }
+    $("workflow-review-section").hidden = $("workflow-reviews").children.length === 0;
+    workflowSignature = signature;
+  }
+  updateWorkflowControls();
+}
+async function approveWorkflow(key) {
+  updateWorkflowControls();
+  const control = workflowControls.get(key);
+  if (!control || control.button.disabled) return;
+  const { slug, review } = control;
+  const previous = workflowRequest(slug, review);
+  if (previous && previous.status !== "failed") return;
+  const request = previous || { requestId: crypto.randomUUID().replaceAll("-", "") };
+  request.status = "dispatching";
+  request.error = "";
+  workflowRequests.set(key, request);
+  workflowSending = key;
+  conversationSending = `${slug}:scenario`;
+  renderConversation();
+  try {
+    const result = await api("/api/workflow/decision", {
+      projectSlug: slug, kind: review.kind, fingerprint: review.fingerprint,
+      requestId: request.requestId, confirmed: true,
+    });
+    request.status = ["dispatched", "failed", "unknown"].includes(result.status) ? result.status : "unknown";
+    request.error = result.error;
+  } catch (value) {
+    request.status = value.httpStatus === 400 ? "rejected" : "unknown";
+    request.error = value.message;
+  } finally {
+    workflowSending = "";
+    conversationSending = "";
+    updateWorkflowControls();
+    if (selected === slug) {
+      try { await loadConversation(); } catch (value) { error(value, "conversation-error"); }
+      renderConversation();
+    }
+  }
 }
 function newScenarioWithoutMilestones(item) {
   const stages = item.stages;
@@ -364,6 +1106,7 @@ function newScenarioWithoutMilestones(item) {
 }
 function renderConversation() {
   const scope = conversationScope();
+  $("workflow-open-chat").disabled = !scope || busy || Boolean(conversationSending);
   $("conversation").hidden = !scope;
   $("editor-permissions").hidden = !scope;
   if (!scope) {
@@ -417,11 +1160,12 @@ function renderConversation() {
   $("conversation-open").disabled = busy || Boolean(conversationSending);
   $("permissions-open-chat").disabled = busy || Boolean(conversationSending);
   renderRecovery(scope, current);
+  updateWorkflowControls();
   if ($("recovery-dialog").open) updateRecoveryConfirmation();
 }
 function recoveryState(scope, current) {
   const saved = [...(current?.messages || [])].reverse().find((entry) => entry.role === "user"
-    && (entry.text === recoveryText || entry.text === recoveryConfirmedText(scope.slug)));
+    && [recoveryText, recoveryConfirmedText(scope.slug), continuationText(scope.slug)].includes(entry.text));
   const request = recoveryRequests.get(scope.slug) || (saved && {
     requestId: saved.id, status: saved.status, createdAtUtc: saved.updatedAtUtc, text: saved.text, error: saved.error,
   });
@@ -435,18 +1179,22 @@ function recoveryState(scope, current) {
 }
 function renderRecovery(scope, current) {
   if (scope.phase !== "scenario") return;
+  const managed = workflowManaged(scenarios.find((entry) => entry.projectSlug === scope.slug));
+  const label = managed ? "Continuation" : "Recovery";
   const request = recoveryState(scope, current);
   const waiting = request && request.status !== "failed";
+  if (managed) $("recover-scenario").textContent = request?.status === "dispatched" ? "Continuation requested"
+    : waiting ? "Check continuation delivery" : request?.status === "failed" ? "Retry continuation" : "Continue work";
   $("recover-scenario").disabled = !recoverySupported || !current?.canSend || busy
     || Boolean(conversationSending) || Boolean(waiting);
   $("recovery-status").textContent = !recoverySupported
     ? "Restart the portal and refresh to enable recovery."
     : !current?.canSend ? "Open the existing scenario chat before requesting recovery."
-    : waiting ? `${request.error ? `${request.error} ` : ""}Recovery was requested or delivery is uncertain. `
+    : waiting ? `${request.error ? `${request.error} ` : ""}${label} was requested or delivery is uncertain. `
       + "Check the existing chat; dispatch is not proof of execution. A new agent report unlocks another request."
-    : request?.status === "failed" ? `Recovery was not dispatched: ${request.error || "check the existing chat"}. `
+    : request?.status === "failed" ? `${label} was not dispatched: ${request.error || "check the existing chat"}. `
       + "You can retry explicitly."
-    : "Recovery uses the existing chat and does not reset milestones or grant new permissions.";
+    : `${label} uses the existing chat and does not reset milestones or grant new permissions.`;
 }
 function openRecoveryDialog(fromChat = false) {
   const scope = conversationScope();
@@ -456,8 +1204,12 @@ function openRecoveryDialog(fromChat = false) {
   const item = scenarios.find((entry) => entry.projectSlug === scope.slug);
   const progress = item.progress;
   recoveryProgress = { status: progress.status, stage: progress.stage, updatedAtUtc: progress.updatedAtUtc,
-    reported: JSON.stringify(item.reportedProgress || null), activity: JSON.stringify(item.chatActivity || null) };
+    reported: JSON.stringify(item.reportedProgress || null), activity: JSON.stringify(item.chatActivity || null),
+    workflow: JSON.stringify(item.workflow || null) };
   recoveryInvalidated = false;
+  const managed = workflowManaged(item);
+  $("recovery-title").textContent = managed ? "Continue unfinished scenario work" : "Confirm scenario recovery";
+  $("recovery-confirm").textContent = managed ? "Continue work in existing chat" : "Confirm recovery";
   $("recovery-name").textContent = recoveryTarget;
   $("recovery-confirmation").value = "";
   $("recovery-confirm-error").hidden = true;
@@ -473,6 +1225,7 @@ function updateRecoveryConfirmation() {
     || item.progress.status !== recoveryProgress.status || item.progress.stage !== recoveryProgress.stage
     || item.progress.updatedAtUtc !== recoveryProgress.updatedAtUtc
     || JSON.stringify(item.reportedProgress || null) !== recoveryProgress.reported
+    || JSON.stringify(item.workflow || null) !== recoveryProgress.workflow
     || JSON.stringify(item.chatActivity || null) !== recoveryProgress.activity;
   const chatUnavailable = !scope || !conversations.get(scope.key)?.canSend;
   recoveryInvalidated ||= changed || chatUnavailable;
@@ -495,9 +1248,10 @@ async function recoverScenario() {
   const previous = recoveryState(scope, current);
   if (!current?.canSend || (previous && previous.status !== "failed")) return;
   $("recovery-dialog").close();
-  const request = previous?.text === recoveryConfirmedText(scope.slug) ? previous : {
+  const text = workflowManaged(item) ? continuationText(scope.slug) : recoveryConfirmedText(scope.slug);
+  const request = previous?.text === text ? previous : {
     requestId: crypto.randomUUID().replaceAll("-", ""), createdAtUtc: new Date().toISOString(),
-    text: recoveryConfirmedText(scope.slug),
+    text,
   };
   request.status = "dispatching";
   recoveryRequests.set(scope.slug, request);
@@ -682,12 +1436,13 @@ async function deleteScenario() {
   }
 }
 function drawBoard() {
-  const hackItems = scenarios.filter(hackEligible);
-  const referenceItems = scenarios.filter((item) => !hackEligible(item));
+  const hackItems = scenarios.filter(hackVisible);
+  const referenceItems = scenarios.filter((item) => !hackEligible(item) || workflowManaged(item));
   const items = !$("view-hack").hidden ? hackItems
     : !$("view-build").hidden ? referenceItems : scenarios;
   const options = items.map((item) => [item.projectSlug,
-    `${item.title} - ${!$("view-hack").hidden ? hackGroup(item) : group(item)}`]);
+    `${item.title} - ${!$("view-hack").hidden ? hackGroup(item)
+      : group(item, !$("view-test").hidden ? "test" : "build")}`]);
   const signature = JSON.stringify(options);
   if (signature !== projectSignature) {
     $("active-project").replaceChildren(new Option("Choose a scenario", ""),
@@ -696,57 +1451,107 @@ function drawBoard() {
   }
   $("active-project").value = items.some((item) => item.projectSlug === selected) ? selected : "";
   const testSelect = $("test-scenario");
-  const testOptions = JSON.stringify(scenarios.map((item) => [item.projectSlug, item.title]));
+  const packageItems = scenarios.filter(packageReady);
+  const testOptions = JSON.stringify(packageItems.map((item) => [item.projectSlug, item.title]));
   if (testSelect.dataset.signature !== testOptions) {
     const previous = testSelect.value;
     testSelect.replaceChildren(new Option("Choose a scenario", ""),
-      ...scenarios.map((item) => new Option(item.title, item.projectSlug)));
-    testSelect.value = previous;
+      ...packageItems.map((item) => new Option(item.title, item.projectSlug)));
+    testSelect.value = packageItems.some((item) => item.projectSlug === previous) ? previous : "";
     testSelect.dataset.signature = testOptions;
+    if (previous && !testSelect.value) invalidateTestPreview();
   }
-  drawScenarioBoard(referenceItems, "board");
-  drawScenarioBoard(hackItems, "hack-board", true);
+  drawScenarioBoard();
 }
-function drawScenarioBoard(items, id, hack = false) {
-  const classify = hack ? hackGroup : group;
-  const signature = JSON.stringify([selected, items.map((item) => [
-    item.projectSlug, classify(item), activityConcern(item), item.progress.stage, item.progress.status,
-    item.progress.summary,
-  ])]);
-  if (boardSignatures.get(id) === signature) return;
-  boardSignatures.set(id, signature);
-  const names = hack ? ["Ready for hack creation", "Building hack", "Completed hack creation",
-    "Needs attention", "Status unavailable"]
-    : ["Needs attention", "Waiting for you", "Work pending", "Building", "Starting",
-      "Ready to start", "Scenario approved", "Ready to export", "Status unavailable"];
-  $(id).replaceChildren(...names
-    .filter((name, index) => (hack && index < 3) || items.some((item) => classify(item) === name)).map((name) => {
+function flowPresentation(item) {
+  const tasks = item.workflow?.tasks || [];
+  const referenceOpen = tasks.some((task) => referenceStages.includes(task.id) && task.status !== "completed");
+  let view = hackVisible(item) && !referenceOpen ? "hack" : "build";
+  if (view === "hack" && packageReady(item) && (tasks.some((task) =>
+    task.id === "publication" && task.status !== "pending") || item.workflow?.reviews?.some((review) =>
+    review.kind === "publication" && ["waiting_for_user", "approved"].includes(review.status)))) view = "test";
+  if (item.workflow?.error) view = "build";
+  const experience = workflowManaged(item) ? workflowExperience(item, view) : null;
+  let status = experience?.status || (view === "hack" ? hackGroup(item) : group(item));
+  if (view === "build" && status === "Completed") status = "Pending";
+  if (status === "Needs attention" && !workflowManaged(item) && item.progress.status === "waiting_for_user") {
+    status = "Waiting for you";
+  }
+  const attention = ["Needs attention", "In progress - updates needed"].includes(status) ? "updates"
+    : ["Your approval needed", "Waiting for scenario approval"].includes(status) ? "approval"
+      : ["Your input needed", "Waiting for you"].includes(status) ? "input"
+        : status === "Status unavailable" ? "unavailable" : "";
+  return { view, status: { "In progress - updates needed": "In progress", "Needs attention": "Pending" }[status] || status,
+    attention,
+    stage: experience?.current?.id || item.progress.stage,
+    summary: experience?.summary || item.progress.summary,
+    updatedAtUtc: experience?.updatedAtUtc || item.progress.updatedAtUtc };
+}
+async function openFlowScenario(item, view) {
+  if (view === "test") {
+    $("test-kind").value = "scenario";
+    $("test-scenario").value = item.projectSlug;
+    invalidateTestPreview();
+  }
+  navigate(view);
+  await select(item.projectSlug);
+}
+function drawScenarioBoard() {
+  const entries = scenarios.map((item) => ({ item, ...flowPresentation(item) }));
+  const signature = JSON.stringify([selected, entries.map(({ item, ...presentation }) =>
+    [item.projectSlug, item.title, presentation, activityConcern(item)])]);
+  if (boardSignatures.get("board") === signature) return;
+  boardSignatures.set("board", signature);
+  const names = ["Your approval needed", "Your input needed", "Waiting for you",
+    "In progress", "Building", "Starting", "Pending", "Work pending",
+    "Ready to start", "Ready for hack creation", "Building hack", "Completed hack creation", "Completed",
+    "Scenario approved", "Ready to export", "Waiting for scenario approval", "Status unavailable"];
+  $("flow-summary").textContent = `${scenarios.length} scenario${scenarios.length === 1 ? "" : "s"} across all workspaces.`;
+  $("flow-empty").hidden = scenarioLoadState !== "ready" || scenarios.length > 0;
+  $("board").replaceChildren(...names
+    .filter((name) => entries.some((entry) => entry.status === name)).map((name) => {
     const section = document.createElement("section");
     section.className = "column";
-    const grouped = items.filter((item) => classify(item) === name);
+    const grouped = entries.filter((entry) => entry.status === name);
     const title = document.createElement("h3");
     title.textContent = `${name} (${grouped.length})`;
     section.append(title);
-    for (const item of grouped) {
+    for (const { item, view, attention, stage: currentStage, summary, updatedAtUtc } of grouped) {
       const button = document.createElement("button");
       button.className = "card";
       button.type = "button";
       button.setAttribute("aria-pressed", String(selected === item.projectSlug));
       const heading = document.createElement("strong");
-      heading.textContent = item.projectSlug;
+      heading.textContent = item.title || item.projectSlug;
       const stage = document.createElement("small");
-      stage.textContent = !hack && activityConcern(item)
-        ? `${item.progress.stage ? `${item.progress.stage.replaceAll("-", " ")} - ` : ""}`
-          + "Activity unverified; check the existing chat."
-        : hack && name === "Ready for hack creation" ? "Approved reference; ready to create materials."
-        : hack && name === "Completed hack creation" ? "Packages validated; event not deployed."
-        : item.progress.stage
-        ? `${item.progress.stage.replaceAll("-", " ")} - ${item.progress.status === "in_progress"
-          ? hack ? "step completed; work may continue" : "step completed; scenario still in progress"
-          : classify(item)}`
-        : item.progress.summary;
+      stage.textContent = `${{ build: "Build & validate", hack: "Create hack", test: "GitHub publication" }[view]}`
+        + `${currentStage ? ` / ${workflowTaskTitles[currentStage] || currentStage.replaceAll("-", " ")}` : ""}: ${name}`;
       button.append(heading, stage);
-      button.addEventListener("click", () => select(item.projectSlug).catch(error));
+      if (attention) {
+        button.dataset.attention = attention;
+        const badge = document.createElement("small");
+        badge.className = "card-attention";
+        badge.textContent = { updates: "Updates needed", approval: "Approval needed", input: "Input needed",
+          unavailable: "Status unavailable" }[attention];
+        button.append(badge);
+      }
+      if (summary) {
+        const latest = document.createElement("small");
+        latest.className = "card-summary";
+        latest.textContent = summary;
+        button.append(latest);
+      }
+      if (Number.isFinite(Date.parse(updatedAtUtc))) {
+        const timestamp = document.createElement("small");
+        timestamp.textContent = `Last report: ${new Date(updatedAtUtc).toLocaleString()}`;
+        button.append(timestamp);
+      }
+      if (!workflowManaged(item) && activityConcern(item)) {
+        const notice = document.createElement("small");
+        notice.textContent = "Activity unverified; check the existing chat.";
+        button.append(notice);
+      }
+      button.addEventListener("click", () => openFlowScenario(item, view).catch(error));
       section.append(button);
     }
     return section;
@@ -758,7 +1563,8 @@ function setScenarioLoadState(state) {
   $("scenarios-unavailable").hidden = state !== "failed";
   $("active-project").disabled = state !== "ready";
   $("board").hidden = state !== "ready";
-  $("hack-board").hidden = state !== "ready";
+  $("flow-summary").hidden = state !== "ready";
+  $("flow-empty").hidden = state !== "ready" || scenarios.length > 0;
   if (state !== "ready") {
     $("hack-empty").hidden = true;
     $("hack-select").hidden = true;
@@ -773,7 +1579,7 @@ async function refresh() {
   try {
     const updated = await api("/api/scenarios");
     if (generation !== scenarioGeneration) return;
-    scenarios = updated;
+    scenarios = updated.map(displayScenario);
     drawBoard();
     if (initialLoad) {
       setScenarioLoadState("ready");
@@ -793,6 +1599,11 @@ async function refresh() {
 async function select(slug) {
   selectionVersion++;
   selected = slug;
+  workflowSignature = "";
+  workflowTaskSignature = "";
+  for (const control of workflowControls.values()) control.checkbox.checked = false;
+  workflowControls.clear();
+  $("agent-workflow").hidden = true;
   milestoneSignatures.clear();
   writeActiveStorage(activeScenarioKey, slug);
   fileSignature = "";
@@ -936,6 +1747,7 @@ function renderMilestones(stages, listId, countId, item = null) {
   }
   const signature = JSON.stringify([
     stages, item?.projectSlug, item?.progress, item?.pendingFingerprint,
+    item?.workflow?.initialized, item?.workflow?.error,
     item?.scoping?.available, item?.scoping?.canRespond, reviewContext, suitabilityContext,
     deploymentSummaryContext, deploymentReview.hidden, deploymentSummary.hidden,
     readinessApproval.hidden, deploymentApproval.hidden, summaryAction.hidden,
@@ -1019,7 +1831,7 @@ function renderMilestones(stages, listId, countId, item = null) {
         notice.append(link, " under Azure deployment. This milestone remains as reported by the agent.");
         li.append(notice);
       }
-      if (item?.progress.stage === stage.id && item.pendingFingerprint && milestoneActionsSupported
+      if (!workflowManaged(item) && item?.progress.stage === stage.id && item.pendingFingerprint && milestoneActionsSupported
           && !reviewedAuthorization && !deploymentReviewPending && !summaryResponse
           && item.progress.decision !== "readiness-authorization") {
         const resume = document.createElement("button");
@@ -1045,10 +1857,10 @@ function renderMilestones(stages, listId, countId, item = null) {
       button.textContent = "Open VS Code chat";
       button.setAttribute("aria-label", `Open VS Code chat to respond to ${stage.label}`);
       button.addEventListener("click", () => action(async () => {
-        await reopenChat(stage.id.startsWith("hack-") ? "composition" : "scenario");
+        await reopenChat(stage.id.startsWith("hack-") && !workflowManaged(item) ? "composition" : "scenario");
       }));
       li.append(button);
-      if (item?.progress.stage === stage.id && !stage.id.startsWith("hack-")
+      if (!workflowManaged(item) && item?.progress.stage === stage.id && !stage.id.startsWith("hack-")
           && ["architecture", "local-validation", "deployment", "review"].includes(stage.id)) {
         const actions = document.createElement("div");
         actions.className = "actions milestone-actions";
@@ -1121,6 +1933,12 @@ async function detail() {
   const item = scenarios.find((entry) => entry.projectSlug === selected);
   updateSelectionVisibility();
   if (!item) return;
+  const managed = workflowManaged(item);
+  $("scenario").hidden = managed;
+  $("scenario-milestones").hidden = workflowManaged(item);
+  $("hack-milestones").hidden = workflowManaged(item);
+  $("technical-steps").hidden = workflowManaged(item);
+  $("reference-files").hidden = workflowManaged(item);
   $("scenario-title").textContent = item.title;
   $("scenario-status").textContent = group(item);
   const awaitingFirstReport = item.progress.status === "handed_off" && !item.progress.stage
@@ -1128,6 +1946,7 @@ async function detail() {
   $("summary-panel").dataset.handoff = String(awaitingFirstReport);
   $("handoff-heading").hidden = !awaitingFirstReport;
   $("handoff-guidance").hidden = !awaitingFirstReport;
+  $("handoff-permissions").hidden = !awaitingFirstReport;
   $("summary").textContent = item.progress.summary;
   const needsAction = ["blocked", "failed", "waiting_for_user", "pending"].includes(item.progress.status)
     || (item.progress.status === "handed_off" && Boolean(item.progress.stage));
@@ -1171,8 +1990,12 @@ async function detail() {
   const concern = activityConcern(item);
   const recoveryNeeded = recoveryAvailable(item);
   const running = ["running", "in_progress"].includes(item.progress.status) && group(item) === "Building";
-  $("recover-scenario").textContent = concern || running ? "Check / resume in existing chat" : "Recover scenario";
-  $("recovery-help").textContent = concern
+  $("recover-scenario").textContent = managed ? "Continue work"
+    : concern || running ? "Check / resume in existing chat" : "Recover scenario";
+  $("recovery-help").textContent = managed
+    ? "Ask the existing agent to check activity, complete in-scope repairs and validation, or explain the exact "
+      + "external action needed. Confirm the scenario name before sending. This grants no new permissions or approvals."
+    : concern
     ? `${concern === "stop" ? "A stop was requested after the last report."
       : concern === "missing" ? "No dated progress report or linked chat signal is available."
       : "No progress report or linked chat signal has been available to this portal for at least 2 minutes."} `
@@ -1213,7 +2036,7 @@ async function detail() {
     $("scoping-chat-status").textContent = "";
     scopingDraftSlug = selected;
   }
-  $("scoping-response").hidden = !item.scoping?.canRespond;
+  $("scoping-response").hidden = workflowManaged(item) || !item.scoping?.canRespond;
   renderMilestones(stages.filter((stage) => stage.id.startsWith("hack-")), "hack-stage-history", "hack-stage-count", item);
   $("steps").replaceChildren(...Object.entries(item.progress.steps || {})
     .filter(([stage]) => !stage.startsWith("hack-"))
@@ -1240,13 +2063,18 @@ async function detail() {
   $("package-folder-path").textContent = item.packageFolder || "";
   $("open-package-folder").disabled = busy;
   $("open-composition").textContent = "Create hack materials";
-  $("open-composition").hidden = !actions.canCompose;
-  $("composition-help").hidden = !actions.canCompose;
-  $("open-hack").hidden = !actions.canCompose && !actions.canExport;
-  $("scenario-actions").hidden = !actions.canCompose && !actions.canExport;
+  $("open-composition").hidden = workflowManaged(item) || !actions.canCompose;
+  $("composition-help").hidden = workflowManaged(item) || !actions.canCompose;
+  $("open-hack").hidden = !workflowManaged(item) && !actions.canCompose && !actions.canExport;
+  $("scenario-actions").hidden = !workflowManaged(item) && !actions.canCompose && !actions.canExport;
   $("hack-project-title").textContent = item.title;
   $("hack-status").textContent = hackGroup(item);
-  $("hack-guidance").textContent = actions.canCompose
+  $("hack-guidance").textContent = workflowManaged(item)
+    ? item.composition?.status === "packages_validated"
+      ? "The hack package is ready to preview in Skillable Deploy."
+      : "Hack creation starts after you approve the working scenario in Build & validate. "
+        + "When the package is validated, it becomes available in Skillable Deploy."
+    : actions.canCompose
     ? "The working scenario is approved. Create and validate the learner and private coach materials below."
     : actions.canExport ? "Hack materials are validated and ready to export. Event deployment remains a separate request."
     : item.progress.status === "pending"
@@ -1256,7 +2084,9 @@ async function detail() {
       ? "Work was reported in progress. Hack creation and exports remain unavailable until approval and validation requirements are met."
       : `Hack creation and exports depend on scenario approval and package validation. ${
         item.approval?.reason || "Follow the next action in Build & validate."}`;
-  $("next-action").textContent = actions.canCompose
+  $("next-action").textContent = workflowManaged(item)
+    ? workflowExperience(item).nextAction
+    : actions.canCompose
     ? "Scenario approved. Open Create hack to compose the learner and private coach materials."
     : actions.canExport ? "Hack materials are validated. Open Create hack to export them. No event deployment is implied."
     : {
@@ -1287,12 +2117,21 @@ async function detail() {
   const slug = selected, version = selectionVersion;
   await loadConversation();
   if (version !== selectionVersion) return;
-  await showSuitabilityReview(item, slug, version);
-  if (version !== selectionVersion) return;
-  await showDeploymentReview(item, slug, version);
-  if (version !== selectionVersion) return;
-  await showDeploymentSummary(item, slug, version);
-  if (version !== selectionVersion) return;
+  if (workflowManaged(item)) {
+    suitabilityContext = null;
+    reviewContext = null;
+    deploymentSummaryContext = null;
+    for (const id of ["suitability-review", "suitability-unavailable", "deployment-review",
+      "deployment-summary", "scoping-response"]) $(id).hidden = true;
+    renderWorkflow(item);
+  } else {
+    await showSuitabilityReview(item, slug, version);
+    if (version !== selectionVersion) return;
+    await showDeploymentReview(item, slug, version);
+    if (version !== selectionVersion) return;
+    await showDeploymentSummary(item, slug, version);
+    if (version !== selectionVersion) return;
+  }
   updateMilestoneControls();
   renderScopingResponse(item);
   const files = await api(`/api/files?project=${encodeURIComponent(slug)}`);
@@ -1682,6 +2521,12 @@ function decisionStatus(status) {
 function updateMilestoneControls() {
   const item = scenarios.find((entry) => entry.projectSlug === selected);
   const scope = conversationScope();
+  if (workflowManaged(item)) {
+    for (const id of ["prepare-readiness", "approve-readiness", "prepare-deployment-approval",
+      "prepare-summary-response"]) $(id).disabled = true;
+    updateWorkflowControls();
+    return;
+  }
   const prepare = milestoneDecision("prepare-readiness", item, item?.progress.stage);
   const prepareRequest = milestoneRequest("prepare-readiness", item, item?.progress.stage);
   $("prepare-readiness").disabled = !prepare || !scope || scope.slug !== item?.projectSlug
@@ -1820,7 +2665,8 @@ async function action(work, scoping = false, errorId = "error") {
   renderConversation();
   $(errorId).hidden = true;
   if (scoping) $("scoping-response-error").hidden = true;
-  const buttons = ["open-agent", "open-composition", "check-chat-status",
+  const buttons = ["open-agent", "open-composition", "check-chat-status", "permissions-open-chat",
+    "handoff-permissions-open-chat",
     "scoping-confirm", "scoping-modify", "scoping-request-changes", "scoping-cancel", "scoping-open-chat"];
   for (const id of buttons) $(id).disabled = true;
   try { await work(); } catch (value) {
@@ -1972,14 +2818,19 @@ function writeActiveStorage(key, value) {
 
 function testControls() {
   const scenario = $("test-kind").value === "scenario";
+  const workflowScenario = scenario && testPreview?.mode !== "test" && workflowManaged(scenarios.find((item) =>
+    item.projectSlug === $("test-scenario").value));
   $("test-source-label").hidden = scenario;
   $("test-scenario-label").hidden = !scenario;
+  $("test-destination-form").hidden = workflowScenario;
+  $("test-workflow-publication").hidden = !workflowScenario;
   const https = $("test-kind").value === "https";
   $("test-source-caption").textContent = https ? "Public GitHub repository or HTTPS ZIP URL" : "Local folder path";
   $("test-source").placeholder = https ? "https://github.com/owner/repository" : "C:\\path\\to\\Skillable Repository";
-  $("test-preview").disabled = testBusy || !testSupported;
+  $("test-preview").disabled = testBusy || !testSupported || (scenario && !$("test-scenario").value);
   $("test-fixture").disabled = testBusy || !testSupported;
-  $("test-publish").disabled = testBusy || !testSupported || !testPreview?.eligible || !$("test-reviewed").checked
+  $("test-publish").disabled = workflowScenario || testBusy || !testSupported
+    || !testPreview?.eligible || !$("test-reviewed").checked
     || ["test-account", "test-owner", "test-repository", "test-branch"].some((id) => !$(id).value.trim());
 }
 function invalidateTestPreview() {
@@ -2477,7 +3328,13 @@ async function initialize() {
   $("system-check").addEventListener("click", () => runSystemCheck());
   $("system-identity").addEventListener("click", () => runSystemCheck(true));
   for (const id of ["test-kind", "test-source", "test-scenario"]) {
-    $(id).addEventListener(id === "test-source" ? "input" : "change", invalidateTestPreview);
+    $(id).addEventListener(id === "test-source" ? "input" : "change", () => {
+      invalidateTestPreview();
+      if (id === "test-source") return;
+      const slug = $("test-kind").value === "scenario" ? $("test-scenario").value : "";
+      if (slug && slug !== selected) void action(() => select(slug));
+      else updateSelectionVisibility();
+    });
   }
   for (const id of ["test-account", "test-owner", "test-repository", "test-branch", "test-destination", "test-reviewed"]) {
     $(id).addEventListener(id === "test-destination" || id === "test-reviewed" ? "change" : "input", testControls);
@@ -2521,6 +3378,14 @@ async function initialize() {
   void refreshTestPublication();
   $("open-agent").addEventListener("click", () => action(openScenarioChat));
   $("check-chat-status").addEventListener("click", () => action(() => reopenChat("scenario")));
+  $("workflow-open-chat").addEventListener("click", () => action(() => reopenChat("scenario")));
+  $("workflow-current-stage").addEventListener("click", () => {
+    const stage = Array.from($("workflow-tasks").children)
+      .find(task => task.dataset.taskId === $("workflow-current-stage").dataset.stageId);
+    if (!stage) return;
+    $("workflow-task-board").open = true;
+    stage.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $("recover-scenario").addEventListener("click", () => openRecoveryDialog());
   $("recovery-confirmation").addEventListener("input", updateRecoveryConfirmation);
   $("recovery-confirm").addEventListener("click", () => { void recoverScenario(); });
@@ -2570,6 +3435,7 @@ async function initialize() {
   });
   $("conversation-open").addEventListener("click", openConversation);
   $("permissions-open-chat").addEventListener("click", openConversation);
+  $("handoff-permissions-open-chat").addEventListener("click", openConversation);
   $("scoping-changes").addEventListener("input", () => {
     const item = scenarios.find((entry) => entry.projectSlug === selected);
     if (item) renderScopingResponse(item);
@@ -2612,7 +3478,6 @@ async function initialize() {
   }));
   $("open-composition").addEventListener("click", () => action(() => handoff("composition")));
   $("refresh").addEventListener("click", () => refresh().catch(error));
-  $("refresh-hack").addEventListener("click", () => refresh().catch(error));
   $("active-project").addEventListener("change", () => select($("active-project").value).catch(error));
   await loadSystemPlan().catch(error);
   await refresh().catch(error);

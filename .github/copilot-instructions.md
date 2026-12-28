@@ -21,23 +21,29 @@ scenario orchestrator and read
    deployment, runtime tests and demo guide.
 1. Present the working scenario and **wait for explicit user approval** of its
    suitability for the hack. Deployment consent is not scenario approval.
-1. Only after recorded approval, a separate `HackCreator Agent` composition
-   context derives the minimum participant starter, challenges, learner guide
-   and private coach package. Validate locally.
+1. Only after actual recorded suitability approval, automatically delegate serial `HackCreator Agent`
+   composition tasks in the same orchestrator conversation to derive the minimum starter, challenges,
+   learner guide and private coach package. Validate locally; manual HackCreator remains supported.
+1. Proactively offer GitHub publication after validation; obtain the exact destination/scope decision before writes.
 1. Deploy a coach/team event only on a **separate explicit request**.
 
-Each agent executes all of its phase's work directly through skills; no specialist
-delegation, agent fanout or nested orchestrator. The scenario process must not
-auto-start composition. Never create a package plan before approval.
+The conductor alone delegates using Copilot-native `task` under the
+[delegation contract](skills/hack-builder-workflow/references/delegation-contract.md).
+Specialists use existing skills with no nested delegation, conductor or CLI workers.
+Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.
+No routine brief, architecture or challenge approvals for complete imported input.
+Genuine missing requirements, policy conflicts and permissions still stop affected work.
+Never create a package plan before actual suitability approval.
 Existing packages and selected services are not authorization.
 
 ## Customization ownership
 
 - Product branding is FBC Builder. Stable agent names, canonical skill folder
   identifiers, executable script names and environment variables remain compatibility APIs.
-- `.github/agents/*.agent.md`: exactly two canonical contexts, scenario orchestrator
-  (`az-01-conductor`) and hack composition (`HackCreator Agent`). Both have
-  `agents: []` and no delegation tools.
+- `.github/agents/*.agent.md`: one user-facing conductor, seven hidden specialists (`az-02` through `az-08`)
+  and `HackCreator Agent` with manual compatibility visibility.
+  Only conductor has native `task` and startup/status hooks.
+  No model pins or nested delegation. `agents` allowlists are Local-only, not Copilot security boundaries.
 - `.github/skills/*/SKILL.md`: canonical reusable skills.
 - `.agents/skills/`: manual compatibility launchers and scenario prompts only;
   no duplicate orchestration or implementation rules.
@@ -67,12 +73,15 @@ For hosts without scoped-hook execution, the agent runs the helper once as its
 first interactive action. For a portal handoff the browser is already open; proceed directly.
 
 Use `generated-scenarios\{projectSlug}` and perform the existing skill flow in the real VS Code session.
-Handle actual permissions and the architecture/deployment approval in chat; no duplicate portal checkpoints.
-The agent writes display-only progress using `scripts\portal_status.py`.
+Handle actual permissions and the deployment scope approval in chat; no duplicate portal checkpoints.
+Only the conductor writes workflow/progress through `scripts\agent_workflow.py` and `scripts\portal_status.py`.
+It serializes shared files/results and follows requirements -> architecture -> diagrams -> bicep/application ->
+local-validation -> authorized deployment -> live-validation. Parallel bicep/app work requires disjoint ownership.
 Old portal worker state/decision cards are historical, not instructions for new VS Code execution.
 Ensure any legacy worker has stopped before editing the same scenario.
 After runtime proof obtain explicit suitability approval in chat and record the reviewed fingerprint.
-The portal checks approval before opening HackCreator, never records it or starts composition automatically.
+The conductor starts composition automatically after actual approval. The portal only displays and relays explicit
+review-bound decisions; polling is read-only and never executes tasks or cloud commands.
 
 Industry intake is repository `microsoft_industry_verticals.csv`; Skillable supports
 eight industry slugs. Unsupported industries block composition pending an
@@ -86,7 +95,7 @@ Catalog discovery is read-only; agents curate `scenario-manifest.json` through
 `python scripts\scenario_catalog.py refresh generated-scenarios\<slug> --metadata <JSON>`.
 Inferred metadata stays visibly `needs-review` until curated. Reuse source architecture
 as read-only guidance; adapt the app to the imported target data and scope,
-refresh technical evidence, and obtain new design confirmation, validation and approval.
+refresh technical evidence, complete fresh design and obtain deployment scope approval, validation and suitability.
 Never inherit source deployment state, secrets, scopes, approvals, packages or runtime success.
 Source selection is not consent. Use plain headings/prose/navigation without decorative emoji;
 retain functional badges, checkboxes and callouts.
@@ -104,4 +113,6 @@ retain functional badges, checkboxes and callouts.
 - Use managed identity, real agent invocation and explicit errors; no mock
   success. A provisioned resource or homepage is not a working scenario.
 - Inherit configured model preferences; do not hard-code model names in agents.
-- Use GitHub CLI for GitHub operations; publishing is always user-invoked.
+- Use GitHub CLI for GitHub operations; publication requires the actual exact-scope user decision.
+- Local structural tests do not prove native agent invocation, Azure/GitHub operations or model compliance;
+  retain dated real execution evidence.

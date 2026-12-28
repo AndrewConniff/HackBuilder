@@ -8,6 +8,9 @@ You use GitHub Copilot in VS Code to discuss the design, authorize operations an
 This is the main user guide, consolidating the former FBC Builder README and HOWTO.
 The instructions cover the implementation reviewed on **October 29, 2026**, including catalog suggestions,
 source adaptation, brief continuation and the phase-specific portal conversation pane.
+The December 27 customization redesign uses one conductor conversation with bounded native specialists.
+Historical screenshots below predate it; structural/local tests do not prove actual native invocation,
+Azure acceptance or GitHub publication in your VS Code installation.
 For engineering handoff, see the [FBCBuilder DEV Guide](FBCBuilder-DEV-Guide.md).
 
 Every hack must stay within the [approved resource and SKU policy](
@@ -59,11 +62,14 @@ Keep both available while building.
 | Your Azure environment | Hosts authorized resources and the real Foundry runtime. | Host the local portal. |
 | You | Set goals, review decisions and approve scope/suitability. | Coordinate specialist agents. |
 
-The two canonical agents work through reusable repository **skills**: procedures for requirements, architecture,
-diagrams, infrastructure, application development, validation and authoring.
-They do not fan out work to specialist Copilot agents.
-A multi-agent pattern selected for your business solution describes the **generated runtime**,
-not additional Copilot sessions building it.
+One user-facing conductor delegates fixed specialist tasks using reusable repository **skills**:
+requirements, architecture, diagrams, infrastructure, application, deployment, validation and composition.
+You do not coordinate specialists or open their chats. HackCreator remains manually available for compatibility.
+The conductor alone integrates results and shared progress; no nested conductor or CLI worker is used.
+A multi-agent pattern for your business solution describes the **generated runtime**, distinct from the build roster.
+There are exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub
+publication. Complete imported input needs no routine brief, architecture or challenge approval.
+Genuine missing requirements, actual permissions and central-policy conflicts still stop affected work.
 
 ### What happens after you import a scenario?
 
@@ -73,7 +79,31 @@ not additional Copilot sessions building it.
 1. At stage boundaries, Copilot writes short JSON progress reports.
 1. The browser polls for those reports, normally every four seconds, and refreshes the dashboard.
 1. When a decision is needed, review the relevant milestone and respond in the portal or existing VS Code chat.
-1. After the working reference is approved, you explicitly open a separate composition context.
+1. After actual working-reference suitability approval, the conductor automatically delegates composition
+   in this same conversation, then offers exact-scope GitHub publication now/later.
+
+While waiting for the first agent report, the scenario status card offers **Check VS Code permissions**.
+Manual permissions may pause an action, but the portal cannot detect pending prompts; use the button to inspect
+the existing chat. **Allow all** is optional and can permit destructive actions without ordinary confirmation.
+
+The progress board shows each stage's latest reported status, current-stage update and next stages where reported.
+Expand **Stage details** for its purpose and reported update or next action. The completed scenario
+brief includes a formatted project overview. Architecture lists the proposed services and components;
+the separate diagrams stage shows the completed visuals.
+**Build & validate** shows the scenario stages and deployment and suitability decisions.
+**Create hack** shows challenge, starter, coach and package-validation progress.
+After a current package validation, select the scenario under **Skillable Deploy** to preview it and review
+publication. The separate publication decision still requires your explicit approval.
+Each approval review appears inside its related deployment, scenario-validation or publication stage.
+Deployment reviews show the resource group, subscription, region, resources, estimated cost, access changes
+and important considerations instead of technical file lists. Confirm the review and select **Approve: Deploy Azure**;
+the portal finds the existing scenario chat when sending your response. No manual chat-linking step is required.
+If delivery fails or cannot be confirmed, follow the displayed error; do not assume deployment has started.
+The button first shows **Approval sent**, then **Deployment approved** once the agent records your decision.
+If deployment fails, the portal shows **Deployment needs repair**. The agent diagnoses the failure and coordinates
+repairs and validation. When ready, a new review explains what went wrong and what was fixed;
+confirm it and select **Approve: Retry Azure deployment**. A previous approval never submits that fresh review.
+These are reports, not a live activity indicator or proof of success. Full limitations remain in decision reviews.
 
 The active browser workflow does **not** launch background Copilot CLI workers, schedule implementation stages,
 call a model itself or supervise an agent process.
@@ -158,7 +188,7 @@ For a first run:
 1. Launch the portal and run both **System** diagnostics.
 1. Create a business brief, optionally refine it, and follow the existing agent conversation.
 1. Review cloud scope before deployment, then inspect the working reference before approving suitability.
-1. Open composition separately and export only the appropriate audience's validated package.
+1. Let the conductor compose after suitability approval and export only the appropriate audience's validated package.
 
 You can instead start directly in VS Code by selecting **az-01-conductor** and asking:
 
@@ -393,26 +423,26 @@ Requirements, scoping and local design can proceed before those cloud permission
 ### Install the local Scenario Chat bridge
 
 The complete browser experience needs the local VS Code extension, not a hosted service.
-Use bridge **0.4.2** from this repository with VS Code **1.143+**.
+Use bridge **0.4.3** from this repository with VS Code **1.143+**.
 Messaging was introduced in 0.3.0, but this checkout uses the new extension identity and routes from 0.4.0;
 an older installed publisher is not a compatible replacement.
 Neither portal startup nor the system-tools installer installs this extension.
 A passing System check does not prove that the bridge is installed or running.
 The repository includes the ready-to-install VSIX. In the repository's local VS Code window,
 run **Extensions: Install from VSIX**
-and select `tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
+and select `tools\vscode-chat-bridge\scenario-chat-0.4.3.vsix`.
 Use the same VS Code profile that owns the existing scenario chat.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the intended repository open and trusted.
 Review any extension-URI permission prompt yourself.
 Maintainers rebuilding the bridge after source changes can use the packaging steps in the [bridge reference][bridge-setup].
 
-In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.2**
+In that window's Extensions view, search `@id:fbcbuilder.scenario-chat` and confirm version **0.4.3**
 is installed and enabled. Then use **Open scenario chat** on an existing scenario and check that its
 original conversation opens with retained history. This tests navigation without submitting a message.
 
 Initial `code chat` handoff can work without the bridge, but **Confirm brief**, **Save changes**,
-**Open existing agent chat** and **Send message** depend on it.
+**Open existing agent chat**, **Send message** and the three workflow approval buttons depend on it.
 If delivery is uncertain, inspect the original native chat before trying again.
 A missing acknowledgement can also mean a disabled extension, wrong profile/window or blocked URI prompt;
 it does not by itself prove a missing installation.
@@ -519,9 +549,10 @@ because expanding a large ZIP can exhaust memory or disk space. The portal copie
 `generated-scenarios\<slug>\input`, then opens the scenario agent in VS Code.
 
 To adapt an existing reference, select it and review its brief before importing.
-The source remains unchanged and is not copied until the adapted brief is confirmed.
+The source remains unchanged; the requirements specialist checks source/target fingerprints before allowed copying.
+Legacy scoping-only reuse retains its explicit revised-brief confirmation.
 The agent uses supplied synthetic data and keeps held-back and protected files restricted.
-Importing is not architecture, deployment or suitability approval.
+Importing is not deployment or suitability approval; architecture is technical work, not a routine decision gate.
 The agent reads cost and region constraints from the imported input and does not ask you to select or
 reconfirm them during scoping or architecture. The allowed-resource policy fixes the permitted region
 and configurations; conflicts or unavailable capacity are reported as blockers.
@@ -539,7 +570,8 @@ All adaptations use a separate new project slug and require fresh target validat
 1. Choose an available **Existing scenario to adapt** and select **Review selected source**.
 1. Inspect the source brief, then select **Import and open scenario chat**.
 
-The uploaded name and requirements define the target. Source code is copied only after brief confirmation.
+The uploaded name and requirements define the target. Source copying retains fingerprint/source-safety checks.
+Complete imported input adds no routine brief approval; legacy scoping-only reuse retains confirmation.
 Source selection is fingerprint-bound and does not inherit credentials, deployment state or approvals.
 
 ### Choose or change a source during brief review
@@ -551,7 +583,8 @@ Confirmation pauses until that assessment is recorded.
 The original saved request remains unchanged.
 If dispatch fails, use the saved change-request controls rather than recreating the project.
 
-After brief confirmation, the scenario agent prepares an allowlisted copy in an empty, isolated workspace
+After required source checks (and legacy scoping confirmation where applicable), the requirements task prepares
+an allowlisted copy in an empty, isolated workspace
 and reconciles keep/change/remove decisions. Fitting implementation is preserved rather than blindly regenerated.
 Target business rules, synthetic data, personas and affected tests must be updated.
 The source remains read-only.
@@ -594,29 +627,83 @@ do not repeatedly create replacement conversations.
 
 ## Step 3: follow Build & validate
 
-### Read the scenario board
+### Follow all scenarios in Overview
 
 After submission, the browser moves to **Build & validate**.
-Select your project through **Working scenario** or its card.
+Use **Working scenario** for the selected phase, or open **Overview** in the navigation
+for the all-scenario kanban board.
+Overview contains each scenario once, grouped by its reported status: pending, in progress, approval/input needed,
+completion or unavailable state. It follows the current reference, hack or publication phase rather than
+showing future tasks as active work. Empty status columns are omitted.
+Each card shows the scenario title, current workspace/stage, latest report and its timestamp when available.
+Both running states share **In progress**. Cards needing repair or revalidation have an amber glow, a light tinted
+fill and an **Updates needed** badge. If no work is reported running, those cards appear under **Pending** instead;
+there is no separate **Needs attention** column. Approval and input requests keep their own columns and receive
+highlighted badges. The badges are textual as well as colored, and highlights adapt to light and dark appearance.
+Select a card to open the relevant workspace; this does not start work or grant approval.
+Build & validate and Create hack no longer repeat the scenario boards.
+Create hack's selector excludes references that have not reached hack creation; existing reported hack work remains
+inspectable without authorizing new composition.
 Use **Refresh** for an immediate update; normal polling also refreshes the view.
 
 ![Build & validate board showing the selected feedback-campaign scenario in Starting][screen-05]
 
-*Figure 5. Starting means the brief was sent; the first agent report has not arrived yet.*
+*Figure 5. Earlier board layout; the board now lives in Overview. Starting means no first agent report has arrived yet.*
 
 | Board label | Meaning | Your next action |
 | --- | --- | --- |
 | **Ready to start** | A saved brief is available. | Open its scenario chat when ready. |
 | **Starting** | A handoff was sent; activity is not yet established by a report. | Check the VS Code handoff. |
-| **Building** | Work is reported in progress. | Read the latest summary; let the current chat continue. |
+| **In progress** | Work is reported running; highlighted cards need updates. | Open a highlighted card for the issue. |
+| **Pending** | Work has not started, or a highlighted repair is awaiting continuation. | Open the card for details. |
+| **Your approval needed** | A current deployment, suitability or publication review awaits you. | Review its scope. |
+| **Your input needed** | The agent has a specific question. | Respond in the scenario conversation. |
+| **Completed** | The current hack or publication phase is complete. | Continue to the next available phase. |
+| **Building** | A legacy scenario reports work in progress. | Read the latest summary; let its chat continue. |
 | **Waiting for you** | A genuine decision is needed. | Read the request and respond in chat. |
-| **Needs attention** | A reported stage failed or is blocked. | Review the issue in the existing chat. |
 | **Scenario approved** | Current suitability approval is recorded. | Continue in Create hack when eligible. |
 | **Ready to export** | Packages have current validation; no build is active. | Download audience-specific ZIPs. |
 | **Status unavailable** | Existing files have no current progress report. | Inspect the existing scenario and chat. |
 
 A completed individual step does not make the entire scenario complete.
 Older projects can have files without modern reports; the portal does not turn those files into passed tests.
+For multi-agent scenarios, current task reports take precedence over historical stage blockers while work is running.
+An older or missing chat update does not move reported work to **Needs attention**; activity remains unverified.
+Actual reported failures, blockers, stop requests and pending user decisions remain visible.
+Multi-agent scenarios have one overview: current focus, status, latest update and next step.
+The board groups **In progress - updates needed** with **In progress** and adds the **Updates needed** badge.
+In stage details, the longer status still means work continues while earlier results or reviews need revalidation;
+it does not mean deployment succeeded or that you should approve again.
+Detailed **Needs attention** reports remain visible, but their board cards use **Pending** with the same update badge.
+The overview lists those items and identifies the next action. Fresh approval controls appear in their related stage.
+Stage cards show one reported milestone and its timestamp; earlier reports are collapsed under **Stage details**.
+The stage report remains visible alongside a recent concise public chat update, when available. Otherwise the latest
+observed action appears, with older actions collapsed under **Recent activity**. The read-only feed includes only
+short, single-line conductor commentary that passes its sensitive-content filter, or known action names from the
+exactly linked session. A later chat message may be excluded by the filter, so the shown update need not be the latest.
+It excludes private specialist messages, reasoning, commands and tool output.
+It requires portal backend version 48 or later. These updates are not proof of success and never grant authority.
+When an agent reports completion but the current workflow receipt is still pending, the stage shows both the
+reported outcome and the need for verification rather than presenting it as verified completion.
+Azure deployment then reads **Deployed (reported)** instead of **Pending**, with the newer completion-report time,
+an amber verification marker and any approval-verification error. Other stages use **Completion reported**.
+The agent must reconcile the receipt; this does not request another deployment or certify live tests as passed.
+An old stop signal alone does not mark a multi-agent scenario failed; genuine reported blockers remain visible.
+The legacy status panel and task queue are hidden for multi-agent scenarios so they cannot compete with the overview.
+**View current stage** jumps to the relevant stage and its review. Stale review scope is collapsed as historical
+information, never presented as a fresh authorization request.
+**Open scenario conversation** opens the existing chat. Scenario action buttons, including local deletion,
+are visible in the overview without a **More actions** collection.
+If agent-owned work is blocked or pending without a current approval/input request or a reported running task,
+**Continue work** appears directly in the overview. **Agent action needed** is not a request for your approval.
+Read the next step, select **Continue work**, and confirm the scenario name. This sends a guarded continuation
+to the existing conversation, asking the conductor to inspect current activity, repair and revalidate unfinished work,
+or identify the exact external action needed. It does not reset stages, grant new authority or bypass approvals.
+Delivery remains visible beside the button; uncertain delivery cannot be sent again automatically.
+Polling never sends a continuation. A new stage report unlocks another request; check VS Code if none arrives.
+Stage headings show when completion was recorded, including **Updated work completed** after reported rework.
+A newer restart report removes an old green completion label and marks its previously completed dependents
+**Needs update** until the agent reconciles them. Progress reports cannot establish new completion or cloud consent.
 
 ### Read the nine reference milestones
 
@@ -810,7 +897,9 @@ Depending on the azd version and template, `azd provision --preview` may offer t
 The agent must obtain any missing scoped write authorization before allowing it.
 Real host, tenant, policy or RBAC denials remain blockers, not something permissive tool settings can bypass.
 
-After authorization, the conductor deploys, repairs in-scope implementation issues and validates real runtime behavior.
+After authorization, the conductor delegates deployment and live validation and repairs only affected components.
+Bicep/application may run in parallel only after architecture/diagrams complete with disjoint files;
+shared azure.yaml wiring is integrated serially. Reported completion is not proof of actual runtime behavior.
 The approved central policy permits Application Insights' provider-created default Failure Anomalies rule
 and its default action group. Their expected creation is not a pre-provisioning blocker.
 The agent must verify the actual footprint after deployment; custom alerts or notification channels remain excluded.
@@ -838,7 +927,8 @@ If something is wrong, ask for changes in the existing conductor chat.
 For a current validated review, the portal shows **Working scenario suitability**.
 After reviewing the scenario and results, check the confirmation box and select **Approve scenario for hack**.
 The portal sends your decision to the existing scenario agent, which verifies the reviewed snapshot and records it.
-Sending does not automatically start hack creation or event deployment.
+Sending is not recorded approval. After verifying and recording your actual suitability approval,
+the conductor automatically starts composition; the portal does not execute tasks or deploy an event.
 
 When satisfied, give an explicit response such as:
 
@@ -854,30 +944,34 @@ the scenario moves from **Build & validate** into **Create hack**.
 For older scenarios, a current validated-package receipt plus current approval can establish eligibility
 without rewriting missing historical reports; explicit incomplete or failed reference stages still prevent the move.
 
-The conductor stops at suitability review.
-It does not automatically start composition, deploy an event or publish a repository.
+The conductor waits at suitability review. After your actual approval is recorded against the reviewed reference,
+it automatically delegates serial composition in the same conversation.
+Event deployment still needs a separate explicit request; GitHub publication needs its exact-scope decision.
 
 ## Step 6: create and export the hack
 
-### Start the separate composition context
+### Automatic composition and optional manual compatibility
 
-1. Open **Create hack**.
-1. Select your approved scenario.
-1. Select **Create hack materials** when available.
-1. Continue in the separate **HackCreator Agent** VS Code conversation.
-1. Let composition derive and locally validate the learner and private coach packages.
+1. Approve the proven scenario's suitability in the existing conductor conversation.
+1. The conductor records actual approval and delegates challenge, starter, coach and validation tasks serially.
+1. Follow progress in **Create hack** and let composition validate the learner and private coach packages.
+1. Review GitHub publication now/later after validation; no routine challenge/starter approval is needed.
 
-The scenario board groups eligible references into **Ready for hack creation**, **Building hack** and
-**Completed hack creation**. Attention and unavailable columns appear when needed.
-Select a card to open its milestones and actions. **Refresh** updates the board without starting work.
+For standalone compatibility, **Create hack materials** can open a manual **HackCreator Agent** context
+only after current approval and when no conductor build/composition is active.
+Do not run that manual context concurrently with the conductor against the same scenario.
+
+**Overview** groups all scenarios by their current status, including **Ready for hack creation**, **Building hack** and
+**Completed hack creation** for legacy hack workflows. Native multi-agent workflows show their current task status.
+Select a card to open its milestones and actions, or use **Working scenario** in Create hack.
+**Refresh** in Overview updates the board without starting work.
 Completion requires the current package validation and export gate; a reported build is not proof of agent liveness.
 
 Composition uses the approved reference, not a newly invented solution.
-Its saved handoff trace supports reuse of that composition context on follow-ups.
-**Open scenario chat** remains the navigation action for the reference conversation;
-do not assume it is a replacement for the separate composition context.
+Normal composition remains in the existing orchestrator conversation; **Open scenario chat** returns to that owner.
+A manually opened HackCreator keeps its separate compatibility handoff trace.
 
-![Create hack board showing separate challenge, starter, coach and validation milestone progress][screen-10]
+![Hack creation showing separate challenge, starter, coach and validation milestone progress][screen-10]
 
 *Figure 10. Hack authoring has its own four-milestone checklist; in-progress packages are not export-ready.*
 
@@ -1150,7 +1244,7 @@ For deeper or task-specific detail:
 - [ ] I reviewed exact targets, operations, costs and security before authorizing cloud work.
 - [ ] I saw real runtime evidence and inspected the working application.
 - [ ] I explicitly approved suitability separately from deployment.
-- [ ] I started hack composition as a separate context and waited for package validation.
+- [ ] I let the conductor compose after actual suitability approval and waited for package validation.
 - [ ] I kept learner and private coach exports separate.
 - [ ] I treated event rollout, publication and cleanup as explicit scoped operations.
 

@@ -472,6 +472,29 @@ class ApprovalTests(unittest.TestCase):
 
 
 class CustomizationTests(unittest.TestCase):
+    def test_initial_specialist_configs(self) -> None:
+        agents = ROOT / ".github" / "agents"
+        for name, skill in (
+            ("az-02-requirements", "az-scenario-requirements"),
+            ("az-03-architecture", "az-scenario-architecture"),
+            ("az-04-diagrams", "az-azure-diagrams"),
+        ):
+            with self.subTest(agent=name):
+                path = agents / f"{name}.agent.md"
+                text = path.read_text(encoding="utf-8")
+                frontmatter = text.split("---", 2)[1]
+                self.assertIn(f"name: {name}\n", frontmatter)
+                self.assertIn("user-invocable: false", frontmatter)
+                self.assertNotRegex(frontmatter, r"(?m)^(?:agents|hooks|model|handoffs):")
+                tools = re.search(r"(?m)^tools: \[(.+)\]$", frontmatter)
+                self.assertIsNotNone(tools)
+                self.assertEqual({"read", "search", "edit", "execute", "web"},
+                                 {value.strip() for value in tools[1].split(",")})
+                self.assertIn(f"`{skill}`", text)
+                self.assertIn("`nextAction` for blocked/failed work", text)
+                self.assertIn("delegation-contract.md", text)
+                self.assertTrue((ROOT / ".github" / "skills" / skill / "SKILL.md").is_file())
+
     def test_authorization_continuity_prepares_repairs_before_requesting_new_scope(self) -> None:
         skills = ROOT / ".github" / "skills"
         contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
@@ -687,7 +710,7 @@ class CustomizationTests(unittest.TestCase):
         for requirement in (
             "For every new scenario or adaptation",
             "before reference implementation",
-            "existing architecture/deployment review",
+            "existing deployment scope review",
             "not a challenge plan or permission to create packages before suitability approval",
             "preprovided, learner-built or coach-only",
             "Default to preproviding required support applications",
@@ -881,21 +904,61 @@ class CustomizationTests(unittest.TestCase):
                 self.assertEqual(headings, re.findall(r"(?m)^## (.+)$", text))
                 self.assertIn(f"### {new_section}", text)
 
-    def test_exactly_two_canonical_agent_contexts_exist(self) -> None:
+    def test_canonical_agent_roster_and_skill_contracts(self) -> None:
         agents = ROOT / ".github" / "agents"
+        specialists = {
+            "az-02-requirements": ("az-scenario-requirements", "az-scenario-adapt"),
+            "az-03-architecture": ("az-scenario-architecture",),
+            "az-04-diagrams": ("az-azure-diagrams",),
+            "az-05-bicep": ("az-scenario-bicep",),
+            "az-06-application": ("az-webapp-development",),
+            "az-07-deployment": ("az-azure-deploy",),
+            "az-08-validation": ("az-azure-validate", "az-scenario-demonstration"),
+        }
         self.assertEqual(
-            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md"},
+            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md",
+             *(f"{name}.agent.md" for name in specialists)},
             {path.name for path in agents.glob("*.agent.md")},
         )
-        for filename, name in (
-            ("az-01-conductor.agent.md", "az-01-conductor"),
-            ("az-09-hackcreator.agent.md", "HackCreator Agent"),
-        ):
+        for name, skills in specialists.items():
             with self.subTest(agent=name):
-                text = (agents / filename).read_text(encoding="utf-8")
+                text = (agents / f"{name}.agent.md").read_text(encoding="utf-8")
                 self.assertIn(f"name: {name}\n", text)
+                for skill in skills:
+                    self.assertIn(f"`{skill}`", text)
+                    self.assertTrue((ROOT / ".github" / "skills" / skill / "SKILL.md").is_file())
+                self.assertIn("`nextAction` for blocked/failed work", text)
+                self.assertIn("stop after this bounded task", text)
+                for link in re.findall(r"\]\(([^)]+\.md)\)", text):
+                    self.assertTrue((agents / link).resolve().is_file(), link)
 
-    def test_adaptive_scoping_is_shared_without_new_agent_or_approval_context(self) -> None:
+    def test_all_agents_share_phase_persistence_without_weakening_failure_boundaries(self) -> None:
+        relative = ".github/skills/hack-builder-workflow/references/delegation-contract.md"
+        contract = (ROOT / relative).read_text(encoding="utf-8")
+        section = contract.split("## Phase persistence and repair\n", 1)[1].split("\n## Tracking", 1)[0]
+        for requirement in (
+            "until the owned phase passes all required acceptance criteria",
+            "rerun the exact failing command",
+            "never duplicate an in-flight deployment",
+            "without editing that owner's files or delegating",
+            "explicit user stop/pause",
+            "existing guards require it",
+            "never force-push or bypass branch protection",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement.lower(), section.lower())
+        for path in (ROOT / ".github" / "agents").glob("*.agent.md"):
+            with self.subTest(agent=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("delegation-contract.md#phase-persistence-and-repair", text)
+        deployment = (ROOT / ".github/skills/az-azure-deploy/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("not the number of useful repairs", deployment)
+        self.assertIn("phase-persistence-and-repair", deployment)
+        table = deployment.split("## 6. Common Deployment Errors", 1)[1].split("### Detailed", 1)[0]
+        self.assertNotIn("**Ask the user**", table)
+        self.assertNotIn("az group create", table)
+
+    def test_adaptive_scoping_is_shared_without_routine_import_approval(self) -> None:
         requirements = (ROOT / ".github" / "skills" / "az-scenario-requirements" / "SKILL.md").read_text(
             encoding="utf-8",
         )
@@ -919,7 +982,8 @@ class CustomizationTests(unittest.TestCase):
                 frontmatter = path.read_text(encoding="utf-8").split("---", 2)[1]
                 self.assertNotRegex(frontmatter, r"(?m)^model:")
                 self.assertNotIn("user-invokable:", frontmatter)
-                self.assertIn("user-invocable: true", frontmatter)
+                visible = path.name in {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md"}
+                self.assertIn(f"user-invocable: {str(visible).lower()}", frontmatter)
                 self.assertNotRegex(frontmatter, r"(?m)^(?:model|reasoning-effort|handoffs):")
 
     def test_skill_names_match_directories(self) -> None:
@@ -1005,7 +1069,7 @@ class CustomizationTests(unittest.TestCase):
         self.assertIn("separate explicit event-deployment request", text)
         self.assertIn("Never require a hack contract", text)
         self.assertRegex(text, r"application\s+URL only if the starter")
-        self.assertIn("Approve architecture & deploy", text)
+        self.assertIn("Approve Azure deployment scope", text)
         self.assertIn("Agent owns in-scope repairs", text)
 
     def test_reference_reconciliation_uses_azd_not_direct_arm_deployment(self) -> None:
@@ -1045,15 +1109,48 @@ class CustomizationTests(unittest.TestCase):
         self.assertIn("Do not run the Skillable ARM export or its deployment wrapper for event rollout", event)
         self.assertIn("not the exported ARM template or wrapper", delivery)
 
-    def test_both_agents_execute_without_delegation(self) -> None:
+    def test_only_conductor_has_native_delegation_and_hooks(self) -> None:
         for path in (ROOT / ".github" / "agents").glob("*.agent.md"):
             with self.subTest(agent=path.name):
                 frontmatter = path.read_text(encoding="utf-8").split("---", 2)[1]
-                self.assertIn("agents: []", frontmatter)
+                self.assertNotRegex(frontmatter, r"(?m)^agents:")
                 tools = re.search(r"(?m)^tools: \[(.+)\]$", frontmatter)
                 self.assertIsNotNone(tools)
-                self.assertNotIn("agent", {value.strip() for value in tools[1].split(",")})
+                declared = {value.strip() for value in tools[1].split(",")}
+                self.assertNotIn("agent", declared)
                 self.assertNotIn("runSubagent", frontmatter)
+                if path.name == "az-01-conductor.agent.md":
+                    self.assertIn("task", declared)
+                    for hook in ("sessionStart:", "userPromptSubmitted:", "postToolUse:", "agentStop:"):
+                        self.assertIn(hook, frontmatter)
+                else:
+                    self.assertNotIn("task", declared)
+                    self.assertNotIn("hooks:", frontmatter)
+
+    def test_delegation_preserves_ownership_and_review_guards(self) -> None:
+        skills = ROOT / ".github" / "skills"
+        contract = (skills / "hack-builder-workflow" / "references" / "delegation-contract.md").read_text(
+            encoding="utf-8",
+        )
+        for requirement in (
+            "Bicep owns `infra\\`, `azure.yaml`", "Application owns `src\\`",
+            "Application returns an `azure.yaml`", "Validation owns demo/evidence",
+            "after architecture and diagrams complete, with disjoint files",
+            "The conductor alone calls", "not filesystem sandboxes or authenticated proof",
+            "Successful completion requires nonempty successful checks",
+            "Parent/input fingerprints are held and checked by the helper", "reopen only the affected component",
+            "Exactly three normal approval gates", "No routine brief, architecture, challenge or starter approval",
+            "Composition requires `hack_workflow.check_approval`", "publication requires `current_packages`",
+            "verify the actual user action", "automatically delegate serial composition stages",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement.lower(), contract.lower())
+        conductor = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
+        self.assertIn("start <stage>", conductor)
+        self.assertIn("finish <stage> --result", conductor)
+        self.assertIn("reopen <stage> --reason", conductor)
+        for name in ("az-05-bicep", "az-06-application", "az-07-deployment", "az-08-validation"):
+            self.assertIn(name, conductor)
 
     def test_procedural_sources_are_skill_references_not_agents(self) -> None:
         skills = ROOT / ".github" / "skills"
@@ -1086,16 +1183,20 @@ class CustomizationTests(unittest.TestCase):
                 if path.name.startswith("historical-") or path.name == "oilgas-legacy-input.md":
                     continue
                 with self.subTest(file=str(path.relative_to(ROOT))):
-                    self.assertNotRegex(path.read_text(encoding="utf-8"), r"az[-:]0[2-8](?:[-:]|b-)")
+                    references = re.findall(r"az[-:]0[2-8][-\w:]*", path.read_text(encoding="utf-8"))
+                    self.assertFalse(set(references) - {
+                        "az-02-requirements", "az-03-architecture", "az-04-diagrams", "az-05-bicep",
+                        "az-06-application", "az-07-deployment", "az-08-validation",
+                    }, references)
                     self.assertNotRegex(
                         path.read_text(encoding="utf-8"),
                         r"(?:Deploy|Development|Validation|Bicep) agent",
                     )
 
-    def test_vscode_agents_own_execution_and_never_auto_start_composition(self) -> None:
+    def test_conductor_auto_composes_only_after_actual_suitability_approval(self) -> None:
         text = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
         for phrase in (
-            "directly in this VS Code context",
+            "Copilot-native `task`",
             "portal_status.py",
             "portal relays explicit milestone decisions to this VS Code session",
             "Do not approve",
@@ -1106,7 +1207,7 @@ class CustomizationTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
         contract = (ROOT / ".github" / "skills" / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("scenario process must not start composition automatically", contract)
+        self.assertIn("starts composition automatically only after actual suitability approval", contract)
         self.assertIn("reviewed fingerprint", contract)
         self.assertIn("separate explicit event-deployment request", contract)
 

@@ -20,12 +20,15 @@ backend, the app uses that service. Otherwise, it can use local JSON seed
 files where appropriate. Covers project structure, data service patterns, container support, and
 azd integration.
 
-The scenario orchestrator performs application development directly in its own
-context. Read the [companion application reference](./app-creation-SKILL.md)
+The application specialist `az-06-application` performs the contracted development task.
+Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md):
+own src/tests/data and application scripts, not infra/azure.yaml or shared progress.
+Return azure.yaml wiring and shared implementation-plan proposals for serialized bicep/conductor integration.
+Read the [companion application reference](./app-creation-SKILL.md)
 for real Foundry invocation and
 [preserved development patterns](./references/historical-development.md) as
 needed. Historical role declarations, tool lists and handoffs are inactive;
-never invoke a development agent. Follow the
+never invoke nested agents. Follow the
 [workflow contract](../hack-builder-workflow/SKILL.md), and keep local-only
 portal preparation separate from authorized Azure deployment.
 
@@ -43,7 +46,7 @@ time budget. If the confirmed brief genuinely needs a complex workflow, implemen
 
 Use the following sequence in the existing scenario context:
 
-1. Reuse the confirmed brief, design and dated evidence. Create a short app contract in the implementation
+1. Reuse the confirmed brief, design and dated evidence. Return a short app contract for the shared implementation
    plan: primary workflow and output, required roles/actions, inputs and protected data, real Foundry/tool path,
    persistence, hosting, configuration and acceptance checks. Map each requirement to a component and test.
    Audit supplied files and referenced attachments early; report missing originals and continue independent work

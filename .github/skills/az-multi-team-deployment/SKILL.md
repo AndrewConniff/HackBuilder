@@ -10,8 +10,9 @@ description: >
 
 Use this skill to plan manifests after scenario approval, or to execute a
 **separate explicit event-deployment request**. Team count alone is not rollout
-consent. The scenario orchestrator remains the only owner of actual Azure deployment,
-executing deployment skills directly in its own context.
+consent. The conductor remains the user-facing owner of actual Azure deployment,
+delegating bounded deployment/validation tasks under the
+[delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 
 Reference deployment never uses this manifest. Package authoring may finish
 with all targets `planned`; only requested event rollout requires live success.
@@ -119,8 +120,11 @@ When one team fails:
 1. Stop before deploying the next team.
 2. Preserve successful team environments and deployment state.
 3. Record the failed team ID, phase, and remediation in the manifest.
-4. Present the error and ask the user whether to retry, continue with later
-   teams, or stop. Never choose automatically.
+4. Apply [phase persistence and repair](
+   ../hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair).
+   Diagnose, coordinate owner repairs, revalidate and retry that team within its existing approved scope until
+   acceptance passes. Ask only for a genuine external blocker, missing authority or scope decision;
+   never skip a failed team or broaden its scope automatically.
 5. Never redirect a later team to the failed team's resource group.
 
 Do not delete or recreate resource groups without explicit user approval.

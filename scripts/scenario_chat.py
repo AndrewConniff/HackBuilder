@@ -15,14 +15,116 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import agent_workflow
 from portal_status import ROOT, STAGES, STATUSES, scenario_state, state_directory, write_json
 
 LOG = logging.getLogger(__name__)
+ACTIVITY_LABELS = {
+    "view": "Reviewing solution information",
+    "read_file": "Reviewing solution information",
+    "rg": "Finding relevant solution information",
+    "glob": "Finding relevant solution information",
+    "apply_patch": "Updating the solution",
+    "edit": "Updating the solution",
+    "create": "Updating the solution",
+    "powershell": "Processing a solution task",
+    "bash": "Processing a solution task",
+    "task": "Working with a specialist",
+    "web_search": "Checking service guidance",
+    "web_fetch": "Checking service guidance",
+}
 HANDOFF = re.compile(
     r"Follow the attached (scenario|scoping|composition|deployment-review) handoff for "
     r"([a-z0-9]+(?:-[a-z0-9]+)*). Report progress to portal_status\.py\."
     r"(?: [AF]BC Builder chat trace: ([a-f0-9]{32})\.)?"
 )
+UNSAFE_COMMENTARY = re.compile(
+    r"(?i)(?:https?://|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}|"
+    r"(?:[a-z]:\\|\\\\|/[\w.-]+/)|`|"
+    r"\b(?:password|passwd|secret|token|api[\s_-]*key|connection[\s_-]*string)\b|"
+    r"\b[A-Za-z0-9_+/=-]{48,}\b)"
+)
+
+
+def public_commentary(event: dict) -> dict | None:
+    data = event.get("data") or {}
+    content = data.get("content")
+    if (event.get("agentId") or data.get("phase") != "commentary" or not isinstance(content, str)
+            or not content.strip() or len(content) > 400 or "\n" in content or "\r" in content
+            or UNSAFE_COMMENTARY.search(content)):
+        return None
+    timestamp = datetime.fromisoformat(event["timestamp"])
+    if timestamp.tzinfo is None or timestamp > datetime.now(timezone.utc):
+        return None
+    return {"summary": content.strip(), "observedAtUtc": timestamp.isoformat()}
+
+class ActivityReader:
+    """Observe metadata from an exactly linked chat without returning its transcript."""
+
+    def __init__(self) -> None:
+        self.sessions: dict[tuple, dict] = {}
+
+    def observe(self, root: Path, slug: str, session: dict, *, storage: Path | None = None,
+                history: Path | None = None) -> dict:
+        editor_id = str(uuid.UUID(session["editorSessionId"]))
+        sdk_id = str(uuid.UUID(session["sdkSessionId"]))
+        storage = storage if storage is not None else editor_storage()
+        history = history if history is not None else Path.home() / ".copilot" / "session-state"
+        if session_metadata(storage / editor_id, root.resolve()) != sdk_id:
+            raise ValueError("Linked chat identity no longer matches this workspace.")
+        path = history / sdk_id / "events.jsonl"
+        stat = path.stat()
+        key = (str(root.resolve()), slug, editor_id, sdk_id, session.get("traceId"), stat.st_dev, stat.st_ino)
+        state = self.sessions.get(key)
+        if state is None or stat.st_size < state["offset"]:
+            evidence = history_evidence(path, sdk_id, root, slug, "scenario", session.get("traceId"))
+            if evidence is None:
+                raise ValueError("Linked chat does not have matching scenario handoff evidence.")
+            state = {"offset": max(0, stat.st_size - 1024 * 1024), "events": [], "latestCommentary": None}
+            self.sessions = {name: value for name, value in self.sessions.items()
+                             if name[:4] != key[:4]}
+            self.sessions[key] = state
+        with path.open("rb") as stream:
+            if stat.st_size - state["offset"] > 1024 * 1024:
+                state["offset"] = stat.st_size - 1024 * 1024
+            stream.seek(state["offset"])
+            if state["offset"]:
+                stream.seek(state["offset"] - 1)
+                if stream.read(1) != b"\n":
+                    stream.readline()
+            while stream.tell() < stat.st_size:
+                start = stream.tell()
+                line = stream.readline()
+                if not line.endswith(b"\n"):
+                    stream.seek(start)
+                    break
+                event = json.loads(line)
+                if event.get("type") == "user.message":
+                    state["latestCommentary"] = None
+                elif event.get("type") == "assistant.message" and not event.get("agentId"):
+                    data = event.get("data") or {}
+                    if data.get("phase") == "commentary" and data.get("content"):
+                        commentary = public_commentary(event)
+                        if commentary is not None:
+                            state["latestCommentary"] = commentary
+                    elif data.get("phase") in {"final", "final_answer"}:
+                        state["latestCommentary"] = None
+                if event.get("type") != "tool.execution_start":
+                    continue
+                data = event.get("data") or {}
+                label = ACTIVITY_LABELS.get(data.get("toolName"))
+                if label is None:
+                    continue
+                timestamp = datetime.fromisoformat(event["timestamp"])
+                if timestamp.tzinfo is None or timestamp > datetime.now(timezone.utc):
+                    continue
+                state["events"].append({"summary": label, "observedAtUtc": timestamp.isoformat()})
+                state["events"] = state["events"][-5:]
+            state["offset"] = stream.tell()
+        events = list(state["events"])
+        return {"status": "unknown", "source": "linked-chat", "events": events,
+                **({"latestCommentary": state["latestCommentary"]} if state["latestCommentary"] else {}),
+                **({"lastSignal": "tool", "observedAtUtc": events[-1]["observedAtUtc"]} if events else {})}
 
 
 def editor_storage() -> Path:
@@ -82,6 +184,7 @@ def history_evidence(
     latest = None
     matched_trace = None
     scope_evidence = "original-handoff"
+    integrated = phase == "scenario" and (scenario_state(root, slug) / agent_workflow.FILE).is_file()
     reference = (root / "generated-scenarios" / slug / "01-requirements.md").resolve()
     command_pattern = re.compile(rf"portal_status\.py[\"']?\s+[\"']?{re.escape(slug)}(?:[\"']?\s|$)")
     with path.open(encoding="utf-8") as stream:
@@ -127,7 +230,7 @@ def history_evidence(
                     stage = report.get("stage")
                     if (report.get("schemaVersion") != 1 or report.get("projectSlug") != slug
                             or stage not in STAGES or report.get("status") not in STATUSES
-                            or stage.startswith("hack-") != (phase == "composition")):
+                            or (not integrated and stage.startswith("hack-") != (phase == "composition"))):
                         continue
                     timestamp = datetime.fromisoformat(report["updatedAtUtc"]).astimezone(timezone.utc).isoformat()
                     latest = max(latest or timestamp, timestamp)

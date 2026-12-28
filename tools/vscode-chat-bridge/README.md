@@ -17,6 +17,14 @@ Restart the portal after updating its backend, and install the new bridge in the
 Version **0.4.2** clarifies that a portal message's actual user text is a response in the existing chat.
 Dispatch itself grants no authority; the agent must reconcile that response and earlier scoped decisions.
 
+Version **0.4.3** supports the canonical focused-agent workflow in one conductor conversation.
+The portal displays tasks and three normal reviews: deploy Azure, scenario functional and suitable,
+and push GitHub. Explicit approval messages carry the exact current fingerprint and full reviewed scope.
+The bridge validates that context and tells the conductor to verify it and the actual user response again.
+It never records approval, dispatches tasks on a poll, runs cloud operations or creates a replacement chat.
+Complete imported intake needs no extra brief, architecture or composition-start gate; after actual suitability
+approval the conductor delegates composition automatically. Legacy scoping and manual composition remain compatible.
+
 ## Portal messaging
 
 Version **0.3.0** adds `/message` to relay explicit portal conversation input to the existing scenario or composition
@@ -24,6 +32,8 @@ session. Install the updated bridge and run **Developer: Restart Extension Host*
 The portal checks the running version before submitting. Existing brief continuation remains compatible.
 
 Message text stays in a bounded scenario/phase-local JSON file, not in the extension URI.
+Ordinary text is limited to 8,000 characters; full workflow review messages to 48,000 characters,
+with a 256 KiB local record cap. Oversized scope is rejected, never truncated.
 The bridge checks the file, request ID, phase, slug, delivery state and exact saved native session link before dispatch.
 It uses the same native opener, editor-tab guard, submit API and per-request ledger as brief continuation.
 Phase-scoped ledgers prevent replay without confusing scenario replies with composition replies.
@@ -39,7 +49,7 @@ Brief confirmation still uses the existing fingerprint-bound controls. Dispatch 
 
 ## Setup
 
-The repository includes `scenario-chat-0.4.2.vsix` alongside the bridge source.
+The repository includes `scenario-chat-0.4.3.vsix` alongside the bridge source.
 It is not an automatically installed Marketplace dependency.
 Cloning the repository, starting the portal, accepting recommended extensions or running the system-tools
 installer does **not** install it. A passing System tool check does not verify bridge installation or activation.
@@ -49,7 +59,7 @@ saved brief changes and portal messages require it.
 Use VS Code **1.143+** and a trusted local Windows workspace.
 The documented path is not a WSL, Remote SSH, container or browser-only editor setup.
 In the VS Code window containing this repository, run **Extensions: Install from VSIX** and select
-`tools\vscode-chat-bridge\scenario-chat-0.4.2.vsix`.
+`tools\vscode-chat-bridge\scenario-chat-0.4.3.vsix`.
 Install into the same local VS Code profile that owns the existing scenario conversation.
 Run **Developer: Restart Extension Host**, or **Developer: Reload Window** if activation still has not occurred.
 Keep the repository open and trusted. Review browser/editor permission prompts for extension URIs yourself.
@@ -73,7 +83,7 @@ Stop if packaging fails; resolve the reported dependency, network or policy erro
 ### Verify installation and delivery
 
 1. In that window's Extensions view, search `@id:fbcbuilder.scenario-chat`.
-   Confirm **FBC Builder Scenario Chat**, version **0.4.2**, is installed and enabled in the current profile.
+   Confirm **FBC Builder Scenario Chat**, version **0.4.3**, is installed and enabled in the current profile.
    The former publisher's extension is not a substitute.
 1. Optionally check installation from PowerShell:
 
@@ -81,7 +91,7 @@ Stop if packaging fails; resolve the reported dependency, network or policy erro
    code --list-extensions --show-versions | Select-String '^fbcbuilder\.scenario-chat@'
    ```
 
-   Expected output is `fbcbuilder.scenario-chat@0.4.2`.
+   Expected output is `fbcbuilder.scenario-chat@0.4.3`.
    For a named profile, add `--profile "Your profile name"` to the `code` command.
    This checks installation, not activation or successful delivery; the editor window is authoritative.
 1. For a scenario with an existing chat, select **Open scenario chat** in the portal.
@@ -150,7 +160,9 @@ A dispatch receipt acknowledges only the editor command, not agent execution or 
 Actual progress still comes from the scenario agent's reports. Azure/deployment and suitability gates are unchanged.
 
 Links are stored under the scenario's local portal state, not the reference or exported learner materials.
-The reference and composition contexts remain separate. The portal exposes only one scenario-chat navigation action.
+Initialized multi-agent workflows retain the conductor chat for reference and delegated composition reports.
+Legacy reference and manually opened composition chats remain separate with their original history.
+The portal exposes only one scenario-chat navigation action.
 If a saved link must be corrected, use the editor linking command; the portal never offers a replacement chat.
 History and session-only permissions are not copied. Existing approvals remain subject to their actual scope.
 

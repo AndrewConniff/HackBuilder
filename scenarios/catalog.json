@@ -3,6 +3,114 @@
   "scenarios": [
     {
       "schemaVersion": 1,
+      "id": "2nd-lamna-healthcare",
+      "title": "Lamna Healthcare Appointment Reminders",
+      "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",
+      "industry": "Healthcare / Life Sciences",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "container-registry",
+        "monitor",
+        "managed-identity"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability",
+        "safe-delivery"
+      ],
+      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "patient access",
+        "operations"
+      ],
+      "manifestDigest": "0ec5836a714368476512885dcea10f6bb80a4bb7297b05052fc2c00d070cfc2e"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "3rd-proseware",
+      "title": "Proseware Schedule Variance Analysis",
+      "summary": "A synthetic Media & Communications scenario that compares optimised and published staffing schedules with deterministic logic, grounded AI interpretation and named human review.",
+      "industry": "Media & Communications",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "cosmos-db",
+        "managed-identity"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability",
+        "safe-delivery"
+      ],
+      "artifacts": [
+        "01-requirements.md"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "operations",
+        "workforce management"
+      ],
+      "manifestDigest": "dac9c82bae711a6b420abc64da3defb3b6479aef07eba07e67a25435f36696bd"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "contoso-business",
+      "title": "Contoso Business Social Listening",
+      "summary": "A synthetic Retail social listening workflow that routes feedback, requires Teams approval and protects against unsafe publishing.",
+      "industry": "Retail & Consumer Goods",
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "01-requirements.md"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "sales",
+        "marketing"
+      ],
+      "manifestDigest": "db3b91641892e5a9f3ce4234668308a9d9446a81953c1193b9b777866abf02f3"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "harbor-pine-sample-data2",
+      "title": "Harbor & Pine Outfitters Social Listening",
+      "summary": "Synthetic Retail; public HTTPS-only app ingress proposed; local approval; no live Teams/social integrations.",
+      "industry": "Retail & Consumer Goods",
+      "services": [],
+      "domains": [],
+      "artifacts": [
+        "01-requirements.md",
+        "02-architecture-assessment.md",
+        "04-implementation-plan.md",
+        "03-architect-diagram.png",
+        "04-runtime-diagram.png",
+        "scripts",
+        "src"
+      ],
+      "source": null,
+      "metadataStatus": "needs-review",
+      "businessUnits": [
+        "sales",
+        "marketing"
+      ],
+      "manifestDigest": "f6724306e8acdaead023bfc354da434ab796e6230c7c643daf155c3c5cc6caab"
+    },
+    {
+      "schemaVersion": 1,
       "id": "2nd-contoso-fbc",
       "title": "Contoso Claims First Review",
       "summary": "Processes synthetic home, motor and travel claim packets into cited handler recommendations with human-controlled payouts and versioned storm rules.",
@@ -40,48 +148,10 @@
     },
     {
       "schemaVersion": 1,
-      "id": "2nd-lamna-healthcare",
-      "title": "Lamna Healthcare Appointment Reminders",
-      "summary": "A synthetic health-provider workflow that cleans patient data, predicts no-show risk, plans consent-safe multilingual reminders and requires named human approval.",
-      "industry": "Healthcare / Life Sciences",
-      "services": [
-        "foundry",
-        "storage",
-        "container-apps",
-        "container-registry",
-        "managed-identity"
-      ],
-      "domains": [
-        "identity",
-        "data-protection",
-        "observability",
-        "safe-delivery"
-      ],
-      "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "curated",
-      "businessUnits": [
-        "patient access",
-        "operations"
-      ],
-      "manifestDigest": "f15751df766acfe3b6ee43963a7d223e75f09a9252b23123494b44be5bab7082"
-    },
-    {
-      "schemaVersion": 1,
       "id": "2nd-lamna-healthcome",
       "title": "2nd lamna healthcome",
       "summary": "Locally discovered reference. Review its architecture and metadata before adapting.",
       "industry": null,
-      "businessUnits": null,
       "services": [],
       "domains": [],
       "artifacts": [
@@ -89,6 +159,7 @@
       ],
       "source": null,
       "metadataStatus": "needs-review",
+      "businessUnits": null,
       "manifestDigest": "21d62072077efd410625b113134112bc9bb8d3216e6c005565a3c17cd0a87ed2"
     },
     {
@@ -128,48 +199,6 @@
         "workforce management"
       ],
       "manifestDigest": "309a44b97d3edf1464acfe9714ecfc7b7a47ee9db8468c5f205cca58539e54fd"
-    },
-    {
-      "schemaVersion": 1,
-      "id": "harbor-pine-sample-data2",
-      "title": "Harbor & Pine Social Listening",
-      "summary": "A retail marketing workflow that safely triages synthetic social feedback with grounded replies and human escalation.",
-      "industry": "Retail & Consumer Goods",
-      "services": [
-        "foundry",
-        "storage",
-        "container-apps",
-        "container-registry",
-        "managed-identity",
-        "monitor"
-      ],
-      "domains": [
-        "identity",
-        "data-protection",
-        "observability"
-      ],
-      "artifacts": [
-        "01-requirements.md",
-        "02-architecture-assessment.md",
-        "04-implementation-plan.md",
-        "03-architect-diagram.png",
-        "04-runtime-diagram.png",
-        "azure.yaml",
-        "infra",
-        "src"
-      ],
-      "source": null,
-      "metadataStatus": "curated",
-      "businessUnits": [
-        "sales",
-        "marketing"
-      ],
-      "pillars": [
-        "reliability",
-        "security",
-        "operational-excellence"
-      ],
-      "manifestDigest": "2404df3cd681195fbe4faedc7772ba30a9ecc9a130bec55c182150a08db7c500"
     },
     {
       "schemaVersion": 1,
