@@ -91,6 +91,7 @@ Before starting, sign in to Azure and GitHub. The **Connections** panel checks t
 subscription and active GitHub CLI account independently. Each **Connect** button opens a separate VS Code
 agent chat to guide sign-in; complete it there, then check again. These observations do not prove an individual
 agent session has access, confirm azd sign-in, or authorize deployment or publication.
+The last result remains in the current browser tab across refreshes until the tab closes; recheck after switching accounts.
 
 The progress board shows each stage's latest reported status, current-stage update and next stages where reported.
 Expand **Stage details** for its purpose and reported update or next action. The completed scenario

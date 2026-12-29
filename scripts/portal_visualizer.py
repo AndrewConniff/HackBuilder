@@ -41,7 +41,7 @@ import scenario_work
 import skillable_test_preview
 from portal_status import ROOT, STAGES, prerequisite_conflicts, scenario_state, state_directory, write_json
 
-VERSION = 51
+VERSION = 52
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}

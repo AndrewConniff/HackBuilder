@@ -50,7 +50,8 @@ class Element {
   close() { this.open = false; }
 }
 
-async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
+async function portal({ saved = null, dark = false, storageError = null, sessionError = null,
+  sessionData = new Map(), items = [], files = [],
   patterns = catalogPatterns, backendVersion = 51, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
@@ -129,6 +130,11 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       getItem(key) { if (storageError) throw storageError; return storage.get(key) ?? null; },
       setItem(key, value) { if (storageError) throw storageError; storage.set(key, value); },
       removeItem(key) { if (storageError) throw storageError; storage.delete(key); },
+    },
+    sessionStorage: {
+      getItem(key) { if (sessionError) throw sessionError; return sessionData.get(key) ?? null; },
+      setItem(key, value) { if (sessionError) throw sessionError; sessionData.set(key, value); },
+      removeItem(key) { if (sessionError) throw sessionError; sessionData.delete(key); },
     },
     console: { warn: (...args) => warnings.push(args) },
     Option: function (name, value) { this.textContent = name; this.value = value; },
@@ -345,7 +351,7 @@ test("Connection checks and sign-in chats are independently requested", async ()
   assert.match(ui.get("connection-azure-status").textContent, /user@example\.test.*Test subscription/);
   assert.equal(ui.get("connection-azure-indicator").dataset.state, "connected");
   assert.equal(ui.get("connection-azure-indicator").textContent, "✓");
-  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: connection check passed");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: last connection check passed");
   await ui.connectionAction("github", "check");
   assert.match(ui.get("connection-github-status").textContent, /test-user/);
   assert.equal(ui.get("connection-github-indicator").dataset.state, "connected");
@@ -371,9 +377,42 @@ test("A failed connection check remains visible without changing the other accou
   assert.match(ui.get("connection-azure-status").textContent, /Connection check failed: CLI unavailable/);
   assert.equal(ui.get("connection-azure-indicator").dataset.state, "failed");
   assert.equal(ui.get("connection-azure-indicator").textContent, "!");
-  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: connection check failed");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: last connection check failed");
   assert.match(ui.get("connection-github-status").textContent, /test-user/);
   assert.equal(ui.get("connection-github-indicator").dataset.state, "connected");
+});
+
+test("Connection observations survive reload only in the same tab and are invalidated by sign-in", async () => {
+  const sessionData = new Map();
+  const first = await portal({ sessionData, connectionFailure: "github" });
+  await first.connectionAction("azure", "check");
+  await first.connectionAction("github", "check");
+  const saved = JSON.parse(sessionData.get("fbcbuilder-connection-azure"));
+  assert.equal(saved.account, "user@example.test");
+  assert.equal(saved.subscription, "Test subscription");
+  assert.ok(saved.checkedAt);
+  assert.deepEqual(Object.keys(JSON.parse(sessionData.get("fbcbuilder-connection-github"))).sort(),
+    ["checkedAt", "state"]);
+  const reloaded = await portal({ sessionData });
+  assert.equal(reloaded.get("connection-azure-indicator").dataset.state, "connected");
+  assert.match(reloaded.get("connection-azure-status").textContent, /Last checked.*may have changed/);
+  assert.equal(reloaded.get("connection-github-indicator").dataset.state, "failed");
+  assert.match(reloaded.get("connection-github-status").textContent, /Last connection check failed/);
+  assert.equal(reloaded.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await reloaded.connectionAction("azure", "chat");
+  assert.equal(sessionData.has("fbcbuilder-connection-azure"), false);
+  const otherTab = await portal();
+  assert.notEqual(otherTab.get("connection-azure-indicator").dataset.state, "connected");
+});
+
+test("Invalid or unavailable tab storage is reported without inventing a connection", async () => {
+  const invalid = await portal({ sessionData: new Map([["fbcbuilder-connection-azure", "{"]]) });
+  assert.match(invalid.get("connection-azure-status").textContent, /invalid; check again/);
+  assert.notEqual(invalid.get("connection-azure-indicator").dataset.state, "connected");
+  const blocked = await portal({ sessionError: { name: "SecurityError" } });
+  await blocked.connectionAction("github", "check");
+  assert.equal(blocked.get("connection-github-indicator").dataset.state, "connected");
+  assert.match(blocked.get("connection-support").textContent, /cannot be saved/);
 });
 
 test("Scenario loading is visible throughout startup and does not interrupt later polling", async () => {

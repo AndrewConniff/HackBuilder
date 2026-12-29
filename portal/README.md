@@ -331,8 +331,9 @@ Reported limitations remain visible in their original summaries.
 The **System prerequisites** panel shows the minimum shared builder/deployment checklist.
 The workspace-wide **Connections** panel separately checks the local Azure CLI account and subscription and
 the active GitHub CLI account, only when requested. Its connection buttons open separate VS Code agent chats
-to guide sign-in; the portal does not perform login. Check again afterward. The indicators do not establish
-agent-session access or azd authentication, and their results are not persisted.
+to guide sign-in; the portal does not perform login. Check again afterward. The last result and check time
+are saved in the current browser tab until it closes; they can become stale. The indicators do not establish
+agent-session access or azd authentication.
 Authorize read-only diagnostics, then select **Check prerequisites**.
 The default `builder` profile checks Python, Git, PowerShell, Azure CLI/Bicep and azd.
 SDKs, Python authoring packages, Graphviz, Docker, local Functions and load tools belong to selected work profiles,
@@ -392,6 +393,8 @@ history. The portal conversation also recognizes `delete the selected scenario` 
 The user must stop active scenario work, acknowledge that and type the exact slug. Standard adjacent
 `azd-projects` junctions are supported; unrecognized redirects are rejected. Azure resources and editor
 chat history are not deleted, so any deployed resources may continue incurring charges.
+On Windows, confirmed scenario deletion can clear read-only attributes on regular entries before removing them.
+Other permission failures are reported; read-only recovery does not follow redirected entries.
 
 The first handoff opens the scenario chat. The shared working-scenario selector has one **Open scenario chat** action,
 available across Build & validate, Create hack and System, including while work is running or approved.

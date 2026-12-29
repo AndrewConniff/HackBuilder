@@ -2694,6 +2694,57 @@ function systemButtons() {
     $(id).disabled = systemBusy || !$("system-consent").checked;
   }
 }
+function saveConnectionObservation(service, observation) {
+  try {
+    const key = `fbcbuilder-connection-${service}`;
+    if (observation === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify(observation));
+  } catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
+  }
+}
+function drawConnectionObservation(service, observation) {
+  const label = service === "azure" ? "Azure" : "GitHub";
+  const indicator = $(`connection-${service}-indicator`);
+  const passed = observation.state === "connected";
+  indicator.dataset.state = observation.state;
+  indicator.textContent = passed ? "✓" : "!";
+  indicator.setAttribute("aria-label", `${label}: last connection check ${passed ? "passed" : "failed"}`);
+  const checked = new Date(observation.checkedAt).toLocaleString();
+  $(`connection-${service}-status`).textContent = passed
+    ? `${label} CLI: ${observation.account}${service === "azure" ? `; subscription: ${observation.subscription}` : ""}. `
+      + `Last checked ${checked}; the account may have changed.`
+    : `Last connection check failed ${checked}; check again for details.`;
+}
+function restoreConnectionObservation(service) {
+  let saved;
+  try {
+    saved = sessionStorage.getItem(`fbcbuilder-connection-${service}`);
+  } catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
+    return;
+  }
+  if (saved === null) return;
+  let observation;
+  try { observation = JSON.parse(saved); }
+  catch (value) {
+    if (!(value instanceof SyntaxError)) throw value;
+    $(`connection-${service}-status`).textContent = "Saved connection result is invalid; check again.";
+    return;
+  }
+  if (!observation || !["connected", "failed"].includes(observation.state)
+      || typeof observation.checkedAt !== "string" || !Number.isFinite(Date.parse(observation.checkedAt))
+      || (observation.state === "connected" && (typeof observation.account !== "string"
+        || !observation.account.trim() || observation.account.length > 300
+        || (service === "azure" && (typeof observation.subscription !== "string"
+          || !observation.subscription.trim() || observation.subscription.length > 300))))) {
+    $(`connection-${service}-status`).textContent = "Saved connection result is invalid; check again.";
+    return;
+  }
+  drawConnectionObservation(service, observation);
+}
 async function connectionAction(service, action) {
   const check = $(`connection-${service}-check`);
   const chat = $(`connection-${service}-chat`);
@@ -2708,21 +2759,20 @@ async function connectionAction(service, action) {
   indicator.setAttribute("aria-label", `${label}: not checked`);
   status.textContent = action === "check" ? "Checking the local CLI account..." : "Opening VS Code...";
   try {
+    saveConnectionObservation(service, null);
     const result = await api(`/api/connections/${action}`, { service });
     if (action === "check") {
-      indicator.dataset.state = "connected";
-      indicator.textContent = "✓";
-      indicator.setAttribute("aria-label", `${label}: connection check passed`);
-    }
-    status.textContent = action === "chat" ? result.message
-      : service === "azure" ? `Azure CLI: ${result.account}; subscription: ${result.subscription}. `
-        + `Checked ${new Date().toLocaleTimeString()}.`
-        : `GitHub CLI: ${result.account}. Checked ${new Date().toLocaleTimeString()}.`;
+      const observation = { state: "connected", checkedAt: new Date().toISOString(), account: result.account,
+        ...(service === "azure" ? { subscription: result.subscription } : {}) };
+      drawConnectionObservation(service, observation);
+      saveConnectionObservation(service, observation);
+    } else status.textContent = result.message;
   } catch (value) {
     if (action === "check") {
       indicator.dataset.state = "failed";
       indicator.textContent = "!";
-      indicator.setAttribute("aria-label", `${label}: connection check failed`);
+      indicator.setAttribute("aria-label", `${label}: last connection check failed`);
+      saveConnectionObservation(service, { state: "failed", checkedAt: new Date().toISOString() });
     }
     status.textContent = action === "chat"
       ? `Sign-in chat could not be confirmed: ${value.message} Check VS Code before retrying.`
@@ -3330,6 +3380,7 @@ async function initialize() {
   importSupported = catalog.backendEngineVersion >= 50;
   const connectionsSupported = catalog.backendEngineVersion >= 51;
   for (const service of ["azure", "github"]) {
+    if (connectionsSupported) restoreConnectionObservation(service);
     for (const action of ["check", "chat"]) {
       const button = $(`connection-${service}-${action}`);
       button.disabled = !connectionsSupported;
