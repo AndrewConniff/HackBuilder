@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -41,7 +42,7 @@ import scenario_work
 import skillable_test_preview
 from portal_status import ROOT, STAGES, prerequisite_conflicts, scenario_state, state_directory, write_json
 
-VERSION = 52
+VERSION = 53
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -89,6 +90,53 @@ class Studio:
         self.lock = threading.RLock()
         self.system_check_lock = threading.Lock()
         self.activity_reader = scenario_chat.ActivityReader()
+        self.tab_condition = threading.Condition()
+        self.tab_streams: dict[str, queue.Queue] = {}
+        self.refresh_requests: dict[str, threading.Event] = {}
+
+    def register_tab(self) -> tuple[str, queue.Queue]:
+        tab_id = uuid.uuid4().hex
+        events = queue.Queue(maxsize=1)
+        with self.tab_condition:
+            self.tab_streams[tab_id] = events
+            self.tab_condition.notify_all()
+        return tab_id, events
+
+    def unregister_tab(self, tab_id: str) -> None:
+        with self.tab_condition:
+            self.tab_streams.pop(tab_id, None)
+
+    def request_tab_refresh(self) -> bool:
+        with self.tab_condition:
+            if not self.tab_condition.wait_for(lambda: bool(self.tab_streams), timeout=4):
+                return False
+            streams = list(reversed(list(self.tab_streams.values())))[:3]
+        for events in streams:
+            request_id = uuid.uuid4().hex
+            acknowledged = threading.Event()
+            with self.tab_condition:
+                self.refresh_requests[request_id] = acknowledged
+            try:
+                try:
+                    events.put_nowait(request_id)
+                except queue.Full:
+                    continue
+                if acknowledged.wait(timeout=3):
+                    return True
+            finally:
+                with self.tab_condition:
+                    self.refresh_requests.pop(request_id, None)
+        return False
+
+    def acknowledge_tab_refresh(self, request_id: object) -> bool:
+        if not isinstance(request_id, str):
+            raise ValueError("Invalid portal refresh request.")
+        with self.tab_condition:
+            acknowledged = self.refresh_requests.get(request_id)
+            if acknowledged is None:
+                return False
+            acknowledged.set()
+            return True
 
     def catalog(self) -> dict:
         value = scenario_catalog.read_json(self.root / "portal" / "catalog.json")
@@ -1859,6 +1907,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def tab_events(self) -> None:
+        tab_id, events = self.app.register_tab()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(b"retry: 1000\n: connected\n\n")
+            self.wfile.flush()
+            while True:
+                try:
+                    request_id = events.get(timeout=5)
+                    message = f"event: refresh-request\ndata: {request_id}\n\n".encode("ascii")
+                except queue.Empty:
+                    message = b": keepalive\n\n"
+                self.wfile.write(message)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        finally:
+            self.app.unregister_tab(tab_id)
+
     def do_GET(self) -> None:
         try:
             self.authorize()
@@ -1866,6 +1937,8 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(parsed.query)
             if parsed.path == "/api/health":
                 self.send(200, {"status": "ok", "workspace": str(self.app.root)})
+            elif parsed.path == "/api/portal-tab/events":
+                self.tab_events()
             elif parsed.path == "/api/catalog":
                 self.send(200, self.app.catalog())
             elif parsed.path == "/api/reuse-sources":
@@ -1932,6 +2005,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Send a JSON object.")
             if self.path == "/api/scenarios":
                 self.send(201, self.app.save_brief(data))
+            elif self.path == "/api/portal-tab/request-refresh":
+                self.send(200, {"delivered": self.app.request_tab_refresh()})
+            elif self.path == "/api/portal-tab/acknowledge":
+                self.send(200, {"accepted": self.app.acknowledge_tab_refresh(data.get("requestId"))})
             elif self.path == "/api/adapt":
                 self.send(201, self.app.create_adaptation(data))
             elif self.path == "/api/import":

@@ -79,6 +79,36 @@ class VisualizerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Choose Azure or GitHub"):
             self.studio.connect_chat("other")
 
+    def test_tab_refresh_requires_a_live_tab_acknowledgement(self) -> None:
+        tab_id, events = self.studio.register_tab()
+        result = []
+        worker = threading.Thread(target=lambda: result.append(self.studio.request_tab_refresh()))
+        worker.start()
+        request_id = events.get(timeout=2)
+        self.assertTrue(self.studio.acknowledge_tab_refresh(request_id))
+        worker.join(timeout=2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual([True], result)
+        self.assertFalse(self.studio.acknowledge_tab_refresh(request_id))
+        self.studio.unregister_tab(tab_id)
+        self.assertFalse(self.studio.tab_streams)
+
+    def test_unresponsive_tab_does_not_claim_refresh_was_delivered(self) -> None:
+        tab_id, events = self.studio.register_tab()
+        result = []
+        worker = threading.Thread(target=lambda: result.append(self.studio.request_tab_refresh()))
+        worker.start()
+        request_id = events.get(timeout=2)
+        worker.join(timeout=5)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual([False], result)
+        self.assertFalse(self.studio.acknowledge_tab_refresh(request_id))
+        self.studio.unregister_tab(tab_id)
+
+    def test_no_connected_tab_does_not_claim_a_refresh(self) -> None:
+        with patch.object(self.studio.tab_condition, "wait_for", return_value=False):
+            self.assertFalse(self.studio.request_tab_refresh())
+
     def test_chat_activity_requires_matching_link_and_is_never_live_status(self) -> None:
         folder = self.save()
         session = str(uuid.uuid4())

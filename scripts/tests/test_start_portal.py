@@ -141,6 +141,7 @@ class PortalStartupTests(unittest.TestCase):
                     patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
                     patch.object(sys, "argv", ["start_portal.py", "--hook"]),
                     patch.object(launcher, "ensure_portal", return_value=self.config),
+                    patch.object(launcher, "request_existing_tab", return_value=False),
                     patch.object(launcher.webbrowser, "open", return_value=True),
                     contextlib.redirect_stderr(error),
                     contextlib.redirect_stdout(io.StringIO()),
@@ -275,12 +276,53 @@ class PortalStartupTests(unittest.TestCase):
             patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
             patch.object(launcher, "environment_notice", return_value=None),
             patch.object(launcher, "ensure_portal", return_value=self.config),
+            patch.object(launcher, "request_existing_tab", return_value=False),
             patch.object(launcher.webbrowser, "open", return_value=True) as browser,
             contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             self.assertEqual(0, launcher.main())
         browser.assert_called_once_with("http://127.0.0.1:8765/#create")
         self.assertIn("http://127.0.0.1:8765/#create", output.getvalue())
+
+    def test_launcher_requests_refresh_in_existing_tab_without_opening_another(self) -> None:
+        with (
+            patch("sys.argv", ["start_portal.py"]),
+            patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+            patch.object(launcher, "environment_notice", return_value=None),
+            patch.object(launcher, "ensure_portal", return_value=self.config),
+            patch.object(launcher, "request_existing_tab", return_value=True),
+            patch.object(launcher.webbrowser, "open") as browser,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(0, launcher.main())
+        browser.assert_not_called()
+        self.assertIn("refresh request was sent", output.getvalue())
+
+    def test_tab_request_failure_does_not_open_an_uncertain_second_tab(self) -> None:
+        with (
+            patch("sys.argv", ["start_portal.py"]),
+            patch.dict(os.environ, {"FBCBUILDER_PORTAL_JOB": "0", "HACKBUILDER_PORTAL_JOB": "0"}),
+            patch.object(launcher, "environment_notice", return_value=None),
+            patch.object(launcher, "ensure_portal", return_value=self.config),
+            patch.object(launcher, "request_existing_tab", side_effect=RuntimeError("Cannot confirm tab")),
+            patch.object(launcher.webbrowser, "open") as browser,
+            contextlib.redirect_stderr(io.StringIO()) as output,
+        ):
+            self.assertEqual(1, launcher.main())
+        browser.assert_not_called()
+        self.assertIn("Cannot confirm tab", output.getvalue())
+
+    def test_tab_request_checks_server_response(self) -> None:
+        client = Mock()
+        response = Mock(status=200)
+        response.read.return_value = b'{"delivered": true}'
+        client.getresponse.return_value = response
+        with patch.object(launcher.http.client, "HTTPConnection", return_value=client):
+            self.assertTrue(launcher.request_existing_tab(self.config))
+            response.read.return_value = b'{"delivered": "yes"}'
+            with self.assertRaisesRegex(ValueError, "Invalid portal tab response"):
+                launcher.request_existing_tab(self.config)
+        self.assertEqual("/api/portal-tab/request-refresh", client.request.call_args.args[1])
 
     def test_restart_stops_first_and_never_starts_if_stop_fails(self) -> None:
         with (
@@ -306,6 +348,7 @@ class PortalStartupTests(unittest.TestCase):
             patch.object(launcher, "environment_notice", return_value=None),
             patch.object(launcher, "ensure_portal",
                          side_effect=lambda: (operations.append("start"), self.config)[1]),
+            patch.object(launcher, "request_existing_tab", return_value=False),
             patch.object(launcher.webbrowser, "open", return_value=True) as browser,
             contextlib.redirect_stdout(io.StringIO()),
         ):
@@ -559,6 +602,7 @@ assert title.value == "FBC Builder - Browser App Runtime"
             patch.dict(os.environ, {"HACKBUILDER_PORTAL_JOB": "0"}),
             patch("sys.argv", ["start_portal.py", "--hook"]),
             patch.object(launcher, "ensure_portal", return_value=self.config),
+            patch.object(launcher, "request_existing_tab", return_value=False),
             patch.object(launcher.webbrowser, "open", return_value=True) as browser,
             contextlib.redirect_stdout(output),
         ):
@@ -573,6 +617,7 @@ assert title.value == "FBC Builder - Browser App Runtime"
             patch.dict(os.environ, {"HACKBUILDER_PORTAL_JOB": "0"}),
             patch("sys.argv", ["start_portal.py", "--hook"]),
             patch.object(launcher, "ensure_portal", return_value=self.config),
+            patch.object(launcher, "request_existing_tab", return_value=False),
             patch.object(launcher.webbrowser, "open", return_value=False),
             contextlib.redirect_stderr(output),
         ):

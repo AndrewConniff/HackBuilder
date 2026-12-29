@@ -472,7 +472,9 @@ python scripts\start_portal.py
 ```
 
 The launcher starts a local server or reuses a healthy, compatible server for this workspace,
-then opens the Create scenario homepage at its loopback address.
+then opens the Create scenario homepage at its loopback address when no portal tab responds.
+If an existing tab responds, it shows a refresh request instead. Choose whether to refresh:
+reloading discards unsaved drafts. Your browser may not bring that tab to the foreground.
 Saved publication reviews remain available in Skillable Deploy.
 Restored completed reviews are collapsed and show their recorded source; older reviews may not have source details.
 Use the address the launcher opens; do not expose the portal on a public interface.
@@ -489,7 +491,7 @@ To stop or restart the local portal from the repository root, use:
 .\Restart-FBCBuilder.cmd
 ```
 
-Restart stops the verified portal, starts it again and opens the browser.
+Restart stops the verified portal, starts it again and requests a refresh in an existing tab or opens a new one.
 Finish any in-flight portal action first; scenario chats and Azure resources are not stopped or changed.
 The launchers verify the recorded listener, process, workspace and user before stopping it.
 If ownership cannot be established, they report the problem and leave the process running.

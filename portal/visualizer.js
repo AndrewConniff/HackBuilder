@@ -173,6 +173,21 @@ function initializeAppearance() {
   });
 }
 
+function listenForPortalRefresh() {
+  const notice = $("portal-refresh-request");
+  $("portal-refresh-confirm").addEventListener("click", () => location.reload());
+  $("portal-refresh-dismiss").addEventListener("click", () => { notice.hidden = true; });
+  const events = new EventSource("/api/portal-tab/events");
+  events.addEventListener("refresh-request", async (event) => {
+    notice.hidden = false;
+    notice.scrollIntoView({ block: "nearest" });
+    try {
+      const result = await api("/api/portal-tab/acknowledge", { requestId: event.data });
+      if (!result.accepted) notice.hidden = true;
+    } catch (value) { error(value); }
+  });
+}
+
 async function api(url, body) {
   let response;
   try {
@@ -3377,6 +3392,7 @@ async function initialize() {
   if (!Number.isInteger(catalog.backendEngineVersion) || catalog.backendEngineVersion < 20) {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
+  if (catalog.backendEngineVersion >= 53) listenForPortalRefresh();
   importSupported = catalog.backendEngineVersion >= 50;
   const connectionsSupported = catalog.backendEngineVersion >= 51;
   for (const service of ["azure", "github"]) {

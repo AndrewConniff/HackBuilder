@@ -43,6 +43,15 @@
   <main>
     <p id="theme-notice" class="muted" role="status" hidden></p>
     <p id="error" role="alert" hidden></p>
+    <section id="portal-refresh-request" class="editor-notice" aria-labelledby="portal-refresh-title"
+      aria-live="polite" hidden>
+      <h2 id="portal-refresh-title">Refresh this portal tab?</h2>
+      <p>The portal was opened again. Refreshing this page discards unsaved drafts.</p>
+      <div class="actions">
+        <button id="portal-refresh-confirm" type="button">Refresh page</button>
+        <button id="portal-refresh-dismiss" type="button" class="secondary">Keep current page</button>
+      </div>
+    </section>
     <details class="connections" open>
       <summary>Connections
         <span class="connection-summary-status">Azure <span id="connection-azure-indicator"

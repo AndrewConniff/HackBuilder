@@ -384,6 +384,8 @@ On Windows, a newly started portal opens a console titled **FBC Builder - Browse
 Keep that window open while using the browser app; closing it stops the portal. You can minimize it.
 The console shows a static runtime notice; diagnostic output continues to go to the portal's `server.log`.
 Opening the launcher again reuses the existing healthy runtime rather than opening another runtime console.
+It asks an existing portal tab to refresh, with confirmation because reloading discards unsaved drafts.
+The browser may leave that tab in the background. If no tab responds, the launcher opens a new one.
 Use `Stop-FBCBuilder.cmd` or `Restart-FBCBuilder.cmd` to stop or restart the verified portal for this workspace.
 They do not stop scenario chats or change Azure resources. Finish in-flight portal requests first.
 If the recorded process, listener or user cannot be verified, the command reports the issue without stopping it.

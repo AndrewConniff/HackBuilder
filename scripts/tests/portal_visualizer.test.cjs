@@ -64,7 +64,7 @@ async function portal({ saved = null, dark = false, storageError = null, session
   testPreviewWait = null, testSavedPublication = null,
   savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
-  testStatusWait = null, testPublicationFailure = false, connectionFailure = null,
+  testStatusWait = null, testPublicationFailure = false, connectionFailure = null, refreshAck = true,
   testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
   clipboardFailure = false, testPreviewResult = {
     previewId: "a".repeat(32), eligible: true, files: ["README.md"], resources: [],
@@ -105,7 +105,8 @@ async function portal({ saved = null, dark = false, storageError = null, session
   const warnings = [];
   const copied = [];
   const intervals = [];
-  const location = { hash };
+  const eventStreams = [];
+  const location = { hash, reloads: 0, reload() { this.reloads++; } };
   let systemReport = null;
   let systemIdentity = null;
   const findElement = (id) => {
@@ -145,6 +146,10 @@ async function portal({ saved = null, dark = false, storageError = null, session
         this.onload();
       }
     },
+    EventSource: class {
+      constructor(url) { this.url = url; this.listeners = {}; eventStreams.push(this); }
+      addEventListener(name, handler) { this.listeners[name] = handler; }
+    },
     URL,
     navigator: { clipboard: { writeText: async (value) => {
       if (clipboardFailure) throw new Error("Clipboard unavailable");
@@ -159,6 +164,9 @@ async function portal({ saved = null, dark = false, storageError = null, session
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url === "/api/portal-tab/acknowledge") {
+        return { ok: true, json: async () => ({ accepted: refreshAck }) };
+      }
       if (url.startsWith("/api/file?") && filePreviewFailure) {
         return { ok: false, status: 404 };
       }
@@ -317,7 +325,8 @@ async function portal({ saved = null, dark = false, storageError = null, session
     const input = group.find((entry) => entry.checked);
     if (input.listeners.change) input.listeners.change();
   };
-  return { get: findElement, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh,
+  return { get: findElement, storage, listeners, system, requests, warnings, copied, intervals, eventStreams,
+    change, theme, choose, refresh,
     preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
     connectionAction: (service, action) => vm.runInContext(
@@ -338,6 +347,26 @@ async function portal({ saved = null, dark = false, storageError = null, session
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
 }
+
+test("Existing tab requests confirmation before discarding drafts on refresh", async () => {
+  const ui = await portal({ backendVersion: 53 });
+  assert.equal(ui.eventStreams.length, 1);
+  assert.equal(ui.eventStreams[0].url, "/api/portal-tab/events");
+  await ui.eventStreams[0].listeners["refresh-request"]({ data: "request-id" });
+  assert.equal(ui.get("portal-refresh-request").hidden, false);
+  assert.equal(ui.location.reloads, 0);
+  ui.get("portal-refresh-dismiss").listeners.click();
+  assert.equal(ui.get("portal-refresh-request").hidden, true);
+  await ui.eventStreams[0].listeners["refresh-request"]({ data: "another-request" });
+  ui.get("portal-refresh-confirm").listeners.click();
+  assert.equal(ui.location.reloads, 1);
+  assert.match(html, /Refreshing this page discards unsaved drafts/);
+
+  const expired = await portal({ backendVersion: 53, refreshAck: false });
+  await expired.eventStreams[0].listeners["refresh-request"]({ data: "expired" });
+  assert.equal(expired.get("portal-refresh-request").hidden, true);
+  assert.equal(expired.location.reloads, 0);
+});
 
 test("Connection checks and sign-in chats are independently requested", async () => {
   const summary = html.match(/<details class="connections" open>\s*<summary>([\s\S]*?)<\/summary>/);
