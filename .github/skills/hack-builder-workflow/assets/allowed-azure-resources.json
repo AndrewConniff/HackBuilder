@@ -20,6 +20,12 @@
     "maximumResourceGroups": 1,
     "requiredGroupTags": {"SecurityControl": "Ignore"}
   },
+  "learnerAccess": {
+    "externalManagementAllowed": true,
+    "externalGrantsAuthorizeBuilderChanges": false,
+    "verifyEffectiveAccessBeforeLearnerUse": true,
+    "builderAssignmentsRemainRestricted": true
+  },
   "deliveryForbiddenTagNames": ["SecurityControl"],
   "serviceIds": [
     "foundry", "cosmos-db", "ai-search", "storage", "container-apps", "functions",

@@ -113,8 +113,9 @@ Historical portal decisions and leases are retained records, not executable work
 An actual remaining worker must be stopped before continuing, not bypassed.
 
 Use the workspace creation helper for new scenarios, not existing folders.
-For imported scenarios, read `input\demo-deploy-intake\01-requirements.md`, any sibling
-`request.json`, and the supplied data before design. Use supplied cost and region constraints
+For imported scenarios, read all supplied Markdown, structured metadata and data under `input\`,
+regardless of filename or folder. Check `intakeWarnings` in the saved portal request and resolve
+material conflicts or unreadable essential inputs before design. Use supplied cost and region constraints
 and the resource policy; do not ask users to choose or reconfirm a budget or region during scoping
 or architecture. Report conflicts or unavailable capacity as blockers, without proposing unapproved
 regions. The consolidated deployment review still includes targets and costs.

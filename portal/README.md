@@ -11,11 +11,14 @@ Genuine missing requirements, actual permissions and resource-policy conflicts s
 After actual suitability approval, the conductor automatically composes in the same orchestrator conversation.
 The portal displays progress and relays explicit review-bound user decisions; it never executes tasks or cloud commands.
 
-New scenarios start by importing a folder or ZIP containing
-`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP name is the project slug.
+New scenarios start by importing a folder or ZIP containing at least one Markdown file and any
+supporting files. Names and folders need not follow a fixed layout. Enter a scenario name;
+the portal displays its lowercase, hyphenated project identifier before import.
+An already valid folder or ZIP name pre-fills the name; other input names can be used unchanged.
 Business units are optional; missing, null or empty `businessUnits` remain unspecified.
 Supplied labels are preserved and do not have to match the historical catalog.
 An optional reviewed source can guide adaptation, but the uploaded requirements define the target.
+The requirements specialist reviews the original files together and resolves material gaps or conflicts.
 The source remains read-only; deployment state, credentials and approvals are never inherited.
 Imports have a 1,000-file limit but no fixed size limit; large inputs require sufficient browser and server memory.
 Import trusted files only: expanding a large ZIP can exhaust available memory or disk space.
@@ -325,22 +328,22 @@ Reported limitations remain visible in their original summaries.
 
 ## System checks before scenarios
 
-The **System prerequisites** panel restores the shared toolchain checklist before scenario work.
+The **System prerequisites** panel shows the minimum shared builder/deployment checklist.
 Authorize read-only diagnostics, then select **Check prerequisites**.
-One fixed profile covers every catalog service, local container builds, Functions Core Tools and k6 load testing.
-The existing checker verifies versions, Python dependencies, PNG rendering, package-feed HTTPS and the Docker
-Linux engine. Results include timestamps, affected stages and remedies.
-System and standalone diagnostics select the same FBC Builder Python environment. The checklist verifies the
-Checkov CLI as well as package metadata; use that environment's PATH for the scenario's actual scan.
+The default `builder` profile checks Python, Git, PowerShell, Azure CLI/Bicep and azd.
+SDKs, Python authoring packages, Graphviz, Docker, local Functions and load tools belong to selected work profiles,
+not every deployment machine. Results include timestamps, affected stages and remedies.
+System and standalone diagnostics select the same existing FBC Builder Python environment.
+Selected validation checks verify Checkov execution; use that environment's PATH for the actual scan.
 Changing scenario or intake selections never changes or reruns this shared profile.
-Earlier narrower reports display **Not checked** until the full workspace profile has been checked.
+Older profile-version reports display **Not checked** until the current minimum profile has been checked.
 Reports persist across portal restarts; there is no timed renewal or repeated per-stage whole-machine audit.
 
 **Check Azure sign-in** separately verifies the existing Azure CLI context and matching azd sign-in.
 It saves only identity metadata, never an access token. Tenant/subscription IDs come from those tools,
 not user-entry fields. Scenario handoffs reuse these observations and revalidate when necessary.
 Missing sign-in or conflicting targets require an explicit resolution; no interactive login or default change is automatic.
-System reports **Ready** only when the complete toolchain and the Azure CLI/azd authentication checks both pass.
+System reports **Ready** only when the minimum toolchain and Azure CLI/azd authentication checks both pass.
 
 Checks never install/update tools, start Docker, query Azure resources, register providers or deploy.
 The portal does not automatically block requirements/design or resume scenarios based on a machine report.

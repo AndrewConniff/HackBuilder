@@ -227,7 +227,7 @@ def package_requirements(root: Path) -> list[tuple[str, str]]:
     return requirements
 
 
-def python_checks(root: Path) -> list[dict]:
+def python_checks(root: Path, required: set[str] | None = None) -> list[dict]:
     expected_environment = virtual_environment(root)
     results = [
         check(
@@ -240,16 +240,25 @@ def python_checks(root: Path) -> list[dict]:
             f"Expected {expected_environment}; current interpreter prefix is {sys.prefix}.",
         ),
     ]
-    for name, minimum in package_requirements(root):
+    results = [item for item in results if required is None or item["id"] in required]
+    packages = dict(package_requirements(root))
+    if required is not None:
+        packages = {name: minimum for name, minimum in packages.items() if f"python-package:{name}" in required}
+        for name in ("openpyxl", "cryptography"):
+            if f"python-package:{name}" in required:
+                packages[name] = "0"
+    for name, minimum in packages.items():
         try:
             installed = importlib.metadata.version(name)
             ok = minimum_satisfied(installed, minimum)
             detail = f"Installed {installed}; requires >= {minimum}."
         except importlib.metadata.PackageNotFoundError:
             ok, detail = False, f"Missing; install {name}>={minimum} in {expected_environment}."
-        results.append(check(f"python-package:{name}", name, ok, detail))
-    code, output = run_command([sys.executable, "-B", "-m", "pip", "check"])
-    results.append(check("pip-health", "Python dependency consistency", code == 0, output[:1800]))
+        requirement = name if minimum == "0" else f"{name}>={minimum}"
+        results.append({**check(f"python-package:{name}", name, ok, detail), "requirement": requirement})
+    if required is None or "pip-health" in required:
+        code, output = run_command([sys.executable, "-B", "-m", "pip", "check"])
+        results.append(check("pip-health", "Python dependency consistency", code == 0, output[:1800]))
     return results
 
 
@@ -328,40 +337,78 @@ def build_report(root: Path = ROOT, contributor: bool = False, docker: bool = Fa
     }
 
 
+def scoped_checks(root: Path, required: set[str]) -> list[dict]:
+    results = python_checks(root, required)
+    specs = [*TOOLS, *CONTRIBUTOR_TOOLS, (
+        "docker", "Docker CLI and running Linux engine", "docker",
+        ["info", "--format", "{{.ServerVersion}} {{.OSType}}"], None, "Docker.DockerDesktop",
+    ), ("functions-core-tools", "Azure Functions Core Tools 4+", "func", ["--version"], 4,
+        "Microsoft.Azure.FunctionsCoreTools"),
+        ("k6", "k6 load-test runner", "k6", ["version"], None, "GrafanaLabs.k6")]
+    results.extend(tool_check(spec) for spec in specs if spec[0] in required)
+    if "checkov-cli" in required:
+        results.append(checkov_cli_check(root, results))
+    if "nuget-https" in required:
+        results.append(nuget_check())
+    if "diagram-render" in required:
+        dependencies = {"graphviz", "python-package:diagrams", "python-package:matplotlib", "python-package:pillow"}
+        present = {item["id"] for item in results if item["ok"]}
+        code, output = (
+            run_command([sys.executable, "-B", "-c", DIAGRAM_SMOKE]) if dependencies <= present
+            else (1, "Blocked until Graphviz and the selected diagram packages pass.")
+        )
+        results.append(check("diagram-render", "Architecture PNG rendering smoke test", code == 0, output[:1800]))
+    return results
+
+
 def service_report(services: list[str], build_mode: str = "auto", local_functions: bool = False,
-                   root: Path = ROOT, load_tests: bool = False, contributor: bool = False) -> dict:
-    profile = profiles.plan(services, build_mode, local_functions, load_tests)
-    report = build_report(root, contributor=contributor, docker="docker" in profile["stages"]["local-validation"])
-    if local_functions:
-        report["checks"].append(tool_check((
-            "functions-core-tools", "Azure Functions Core Tools 4+", "func", ["--version"], 4,
-            "Microsoft.Azure.FunctionsCoreTools",
-        )))
-    if load_tests:
-        report["checks"].append(tool_check(("k6", "k6 load-test runner", "k6", ["version"], None, "GrafanaLabs.k6")))
+                   root: Path = ROOT, load_tests: bool = False, contributor: bool = False,
+                   *, purpose: str = "authoring", stage: str | None = None, docker: bool = False) -> dict:
+    profile = profiles.plan(services, build_mode, local_functions, load_tests, purpose=purpose)
+    if stage is not None and stage not in profile["stages"]:
+        raise ValueError(f"The {purpose} profile does not cover stage {stage}.")
+    stages = [stage] if stage else list(profile["stages"])
+    required = {identifier for key in stages for identifier in profile["stages"][key]}
+    if contributor:
+        required.update(spec[0] for spec in CONTRIBUTOR_TOOLS)
+    if docker:
+        required.add("docker")
+    results = scoped_checks(root, required)
+    report = {
+        "schemaVersion": 1, "checks": results, "pythonExecutable": sys.executable,
+        "notChecked": [
+            "Azure identity, targets, permissions, quota, network/data access and deployed runtime acceptance.",
+            "Actual source restore/build/tests, deployment consent and suitability approval.",
+            "Tools outside the selected prerequisite purpose/stages; no installation or Azure operations performed.",
+        ],
+    }
     report.update(
         profileVersion=profiles.VERSION, checkedAtUtc=datetime.now(timezone.utc).isoformat(),
-        services=profile["services"], buildMode=profile["buildMode"], localFunctions=local_functions,
-        loadTests=load_tests, plan=profile,
+        purpose=profile["purpose"], checkedStages=stages,
+        services=profile["services"], buildMode=profile["buildMode"], localFunctions=profile["localFunctions"],
+        loadTests=profile["loadTests"], plan=profile,
     )
     report["blockedStages"] = {
         stage: [item["id"] for item in profiles.stage_failures(report, stage)]
-        for stage in profile["stages"]
+        for stage in stages
     }
     report["ready"] = all(item["ok"] for item in report["checks"])
     return report
 
 
 def planned_checks(profile: dict, root: Path = ROOT) -> list[dict]:
+    required = {identifier for tools in profile["stages"].values() for identifier in tools}
     names = [(spec[0], spec[1]) for spec in TOOLS]
     names += [("python", "Python 3.10+"), ("venv", "FBC Builder Python environment")]
     names += [(f"python-package:{name}", f"{name} >= {minimum}") for name, minimum in package_requirements(root)]
+    names += [(f"python-package:{name}", name) for name in ("openpyxl", "cryptography")]
+    names += [(spec[0], spec[1]) for spec in CONTRIBUTOR_TOOLS]
     names += [
         ("checkov-cli", "Checkov CLI"), ("pip-health", "Python dependency consistency"),
         ("diagram-render", "Real PNG rendering"),
         ("nuget-https", "NuGet package metadata HTTPS/TLS"),
     ]
-    if "docker" in profile["stages"]["local-validation"]:
+    if "docker" in required:
         names.append(("docker", "Docker CLI and running Linux engine"))
     if profile["localFunctions"]:
         names.append(("functions-core-tools", "Azure Functions Core Tools 4+"))
@@ -370,7 +417,7 @@ def planned_checks(profile: dict, root: Path = ROOT) -> list[dict]:
     return [{
         "id": identifier, "name": name, "state": "not-checked",
         "stages": [stage for stage, tools in profile["stages"].items() if identifier in tools],
-    } for identifier, name in names]
+    } for identifier, name in names if identifier in required]
 
 
 def main() -> int:
@@ -380,11 +427,12 @@ def main() -> int:
     parser.add_argument("--docker", action="store_true")
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--services", nargs="+", choices=sorted(profiles.SERVICE_REQUIREMENTS))
-    scope.add_argument("--system", action="store_true", help="Use the portal's fixed full-toolchain System profile.")
+    scope.add_argument("--system", action="store_true", help="Use the portal's minimum shared builder profile.")
     scope.add_argument(
         "--environment-path", action="store_true", help="Print the selected Python environment without checks.",
     )
-    parser.add_argument("--build-mode", choices=["auto", "local", "remote"], default="auto")
+    parser.add_argument("--build-mode", choices=["auto", "local", "remote", "sdk"], default="auto")
+    parser.add_argument("--profile", choices=profiles.PURPOSES, default=None)
     parser.add_argument("--local-functions", action="store_true")
     parser.add_argument("--load-tests", action="store_true", help="Check k6 for an explicitly selected load-test design.")
     parser.add_argument("--stage", choices=list(profiles.STAGE_REQUIREMENTS))
@@ -397,17 +445,17 @@ def main() -> int:
             print(virtual_environment(ROOT))
             return 0
         if args.system and (args.build_mode != "auto" or args.local_functions or args.load_tests or args.docker):
-            parser.error("--system already fixes local Docker, Functions and k6; omit other profile switches.")
+            parser.error("--system uses minimum builder tools; use --profile for optional build/diagnostic choices.")
         system = profiles.system_plan() if args.system else None
         services = system["services"] if system else args.services
-        report = (
-            service_report(
-                services, system["buildMode"] if system else args.build_mode,
-                system["localFunctions"] if system else args.local_functions,
-                load_tests=system["loadTests"] if system else args.load_tests, contributor=args.contributor,
-            )
-            if services is not None
-            else build_report(contributor=args.contributor, docker=args.docker)
+        if args.system and args.profile not in (None, "builder"):
+            parser.error("--system uses the builder profile; use --profile for a different purpose.")
+        report = service_report(
+            services or ["foundry"], system["buildMode"] if system else args.build_mode,
+            system["localFunctions"] if system else args.local_functions,
+            load_tests=system["loadTests"] if system else args.load_tests, contributor=args.contributor,
+            purpose=system["purpose"] if system else args.profile or ("authoring" if services else "builder"),
+            stage=args.stage, docker=args.docker,
         )
     except (OSError, ValueError) as error:
         print(f"Prerequisite check failed: {error}", file=sys.stderr)
@@ -418,8 +466,7 @@ def main() -> int:
         for item in report["checks"]:
             print(f"{'READY' if item['ok'] else 'MISSING/FAILED'}: {item['name']}\n  {item['detail']}")
         print("\nNot checked: " + "; ".join(report["notChecked"]))
-    ready = not profiles.stage_failures(report, args.stage) if args.stage and services is not None else report["ready"]
-    return 0 if ready else 1
+    return 0 if report["ready"] else 1
 
 
 def run_cli() -> int:

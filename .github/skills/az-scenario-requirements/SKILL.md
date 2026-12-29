@@ -11,7 +11,9 @@ description: >
 
 ## Adaptive prompt scoping
 
-Before committing to architecture, use the actual prompt, selections and existing answers for a bounded
+Before committing to architecture, read all imported Markdown, structured metadata and data regardless
+of filename or folder. Review saved intake warnings and clarify material conflicts or unreadable essential inputs.
+Use the actual prompt, selections and existing answers for a bounded
 gap-and-risk review. This is AI-led analysis in the requirements task, not a predefined question bank,
 keyword checklist or portal-side model call. Reuse earlier decisions on resume.
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md):
@@ -35,7 +37,7 @@ clearly marked as a recommendation rather than the user's decision. Invite a fre
 of low-risk choices. Avoid implementation trivia, already answered questions and generic permission checklists.
 If AI pattern selection was requested, recommend the simplest fitting pattern rather than asking users to choose.
 Do not ask for account IDs available from configured CLIs; scoping is not an authentication/prerequisite audit.
-Read cost and region constraints from the imported requirements and any sibling `request.json`.
+Read cost and region constraints from all applicable imported requirements and structured metadata.
 Do not ask users to choose, prioritize or reconfirm a budget or region during scoping or architecture.
 Apply the resource policy, report incompatible input or unavailable capacity as a blocker, and do not invent
 a budget or offer an unapproved region. Include targets and costs in the existing deployment review.
@@ -77,6 +79,19 @@ they are resolved; an already descriptive brief requires no extra interview or a
 Brief confirmation is neither deployment authorization nor working-scenario suitability approval.
 
 ## Intake compatibility gate
+
+Map the incoming scenario to the current
+[FBC Resource Restrictions](../hack-builder-workflow/references/allowed-azure-resources.md) before architecture
+or expensive feasibility work. Use the existing requirements artifact, not a new approval/report:
+record each required capability, smallest permitted service/configuration, policy clause, deployment ownership
+and fit (`fits`, `blocked` or `unresolved`). Include supporting app/data/build dependencies, not only Foundry.
+Do not turn optional enterprise features into requirements. Carry these rows into architecture for refinement.
+An unsupported explicit requirement remains a conflict; do not silently substitute a weaker requirement.
+
+Consult the [FBC Foundry design library](../../../Design%20Patterns/FBC%20Foundry/README.md) for fitting components
+before proposing new ones. Record the source/evidence status and material differences in the existing
+recommended starting point. No matching proven pattern is not a blocker or permission to invent success.
+Component reuse adds no source-selection approval and does not replace the explicit whole-scenario adaptation flow.
 
 Read original imported prose and structured requests together with actual later user answers.
 Before reporting requirements complete, record the following distinct boundaries in `01-requirements.md`:

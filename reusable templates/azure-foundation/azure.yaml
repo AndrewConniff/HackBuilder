@@ -1,0 +1,7 @@
+name: tdd-azd-fbc-foundation
+metadata:
+  template: tddazd-fbc-foundation@1.0.0
+infra:
+  provider: bicep
+  path: infra
+services: {}

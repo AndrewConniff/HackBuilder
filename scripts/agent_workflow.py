@@ -48,13 +48,15 @@ TASKS = {
                              ("02-architecture-assessment.md", "00-region-availability.json")),
     "diagrams": TaskSpec("az-04-diagrams", ("az-azure-diagrams",), ("architecture",),
                          ("03-architect-diagram.py", "03-architect-diagram.png",
-                          "04-runtime-diagram.py", "04-runtime-diagram.png"),
+                          "04-runtime-diagram.py", "04-runtime-diagram.png", "diagram-source"),
                          ("03-architect-diagram.png", "04-runtime-diagram.png")),
     "bicep": TaskSpec("az-05-bicep", ("az-scenario-bicep",), ("diagrams",),
                       ("infra", "azure.yaml", "04-implementation-plan.md", "scripts/infrastructure"),
                       ("infra/main.bicep", "azure.yaml")),
     "application": TaskSpec("az-06-application", ("az-webapp-development",), ("diagrams",),
-                            ("src", "tests", "data", "scripts/application", "application-wiring.json"),
+                            ("src", "tests", "data", "scripts/application", "application-wiring.json",
+                             "Dockerfile", ".dockerignore", "NuGet.Config",
+                             "package.json", "package-lock.json", "client", "scripts/build-client.mjs"),
                             ("src",)),
     "local-validation": TaskSpec("az-08-validation", ("az-azure-validate",), ("bicep", "application"),
                                  ("local-validation.json",), ("local-validation.json",)),
@@ -86,6 +88,14 @@ DEPLOYMENT_INPUTS = (
     "01-requirements.md", "02-architecture-assessment.md", "03-architect-diagram.png",
     "04-runtime-diagram.png", "infra", "azure.yaml", "scripts/infrastructure",
 )
+REMOTE_BUILD_INPUTS = (
+    "src", "tests", "Dockerfile", ".dockerignore", "NuGet.Config", "scripts/application",
+    "application-wiring.json", "local-validation.json",
+    "package.json", "package-lock.json", "client", "scripts/build-client.mjs",
+)
+REMOTE_BUILD_DEFINITION = (
+    "Dockerfile", ".dockerignore", "NuGet.Config", "package.json", "package-lock.json", "scripts/build-client.mjs",
+)
 
 
 def digest(value: object) -> str:
@@ -104,7 +114,8 @@ def artifact_path(scenario: Path, name: object) -> Path:
     if not isinstance(name, str) or not name or "\\" in name:
         raise ValueError("Artifacts must use relative portable paths.")
     relative = PurePosixPath(name)
-    if (relative.is_absolute() or any(part in {"..", "."} or ":" in part or part.startswith(".")
+    if (relative.is_absolute() or any(part in {"..", "."} or ":" in part
+                                    or (part.startswith(".") and name != ".dockerignore")
                                     or part in EXCLUDED for part in relative.parts)):
         raise ValueError(f"Artifact path is not portable or safe: {name}")
     path = scenario / Path(*relative.parts)
@@ -122,7 +133,8 @@ def hashes(scenario: Path, names: tuple[str, ...] | list[str]) -> dict[str, str]
         files = sorted(path.rglob("*")) if path.is_dir() else [path]
         for item in files:
             relative = item.relative_to(scenario)
-            if any(part in EXCLUDED or part.startswith(".") for part in relative.parts):
+            if any(part in EXCLUDED or (part.startswith(".") and relative.as_posix() != ".dockerignore")
+                   for part in relative.parts):
                 continue
             if not item.resolve().is_relative_to(scenario.resolve()) or item.is_symlink():
                 raise ValueError(f"Linked artifacts are not allowed: {relative}")
@@ -187,6 +199,8 @@ def protected_hashes(scenario: Path, stage: str) -> dict[str, str]:
     if stage in {"bicep", "application"}:
         writable += TASKS["application" if stage == "bicep" else "bicep"].writable
     names = [item.name for item in scenario.iterdir() if not item.name.startswith(".") and item.name not in EXCLUDED]
+    if (scenario / ".dockerignore").exists():
+        names.append(".dockerignore")
     return {name: value for name, value in hashes(scenario, names).items()
             if not any(name == allowed or name.startswith(allowed + "/") for allowed in writable)}
 
@@ -236,6 +250,10 @@ def current_review(root: Path, slug: str, kind: str) -> dict:
             or review.get("status") not in {"waiting_for_user", "approved"}):
         raise ValueError(f"The {kind} review changed. Prepare and review its current scope.")
     scenario = folder(root, slug)
+    if kind == "deployment" and "remoteBuild" in review.get("details", {}):
+        scope = remote_build_scope(review["details"])
+        if scope.get("definitionFingerprint") != digest(hashes(scenario, REMOTE_BUILD_DEFINITION)):
+            raise ValueError("The remote build definition changed. Review the current upload and test scope.")
     if review.get("artifactHashes") != hashes(scenario, review.get("artifacts", [])):
         raise ValueError(f"The {kind} review artifacts changed. Review them again.")
     return review
@@ -245,6 +263,36 @@ def text(value: object, label: str, limit: int = 1200) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit:
         raise ValueError(f"{label} must be 1-{limit} characters; include no secrets.")
     return value.strip()
+
+
+def deferred_remote_tests(scenario: Path) -> bool:
+    path = scenario / "local-validation.json"
+    if not path.is_file():
+        return False
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError("Local validation evidence must be an object.")
+    application = value.get("applicationTests")
+    if application is None:
+        return False
+    if not isinstance(application, dict) or application.get("status") not in {"passed", "deferred"}:
+        raise ValueError("Application test evidence must be passed or explicitly deferred.")
+    if application["status"] == "deferred":
+        if application.get("executionLocation") != "acr" or not application.get("reason"):
+            raise ValueError("Deferred application tests require the selected ACR build and a reason.")
+        return True
+    return False
+
+
+def remote_build_scope(details: dict) -> dict:
+    value = details.get("remoteBuild")
+    if not isinstance(value, dict):
+        raise ValueError("Review remoteBuild source upload, registry, image, tests and cost before a remote build.")
+    for key in ("registry", "image", "cost"):
+        text(value.get(key), f"Remote build {key}")
+    if value.get("sourceUpload") is not True or value.get("testsBeforeRollout") is not True:
+        raise ValueError("Remote build review must include source upload and required tests before app rollout.")
+    return value
 
 
 def create_review(root: Path, slug: str, kind: str, spec: dict) -> dict:
@@ -272,6 +320,13 @@ def create_review(root: Path, slug: str, kind: str, spec: dict) -> dict:
             raise ValueError("Deployment review must name a nonempty resource inventory.")
         if not isinstance(details["operations"], list) or not details["operations"]:
             raise ValueError("Deployment review must name the exact authorized operations.")
+        if deferred_remote_tests(scenario):
+            remote_build_scope(details)
+        if "remoteBuild" in details:
+            scope = remote_build_scope(details)
+            details = {**details, "remoteBuild": {
+                **scope, "definitionFingerprint": digest(hashes(scenario, REMOTE_BUILD_DEFINITION)),
+            }}
         previous = state["reviews"].get(kind)
         if (details.get("retry") is not None or (state["tasks"]["deployment"]["status"] in {"failed", "blocked"}
                                                and previous and previous.get("status") == "approved")):
@@ -460,6 +515,17 @@ def finish(root: Path, slug: str, stage: str, result: dict) -> dict:
                 raise ValueError(f"Completion is missing required artifact: {required}")
         if stage == "application" and not any(name.endswith(".csproj") for name in artifact_hashes):
             raise ValueError("The application must include a real .NET project.")
+        reviewed = check_decision(root, slug, "deployment") if stage == "deployment" else None
+        if reviewed and ("remoteBuild" in reviewed["details"] or deferred_remote_tests(scenario)):
+            evidence = json.loads((scenario / "deployment-result.json").read_text(encoding="utf-8"))
+            remote = evidence.get("remoteBuild") if isinstance(evidence, dict) else None
+            scope = remote_build_scope(reviewed["details"])
+            if (not isinstance(remote, dict) or remote.get("status") != "passed"
+                    or type(remote.get("exitCode")) is not int or remote["exitCode"] != 0
+                    or remote.get("reviewFingerprint") != reviewed["fingerprint"]
+                    or remote.get("sourceFingerprint") != digest(hashes(scenario, REMOTE_BUILD_INPUTS))
+                    or remote.get("registry") != scope["registry"] or remote.get("image") != scope["image"]):
+                raise ValueError("Deployment completion requires successful reviewed remote build/test evidence.")
         if stage == "live-validation":
             hack_workflow.validate_reference(scenario)
         if stage == "hack-validation":

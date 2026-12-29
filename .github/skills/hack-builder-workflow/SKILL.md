@@ -59,6 +59,16 @@ portable ARM delivery must omit it. The default delivery checker rejects this re
 The tag distinction does not expand the resource or SKU allowlist. The existing limits continue to apply
 to references unless changed through explicit policy maintenance.
 
+Map incoming capabilities to those restrictions in the existing requirements artifact before architecture.
+Consult [Design Patterns](../../../Design%20Patterns/README.md), using its FBC Foundry library for this workflow.
+Prefer the smallest fitting, evidence-labelled design and reusable Bicep/app components; justify extra dependencies.
+Refine the same policy-fit/reuse decisions through design and implementation rather than repeating discovery.
+Local checks cover source/build/policy and representative app behavior, not local recreation of Azure security.
+Real managed-identity, private-data and access acceptance belongs in authorized Azure validation.
+Keep unrun cloud checks deferred, not passed. Reuse never transfers targets, authority or runtime success.
+After successful validation, retain sanitized reusable designs/Bicep with source-version evidence in the library,
+within repository write authority. Library housekeeping is not another approval or scenario-completion gate.
+
 ## Intake and local portal
 
 The portal is a visualization and handoff layer, not an execution engine.
@@ -72,10 +82,11 @@ Use `generated-scenarios\{projectSlug}` without silently changing the slug.
 
 The normal user flow is:
 
-1. Import an input folder or ZIP. The folder or ZIP name becomes the project slug.
+1. Import an input folder or ZIP. The chosen scenario name determines the project slug.
    The portal copies its files under `generated-scenarios\{projectSlug}\input` and opens
-   `az-01-conductor` in VS Code. Read `input\demo-deploy-intake\01-requirements.md` and any sibling
-   `request.json` for supplied requirements and constraints; preserve supplied synthetic data and identities.
+   `az-01-conductor` in VS Code. Read all imported Markdown, structured metadata and data under `input\`
+   for requirements and constraints, regardless of filename or folder. Review saved intake warnings;
+   preserve supplied synthetic data and identities and clarify material conflicts.
    Do not ask users to choose or reconfirm cost, budget or region during scoping or architecture.
    Apply the resource policy and report conflicts or unavailable capacity without offering unapproved regions.
    The consolidated deployment review still presents targets and costs.
@@ -181,11 +192,12 @@ version and behavior, and reuse or obtain matching scoped write authority before
   Do not request routine reapproval for a build, unchanged readiness check, in-scope repair or installation step.
   Azure readiness reads and Entra ownership reads are distinct: run only those covered by actual authority.
   Missing read permission is not permission to query; mark the affected check pending and keep preparing locally.
-- Before asking about a missing private execution host, prepare a concrete preferred access-path repair and cost.
-  Use saved evidence and authorized discovery where available; otherwise label reuse/connectivity unverified.
-  Do not require a preliminary choice between "discover a runner" and "design a runner" just to prepare the review.
-  Carry the proposed host, artifact transfer, identity, DNS, execution wiring and lifecycle into local artifacts.
-  Do not create it, alter networking or relax private access before the required approval.
+- Before proposing a private execution-host repair, check the resource policy.
+  Do not design unlisted management VMs, Bastion or VPNs as a prerequisite or offer them for deployment approval.
+  For a permitted path, prepare its concrete wiring and cost using saved evidence and authorized discovery;
+  otherwise label connectivity unverified. Do not require a preliminary choice between discovering and designing
+  a runner merely to prepare this review. Report a policy incompatibility without weakening private access.
+  Never create a host, alter networking or treat the author-validation capability as delivery authority.
 - Present one consolidated new-scope review: what was already approved, the exact addition or conflict,
   account/tenant/subscription and resource targets, Azure reads/writes versus Entra reads/writes,
   security impact, incremental and total estimated cost, evidence and pending dependent checks.
@@ -303,6 +315,11 @@ After reporting verified Bicep, application and local-validation completion and 
 passed, use `--decision deployment-ready-authorization` when requesting genuinely missing deployment approval.
 Neither marker grants authority or independently proves readiness. Failed, unknown or dependency-deferred
 pre-deployment checks block that ready report; explain the specific blocker and next action instead.
+For explicitly selected remote builds, the exception is unrun application tests assigned to the authorized build.
+Complete local source/static checks, disclose the deferred tests and include source upload/build/test ordering
+and cost in the existing deployment review. This authorizes requesting the build scope, not claiming tests passed.
+The [test-gated recipe](../../../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build)
+must pass before application rollout; all other failed or unknown required checks retain their normal boundary.
 If an existing group-scoped what-if requires resource-group creation, request any missing, narrowly scoped
 write authority separately in chat; do not create it under read-only consent. Do not revoke existing matching authority or
 mislabel inherently post-deployment checks as passed. Record deployment attempts, failures and actual results in
@@ -355,7 +372,7 @@ repeat them after the agent has run them. Dashboard reports do not require a sep
 Report all failed checks and affected stages together in chat; block only before an affected operation.
 Offer the user an explicit choice of their approved manual setup or the Windows opt-in installer; do not
 install shared tools yourself or treat diagnostic consent as installation consent. Point to System's
-**Set up missing prerequisites on Windows** action and the prerequisite guide. Explain the installer's full
+**Set up missing prerequisites on Windows** action and the prerequisite guide. Explain the selected installer
 profile, package/source agreements, separate Docker licensing and manual/reboot steps before the user chooses.
 Continue independent scenario analysis and preparation while setup is pending, without bypassing a required check.
 Before installation the user finishes in-flight portal requests and stops active work using the shared tools
@@ -365,9 +382,18 @@ portal and restarts it afterward, even on an unmet check, so the existing chat a
 Review the actual setup outcome, recheck affected dependencies in the new environment, and run the affected
 operation's real validation before claiming it passed. A prior System report or installer exit is not proof.
 Installation, diagnostic consent and restarting the portal grant no Azure or scenario approval.
-Docker is needed for confirmed local image builds, not Bicep/Dockerfile authoring.
-Check the running Linux engine, not just executable discovery.
+Docker is needed for confirmed Docker-based local image builds, not Bicep/Dockerfile authoring or an explicitly
+designed .NET SDK image build. For Docker-based builds, check the running Linux engine, not just executable discovery.
+Use `--build-mode sdk` only for a confirmed .NET SDK container-archive design, and verify the actual build and
+publishing path separately. It does not change the portal's fixed System profile.
 Use `--build-mode remote` only for an explicitly chosen remote-build design, never as a failure/permission fallback.
+System now uses the minimum `builder` profile, not all optional tools.
+Use `--profile deployment` for a deployment host, and select `authoring`, `validation`, `diagrams`, `m365`,
+`publication` or explicit `full` diagnostics for the environment performing that work.
+Record the [portable dependency/deployment contract](
+../../../PREREQUISITES.md#portable-per-scenario-deployment-contract)
+in existing architecture/deployment documents. A remote build removes local SDK/Docker/Node test gates,
+not source/policy validation or the actual tests. It does not relocate initialization or local hooks automatically.
 Use `--local-functions` only for a planned local Functions host; do not require emulators or optional tools by default.
 Verify new design-specific packages with real restore/build. Unknown dependencies require explicit additional checks.
 No preflight grants Azure/host permission, starts engines, installs software or replaces deployment acceptance.
@@ -443,58 +469,31 @@ Official references:
 
 ### Private-workload management access
 
-Private networking must include a usable operator and automation path in the architecture, not a surprise
-workstation prerequisite after provisioning. During design, inventory both control-plane and data-plane access
-for provisioning, image publishing, fixture ingestion, agent initialization, runtime tests and troubleshooting.
-An ARM deployment succeeding does not prove the execution host can reach private service endpoints.
+Private Blob containers and authenticated data access are not private-network isolation.
+Use disabled anonymous Blob access, TLS, managed identity and scoped RBAC for the policy-permitted data path.
+Key Vault is for genuine secrets, not a required intermediary for Blob access.
+Do not infer a private endpoint, management network or local emulator from a general data-privacy requirement.
 
-- Design two explicit paths: human administration and unattended automation. For private workloads,
-  human administration is required, not an optional troubleshooting enhancement.
-  Default to a management VM without a public IP in the workload VNet or an approved connected management VNet,
-  reached through Azure Bastion or an approved VPN. Reuse an existing operator environment only after verifying
-  equivalent browser/CLI access, private DNS/routing and the deploying user's resource/data administration.
-  A deployment-only runner or a VM accessible only through Run Command is not a complete human administration path.
-  The operator must have a browser running inside the private network, or a VPN-connected local browser with
-  working private DNS. An SSH-only session is insufficient when browser-based Foundry administration is required.
-  Document VM sign-in and Azure browser/CLI sign-in separately; use the deploying user's own Azure credentials,
-  not the VM's managed identity or local sample-app accounts, for human administration acceptance.
-  Keep a VNet-connected execution host for unattended operations; it may reuse the VM only when explicitly wired.
-  Bastion is interactive VM access, not automatic network connectivity for the local Copilot worker.
-  Explain how scripts/artifacts reach the execution host and how results return; do not assume portal access
-  or a jump VM makes local azd hooks run inside the VNet.
-- Compare a public-IP exception only where the service supports it and the requirements permit restricted
-  public access. A public-IP allowlist does not route to a private endpoint or work with public access disabled.
-  Never silently relax private-only requirements. If chosen, parameterize a confirmed operator egress IP,
-  restrict IPv4 rules to `/32` (or the equivalent narrow supported IPv6 rule), and document expiry/removal.
-  Do not discover the user's public IP through an unsolicited external lookup or use unrestricted ingress.
-- Plan routing, private DNS resolution/forwarding, NSGs/firewalls, required outbound build/package access,
-  operator sign-in and least-privilege execution identities. Network reachability does not grant RBAC.
-  Use managed identity for automation where supported; do not expose RDP/SSH to the Internet or embed credentials.
-- Include management resources, exact SKUs/region constraints, compute quota, ongoing VM/disk/Bastion/VPN
-  costs, patching, shutdown and cleanup in the architecture, diagrams and consolidated deployment review.
-  VM shutdown does not remove disk or Bastion charges. Suggest a concrete preferred option and alternatives
-  in the existing deployment scope review, not a new portal wizard or a routine prerequisite questionnaire.
-- Wire the selected path into IaC and installation automation. Order provisioning so the execution host and
-  private DNS exist before dependent publishing/initialization. Avoid a bootstrap dependency where installing
-  the management path itself requires access that only that path provides.
-  Validate DNS, TCP/TLS and an authenticated service operation from the actual execution host after provisioning,
-  plus the expected unauthorized/outside-network denial. Route metadata alone is not acceptance evidence.
-  Separately prove operator entry, browser-based Foundry data-plane access and CLI/SDK administration from
-  the documented private host using the deploying user's identity. Record host, principal, operation and result.
-  A blocked outside-network browser is an expected negative case, not proof of working private administration.
-  An expected outside-network denial never excuses a backend agent-call 403 on the intended allowed path.
-  Missing or unverified human administration blocks reference completion and suitability review.
-  Before provisioning, document planned checks without probing nonexistent endpoints or inventing success.
-- For existing deployments, an absent management path is a design gap: propose one consolidated repair with
-  cost/security impact. Create no VM, VPN, runner, peering or firewall exception outside recorded authorization.
-  Actual host/tenant restrictions remain blockers; never bypass a denied execution environment.
+Check explicit private-only requirements against the current resource policy during intake.
+Do not add management VMs, Bastion, VPNs or other unlisted infrastructure.
+If the delivery needs a forbidden dependency, report the sourced policy conflict before implementation.
+Deployment consent cannot make that design permitted; do not weaken the requirement to obtain a pass.
+The [separate author-validation networking capability](
+references/allowed-azure-resources.md#separately-approved-author-validation-networking)
+is author-only, separately scoped and never a learner/coach delivery workaround or default prerequisite.
 
-Design evidence (reviewed 2026-10-26):
-[Private Endpoint DNS](https://learn.microsoft.com/azure/private-link/private-endpoint-dns) and
-[Azure Bastion](https://learn.microsoft.com/azure/bastion/bastion-overview).
-The [Foundry network-isolation guide](https://learn.microsoft.com/azure/foundry/how-to/configure-private-link)
-describes VPN/ExpressRoute or a Bastion-connected VM as private access options.
-Refresh service/SKU-specific evidence when selecting a concrete scenario option.
+For any permitted design, document the actual human administration and automation paths, identities,
+publishing/initialization ordering and Azure acceptance in the existing architecture and deployment review.
+Do not assume a remote runner moves local azd hooks or gives the operator browser/CLI access.
+Network reachability does not grant data permissions; preserve separate user and workload identities.
+Verify needed connectivity and authenticated operations from the actual execution host after authorized deployment.
+An expected unauthorized denial does not prove the allowed path works or excuse a backend agent-call 403.
+Record exact results and limitations.
+Missing required access blocks the affected acceptance, not independent local work.
+
+Do not reproduce Azure networking, Blob/Key Vault infrastructure or cloud privacy checks locally.
+Local tests use representative synthetic fixtures and verify app behavior and authorization.
+Mark cloud checks deferred, not passed, until executed in the approved Azure environment.
 
 ### Setup architecture versus hack architecture
 
@@ -507,8 +506,9 @@ After approval, composition maps each management component to preprovided, learn
 private reference-to-starter resource matrix. Do not copy the full setup architecture into the participant starter.
 Retain an independent coach administration path; never give learners coach administrator access as a fallback.
 
-Private administration access may be a learner challenge when it serves the approved agent-building outcome.
-Specify observable outcomes rather than prescribing the reference VM/Bastion solution: authorized private
+Private administration access may be a learner challenge only when its actual resources are policy-permitted
+and it serves the approved agent-building outcome. Never add forbidden infrastructure to create an exercise.
+Specify observable outcomes rather than prescribing extra infrastructure: authorized private
 browser/CLI access works, scoped data operations succeed and outside-network access remains denied.
 Schedule the access checkpoint before the first private operation that depends on it, within the learning budget,
 with a tested, isolated fallback that preserves the last working agent checkpoint.
@@ -562,13 +562,18 @@ Do not weaken tenant policy, remove required authentication or add an anonymous/
 An explicitly requested enterprise identity integration is a separate reviewed requirement, not the sample default.
 If that integration needs admin consent, stop the affected integration and retain local app sign-in.
 
-- Generate unique per-deployment passwords and separate participant and coach accounts with server-assigned roles.
+- Generate unique per-deployment passwords of eight characters for demo app sign-in, using a cryptographically
+  secure random source and readable letters/digits. Use separate participant and coach accounts with
+  server-assigned roles. These illustrate security over synthetic data, not production identity management.
   Store only salted password hashes in the configured durable backend. Use secure HttpOnly session cookies,
   CSRF protection, bounded sessions, login throttling/lockout and persistent session-key protection.
   No public registration, shared hard-coded passwords or client-selected privileged roles.
 - Document login URL, usernames, role boundaries and credential delivery in both participant and coach guides.
   Write actual generated credentials only into private, gitignored deployment-specific guide/access files
-  (for example `.private/participant-access.json` and `.private/coach-access.json`), with restrictive local access.
+  with restrictive local access. Include readable `.private/participant-access.md` and `.private/coach-access.md`
+  instructions with the actual username/password and the application URL.
+  `.private/participant-access.json` and `.private/coach-access.json` may support automation.
+  Supply the appropriate access instructions directly to the intended users, not only a technical log/file reference.
   The participant file contains only participant credentials; coach credentials stay coach-only.
   Public/GitHub-ready guides contain placeholders and private-file retrieval instructions, never live passwords.
   Exclude these files from catalogs, web publishing, source archives and public learner exports.

@@ -279,6 +279,8 @@ class PortalAgentWorkflowTests(unittest.TestCase):
             self.studio.handoff(self.slug, "scenario", new_chat=True)
         text = (self.saved / "scenario-handoff.txt").read_text(encoding="utf-8")
         self.assertIn("THREE normal user approvals", text)
+        self.assertIn("Do not assume a fixed requirements filename or path", text)
+        self.assertIn("intakeWarnings", text)
         self.assertIn("ONE az-01-conductor native conversation", text)
         self.assertIn("automatically delegate HackCreator", text)
         self.assertNotIn("stop for brief confirmation", text.lower())

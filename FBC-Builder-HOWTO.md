@@ -212,8 +212,8 @@ Before your first scenario:
 1. Open this repository as the active VS Code workspace and review Workspace Trust.
 1. Sign in to GitHub Copilot and confirm custom agents are available.
 1. Confirm the VS Code `code` launcher is available to the local portal.
-1. Prepare Python and the repository environment, PowerShell, .NET 10, Graphviz, Azure CLI, azd and Bicep.
-1. Prepare the other tools required by the shared System profile, including a running Docker **Linux** engine.
+1. Prepare Python, Git, PowerShell, Azure CLI, azd and Bicep for the minimum shared System profile.
+1. Add SDKs, diagram/validation packages and local Docker only on the host selected to do that work.
 1. Sign in to Azure CLI and azd using the intended account and compatible tenant/subscription context.
 1. For browser-to-existing-chat navigation, brief confirmation and portal messages, install the local
    [Scenario Chat bridge](tools/vscode-chat-bridge/README.md) as documented there.
@@ -237,11 +237,11 @@ The scripts do not bypass execution policy.
 **Setup requires internet access; the repository contains no offline installer bundle.**
 Install Microsoft App Installer through your approved software channel if WinGet is unavailable.
 Native packages come from WinGet, Python dependencies from pip, and Bicep from `az bicep install`.
-Final checks include NuGet HTTPS, and Copilot/Azure sign-in needs connectivity.
+Actual builds need approved feed access, and Copilot/Azure sign-in needs connectivity.
 For an air-gapped machine, use your organization's separately approved complete software/package mirror;
 this repository does not supply or certify one.
 
-Check the full System profile first; this installs nothing:
+Check the minimum System profile first; this installs nothing:
 
 ```powershell
 .\system-tools\Install-SystemTools.ps1 -Mode Check
@@ -270,7 +270,7 @@ review vendor agreements and explicitly select `-Install`:
 ```
 
 The script installs only missing/failed native tools, creates or preserves the selected Python environment,
-installs [`requirements.txt`](requirements.txt), downloads the Azure CLI Bicep component,
+installs only selected Python packages when needed, downloads the selected Azure CLI Bicep component,
 and reruns the complete selected checks.
 WinGet selects available releases; existing compatible versions are preserved rather than forcibly downgraded.
 Readiness checks verify supported versions and behavior, not equality with a pinned installer baseline.
@@ -278,16 +278,16 @@ Timestamped messages distinguish already-ready tools, installation, verification
 `-Verbose` streams command details/output. JSON outcomes go to the ignored `system-tools\reports` folder.
 An installer exit alone never means the toolchain passed.
 
-Docker licensing is a separate choice. If Docker is missing, the preceding command leaves it as a manual action.
+Docker is optional and its licensing is a separate choice. The default profile does not install it.
 After reviewing [Docker's Windows requirements and subscription terms][docker-download],
 prepare working WSL 2.1.5+ and virtualization, then explicitly permit Docker installation:
 
 ```powershell
-.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
+.\system-tools\Install-SystemTools.ps1 -Profile full -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
 ```
 
 The script does not enable WSL/Hyper-V, restart Windows or start Docker.
-Docker Desktop is unsupported on Windows Server; the Linux engine must actually be running for System readiness.
+Docker Desktop is unsupported on Windows Server; its Linux engine must run only when local Docker builds are selected.
 An installed but stopped/misconfigured Docker engine is reported for manual repair, not reinstalled.
 Some vendor installers require administrator approval or a reboot; setup does not relaunch itself elevated.
 
@@ -297,7 +297,9 @@ Do not force-add downloaded dependencies or redistribute third-party installers 
 Downloads can be large, especially Docker and the .NET SDK; allow several GB of space.
 For a host without supported WinGet packages, use the official manual sources below.
 
-Node.js/npm and GitHub CLI are included by default; no contributor switch is needed.
+Node.js and GitHub CLI are selected by purpose, `-IncludeContributorTools`, or explicit `-Profile full`.
+Use `-Profile deployment` for a deployment-only machine, or `authoring`, `validation`, `diagrams`, `m365`
+and `publication` for other specific work. See the [profile matrix](PREREQUISITES.md).
 Use `-Mode Check` for read-only checks or `-SkipVSCode` if VS Code is managed separately.
 Setup does not install Copilot extensions or sign you in.
 See the [setup reference](system-tools/README.md) for reports and exit codes.
@@ -312,8 +314,8 @@ The installer does not update the portal's saved diagnostic results or grant Azu
 
 You can install everything manually. Prefer your approved software channel or these official sources.
 Select installers for your OS/CPU; automated installation depends on WinGet package availability for your host.
-The **full System profile** requires Docker, Functions Core Tools and k6 even if your first scenario does not use them.
-Narrow scenario checks may require less; a narrower successful report is not a full System pass.
+The default minimum profile does not require Docker, Functions Core Tools, k6, the .NET SDK or Graphviz.
+The inventory below includes optional tools. Install only the profiles selected for this host's work.
 
 | Tool | Official source | Verification / requirement |
 | --- | --- | --- |
@@ -502,10 +504,10 @@ Although **System** is navigation item 4, it is useful before your first build.
 1. Select **Check Azure sign-in** to verify the existing Azure CLI and azd identities.
 1. Resolve gaps outside the diagnostic and recheck after the relevant environment changes.
 
-The shared profile covers all catalog services, local container builds, Functions Core Tools and k6.
+The shared profile covers minimum builder/deployment tools, not local Docker or every authoring dependency.
 It does not change when you select a different scenario or different services.
-**Ready** requires both the complete toolchain check and the Azure sign-in check to pass.
-Earlier or narrower reports are not proof that the full profile passed.
+**Ready** requires both that minimum toolchain check and the Azure sign-in check to pass.
+Earlier profile-version reports are not proof that the current profile passed.
 
 Checks do not install tools, start Docker, sign you in, change Azure defaults,
 query resource readiness, grant RBAC or deploy anything.
@@ -539,9 +541,9 @@ On narrower screens, the left navigation becomes a compact menu.
 
 ## Step 1: import your scenario
 
-On **Create scenario**, browse to either an input folder or a ZIP archive. Its name must be a
-valid lowercase project slug of at most 40 characters. The input must contain
-`demo-deploy-intake/01-requirements.md`; a sibling `request.json` may provide metadata.
+On **Create scenario**, enter a scenario name and review its identifier, then choose an input folder or ZIP.
+Include at least one Markdown file and any supporting data; their names and folders are unrestricted.
+The requirements specialist reviews the files and asks about material missing or conflicting information.
 Business units are optional: omit `businessUnits`, use `null` or `[]`, or provide descriptive labels.
 Supplied units shape the scenario, but no unit selection is required.
 The limit is 1,000 files; large inputs require sufficient browser and server memory. Import trusted files only,
@@ -567,10 +569,12 @@ All adaptations use a separate new project slug and require fresh target validat
 ### Choose a source during upload
 
 1. Select the input folder or ZIP containing the new target requirements and data.
+1. Enter a scenario name and check the derived identifier. A valid input name is pre-filled.
 1. Choose an available **Existing scenario to adapt** and select **Review selected source**.
 1. Inspect the source brief, then select **Import and open scenario chat**.
 
-The uploaded name and requirements define the target. Source copying retains fingerprint/source-safety checks.
+The chosen scenario identifier and uploaded requirements define the target. Source copying retains
+fingerprint/source-safety checks.
 Complete imported input adds no routine brief approval; legacy scoping-only reuse retains confirmation.
 Source selection is fingerprint-bound and does not inherit credentials, deployment state or approvals.
 

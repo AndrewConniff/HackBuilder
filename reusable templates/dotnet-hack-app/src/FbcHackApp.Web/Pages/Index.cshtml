@@ -1,0 +1,46 @@
+@page
+@{
+    ViewData["Title"] = "Workspace";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">Business workspace</p><h1>Scenario workspace</h1></div>
+    <fluent-badge appearance="tint" color="brand">Synthetic data</fluent-badge>
+</div>
+<p>Review the records, find an item, or ask the agent for help.
+    Signed in as <strong>@User.Identity?.Name</strong>.</p>
+<p class="muted">Reusable application foundation. Adapt these views and terms to the actual business scenario.</p>
+<div class="summary-grid" aria-label="Workspace summary">
+    <article class="card metric">
+        <img class="icon" src="~/lib/fluentui/icons/document_24_regular.svg" width="24" height="24" alt="" />
+        <h2>Scenario records</h2><strong id="record-count">Not loaded</strong><p>Items available in this workspace</p>
+    </article>
+    <article class="card metric">
+        <img class="icon" src="~/lib/fluentui/icons/search_24_regular.svg" width="24" height="24" alt="" />
+        <h2>Matching records</h2><strong id="match-count">Not loaded</strong><p>Items matching your current search</p>
+    </article>
+    <article class="card">
+        <h2>Need an explanation?</h2><p>Ask a question using the same synthetic records you can see here.</p>
+        <a class="action-link" asp-page="/Agent">Ask the agent</a>
+    </article>
+</div>
+<section class="card" aria-labelledby="data-heading" id="scenario-data">
+    <div class="section-heading">
+        <h2 id="data-heading">Scenario records</h2>
+        <button type="button" class="help-button" id="data-help" aria-label="About scenario records"
+                aria-describedby="data-help-tooltip"
+                title="Search matches any field. Open Details to inspect a complete record.">
+            <img class="icon" src="~/lib/fluentui/icons/info_24_regular.svg" width="24" height="24" alt="" /></button>
+        <fluent-tooltip id="data-help-tooltip" anchor="data-help">Search matches any field, including nested values.
+            Open Details to inspect a complete record.</fluent-tooltip>
+    </div>
+    <div class="filter-bar">
+        <div><label for="record-search">Find a record</label>
+            <input id="record-search" type="search" placeholder="Search any field" disabled
+                   aria-describedby="search-help" /></div>
+        <fluent-button id="clear-search" appearance="secondary" disabled>Clear search</fluent-button>
+    </div>
+    <p class="muted" id="search-help">Search only filters this view. It does not change the stored records.</p>
+    <p id="data-status" role="status">Loading scenario data...</p>
+    <div id="data-output" class="data-output" tabindex="0" role="region" aria-label="Scenario data"></div>
+    <noscript>Enable JavaScript to display these records, or <a href="/scenario-data">open the authenticated JSON</a>.</noscript>
+</section>

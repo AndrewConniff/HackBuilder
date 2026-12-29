@@ -68,7 +68,7 @@ Do not assume missing skill files, policy files or npm scripts exist.
 ## Local visualization portal and VS Code execution
 
 The lightweight LOCAL web portal imports an input folder or ZIP into a new scenario workspace.
-The folder or archive name is the project slug; the agent reads the imported requirements and
+The entered scenario name determines the project slug; the agent reads the imported requirements and
 synthetic data. It opens the real interactive
 VS Code custom agent using `code chat --mode`. The portal displays status and serves files/ZIP exports.
 It never launches Copilot CLI workers, schedules stages or executes deployments.

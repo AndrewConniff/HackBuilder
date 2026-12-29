@@ -12,6 +12,9 @@ tools: [read, search, edit, execute, web]
 Read the issued task contract, [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md),
 [workflow](../skills/hack-builder-workflow/SKILL.md), central resource policy and applicable instructions first.
 Load `az-webapp-development` and its companion reference. Inherit configured model preferences.
+Use its reusable template and template-adaptation/quality-check contract: tailor HTML/Razor, text, images,
+JavaScript and CSS to the supplied JSON/data and workflow. Keep local tests application-focused;
+Azure privacy/access enforcement is verified after authorized deployment, not recreated locally.
 Do not delegate, invoke another agent, launch CLI workers, open the portal or update shared workflow/progress.
 
 Apply [phase persistence and repair](

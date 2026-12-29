@@ -35,17 +35,14 @@ class ProfileTests(unittest.TestCase):
                     self.assertEqual([failed], [item["id"] for item in profiles.stage_failures(report, stage)])
             self.assertEqual([], profiles.stage_failures(report, "requirements"))
 
-    def test_nuget_tls_is_listed_and_blocks_only_restore_validation(self) -> None:
-        profile = profiles.plan(["foundry"])
+    def test_nuget_metadata_probe_is_optional_full_diagnostics_not_duplicate_restore(self) -> None:
+        profile = profiles.plan(["foundry"], purpose="full")
         planned = next(item for item in checker.planned_checks(profile) if item["id"] == "nuget-https")
         self.assertEqual(["local-validation"], planned["stages"])
         self.assertEqual("not-checked", planned["state"])
-        report = report_fixture(["foundry"], "nuget-https")
-        for stage in ("requirements", "architecture", "application", "diagrams", "bicep"):
-            self.assertEqual([], profiles.stage_failures(report, stage))
-        self.assertEqual(["nuget-https"], [
-            item["id"] for item in profiles.stage_failures(report, "local-validation")
-        ])
+        self.assertNotIn("nuget-https", {
+            item["id"] for item in checker.planned_checks(profiles.plan(["foundry"]))
+        })
 
     def test_every_catalog_service_has_a_profile_and_pairwise_selection_is_a_union(self) -> None:
         catalog = json.loads((ROOT / "portal" / "catalog.json").read_text(encoding="utf-8"))
@@ -69,6 +66,31 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("docker", profiles.plan(["app-service"])["stages"]["local-validation"])
         self.assertNotIn("docker", profiles.plan(["container-apps"], "remote")["stages"]["local-validation"])
         self.assertIn("docker", profiles.plan(["app-service"], "local")["stages"]["local-validation"])
+
+    def test_explicit_sdk_image_build_requires_dotnet_but_not_docker(self) -> None:
+        profile = profiles.plan(["container-apps"], "sdk")
+        for stage in ("local-validation", "deployment"):
+            self.assertNotIn("docker", profile["stages"][stage])
+            self.assertIn("dotnet", profile["stages"][stage])
+        report = {
+            "services": profile["services"], "buildMode": "sdk", "localFunctions": False,
+            "checks": [
+                {"id": tool, "ok": tool != "dotnet"}
+                for tool in sorted({tool for tools in profile["stages"].values() for tool in tools})
+            ],
+        }
+        self.assertEqual(["dotnet"], [item["id"] for item in profiles.stage_failures(report, "deployment")])
+        self.assertNotIn("docker", profiles.system_plan()["stages"]["deployment"])
+
+    def test_deployment_and_remote_profiles_do_not_require_local_authoring_stack(self) -> None:
+        for purpose in ("builder", "deployment"):
+            profile = profiles.plan(["container-apps"], "remote", purpose=purpose)
+            required = {tool for tools in profile["stages"].values() for tool in tools}
+            self.assertFalse(required & {"docker", "dotnet", "graphviz", "venv", "k6", "nuget-https"})
+            self.assertTrue({"python", "azure-cli", "azd", "bicep", "powershell"} <= required)
+        remote = profiles.plan(["container-apps"], "remote")
+        self.assertEqual([], remote["stages"]["application"])
+        self.assertNotIn("dotnet", remote["stages"]["local-validation"])
 
     def test_optional_functions_host_and_unknown_inputs_are_explicit(self) -> None:
         self.assertNotIn("functions-core-tools", profiles.plan(["functions"])["stages"]["local-validation"])

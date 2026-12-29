@@ -21,6 +21,12 @@ Apply the [documented AVM-first fallback](../az-consolidated/SKILL.md#avm-first-
 record the actual conflict before using a direct declaration for a permitted resource,
 and validate the complete compiled output without relaxing policy or security.
 
+Before writing new infrastructure, consult the
+[FBC Foundry design/Bicep library](../../../Design%20Patterns/FBC%20Foundry/README.md) and the selected design's
+reuse decision. Adapt only fitting, portable modules; preserve provenance and validate their current transitive
+resources against policy. Reuse does not transfer targets, parameters, approvals or deployment evidence.
+Do not create a new generic module framework or add optional services merely to populate the library.
+
 Application Insights can automatically create a Failure Anomalies alert rule and an associated action group
 outside the compiled template. The central December 24, 2026 policy permits only the
 [bounded provider-managed default footprint](
@@ -159,14 +165,13 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
    dependent provisioning/configuration, then real authentication tests. Verify current supported resource
    providers/hooks before choosing the mechanism; ARM Bicep does not automatically manage Graph objects.
    Local-only scaffolding must remain buildable without pre-existing tenant objects.
-1. Implement the approved
+1. Implement only policy-permitted
    [private-workload management access](../hack-builder-workflow/SKILL.md#private-workload-management-access)
-   with parameterized management resources, DNS/routing, least-privilege identities and scoped remote access.
-   Include the approved human entry path (Bastion/VPN or verified existing connectivity), VM login method,
-   browser/CLI tooling and user-scoped resource/data access; a Run Command-only VM is automation, not operator access.
-   Wire the actual connected execution host into publishing/initialization/test automation and deployment ordering;
-   a jump VM alone does not move local hooks into the VNet. Preserve private-only service settings.
-   Include management infrastructure in what-if/cost review; do not add it as an unauthorized deployment repair.
+   from the completed design. Do not generate management VMs, Bastion, VPNs or other unlisted dependencies.
+   Preserve private-only requirements; report an incompatible design rather than inventing a network workaround.
+   Keep separately approved author-validation networking out of reference/delivery workload templates.
+   Wire the selected permitted publishing/initialization path into the lifecycle and review its scope/cost.
+   Cloud reachability and effective identity/data access are Azure acceptance, not local-emulator prerequisites.
 1. Return implementation evidence for validation to check design/diagrams;
    return material design changes to the conductor.
 1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is available.

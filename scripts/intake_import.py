@@ -41,9 +41,9 @@ def unpack(data: dict) -> tuple[str, dict[str, bytes]]:
     name = data.get("name")
     if not isinstance(name, str) or "/" in name or "\\" in name:
         raise ValueError("Provide the original folder or ZIP file name.")
-    slug = name[:-4] if name.lower().endswith(".zip") else name
+    slug = data.get("projectSlug", name[:-4] if name.lower().endswith(".zip") else name)
     if not scenario_catalog.valid_slug(slug):
-        raise ValueError("The folder or ZIP name must be a lowercase project slug of at most 40 characters.")
+        raise ValueError("The project identifier must be at most 40 lowercase letters, numbers and single hyphens.")
     files: dict[str, bytes] = {}
     seen: set[str] = set()
 
@@ -83,15 +83,13 @@ def unpack(data: dict) -> tuple[str, dict[str, bytes]]:
             if not isinstance(entry, dict):
                 raise ValueError("Invalid folder entry.")
             add(entry.get("path"), _decode(entry.get("content")))
+        prefix = name + "/"
+        if all(path.startswith(prefix) for path in files):
+            files = {path[len(prefix):]: content for path, content in files.items()}
     else:
         raise ValueError("Choose a ZIP archive or folder.")
-    if "demo-deploy-intake/01-requirements.md" not in files and files:
-        roots = {path.split("/", 1)[0] for path in files}
-        if len(roots) == 1 and all("/" in path for path in files):
-            prefix = roots.pop() + "/"
-            files = {path[len(prefix):]: content for path, content in files.items()}
-    if "demo-deploy-intake/01-requirements.md" not in files:
-        raise ValueError("Input must contain demo-deploy-intake/01-requirements.md.")
+    if not any(path.lower().endswith(".md") for path in files):
+        raise ValueError("Input must contain at least one Markdown (.md) file.")
     lowered = {path.casefold() for path in files}
     for path in files:
         parts = path.split("/")
@@ -101,22 +99,29 @@ def unpack(data: dict) -> tuple[str, dict[str, bytes]]:
 
 
 def request(root: Path, slug: str, files: dict[str, bytes]) -> dict:
-    content = files.get("demo-deploy-intake/request.json")
-    try:
-        supplied = json.loads(content.decode("utf-8-sig")) if content else {}
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ValueError("The intake request.json must be UTF-8 JSON.") from error
-    if not isinstance(supplied, dict):
-        raise ValueError("The intake request.json must be a JSON object.")
-    try:
-        requirements = files["demo-deploy-intake/01-requirements.md"].decode("utf-8-sig")
-    except UnicodeDecodeError as error:
-        raise ValueError("Requirements must be UTF-8 text.") from error
-    if not requirements.strip():
-        raise ValueError("The intake requirements file must not be empty.")
-    industry = supplied.get("industry")
+    warnings = []
+    supplied = {}
+    metadata_paths = [path for path in files if path == "demo-deploy-intake/request.json"
+                      or path.endswith("/demo-deploy-intake/request.json")]
+    if len(metadata_paths) > 1:
+        warnings.append("Multiple legacy intake request files were found; review them for conflicts.")
+    elif metadata_paths:
+        path = metadata_paths[0]
+        try:
+            metadata = json.loads(files[path].decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            warnings.append(f"Cannot read optional intake metadata in {path}; review the original file.")
+        else:
+            if isinstance(metadata, dict):
+                supplied = metadata
+            else:
+                warnings.append(f"Optional intake metadata in {path} is not a JSON object; review the original file.")
+    source_industry = supplied.get("industry")
+    industry = source_industry
     if industry is not None and not isinstance(industry, str):
-        raise ValueError("The intake industry must be text.")
+        warnings.append("The optional intake industry is not text; review the original metadata.")
+        source_industry = None
+        industry = None
     with (root / "microsoft_industry_verticals.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.DictReader(stream))
     industries = {row["Industry"] for row in rows}
@@ -128,14 +133,20 @@ def request(root: Path, slug: str, files: dict[str, bytes]) -> dict:
     if prompt is None:
         prompt = "Read the imported requirements and data to define this scenario."
     elif not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 6000:
-        raise ValueError("The intake prompt must be 1-6000 characters.")
+        warnings.append("The optional intake prompt is invalid; review the original metadata.")
+        prompt = "Read the imported requirements and data to define this scenario."
     units = supplied.get("businessUnits")
     if units is not None:
-        units = scenario_catalog.business_units(units)
+        try:
+            units = scenario_catalog.business_units(units)
+        except ValueError as error:
+            warnings.append(f"Invalid optional business units: {error} Review the original metadata.")
+            units = None
     return {
         "schemaVersion": 1, "projectSlug": slug, "prompt": prompt.strip(),
-        "industry": industry, "sourceIndustry": supplied.get("industry"),
+        "industry": industry, "sourceIndustry": source_industry,
         "businessUnits": units, "services": [], "domains": [],
         "agenticPattern": "ai-decides", "intakeMode": "build",
         "resourceRestrictionProfile": "fbc", "inputPath": "input",
+        "intakeWarnings": warnings,
     }

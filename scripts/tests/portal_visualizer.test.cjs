@@ -51,7 +51,7 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 46, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 50, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
@@ -59,7 +59,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, workflowDecision = {},
   recommendations = { matches: [], errors: [] },
   recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
-  saveFailure = null, fileReadFailure = false, filePreviewFailure = false, importFailure = null,
+  saveFailure = null, fileReadFailure = false, filePreviewFailure = false, importFailure = null, importWarnings = [],
   testPreviewWait = null, testSavedPublication = null,
   savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
@@ -192,7 +192,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       if (url === "/api/import") {
         if (importFailure) return { ok: false, status: 409, json: async () => importFailure };
         return { ok: true, json: async () => ({
-          projectSlug: "import-test", intakeMode: data.reuseSource ? "scope" : "build",
+          projectSlug: "import-test", intakeMode: data.reuseSource ? "scope" : "build", intakeWarnings: importWarnings,
         }) };
       }
       if (url === "/api/adapt" || (url === "/api/scenarios" && options.method === "POST")) {
@@ -668,21 +668,39 @@ test("A failed Skillable handoff cannot be overwritten by an older status poll",
 test("ZIP import sends the selected file and explicitly hands off the imported project", async () => {
   const ui = await portal();
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-name").value, "import-test");
+  assert.equal(ui.get("import-identifier").textContent, "Identifier: import-test");
   await ui.importInputs();
   const imported = ui.requests.find((entry) => entry.url === "/api/import");
-  assert.deepEqual(JSON.parse(imported.options.body), { kind: "zip", name: "import-test.zip", content: "YWJj" });
+  assert.deepEqual(JSON.parse(imported.options.body), {
+    kind: "zip", name: "import-test.zip", projectSlug: "import-test", content: "YWJj",
+  });
   const handoff = ui.requests.find((entry) => entry.url === "/api/handoff");
   assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "import-test", phase: "scenario" });
 });
 
+test("An import with metadata issues shows the warning without preventing handoff", async () => {
+  const ui = await portal({ importWarnings: ["Review invalid intake metadata."] });
+  ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
+  await ui.importInputs();
+  assert.match(ui.get("error").textContent, /Imported with metadata needing review.*Review invalid/);
+  assert.equal(ui.get("error").hidden, false);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/handoff").length, 1);
+});
+
 test("Import errors stay in Create and orphan cleanup requires a separate confirmation", async () => {
   const section = html.split('<section id="view-create"')[1].split('<section id="view-build"')[0];
-  assert.match(section, /id="import-error"/);
+  const form = section.split('<form id="import-form">')[1].split("</form>")[0];
+  assert.match(form, /id="import-submit"[\s\S]*id="import-error"[\s\S]*id="import-status"/);
+  assert.match(form, /id="import-orphan-review"/);
   const ui = await portal({ hash: "#create", importFailure: {
     error: "Unlinked workspace exists.",
     orphanWorkspace: { projectSlug: "import-test", path: "C:\\azd-projects\\import-test", identity: "1:2:3" },
   } });
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
   ui.get("import-form").listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
   assert.match(ui.get("import-error").textContent, /Unlinked workspace/);
@@ -718,6 +736,7 @@ test("ZIP and folder imports accept files larger than the former 25 MiB limit", 
     const file = { name: kind === "zip" ? "import-test.zip" : "data.csv",
       webkitRelativePath: "import-test/data.csv", size: 25 * 1024 * 1024 + 1, content: "YWJj" };
     ui.get(`import-${kind}`).files = [file];
+    ui.get("import-name").value = "import-test";
     await ui.importInputs();
     assert.equal(ui.requests.filter((entry) => entry.url === "/api/import").length, 1);
   }
@@ -728,6 +747,7 @@ test("Folder imports still reject more than 1000 files", async () => {
   ui.get("import-folder").files = Array.from({ length: 1001 }, () => ({
     name: "file.txt", webkitRelativePath: "import-test/file.txt", size: 0, content: "",
   }));
+  ui.get("import-name").value = "import-test";
   await assert.rejects(ui.importInputs(), /1000-file limit/);
   assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
 });
@@ -735,6 +755,7 @@ test("Folder imports still reject more than 1000 files", async () => {
 test("A file read failure clears the in-progress import status", async () => {
   const ui = await portal({ fileReadFailure: true });
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 1 }];
+  ui.get("import-name").value = "import-test";
   await assert.rejects(ui.importInputs(), /Cannot read import-test.zip/);
   assert.match(ui.get("import-status").textContent, /could not be confirmed/);
   assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
@@ -746,20 +767,74 @@ test("Folder import retains relative paths and requires a reviewed reuse source"
     name: "01-requirements.md", webkitRelativePath: "import-test/demo-deploy-intake/01-requirements.md",
     size: 3, content: "YWJj",
   }];
+  ui.get("import-folder").listeners.change();
   ui.get("import-source").value = "source";
   await assert.rejects(ui.importInputs(), /Review the selected source/);
   assert.equal(ui.requests.filter((entry) => entry.url === "/api/import").length, 0);
   ui.get("import-source").value = "";
   await ui.importInputs();
   assert.deepEqual(JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body), {
-    kind: "folder", name: "import-test", files: [{
+    kind: "folder", name: "import-test", projectSlug: "import-test", files: [{
       path: "import-test/demo-deploy-intake/01-requirements.md", content: "YWJj",
     }],
   });
 });
 
+test("Scenario names produce a visible identifier independently of the selected input name", async () => {
+  const ui = await portal();
+  ui.get("import-folder").files = [{
+    name: "01-requirements.md", webkitRelativePath: "Output Folder/demo-deploy-intake/01-requirements.md",
+    size: 3, content: "YWJj",
+  }];
+  ui.get("import-folder").listeners.change();
+  assert.equal(ui.get("import-name").value, "");
+  await assert.rejects(ui.importInputs(), /Enter a scenario name/);
+  ui.get("import-name").value = "Retail  Assistant";
+  ui.get("import-name").listeners.input();
+  assert.equal(ui.get("import-identifier").textContent, "Identifier: retail-assistant");
+  await ui.importInputs();
+  const payload = JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body);
+  assert.equal(payload.name, "Output Folder");
+  assert.equal(payload.projectSlug, "retail-assistant");
+  assert.equal(payload.files[0].path, "Output Folder/demo-deploy-intake/01-requirements.md");
+});
+
+test("Invalid and overlong scenario identifiers are rejected before import", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "Output.zip", size: 3, content: "YWJj" }];
+  for (const name of ["bad/name", "bad--name", "a".repeat(41)]) {
+    ui.get("import-name").value = name;
+    ui.get("import-name").listeners.input();
+    assert.match(ui.get("import-identifier").textContent, /Invalid identifier/);
+    await assert.rejects(ui.importInputs(), /valid identifier/);
+  }
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
+});
+
+test("Selecting a different input preserves a manually entered scenario name", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "first.zip" }];
+  ui.get("import-zip").listeners.change();
+  ui.get("import-name").value = "My Scenario";
+  ui.get("import-name").listeners.input();
+  ui.get("import-zip").files = [{ name: "second.zip" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-name").value, "My Scenario");
+  assert.equal(ui.get("import-identifier").textContent, "Identifier: my-scenario");
+});
+
+test("Replacing an automatically named input with an invalid name clears the old name", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "first.zip" }];
+  ui.get("import-zip").listeners.change();
+  ui.get("import-zip").files = [{ name: "Another Input.zip" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-name").value, "");
+  assert.match(ui.get("import-identifier").textContent, /enter a scenario name/i);
+});
+
 test("Older portal backends cannot accept a new import", async () => {
-  const ui = await portal({ backendVersion: 25 });
+  const ui = await portal({ backendVersion: 49 });
   assert.equal(ui.get("import-submit").disabled, true);
   await assert.rejects(ui.importInputs(), /Restart the portal runtime/);
 });

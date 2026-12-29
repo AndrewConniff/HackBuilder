@@ -15,6 +15,12 @@ Own only contracted diagram outputs; return generation/design checks to the cond
    an existing reference, but do not require new implementation before completing design diagrams.
    Apply Python and Markdown instructions and consolidated diagram patterns.
 1. Inspect this skill's existing scripts/references before creating a new source.
+   For a fitting Foundry business-app request path, adapt the
+   [parameterized Foundry presets](../../../reusable%20templates/foundry-diagrams/README.md)
+   before laying out new diagrams. They are partial design sources, not deployed evidence or a complete
+   architecture; add the actual selected resources, operator paths, model and monitoring.
+   The assembled preset uses one shared `diagram-source/render.py` for both PNGs.
+   Adapt and return that source with the images; do not duplicate its implementation solely to create two scripts.
 1. Generate `03-architect-diagram.png` and `04-runtime-diagram.png` with matching
    Python sources, labeled identity/data paths and resource boundaries.
    For private workloads, show the operator's browser/CLI host and Bastion/VPN entry separately from automation

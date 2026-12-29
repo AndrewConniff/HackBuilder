@@ -297,9 +297,9 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual(["sales"], result["businessUnits"])
         self.assertNotIn("pillars", result)
         original = json.loads((self.studio.folder("import-test") / "input" /
-                               "demo-deploy-intake" / "request.json").read_text(encoding="utf-8"))
+                               "import-test" / "demo-deploy-intake" / "request.json").read_text(encoding="utf-8"))
         self.assertEqual(["cost-optimization"], original["pillars"])
-        self.assertEqual(b"private\n", (self.studio.folder("import-test") / "input" / "protected" /
+        self.assertEqual(b"private\n", (self.studio.folder("import-test") / "input" / "import-test" / "protected" /
                                         "answers.csv").read_bytes())
         self.assertFalse(any("protected" in item["path"] for item in self.studio.files("import-test")))
         item = self.studio.scenario("import-test")
@@ -385,6 +385,100 @@ class VisualizerTests(unittest.TestCase):
                     self.studio.import_inputs(self.input_zip(entries))
                 execute.assert_not_called()
 
+    def test_import_uses_explicit_identifier_independent_of_original_name(self) -> None:
+        for kind in ("zip", "folder"):
+            slug = f"chosen-{kind}"
+            if kind == "zip":
+                data = self.input_zip({"demo-deploy-intake/01-requirements.md": b"# Requirements"})
+                data["name"] = "Tool Output (Final).zip"
+            else:
+                data = {"kind": "folder", "name": "Tool Output (Final)", "files": [{
+                    "path": "Tool Output (Final)/demo-deploy-intake/01-requirements.md",
+                    "content": base64.b64encode(b"# Requirements").decode(),
+                }]}
+            data["projectSlug"] = slug
+            with self.subTest(kind=kind), patch.object(
+                self.studio, "create_workspace",
+                side_effect=lambda name: self.studio.folder(name).mkdir(parents=True),
+            ):
+                result = self.studio.import_inputs(data)
+                self.assertEqual(slug, result["projectSlug"])
+                self.assertEqual(b"# Requirements", (self.studio.folder(slug) / "input" /
+                                 "demo-deploy-intake" / "01-requirements.md").read_bytes())
+            with self.subTest(kind=kind, duplicate=True), self.assertRaisesRegex(ValueError, "already exists"):
+                self.studio.import_inputs(data)
+
+    def test_import_accepts_arbitrary_markdown_and_preserves_input_layout(self) -> None:
+        contents = {
+            "tool-output/briefs/Workshop.MD": b"# Business outcome",
+            "tool-output/briefs/notes.md": b"# More context",
+            "tool-output/schema/columns.json": b'{"type": "object"}',
+            "tool-output/data/sample.csv": b"id\n1\n",
+        }
+        data = self.input_zip(contents)
+        data["name"] = "Example Output.zip"
+        data["projectSlug"] = "new-scenario"
+        with patch.object(self.studio, "create_workspace",
+                          side_effect=lambda slug: self.studio.folder(slug).mkdir(parents=True)):
+            result = self.studio.import_inputs(data)
+        self.assertEqual("new-scenario", result["projectSlug"])
+        self.assertEqual([], result["intakeWarnings"])
+        for path, content in contents.items():
+            self.assertEqual(content, (self.studio.folder("new-scenario") / "input" / path).read_bytes())
+
+    def test_folder_import_removes_browser_root_but_preserves_subfolders(self) -> None:
+        data = {"name": "Tool Output", "projectSlug": "folder-test", "kind": "folder", "files": [
+            {"path": "Tool Output/details/My Brief.md", "content": base64.b64encode(b"Brief").decode()},
+            {"path": "Tool Output/schema/fields.json", "content": base64.b64encode(b"{}").decode()},
+        ]}
+        with patch.object(self.studio, "create_workspace",
+                          side_effect=lambda slug: self.studio.folder(slug).mkdir(parents=True)):
+            self.studio.import_inputs(data)
+        folder = self.studio.folder("folder-test") / "input"
+        self.assertEqual(b"Brief", (folder / "details" / "My Brief.md").read_bytes())
+        self.assertEqual(b"{}", (folder / "schema" / "fields.json").read_bytes())
+
+    def test_bad_optional_metadata_is_imported_with_an_explicit_warning(self) -> None:
+        for index, content in enumerate((b"{invalid", b"[]", b'{"industry": 7, "businessUnits": "sales"}')):
+            data = self.input_zip({
+                "brief.md": b"Brief",
+                "demo-deploy-intake/request.json": content,
+                "schema.json": b"{invalid too",
+            })
+            data["projectSlug"] = f"warning-{index}"
+            with self.subTest(content=content), patch.object(
+                self.studio, "create_workspace",
+                side_effect=lambda slug: self.studio.folder(slug).mkdir(parents=True),
+            ):
+                result = self.studio.import_inputs(data)
+            self.assertTrue(result["intakeWarnings"])
+            self.assertIsNone(result["industry"])
+            self.assertEqual(content, (self.studio.folder(data["projectSlug"]) / "input" /
+                                       "demo-deploy-intake" / "request.json").read_bytes())
+            self.assertEqual(result["intakeWarnings"], json.loads(
+                (portal_status.scenario_state(self.root, data["projectSlug"]) / "request.json")
+                .read_text(encoding="utf-8"))["intakeWarnings"])
+
+    def test_multiple_legacy_metadata_files_require_review_without_blocking_import(self) -> None:
+        data = self.input_zip({
+            "brief.md": b"Brief",
+            "one/demo-deploy-intake/request.json": b'{"industry": "Retail"}',
+            "two/demo-deploy-intake/request.json": b'{"industry": "Manufacturing & Mobility"}',
+        })
+        with patch.object(self.studio, "create_workspace",
+                          side_effect=lambda slug: self.studio.folder(slug).mkdir(parents=True)):
+            result = self.studio.import_inputs(data)
+        self.assertIsNone(result["industry"])
+        self.assertIn("Multiple legacy intake request files", result["intakeWarnings"][0])
+
+    def test_import_rejects_invalid_explicit_identifier_before_creating_workspace(self) -> None:
+        data = self.input_zip({"demo-deploy-intake/01-requirements.md": b"# Requirements"})
+        for slug in ("../outside", "BAD", "", "a" * 41, None):
+            with self.subTest(slug=slug), patch.object(self.studio, "create_workspace") as create:
+                with self.assertRaisesRegex(ValueError, "project identifier"):
+                    self.studio.import_inputs({**data, "projectSlug": slug})
+                create.assert_not_called()
+
     def test_import_accepts_unspecified_business_units(self) -> None:
         for marker, supplied in (("missing", {}), ("null", {"businessUnits": None}),
                                  ("empty", {"businessUnits": []}),
@@ -414,6 +508,8 @@ class VisualizerTests(unittest.TestCase):
             "demo-deploy-intake/01-requirements.md": b"# Requirements",
             "demo-deploy-intake/request.json": b'{"businessUnits": []}',
         })
+        data["name"] = "Input Pack.zip"
+        data["projectSlug"] = "chosen-scenario"
         client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
         self.addCleanup(client.close)
         with patch.object(server.app, "create_workspace",
@@ -423,6 +519,7 @@ class VisualizerTests(unittest.TestCase):
             body = json.loads(response.read())
         self.assertEqual(201, response.status, body)
         self.assertEqual([], body["businessUnits"])
+        self.assertEqual("chosen-scenario", body["projectSlug"])
 
     def test_import_accepts_zip_with_large_uncompressed_file(self) -> None:
         output = io.BytesIO()
@@ -1035,14 +1132,14 @@ class VisualizerTests(unittest.TestCase):
             result = self.studio.prerequisite_plan({})
         run.assert_not_called()
         self.assertIsNone(result["report"])
-        self.assertIn("docker", result["plan"]["stages"]["local-validation"])
+        self.assertEqual("builder", result["plan"]["purpose"])
         self.assertTrue(all(item["state"] == "not-checked" for item in result["checks"]))
-        self.assertIn("dotnet", {item["id"] for item in result["checks"]})
-        self.assertEqual(sorted(portal.prerequisite_profiles.SERVICE_REQUIREMENTS), result["plan"]["services"])
-        self.assertEqual("local", result["plan"]["buildMode"])
-        self.assertTrue(result["plan"]["localFunctions"])
-        self.assertTrue(result["plan"]["loadTests"])
-        self.assertTrue({"docker", "functions-core-tools", "k6"} <= {item["id"] for item in result["checks"]})
+        self.assertEqual(["foundry"], result["plan"]["services"])
+        self.assertEqual("auto", result["plan"]["buildMode"])
+        self.assertFalse(result["plan"]["localFunctions"])
+        self.assertFalse(result["plan"]["loadTests"])
+        self.assertFalse({"dotnet", "docker", "functions-core-tools", "k6", "nuget-https"} &
+                         {item["id"] for item in result["checks"]})
 
     def test_system_plan_rejects_scenario_scope_without_reading_or_mutating_scenarios(self) -> None:
         state = self.save()
@@ -1084,14 +1181,15 @@ class VisualizerTests(unittest.TestCase):
             self.assertIn("check_prerequisites.py", command[2])
             self.assertNotIn("--record", command)
             self.assertNotIn("install", command)
-            self.assertIn("--local-functions", command)
-            self.assertIn("--load-tests", command)
+            self.assertNotIn("--local-functions", command)
+            self.assertNotIn("--load-tests", command)
+            self.assertEqual("builder", command[command.index("--profile") + 1])
             self.assertEqual(report, self.studio.prerequisite_plan(data)["report"])
         self.assertEqual("test-scenario", self.studio.save_brief(self.data)["projectSlug"])
 
     def test_system_does_not_reuse_a_narrow_legacy_report_as_workspace_readiness(self) -> None:
         report = self.system_report({})
-        report.update(services=["foundry"], buildMode="auto", localFunctions=False, loadTests=False)
+        report["purpose"] = "authoring"
         portal_status.write_json(self.studio.state / "system-prerequisites.json", report)
         self.assertIsNone(self.studio.prerequisite_plan({})["report"])
 
@@ -1949,6 +2047,8 @@ class VisualizerTests(unittest.TestCase):
             (path / "credentials.json").write_text("secret", encoding="utf-8")
             (path / ".runtime").mkdir()
             (path / ".runtime" / "credentials.json").write_text("secret", encoding="utf-8")
+            (path / ".local").mkdir()
+            (path / ".local" / "appsettings.json").write_text('{"APP_DISPLAY_NAME":"local-only"}', encoding="utf-8")
         with patch.object(self.studio, "package_status", return_value={"status": "packages_validated"}):
             with zipfile.ZipFile(io.BytesIO(self.studio.export("test-scenario", "learner"))) as archive:
                 self.assertEqual({"packages/hack/README.md", "packages/participant/README.md"}, set(archive.namelist()))
@@ -1958,6 +2058,8 @@ class VisualizerTests(unittest.TestCase):
             self.studio.file("test-scenario", "../outside.txt")
         with self.assertRaises(ValueError):
             self.studio.file("test-scenario", "packages/hack/.env")
+        with self.assertRaises(ValueError):
+            self.studio.file("test-scenario", "packages/hack/.local/appsettings.json")
 
     def test_package_folder_is_selected_by_slug_and_opens_only_on_explicit_request(self) -> None:
         self.save()

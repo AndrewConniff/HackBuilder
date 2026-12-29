@@ -1,0 +1,19 @@
+{
+  "name": "fbc-hack-app-client",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "test": "node --test tests/scenario-display.test.cjs"
+  },
+  "dependencies": {
+    "@fluentui/svg-icons": "1.1.348",
+    "@fluentui/tokens": "1.0.0-alpha.25",
+    "@fluentui/web-components": "3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

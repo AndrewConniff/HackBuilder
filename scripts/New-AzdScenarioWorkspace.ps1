@@ -9,10 +9,16 @@
     The kebab-case project folder name used by the conductor.
 .PARAMETER ExternalRoot
     The external parent directory for projects. The default is ../azd-projects.
+.PARAMETER TemplateComponents
+    Optional canonical components to copy without overwriting existing files.
+.PARAMETER DeploymentOutputs
+    Optional saved azd/ARM output JSON used only to prepare local application settings.
 .EXAMPLE
     .\scripts\New-AzdScenarioWorkspace.ps1 -ProjectName 'retail-order-api'
 .EXAMPLE
     .\scripts\New-AzdScenarioWorkspace.ps1 -ProjectName 'retail-order-api' -WhatIf
+.EXAMPLE
+    .\scripts\New-AzdScenarioWorkspace.ps1 -ProjectName 'retail-order-api' -TemplateComponents app,foundation,diagrams
 #>
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
@@ -22,10 +28,23 @@ param(
 
     [Parameter()]
     [ValidateNotNullOrEmpty()]
-    [string]$ExternalRoot
+    [string]$ExternalRoot,
+
+    [Parameter()]
+    [ValidateSet('app', 'foundation', 'data-loader', 'smoke-tests', 'diagrams')]
+    [string[]]$TemplateComponents,
+
+    [Parameter()]
+    [string]$DeploymentOutputs
 )
 
 $ErrorActionPreference = 'Stop'
+if ($DeploymentOutputs -and $TemplateComponents -notcontains 'app') {
+    throw 'DeploymentOutputs requires the app template component.'
+}
+if ($TemplateComponents) {
+    $null = Get-Command python -ErrorAction Stop
+}
 
 $repositoryRoot = Split-Path -Path $PSScriptRoot -Parent
 $repositoryParent = Split-Path -Path $repositoryRoot -Parent
@@ -55,6 +74,24 @@ if (Test-Path -LiteralPath $conductorProjectPath) {
     $null = New-Item -ItemType Directory -Path $externalProjectPath -Force
     $null = New-Item -ItemType Directory -Path $generatedScenariosPath -Force
     $null = New-Item -ItemType Junction -Path $conductorProjectPath -Target $externalProjectPath
+}
+
+if ($TemplateComponents) {
+    $assemblyArguments = @(
+        (Join-Path $PSScriptRoot 'assemble_templates.py'), '--workspace', $externalProjectPath, '--components'
+    ) + $TemplateComponents
+    if ($DeploymentOutputs) {
+        $assemblyArguments += @('--deployment-outputs', $DeploymentOutputs)
+    }
+    if ($WhatIfPreference) {
+        $assemblyArguments += '--plan'
+        & python @assemblyArguments
+        if ($LASTEXITCODE -ne 0) { throw 'Template assembly plan failed.' }
+    } elseif ($PSCmdlet.ShouldProcess($externalProjectPath, 'Assemble selected reusable templates')) {
+        $assemblyResult = & python @assemblyArguments
+        if ($LASTEXITCODE -ne 0) { throw 'Template assembly failed; existing files were preserved.' }
+        Write-Verbose ($assemblyResult -join [Environment]::NewLine)
+    }
 }
 
 [PSCustomObject]@{

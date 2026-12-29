@@ -48,9 +48,10 @@ to the requirements' industry/unit outcome. Do not select infrastructure first a
 
 ### Management and deployment access
 
-For private workloads, apply the
+Distinguish private containers/authenticated data from private-network isolation. Apply the
 [management-access contract](../../hack-builder-workflow/SKILL.md#private-workload-management-access).
-For public-only workloads, state why a separate management network is unnecessary.
+For authenticated public-endpoint workloads, state why a separate management network is unnecessary.
+Preserve explicit private-only requirements and flag any resource-policy conflict before implementation.
 Describe the complete setup/operator architecture, not a prebuilt learner solution. Apply
 [setup versus hack architecture](../../hack-builder-workflow/SKILL.md#setup-architecture-versus-hack-architecture).
 
@@ -58,15 +59,15 @@ Describe the complete setup/operator architecture, not a prebuilt learner soluti
 | --- | --- | --- | --- |
 | Provision/publish | {host; scoped identity} | {control/data endpoints} | {ordering; checks} |
 | Initialize/test | {connected host; identity} | {DNS, routing, egress} | {positive/negative tests} |
-| Human browser administration | {VM or VPN client; Azure user} | {Bastion/VPN; private DNS} | {entry/data-plane test} |
-| Human CLI/SDK administration | {private host; Azure user} | {resource/data endpoints} | {safe CRUD and cleanup} |
+| Human browser administration | {permitted host; Azure user} | {required endpoints} | {entry/data-plane test} |
+| Human CLI/SDK administration | {permitted host; Azure user} | {resource/data endpoints} | {safe CRUD and cleanup} |
 
 Record the recommended option, rejected alternatives, additional resources/SKUs, quota and ongoing costs.
-Default to a private management VM reached through Bastion/VPN unless equivalent existing operator access is verified.
-Specify VM login, Azure user sign-in, browser/CLI tooling, artifact transfer and separate automation wiring.
-A Run Command-only VM is not complete human administration. Prove an allowed private operation and an expected
-outside-network denial separately; backend agent-call denial is not an expected success.
-Distinguish supported public-IP exceptions from private-only access; do not silently weaken requirements.
+Do not default to management VMs, Bastion or VPNs; the current resource policy does not permit them.
+Keep the policy's separate author-validation capability out of delivery architecture.
+Specify Azure user sign-in, browser/CLI tooling, artifact transfer and separate automation wiring.
+Plan allowed-path and required denial checks in Azure, not as a local infrastructure recreation.
+Backend agent-call denial is not an expected success. Do not silently weaken private-only requirements.
 Include management components in the diagram and the consolidated deployment scope.
 
 ### Deployment-user access matrix

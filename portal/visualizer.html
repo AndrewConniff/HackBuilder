@@ -157,12 +157,13 @@
       <p>Check shared tools and existing Azure sign-in. Checks are read-only and never change your setup.</p>
       <details id="system-details">
         <summary>Check tools and existing Azure sign-in</summary>
-        <p>The shared checklist covers all catalog services, local container builds, Azure Functions Core Tools
-          and k6 load testing. Scenario-specific packages and deployment checks remain with the scenario agent.</p>
+        <p>The shared checklist covers minimum builder/deployment tools. It does not probe Docker, .NET,
+          diagrams, Functions or k6. The scenario agent checks only the additional tools its selected path needs.
+          Full diagnostics are optional through the command-line prerequisite profiles.</p>
         <p>Checks never install or update software, start Docker, sign you in or change Azure defaults.
           Ready requires both tools and Azure authentication to pass.</p>
-        <label><input id="system-consent" type="checkbox">Allow read-only local diagnostics, package-feed HTTPS
-          checks and existing CLI sign-in verification. No installation or Azure resource operations.</label>
+        <label><input id="system-consent" type="checkbox">Allow read-only selected-tool diagnostics
+          and existing CLI sign-in verification. No installation or Azure resource operations.</label>
         <div class="actions">
           <button id="system-check" type="button" disabled>Check prerequisites</button>
           <button id="system-identity" type="button" class="secondary" disabled>Check Azure sign-in</button>
@@ -180,8 +181,7 @@
               Stop this workspace's portal from a PowerShell terminal at the repository root:
               <pre><code>python scripts\start_portal.py --stop</code></pre>
               If it cannot verify and stop the portal, resolve the reported error before continuing.</li>
-            <li>Review vendor terms and preview the complete System toolchain installation, including contributor
-              tools, without making changes:
+            <li>Review vendor terms and preview the minimum System tool installation without making changes:
               <pre><code>.\system-tools\Install-SystemTools.ps1 -Install -WhatIf</code></pre></li>
             <li>Only if you explicitly accept the package and source agreements, run:
               <pre><code>.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose</code></pre>
@@ -206,8 +206,6 @@
     <section id="view-create" class="panel" aria-labelledby="intake-title">
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import your requirements and sample data to start in VS Code.</p>
-      <p id="import-error" role="alert" hidden></p>
-      <button id="import-orphan-review" type="button" class="secondary" hidden>Review unlinked workspace</button>
       <section class="flow-overview" aria-labelledby="flow-title">
         <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>
           <p>Approve the working reference before creating the hack.</p></div>
@@ -227,14 +225,21 @@
       </section>
       <form id="import-form">
         <div class="import-heading"><h3 id="import-heading" tabindex="-1">Choose an input pack</h3></div>
+        <label>Scenario name
+          <input id="import-name" type="text" required autocomplete="off"
+            aria-describedby="import-identifier import-name-help">
+        </label>
+        <p id="import-identifier" role="status">Identifier: enter a scenario name.</p>
+        <p id="import-name-help" class="muted">Use letters, numbers, spaces and single hyphens.
+          The identifier is lowercase, with spaces changed to hyphens, and may be up to 40 characters.</p>
         <label>Choose a ZIP archive
           <input id="import-zip" type="file" accept=".zip,application/zip">
         </label>
         <label>Or choose an input folder
           <input id="import-folder" type="file" webkitdirectory multiple>
         </label>
-        <p class="muted">The folder or ZIP name becomes the project slug. It must contain
-          demo-deploy-intake/01-requirements.md. Maximum 1,000 files.</p>
+        <p class="muted">The folder or ZIP may have any name. Include at least one Markdown (.md) file;
+          supporting data files can have any name or folder. Maximum 1,000 files.</p>
         <details class="help-details"><summary>Adapt an existing scenario (optional)</summary>
           <label>Existing scenario
             <select id="import-source"><option value="">Build fresh</option></select>
@@ -244,6 +249,8 @@
         </details>
         <p id="import-source-status" role="status"></p>
         <div class="actions"><button id="import-submit" type="submit">Import and open scenario chat</button></div>
+        <p id="import-error" role="alert" hidden></p>
+        <button id="import-orphan-review" type="button" class="secondary" hidden>Review unlinked workspace</button>
         <p id="import-status" role="status"></p>
       </form>
     </section>

@@ -33,6 +33,25 @@ do not install shared SDKs or repair PATH from a scenario worker.
 
 ## 1. Pre-Deployment Validation Gates
 
+For a `local-validation` task, distinguish local application/static infrastructure checks from live Azure checks.
+Apply the application skill's [bounded local/cloud quality contract](
+../az-webapp-development/SKILL.md#template-adaptation-and-quality-check-contract).
+Inspect existing application test evidence and rerun only changed/stale relevant checks. Do not require local
+Blob/Key Vault emulators, protected-dataset downloads, custom privacy scanners or a reachable Azure service to
+pass application-local acceptance. Public synthetic fixtures or narrow doubles are sufficient for that boundary.
+Keep cloud privacy/access checks visibly deferred, not passed; they remain required for the affected deployed
+boundary during authorized live-validation. Retain static policy/security checks and real application authorization.
+Reuse matching live evidence rather than repeating broad authentication/subscription probes at every handoff.
+
+For an explicitly selected remote ACR build, local validation covers source/static preparation.
+Record `applicationTests` with `status: "deferred"`, `executionLocation: "acr"` and its reason in
+`local-validation.json`; do not invent test results or require cloud build permission to complete local preparation.
+The existing deployment review must include source upload, registry/image, tests before rollout and build cost.
+Actual tests run in the authorized build environment before app rollout, using the
+[reusable recipe](../../../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build).
+Failed, zero-execution or missing test results still block rollout. This exception defers execution location,
+not policy checks, application coverage or required Azure acceptance.
+
 First enforce the [repository resource policy](
 ../hack-builder-workflow/references/allowed-azure-resources.md) against the compiled ARM template:
 `python scripts\resource_policy.py <compiled-reference.json> --reference`.
@@ -403,19 +422,22 @@ if ($whatif -match "Delete") {
 
 Apply [private-workload management access](
 ../hack-builder-workflow/SKILL.md#private-workload-management-access) separately to human and automation paths.
-For private workloads, prove all of the following from the documented hosts within authorized scope:
+Private Blob containers do not require a private management network or local Azure emulation.
+Check the permitted deployed data/access path, not an invented management VM/Bastion topology.
+Explicit private-only requirements remain binding; incompatible delivery resources must have blocked design,
+not become a new validation prerequisite. Keep author-only networking separate from delivery acceptance.
+Within authorized Azure scope, prove the actual required operations:
 
-- The operator can actually enter the management VM through Bastion/VPN, or use verified equivalent connectivity.
-- The operator's browser reaches the private Foundry data-plane experience and performs an authenticated operation.
-  State whether the browser runs on the VM or on a VPN-connected client; a local portal page alone is insufficient.
+- The operator's documented browser/CLI path reaches the required service and performs an authenticated operation.
 - CLI/SDK resource administration and safe data-plane read/write/manage probes succeed using the deploying user's
-  own Azure credentials, not the VM managed identity. Apply the full access matrix below.
+  own Azure credentials, not the workload managed identity. Apply the full access matrix below.
 - Publishing/initialization and real backend agent calls succeed through their separate workload identity path.
-- Outside-network access is denied as designed. Record that as a negative case, not a successful private test.
+- Anonymous/wrong-role data access is denied as designed. Test outside-network denial only when the permitted
+  design requires it; record denial as a negative case, not a successful allowed-path test.
 
 Record host, principal, endpoint/operation, timestamp, result and disposable-data cleanup without secrets.
-DNS/TLS success, a provisioned VM or Run Command success alone does not establish operator access.
-An expected outside-network browser denial does not excuse a backend agent-call 403.
+DNS/TLS success or a provisioned resource alone does not establish operator access.
+An expected negative test does not excuse a backend agent-call 403.
 Missing or unverified human administration blocks reference completion and suitability review.
 
 ### Deployment-user full scenario access acceptance

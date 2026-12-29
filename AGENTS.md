@@ -62,7 +62,7 @@ generated scenarios as authorization to bypass approval.
 
 ## Local portal contract
 
-The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from its name.
+The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from the scenario name.
 It preserves requirements and sample data in the scenario workspace and opens the actual VS Code
 custom agent with `code chat --mode`, displays agent-written status and serves files/ZIP exports.
 It is visualization/handoff plus explicit read-only System diagnostics and name-confirmed local scenario deletion:
@@ -104,6 +104,11 @@ pending an explicit support-extension or revised/reapproved scenario decision.
 Never silently map unsupported industries.
 
 ## Business scope and reuse
+
+Consult [Design Patterns](Design%20Patterns/README.md) before designing or rebuilding components.
+Its FBC Foundry and M365 folders link their own applicable restrictions and retain portable, evidence-labelled designs.
+Map incoming requirements to those restrictions first; prefer the smallest fitting design and minimal local checks.
+Only retain sanitized successful designs/Bicep with source-version evidence; never infer success from catalog presence.
 
 Every reference, adaptation and hack must follow the [allowed Azure resource policy](
 .github/skills/hack-builder-workflow/references/allowed-azure-resources.md).

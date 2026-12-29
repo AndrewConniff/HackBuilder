@@ -20,11 +20,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class SystemProfileTests(unittest.TestCase):
-    def test_system_profile_covers_full_toolchain(self) -> None:
+    def test_system_profile_is_minimal_and_full_diagnostics_are_opt_in(self) -> None:
         profile = profiles.system_plan()
-        self.assertEqual(profiles.plan(sorted(profiles.SERVICE_REQUIREMENTS), "local", True, True), profile)
         planned = {item["id"] for item in checker.planned_checks(profile)}
-        self.assertTrue({"docker", "functions-core-tools", "k6"} <= planned)
+        self.assertFalse({"docker", "functions-core-tools", "k6", "dotnet", "graphviz", "nuget-https"} & planned)
+        full = {item["id"] for item in checker.planned_checks(profiles.plan(["foundry"], purpose="full"))}
+        self.assertTrue({"docker", "functions-core-tools", "k6", "dotnet", "graphviz", "nuget-https"} <= full)
         self.assertFalse((ROOT / "system-tools" / "tool-catalog.json").exists())
 
     def test_cli_combines_system_scope_and_contributor_checks(self) -> None:
@@ -35,16 +36,17 @@ class SystemProfileTests(unittest.TestCase):
         ):
             self.assertEqual(0, checker.main())
         report.assert_called_once_with(
-            profiles.system_plan()["services"], "local", True, load_tests=True, contributor=True,
+            profiles.system_plan()["services"], "auto", False, load_tests=False, contributor=True,
+            purpose="builder", stage=None, docker=False,
         )
 
     def test_contributor_checks_are_not_lost_with_service_scope(self) -> None:
         with (
-            patch.object(checker, "build_report", return_value={"checks": []}) as baseline,
+            patch.object(checker, "scoped_checks", return_value=[]) as baseline,
             patch.object(profiles, "stage_failures", return_value=[]),
         ):
             checker.service_report(["foundry"], contributor=True)
-        baseline.assert_called_once_with(checker.ROOT, contributor=True, docker=False)
+        self.assertTrue({"node", "gh"} <= baseline.call_args.args[1])
 
     def test_downloaded_dependencies_are_ignored(self) -> None:
         paths = [
@@ -135,15 +137,15 @@ function Update-SetupProcessPath {{ }}
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
         report = json.loads(self.outcome.read_text())
         detail = report["verification"]["checks"][0]["detail"]
-        self.assertIn("--system", detail)
-        self.assertIn("--contributor", detail)
+        self.assertIn("--profile builder", detail)
+        self.assertNotIn("--contributor", detail)
         self.assertFalse(report["ready"])
         self.assertFalse(self.cache.exists())
 
     def test_frontdoor_forwards_editor_choice_install_mode_and_consent(self) -> None:
         self.installer.write_text(
             "[CmdletBinding(SupportsShouldProcess=$true)]\n"
-            "param([switch]$SystemProfile, [bool]$IncludeVSCode, [switch]$IncludeContributorTools,\n"
+            "param([string]$Profile, [bool]$IncludeVSCode, [switch]$IncludeContributorTools,\n"
             "[string]$PythonExecutable, [string]$ReportPath, [switch]$Install,\n"
             "[switch]$AcceptPackageAgreements, [switch]$AcceptDockerLicense)\n"
             "$PSBoundParameters | ConvertTo-Json; exit 0\n", encoding="utf-8",
@@ -151,22 +153,23 @@ function Update-SetupProcessPath {{ }}
         for skip in (False, True):
             with self.subTest(skip=skip):
                 result = self.run_script(
-                    "-Mode", "Install", "-AcceptPackageAgreements", "-AcceptDockerLicense",
+                    "-Mode", "Install", "-AcceptPackageAgreements", "-AcceptDockerLicense", "-IncludeContributorTools",
                     *(["-SkipVSCode"] if skip else []),
                 )
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
                 options = json.loads(result.stdout)
-                for name in ("SystemProfile", "IncludeContributorTools", "Install",
+                for name in ("IncludeContributorTools", "Install",
                              "AcceptPackageAgreements", "AcceptDockerLicense"):
                     self.assertTrue(options[name])
                 self.assertEqual(not skip, options["IncludeVSCode"])
+                self.assertEqual("builder", options["Profile"])
                 self.assertIn("reports", options["ReportPath"])
 
     def test_install_whatif_never_creates_environment_cache_or_report(self) -> None:
         result = self.run_script("-Install", "-WhatIf", "-SkipVSCode", "-ReportPath", str(self.outcome))
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
-        self.assertIn("virtual environment", result.stdout)
-        self.assertIn("bicep install", result.stdout)
+        self.assertNotIn("virtual environment", result.stdout)
+        self.assertNotIn("bicep install", result.stdout)
         self.assertFalse(self.cache.exists())
         self.assertFalse(self.outcome.exists())
         self.assertFalse((self.root / ".venv").exists())
@@ -177,6 +180,26 @@ function Update-SetupProcessPath {{ }}
         self.assertEqual(2, result.returncode, result.stdout + result.stderr)
         self.assertIn("not both", result.stderr)
         self.assertFalse(self.cache.exists())
+
+    def test_json_report_ignores_diagnostic_stderr_but_preserves_it(self) -> None:
+        checker_path = self.root / "scripts" / "check_prerequisites.py"
+        checker_path.write_text(
+            "import json, sys\n"
+            "print('OneDrive diagnostic notice', file=sys.stderr)\n"
+            "print(json.dumps({'ready':True,'checks':[{'id':'python','ok':True}],'notChecked':[]}))\n",
+            encoding="utf-8",
+        )
+        script = (
+            f". '{str(self.installer).replace(chr(39), chr(39) * 2)}'; "
+            f"Get-SetupCheckReport -Python '{sys.executable}' "
+            f"-ArgumentList @('{checker_path}') | ConvertTo-Json -Depth 8"
+        )
+        result = subprocess.run(
+            ["pwsh", "-NoProfile", "-Command", script], capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertTrue(json.loads(result.stdout)["ready"])
+        self.assertIn("OneDrive diagnostic notice", result.stderr)
 
     def test_install_requires_agreements_and_persists_failure(self) -> None:
         result = self.run_script("-Install", "-ReportPath", str(self.outcome))

@@ -81,6 +81,30 @@ class ResourcePolicyTests(unittest.TestCase):
         override.start()
         self.addCleanup(override.stop)
 
+    def test_external_learner_access_does_not_authorize_builder_role_assignments(self) -> None:
+        access = self.policy["learnerAccess"]
+        self.assertTrue(access["externalManagementAllowed"])
+        self.assertTrue(access["verifyEffectiveAccessBeforeLearnerUse"])
+        self.assertFalse(access["externalGrantsAuthorizeBuilderChanges"])
+        self.assertTrue(access["builderAssignmentsRemainRestricted"])
+
+        template = {
+            "metadata": {"fbcPurpose": "author-validation", "notForDelivery": True,
+                         "learnerAccess": "externally-managed"},
+            "resources": [{
+                "type": "Microsoft.Authorization/roleAssignments",
+                "scope": "/subscriptions/fixture/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/test",
+                "properties": {
+                    "roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/"
+                                        "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+                },
+            }],
+        }
+        with self.assertRaisesRegex(ValueError, "service role"):
+            policy.validate_author_validation_template(template)
+        with self.assertRaisesRegex(ValueError, "not delivery"):
+            policy.validate_template(template)
+
     def test_subscription_reference_accepts_one_group_and_inline_workload_only_in_reference_mode(self) -> None:
         template = subscription_reference()
         policy.validate_reference_template(template)

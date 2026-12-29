@@ -124,6 +124,19 @@ class PrerequisiteChecksTests(unittest.TestCase):
         report.assert_not_called()
         self.assertEqual(str(root / ".venv"), output.getvalue().strip())
 
+    def test_cli_accepts_explicit_sdk_build_mode(self) -> None:
+        output = io.StringIO()
+        with (
+            patch.object(sys, "argv", [
+                "check_prerequisites.py", "--services", "container-apps", "--build-mode", "sdk", "--json",
+            ]),
+            patch.object(prerequisites, "environment_notice", return_value=None),
+            patch.object(prerequisites, "service_report", return_value={"checks": [], "ready": True}) as report,
+            contextlib.redirect_stdout(output),
+        ):
+            self.assertEqual(0, prerequisites.main())
+        self.assertEqual("sdk", report.call_args.args[1])
+
     def test_cli_selects_the_shared_environment_and_preserves_arguments_and_exit_code(self) -> None:
         root = Path(self.temporary.name) / "workspace"
         selected = root / ".venv"
@@ -195,7 +208,7 @@ class PrerequisiteChecksTests(unittest.TestCase):
         with (
             patch.object(prerequisites, "ROOT", root),
             patch.object(sys, "argv", ["check_prerequisites.py", "--json"]),
-            patch.object(prerequisites, "build_report", return_value={"ready": True, "checks": []}),
+            patch.object(prerequisites, "service_report", return_value={"ready": True, "checks": []}),
             contextlib.redirect_stdout(output),
             contextlib.redirect_stderr(error),
         ):
@@ -213,12 +226,11 @@ class PrerequisiteChecksTests(unittest.TestCase):
             for key in {key for keys in profile["stages"].values() for key in keys} if key != "k6"
         ]
         with (
-            patch.object(prerequisites, "build_report", return_value={"checks": checks}),
-            patch.object(prerequisites, "tool_check", return_value=
-                         prerequisites.check("k6", "k6", False, "Missing")) as tool,
+            patch.object(prerequisites, "scoped_checks", return_value=
+                         checks + [prerequisites.check("k6", "k6", False, "Missing")]) as collector,
         ):
             report = prerequisites.service_report(["foundry"], load_tests=True)
-        tool.assert_called_once()
+        self.assertIn("k6", collector.call_args.args[1])
         self.assertEqual([], report["blockedStages"]["application"])
         self.assertEqual(["k6"], report["blockedStages"]["local-validation"])
         self.assertNotIn("k6", prerequisites.profiles.plan(["foundry"])["stages"]["local-validation"])
@@ -413,13 +425,41 @@ class PrerequisiteChecksTests(unittest.TestCase):
                        for tool in tools}
         checks = [prerequisites.check(key, key, key not in {"docker", "graphviz"}, "Synthetic result")
                   for key in identifiers]
-        with patch.object(prerequisites, "build_report", return_value={"checks": checks}):
+        with patch.object(prerequisites, "scoped_checks", return_value=checks):
             report = prerequisites.service_report(["container-apps"])
         self.assertFalse(report["ready"])
         self.assertEqual(["graphviz"], report["blockedStages"]["diagrams"])
         self.assertEqual([], report["blockedStages"]["bicep"])
         self.assertEqual(["docker"], report["blockedStages"]["local-validation"])
         self.assertEqual([], report["blockedStages"]["requirements"])
+
+    def test_requirements_stage_does_not_probe_future_build_tools_or_network(self) -> None:
+        with (
+            patch.object(prerequisites, "tool_check") as tool,
+            patch.object(prerequisites, "run_command") as run,
+            patch.object(prerequisites, "nuget_check") as nuget,
+        ):
+            report = prerequisites.service_report(["container-apps"], stage="requirements")
+        self.assertTrue(report["ready"])
+        self.assertEqual([], report["checks"])
+        tool.assert_not_called()
+        run.assert_not_called()
+        nuget.assert_not_called()
+
+    def test_remote_deployment_probes_only_minimum_tools(self) -> None:
+        with (
+            patch.object(prerequisites, "tool_check",
+                         side_effect=lambda spec: prerequisites.check(spec[0], spec[1], True, "Synthetic")) as tool,
+            patch.object(prerequisites, "run_command") as run,
+            patch.object(prerequisites, "nuget_check") as nuget,
+        ):
+            report = prerequisites.service_report(["container-apps"], "remote", purpose="deployment")
+        self.assertTrue(report["ready"])
+        self.assertEqual({"azure-cli", "azd", "bicep", "powershell"}, {
+            call.args[0][0] for call in tool.call_args_list
+        })
+        run.assert_not_called()
+        nuget.assert_not_called()
 
     def test_retired_runner_dependencies_are_not_required(self) -> None:
         self.assertNotIn("copilot", {item[0] for item in prerequisites.TOOLS})
@@ -522,6 +562,8 @@ class WindowsSetupTests(unittest.TestCase):
             "ready": False, "checks": [
                 prerequisites.check("graphviz", "Graphviz", False, "missing", "Graphviz.Graphviz"),
                 prerequisites.check("venv", "Environment", False, "missing"),
+                {**prerequisites.check("python-package:checkov", "Checkov", False, "missing"),
+                 "requirement": "checkov>=3.0"},
                 prerequisites.check("bicep", "Bicep", False, "missing"),
             ], "notChecked": ["authentication"],
         }
@@ -539,7 +581,8 @@ class WindowsSetupTests(unittest.TestCase):
 
     def run_setup(self, *arguments: str) -> subprocess.CompletedProcess:
         result = subprocess.run(
-            ["pwsh", "-NoProfile", "-File", str(self.script), "-PythonExecutable", sys.executable, *arguments],
+            ["pwsh", "-NoProfile", "-File", str(self.script), "-Profile", "authoring",
+             "-PythonExecutable", sys.executable, *arguments],
             env={**os.environ, "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]},
             capture_output=True, text=True, timeout=30, check=False,
         )
@@ -598,7 +641,7 @@ class WindowsSetupTests(unittest.TestCase):
         (graphviz / "dot.exe").touch()
         result = self.run_setup("-Install", "-WhatIf", "-GraphvizBin", str(graphviz))
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
-        for operation in ("Graphviz", "virtual environment", "requirements.txt", "bicep install"):
+        for operation in ("Graphviz", "virtual environment", "Python packages", "bicep install"):
             self.assertIn(operation, result.stdout)
         self.assertFalse((self.root / ".venv").exists())
         self.assertFalse(self.environment.exists())
@@ -703,6 +746,7 @@ function Get-Command {{
     Microsoft.PowerShell.Core\\Get-Command -Name $target -CommandType Function
 }}
 & (Join-Path $root 'scripts\\Install-Prerequisites.ps1') -Install -AcceptPackageAgreements `
+    -Profile authoring `
     -PythonExecutable python -GraphvizBin (Join-Path $root 'absent') `
     -ReportPath (Join-Path $root 'setup-result.json')
 exit $LASTEXITCODE

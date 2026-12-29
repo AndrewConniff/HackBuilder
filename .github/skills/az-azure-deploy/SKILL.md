@@ -49,6 +49,15 @@ for the conductor's deployment scope review.
 Preparation-only tasks perform no cloud writes; deployment tasks require the current review-bound deployment decision.
 Honor existing explicit local-only or otherwise restricted instructions.
 Do not execute Azure operations outside recorded scope/permission.
+For a selected remote build, apply the
+[test-gated app recipe](../../../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build).
+Include the source upload, registry/image, permissions, test-before-rollout ordering and cost in this same review.
+After actual approval, run the reviewed foundation/build/test/rollout lifecycle without per-command approvals.
+Use `scripts\remote_container_build.py` to prepare or execute the recorded build; `--execute` checks existing approval.
+Keep its passed, current-source evidence under `remoteBuild` in `deployment-result.json`.
+Do not roll out the app after failed, missing or zero-execution tests. A build plan is not build success.
+The registry build operation needs actual authorization beyond merely having registry push access.
+List initialization-host dependencies separately; remote compilation does not move local hooks automatically.
 Apply [authorization continuity and consolidated review](
 ../hack-builder-workflow/SKILL.md#authorization-continuity-and-consolidated-review).
 Reuse actual matching grants; a later read-only grant is not itself a revocation.

@@ -7,6 +7,11 @@ Local state, generated deployments and historical screenshots are not included a
 
 Start with the [user HOWTO](FBC-Builder-HOWTO.md) for installation and the complete browser experience.
 Use [AGENTS.md](AGENTS.md) for repository conventions and the [workflow contract][workflow] for phase rules.
+For an independent application foundation, use the
+[reusable .NET hack app](reusable%20templates/dotnet-hack-app/README.md).
+It is not a deployed reference and does not resume a stopped scenario or change approval/resource policy.
+Consult [Design Patterns](Design%20Patterns/README.md) for policy-first reuse, separate FBC Foundry/M365 restrictions
+and the evidence required before retaining a successful design or Bicep component.
 If an implementation and a safety/approval contract disagree, fix the implementation;
 do not reinterpret a display state as permission.
 
@@ -189,9 +194,9 @@ Use the [workspace helper][workspace-helper] for new work, not to relocate popul
 
 Follow the [HOWTO setup sequence][howto-setup] before generating or deploying references.
 The portal uses the Python standard library, but full reference work requires the wider toolchain.
-The shared baseline includes Python 3.10+, the FBC Builder Python environment, Git, PowerShell 7+, .NET 10 SDK,
-Graphviz, Azure CLI, azd, Bicep, a running Linux Docker engine, Functions Core Tools and k6.
-The complete native setup also includes Node.js 22+, GitHub CLI and VS Code.
+The minimum shared baseline includes Python 3.10+, Git, PowerShell 7+, Azure CLI, azd and Bicep.
+Interactive builders also use VS Code/Copilot. Select authoring/validation/diagram profiles on their execution host.
+The SDK, Graphviz, Docker, Functions Core Tools, k6, Node.js and GitHub CLI are not all deployment prerequisites.
 
 There is no root npm application and no portal `npm install`, `npm start` or bundle build.
 The bridge has its own [package manifest][bridge-package] and `npm test` command.
@@ -257,7 +262,7 @@ Do not copy another developer's broad tool-approval preferences as a setup requi
 The reviewed backend publishes engine **23**, workflow **5**, System controls **1**,
 prerequisites surface **1**, and worker PATH policy **2**.
 These are compatibility markers, not deployment or approval versions.
-The shared prerequisite profile separately uses version **2**.
+The shared prerequisite profile separately uses version **5**.
 
 A matching server is reused without replacing its interpreter/environment.
 For a new server, the helper prefers the repository virtual environment, sets the process environment,
@@ -443,8 +448,9 @@ There is no portal process-termination or old-worker execution endpoint.
 ## 6. Portal backend and HTTP contracts
 
 New scenario intake uses `POST /api/import` with a ZIP or browser-selected folder.
-The original name is the slug; validated files are copied to the scenario's `input`
-directory using the workspace helper. `demo-deploy-intake/01-requirements.md` is required.
+The selected scenario name determines the slug; files are copied to the scenario's `input`
+directory using the workspace helper. At least one Markdown file is required, with no fixed name or path.
+Existing safe supporting file types remain accepted. The agent reviews content and material gaps after import.
 Imports are limited to 1,000 files and reject unsafe paths and links. There is no fixed import size limit;
 the browser and server hold the encoded inputs in memory, so available memory still constrains large uploads.
 Only trusted inputs should be imported: ZIP expansion can exhaust available memory or disk space.
@@ -1019,15 +1025,14 @@ runtime validation and suitability.
 
 ### Diagnostics are explicit observations
 
-System uses one fixed profile across all catalog services with local image builds,
-local Functions hosting and load testing.
+System uses the minimum shared `builder` profile, not all optional services/tools.
 There is no scenario/service/build-mode selector in System.
-Readiness requires both full-profile tools and existing Azure CLI/azd authentication.
-Older narrower reports are not reinterpreted as complete readiness.
+Readiness requires both minimum-profile tools and existing Azure CLI/azd authentication.
+Older profile-version reports are not reinterpreted as current readiness.
 
-The checker verifies executable versions, stable .NET 10 SDK, Python package minimums,
-`pip check`, a real Graphviz/diagrams PNG and approved NuGet metadata HTTPS.
-Docker checks distinguish installed CLI from a responsive Linux engine.
+The checker verifies only the selected purpose/stage. Authoring/diagram/validation profiles add their SDKs,
+Python packages, PNG rendering and Checkov as needed. Only explicit `full` diagnostics probe feed metadata.
+Selected local Docker checks distinguish an installed CLI from a responsive Linux engine.
 Installed-but-stopped Docker needs manual engine startup/repair, not automatic reinstall.
 The NuGet probe checks approved-feed Azure.Identity metadata, not every generated app restore.
 
@@ -1048,7 +1053,7 @@ Scenario agents still check only the dependencies needed by their design.
 
 ### Native installation is a separate consented operation
 
-[Install-SystemTools.ps1][installer] defaults to read-only checks of the complete toolchain.
+[Install-SystemTools.ps1][installer] defaults to read-only checks of minimum builder/deployment tools.
 `-Install` downloads and installs missing/failed tools online through WinGet, pip and Azure CLI Bicep.
 `-Mode Check` is read-only. `-WhatIf` previews.
 Offline/download-only modes, cache parameters and the pinned native catalog have been removed.
@@ -1064,6 +1069,12 @@ Internet access is required. Existing cache folders are preserved but unused.
 Do not redistribute the ignored cache/report directories or scenario `.packages` restore folders with source.
 Read [system-tools/README.md](system-tools/README.md) for exit codes, reports and repository hygiene.
 The underlying [Install-Prerequisites.ps1](scripts/Install-Prerequisites.ps1) also offers a narrower core profile.
+Both installers accept `-Profile` for deployment, authoring, validation, diagrams, M365, publication
+or full diagnostics.
+Only selected Python package requirements are installed; stderr diagnostics are not parsed as JSON stdout.
+Use the [portable contract](PREREQUISITES.md#portable-per-scenario-deployment-contract) for generated instructions.
+Selected ACR builds execute application tests before rollout without requiring local SDK/Docker/Node installations.
+The existing deployment review covers source upload/build scope and cost; it is not a fourth approval gate.
 
 ### Azure identity and readiness
 

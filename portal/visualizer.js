@@ -3062,6 +3062,30 @@ async function loadReuseSources() {
     return option;
   }));
 }
+let importNameAutofilled = false;
+
+function importIdentifier() {
+  return $("import-name").value.trim().toLowerCase().replace(/\s+/g, "-");
+}
+function validImportIdentifier(slug) {
+  return slug.length <= 40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+function updateImportIdentifier() {
+  const slug = importIdentifier();
+  $("import-identifier").textContent = !slug ? "Identifier: enter a scenario name."
+    : validImportIdentifier(slug) ? `Identifier: ${slug}`
+      : `Invalid identifier: ${slug}. Use letters, numbers, spaces and single hyphens; maximum 40 characters.`;
+}
+function prefillImportName(name) {
+  if (importNameAutofilled) $("import-name").value = "";
+  if (!$("import-name").value && validImportIdentifier(name)) {
+    $("import-name").value = name;
+    importNameAutofilled = true;
+  } else {
+    importNameAutofilled = false;
+  }
+  updateImportIdentifier();
+}
 function readInputFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -3084,6 +3108,10 @@ async function importInputs() {
     throw new Error("Review the selected source before importing or adapting.");
   }
   if (!zip.length && !folder.length) throw new Error("Choose a ZIP archive or input folder.");
+  const projectSlug = importIdentifier();
+  if (!validImportIdentifier(projectSlug)) {
+    throw new Error("Enter a scenario name that produces a valid identifier of at most 40 characters.");
+  }
   const files = zip.length ? zip : folder;
   if (files.length > 1000) {
     throw new Error("Input exceeds the 1000-file limit.");
@@ -3093,8 +3121,8 @@ async function importInputs() {
   let result;
   try {
     const payload = zip.length
-      ? { kind: "zip", name, content: await readInputFile(zip[0]) }
-      : { kind: "folder", name, files: await Promise.all(folder.map(async (file) => ({
+      ? { kind: "zip", name, projectSlug, content: await readInputFile(zip[0]) }
+      : { kind: "folder", name, projectSlug, files: await Promise.all(folder.map(async (file) => ({
         path: file.webkitRelativePath, content: await readInputFile(file),
       }))) };
     if ($("import-source").value) {
@@ -3116,6 +3144,9 @@ async function importInputs() {
   await select(result.projectSlug);
   try {
     await handoff(result.intakeMode === "scope" ? "scoping" : "scenario");
+    if (result.intakeWarnings?.length) {
+      error(new Error(`Imported with metadata needing review: ${result.intakeWarnings.join(" ")}`));
+    }
   } catch (value) {
     error(value);
   }
@@ -3258,7 +3289,7 @@ async function initialize() {
   if (!Number.isInteger(catalog.backendEngineVersion) || catalog.backendEngineVersion < 20) {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
-  importSupported = catalog.backendEngineVersion >= 26;
+  importSupported = catalog.backendEngineVersion >= 50;
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;
@@ -3306,6 +3337,10 @@ async function initialize() {
     event.preventDefault();
     void action(importInputs, false, "import-error");
   });
+  $("import-name").addEventListener("input", () => {
+    importNameAutofilled = false;
+    updateImportIdentifier();
+  });
   $("import-orphan-review").addEventListener("click", openOrphanDialog);
   $("orphan-confirmation").addEventListener("input", updateOrphanConfirmation);
   $("orphan-reviewed").addEventListener("change", updateOrphanConfirmation);
@@ -3314,12 +3349,15 @@ async function initialize() {
   $("orphan-cancel").addEventListener("click", () => $("orphan-dialog").close());
   $("import-zip").addEventListener("change", () => {
     if ($("import-zip").files.length) $("import-folder").value = "";
+    const name = $("import-zip").files[0]?.name || "";
+    prefillImportName(name.replace(/\.zip$/i, ""));
     orphanWorkspace = null;
     $("import-orphan-review").hidden = true;
     $("import-error").hidden = true;
   });
   $("import-folder").addEventListener("change", () => {
     if ($("import-folder").files.length) $("import-zip").value = "";
+    prefillImportName($("import-folder").files[0]?.webkitRelativePath.split("/")[0] || "");
     orphanWorkspace = null;
     $("import-orphan-review").hidden = true;
     $("import-error").hidden = true;

@@ -19,7 +19,9 @@ Apply [phase persistence and repair](
 ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair).
 Repair requirements/template and source-reconciliation defects until their checks pass; never invent missing answers.
 
-Read imported requirements, sibling request files and supplied synthetic datasets/identities.
+Read all imported Markdown, structured metadata and supplied synthetic datasets/identities,
+regardless of filename or folder. Review any intake warnings returned by the conductor.
+Identify requirements by content; do not silently select a preferred file when sources conflict.
 Preserve optional business scope, Generic exclusivity, immutable intake and read-only source provenance.
 Use a bounded gap review; complete input needs no routine interview or brief approval.
 Return genuine missing requirements/policy conflicts to the conductor without inventing answers or consent.

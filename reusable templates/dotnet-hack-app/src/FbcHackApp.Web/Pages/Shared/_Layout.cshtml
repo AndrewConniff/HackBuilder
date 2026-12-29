@@ -1,0 +1,46 @@
+@inject IConfiguration Configuration
+@{
+    var appName = Configuration["APP_DISPLAY_NAME"] ?? "Scenario workspace";
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - @appName</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="app-header">
+        <a class="brand" asp-page="/Index"><img class="icon" src="~/lib/fluentui/icons/home_24_regular.svg"
+           width="24" height="24" alt="" />@appName</a>
+        <span class="environment-label">Synthetic-data demo</span>
+    </header>
+    <div class="app-shell">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav class="app-nav" aria-label="Main navigation">
+                <a asp-page="/Index" aria-current="@(currentPage == "/Index" ? "page" : null)">
+                    <img class="icon" src="~/lib/fluentui/icons/table_24_regular.svg" width="24" height="24" alt="" />Workspace</a>
+                <a asp-page="/Agent" aria-current="@(currentPage == "/Agent" ? "page" : null)">
+                    <img class="icon" src="~/lib/fluentui/icons/chat_24_regular.svg" width="24" height="24" alt="" />Ask the agent</a>
+                @if (User.IsInRole("Coach"))
+                {
+                    <a asp-page="/Coach" aria-current="@(currentPage == "/Coach" ? "page" : null)">
+                        <img class="icon" src="~/lib/fluentui/icons/shield_24_regular.svg" width="24" height="24" alt="" />Coach</a>
+                }
+                <form method="post" asp-page="/Account/Logout">
+                    <button type="submit" class="subtle">
+                        <img class="icon" src="~/lib/fluentui/icons/sign_out_24_regular.svg" width="24" height="24" alt="" />
+                        Sign out @User.Identity.Name</button>
+                </form>
+            </nav>
+        }
+        <main id="main">@RenderBody()</main>
+    </div>
+    <script type="module" src="~/lib/fluentui/fluent.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

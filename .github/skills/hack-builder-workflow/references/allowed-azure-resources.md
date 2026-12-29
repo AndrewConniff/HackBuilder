@@ -55,6 +55,7 @@ that a static resource/SKU check cannot prove.
 | Container Apps diagnostics | Dec 27, 2026: one environment setting to the scenario Log Analytics workspace. |
 | Reference group creation | One reviewed group in a bounded subscription-scoped reference wrapper; never Skillable. |
 | Reference validation tags | Dec 27, 2026: `SecurityControl: Ignore` on the test reference group and taggable resources; never delivery ARM. |
+| Learner access | May be administered separately by the target environment; builder-managed assignments remain restricted below. |
 
 The owner-approved region/model pairing is listed in Microsoft's
 [Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
@@ -357,6 +358,20 @@ Administrator rights limited to the listed necessary roles. This does not approv
 Owner, User Access Administrator, arbitrary role definitions or grant scopes.
 Keep workload, learner and deploying-user permissions separate. If the deployment-user access
 contract cannot be satisfied within lab-profile permissions, report that conflict rather than broaden rights.
+
+Learner permissions may instead be administered by the target environment through its separate
+access process. The service-role list above constrains assignments made by FBC Builder; it does
+not prescribe the externally managed learner roles. External management does not authorize the
+builder to create or alter those grants, bypass tenant controls, or change the allowed resource
+types, SKUs, caps or ownership. Record the responsible access owner and required learner operations
+without treating the stated arrangement as evidence that access exists. Verify effective access
+before learners need it; missing or unverified access blocks the affected learner operation or
+event acceptance, not independent reference preparation. Builder-managed workload and
+deployment-user assignments remain subject to the restrictions above.
+
+The machine-readable learner-access entry describes this ownership boundary. The ARM checker
+does not inspect external assignments or establish effective access; review roles, scopes and
+initialization scripts separately.
 
 Include content safety, tracing and monitoring in every challenge. Use the approved Foundry
 capabilities plus Application Insights and Log Analytics, not an unlisted separate AI account.

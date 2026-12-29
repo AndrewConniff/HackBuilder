@@ -18,6 +18,13 @@ Do not delegate, write shared progress or ask routine architecture approval.
    Use the centrally approved `westus3` region and policy-permitted configurations.
    Still validate actual required SKUs, subscription eligibility and quota before deployment.
    Cost remains part of the separately required deployment approval, not an architecture option.
+1. Refine the requirements' policy-fit rows; do not restart the same assessment.
+   Consult the [FBC Foundry design library](../../../Design%20Patterns/FBC%20Foundry/README.md) and any selected
+   catalog source before designing from scratch. Reuse fitting designs/components with recorded provenance,
+   evidence status and keep/change/remove differences. Old success is not current policy or target readiness.
+   Prefer fewer services and the existing business-app template; justify each additional dependency by a requirement.
+   Keep local checks to source/build/policy and representative app behavior. Plan Azure security/identity/data
+   acceptance in Azure, not as a local emulator, network recreation or custom privacy framework.
 1. Read current region evidence.
    If target evidence is unavailable, distinguish a provisional local design from
    a validated deployable design; report the missing evidence or blocker without asking for region preferences.
@@ -71,19 +78,17 @@ Do not delegate, write shared progress or ask routine architecture approval.
    Separate pre-existing integration inputs from deployment-generated outputs such as client IDs and endpoints.
    Plan dependency ordering so creation produces these values automatically; do not make new registrations'
    IDs or administrator receipts prerequisites for completing architecture or independent read-only preparation.
-1. For secured workloads, design
+1. Distinguish private data from private networking. Private Blob containers with anonymous access disabled
+   and managed-identity/RBAC access do not automatically require private endpoints.
+   Apply
    [private-workload management access](../hack-builder-workflow/SKILL.md#private-workload-management-access)
-   before implementation. Recommend a concrete operator/automation execution path, not just private endpoints.
-   Default to a private management VM with Azure Bastion or approved VPN access unless an existing equivalent
-   operator environment is verified. Specify where the operator's browser and CLI run, VM sign-in,
-   Azure user sign-in, private DNS/routing, tools and full resource/data administration acceptance.
-   A runner or Run Command-only VM does not satisfy human browser/CLI access.
-   Compare a supported restricted public-IP exception with a connected runner or private management VM/Bastion;
-   preserve private-only requirements. Include bootstrap ordering, DNS, identity, lifecycle and full costs in the
-   existing design review. Document how azd publishing, agent initialization and tests actually use that path.
+   before implementation. Do not propose a management VM, Bastion or VPN: the current policy does not permit them.
+   Preserve explicit private-only requirements and report any delivery-policy incompatibility early.
+   Treat the separately approved author-validation capability as author-only, never a delivery workaround.
+   Document usable human/automation paths and Azure acceptance only for the permitted design.
    Apply [authorization continuity and consolidated review](
    ../hack-builder-workflow/SKILL.md#authorization-continuity-and-consolidated-review):
-   prepare the preferred access-path repair and cost locally before requesting missing authority.
+   prepare a policy-permitted access-path repair and cost locally before requesting missing authority.
    Do not ask permission just to design or price it. Mark unauthorized discovery pending rather than querying,
    assuming an existing runner works, or blocking independent local preparation.
    Apply [setup versus hack architecture](

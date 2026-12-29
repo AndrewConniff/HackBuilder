@@ -37,6 +37,8 @@ class AgentWorkflowTests(unittest.TestCase):
             if name in {"src", "packages/hack", "packages/participant", "packages/coach", "packages/coach-guide"}:
                 name += "/Sample.csproj" if name == "src" else "/README.md"
             self.write(name)
+            if name == "local-validation.json":
+                self.write(name, "{}")
             artifacts.append(name)
         return {
             "status": "completed", "summary": "Unit fixture validated", "artifacts": artifacts,
@@ -46,13 +48,27 @@ class AgentWorkflowTests(unittest.TestCase):
 
     def complete(self, stage: str) -> None:
         workflow.start(self.root, self.slug, stage)
-        workflow.finish(self.root, self.slug, stage, self.result(stage))
+        result = self.result(stage)
+        if stage == "diagrams":
+            self.write("diagram-source/render.py", "# Shared diagram source")
+            result["artifacts"].append("diagram-source/render.py")
+        workflow.finish(self.root, self.slug, stage, result)
 
-    def local(self) -> None:
+    def local(self, remote_tests: bool = False) -> None:
         for stage in ("requirements", "architecture", "diagrams", "bicep", "application", "local-validation"):
-            self.complete(stage)
+            if stage == "local-validation" and remote_tests:
+                workflow.start(self.root, self.slug, stage)
+                result = self.result(stage)
+                self.write("local-validation.json", json.dumps({
+                    "applicationTests": {
+                        "status": "deferred", "executionLocation": "acr", "reason": "Selected remote tests",
+                    },
+                }))
+                workflow.finish(self.root, self.slug, stage, result)
+            else:
+                self.complete(stage)
 
-    def deployment_review(self, retry: dict | None = None) -> dict:
+    def deployment_review(self, retry: dict | None = None, remote_build: dict | None = None) -> dict:
         self.write("deployment-review.md", "Reviewed scope and limitations")
         return workflow.create_review(self.root, self.slug, "deployment", {
             "title": "Deploy sample", "summary": "Review exact target",
@@ -62,8 +78,74 @@ class AgentWorkflowTests(unittest.TestCase):
                 "resources": [{"type": "fixture", "sku": "fixture"}], "cost": "Estimate: fixture only",
                 "operations": ["Read readiness; deploy reviewed scope via azd"], "limitations": ["Unit fixture"],
                 **({"retry": retry} if retry is not None else {}),
+                **({"remoteBuild": remote_build} if remote_build is not None else {}),
             }, "artifacts": ["deployment-review.md"],
         })
+
+    def test_remote_upload_source_changes_invalidate_only_its_review(self) -> None:
+        self.write(".dockerignore", "**\n!src/**\n")
+        self.local(remote_tests=True)
+        with self.assertRaisesRegex(ValueError, "Review remoteBuild"):
+            self.deployment_review()
+        scope = {"registry": "syntheticregistry", "image": "example:test", "cost": "Reviewed cost",
+                 "sourceUpload": True, "testsBeforeRollout": True}
+        review = self.deployment_review(remote_build=scope)
+        workflow.decision(self.root, self.slug, "deployment", review["fingerprint"], "Approve scoped upload/build.")
+        self.write(".dockerignore", "**\n!src/**\n!other/**\n")
+        with self.assertRaisesRegex(ValueError, "remote build definition changed"):
+            workflow.check_decision(self.root, self.slug, "deployment")
+
+    def test_frontend_build_definition_changes_require_matching_review(self) -> None:
+        self.write("package-lock.json", '{"version": 1}')
+        self.local(remote_tests=True)
+        scope = {"registry": "syntheticregistry", "image": "example:test", "cost": "Reviewed cost",
+                 "sourceUpload": True, "testsBeforeRollout": True}
+        review = self.deployment_review(remote_build=scope)
+        workflow.decision(self.root, self.slug, "deployment", review["fingerprint"], "Approve scoped upload/build.")
+        self.write("package-lock.json", '{"version": 2}')
+        with self.assertRaisesRegex(ValueError, "remote build definition changed"):
+            workflow.check_decision(self.root, self.slug, "deployment")
+
+    def test_application_task_accepts_its_frontend_sources_and_build_files(self) -> None:
+        for stage in ("requirements", "architecture", "diagrams"):
+            self.complete(stage)
+        workflow.start(self.root, self.slug, "application")
+        result = self.result("application")
+        for name in ("package.json", "package-lock.json", "client/fluent.js", "scripts/build-client.mjs"):
+            self.write(name)
+            result["artifacts"].append(name)
+        self.assertEqual("completed", workflow.finish(self.root, self.slug, "application", result)["status"])
+
+    def test_remote_deployment_cannot_complete_without_current_build_test_evidence(self) -> None:
+        self.local(remote_tests=True)
+        scope = {"registry": "syntheticregistry", "image": "example:test", "cost": "Reviewed cost",
+                 "sourceUpload": True, "testsBeforeRollout": True}
+        review = self.deployment_review(remote_build=scope)
+        workflow.decision(self.root, self.slug, "deployment", review["fingerprint"], "Approve scoped upload/build.")
+        workflow.start(self.root, self.slug, "deployment")
+        result = self.result("deployment")
+        self.write("deployment-result.json", "{}")
+        with self.assertRaisesRegex(ValueError, "successful reviewed remote build/test"):
+            workflow.finish(self.root, self.slug, "deployment", result)
+        self.write("deployment-result.json", json.dumps({"remoteBuild": {
+            "status": "passed", "exitCode": 0, "registry": scope["registry"], "image": scope["image"],
+            "reviewFingerprint": review["fingerprint"],
+            "sourceFingerprint": workflow.digest(workflow.hashes(self.scenario, workflow.REMOTE_BUILD_INPUTS)),
+        }}))
+        value = workflow.finish(self.root, self.slug, "deployment", result)
+        self.assertEqual("completed", value["status"])
+
+    def test_selected_remote_build_still_requires_evidence_after_local_tests(self) -> None:
+        self.local()
+        scope = {"registry": "syntheticregistry", "image": "example:test", "cost": "Reviewed cost",
+                 "sourceUpload": True, "testsBeforeRollout": True}
+        review = self.deployment_review(remote_build=scope)
+        workflow.decision(self.root, self.slug, "deployment", review["fingerprint"], "Approve scoped upload/build.")
+        workflow.start(self.root, self.slug, "deployment")
+        result = self.result("deployment")
+        self.write("deployment-result.json", "{}")
+        with self.assertRaisesRegex(ValueError, "successful reviewed remote build/test"):
+            workflow.finish(self.root, self.slug, "deployment", result)
 
     def test_observation_is_read_only_and_uninitialized_state_not_inferred(self) -> None:
         path = portal_status.scenario_state(self.root, self.slug) / workflow.FILE

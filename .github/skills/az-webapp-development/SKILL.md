@@ -58,7 +58,12 @@ Use the following sequence in the existing scenario context:
    `--framework` to `dotnet new webapp` so a newer SDK's template default does not silently change the target.
    Keep the app, tests, Docker SDK/runtime images and deployment configuration consistent. Record the choice.
    Do not change shared SDK settings or install missing tools without the workflow's setup consent.
-1. Scaffold one Razor Pages web project and one focused test project by default. Add a separate project only
+1. Start from the [reusable .NET app](../../../reusable%20templates/dotnet-hack-app/README.md)
+   when its supported target and local-account contract fit. It includes the shared authentication, JSON display,
+   tests and Dockerfile; do not regenerate those foundations or copy the stopped run's lifecycle scripts.
+   Copy only source/template files, never build output, access files or scenario state; do not change the user's
+   global template catalog automatically. Otherwise scaffold one Razor Pages web project and one focused test
+   project. Add a separate project only
    when it reduces a real boundary or is required by the design. Reuse applicable, verified scenario code
    without inheriting credentials, deployment state, approval or live-success evidence.
 1. Build one end-to-end vertical slice first: authenticated user, supplied representative input, business action,
@@ -132,9 +137,22 @@ Local fixtures may be synthetic; live agent responses and tool-action receipts m
 
 ## Local application completion
 
-Before reporting the application stage completed, map the actual brief's required workflows and data boundaries
-to executable local tests and run them. Exercise the primary user action through the application boundary,
-including representative supplied-data ingestion and its expected result when data was supplied. Test
+Select the build/test environment during design. For an explicitly selected remote ACR build, use the
+[test-gated reusable recipe](../../../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build).
+The following local execution requirements apply to the local-build route.
+For remote builds, complete source/static preparation and executable tests without requiring a workstation SDK,
+Node.js or Docker engine. Record tests as deferred to ACR, never passed, in the application report and
+`local-validation.json`. Actual remote tests must pass after deployment authorization and before app rollout.
+Return azd ordering proposals to Bicep/conductor. Do not require cloud execution before its existing scope approval.
+Retain all behavior/coverage requirements below in the selected build environment.
+
+Apply the bounded [template adaptation and quality-check contract](#template-adaptation-and-quality-check-contract)
+below. Local acceptance proves application behavior, not Azure storage/network enforcement.
+
+Before reporting the application stage completed, map the brief's application-owned workflows and role boundaries
+to executable local tests and run them. Keep Azure storage/network enforcement deferred to live-validation.
+Exercise the primary user action through the application boundary, including representative publishable supplied
+data and its expected result. Use small public equivalents when protected data cannot be used locally. Test
 participant/coach authorization and negative cases such as invalid input, missing required data or configuration,
 and unavailable dependencies.
 Exercise each selected unit and material handoff. A build, homepage response or isolated helper test does not
@@ -159,6 +177,65 @@ architecture; a resource-policy pass alone does not establish least privilege or
 Review monitoring dependencies with `az-scenario-bicep`: Application Insights may create alert resources outside
 the compiled template. An unlisted provider-created resource is a policy blocker, not evidence that monitoring
 should be disabled or a reason to bypass policy.
+
+## Template adaptation and quality-check contract
+
+For Azure/Foundry hack scenarios with a business app, use the
+[reusable .NET app](../../../reusable%20templates/dotnet-hack-app/README.md)
+as the default foundation when its supported target and login contract fit.
+It is the scenario's business application, not a hack-guidance portal.
+
+The template is a foundation, not a finished scenario UI. Replace the HTML/Razor structure, headings, labels,
+help text, imagery and alt text, JavaScript and CSS to suit the actual supplied data and business workflow.
+Preserve field names/types and units; choose suitable tables, detail views, document layouts or charts rather than
+forcing every dataset into the sample table. Update navigation, responsive behavior and accessible loading, empty
+and error states. Use supplied/approved images; never invent assets or remote image dependencies to fill a checklist.
+
+Apply the plain-language principles in the [shared writing guidance](
+../hack-builder-workflow/references/challenge-authoring.md#learner-and-coach-writing)
+to app headings, labels, descriptions, help and errors: use short sentences, active voice and common words.
+Use the scenario's business terminology and explain necessary technical terms in context.
+Replace generic sample labels rather than leaving users to infer their meaning.
+Add concise tooltips to explain features and unfamiliar controls, fields, metrics or statuses:
+say what they do or mean and, where useful, what input or result to expect.
+Make tooltips available by pointer hover, keyboard focus and a touch-accessible help control, with a programmatic
+association such as `aria-describedby`; do not rely on the HTML `title` attribute alone.
+Keep essential instructions, required definitions and error messages visible without opening a tooltip.
+Review wording and tooltip access during the existing UI check; do not add a separate approval or validation stage.
+
+Read JSON with `System.Text.Json` through the application's data service and serve only records the current role
+may access. The starter includes an authenticated JSON route and a literal-text table/document renderer.
+Replace the public sample with the supplied schema and domain-specific display; handle nested objects, numbers,
+booleans and missing values deliberately. Do not put protected JSON or coach data under `wwwroot` or expose
+arbitrary blob paths through a generic data route.
+
+Build what the actual quality check needs, without adding a separate validation platform:
+
+- Keep the working account/session foundation. Test login, role denial and relevant CSRF/session behavior.
+- Exercise the primary user action and actual JSON/data-to-display path using small publishable synthetic fixtures.
+  Include missing/malformed required data and one unavailable-dependency case. Reuse unchanged template tests.
+- Build and publish the app, check the intended publish contents, run focused application tests through the
+  existing test-execution verifier, and validate changed client code with its included tests.
+  For the selected remote route, run these checks inside the build; local source readiness is not test success.
+- Check the scenario's actual desktop/mobile UI and required output, not merely a homepage or placeholder table.
+  Record what was exercised and what remains unverified; template tests do not prove a scenario's Foundry workflow.
+- Do not add local Blob/Key Vault emulators, custom encryption, privacy attestations, credential journals,
+  container-layer privacy scanners or deployment-receipt coordinators merely to satisfy Azure privacy requirements.
+  Ordinary credential hygiene, authorization and exclusion of protected files from publish output still apply.
+
+For scenario privacy, use the policy-allowed Azure data service. For Blob Storage, default to private containers
+and disabled anonymous blob access, with managed identity and least-privilege data-plane RBAC. Keep coach/evaluation
+data outside participant-readable containers and app responses. Key Vault stores genuinely required secrets;
+it is not a Blob transport or a reason to replace supported managed identity with storage account keys.
+Do not infer a private endpoint/network requirement from the word "private"; reconcile explicit stronger
+network requirements with the resource policy rather than silently dropping them.
+
+Local tests use public synthetic fixtures or narrow service doubles. Do not download protected datasets,
+reimplement Azure's isolation, prove cloud permissions locally or require reachable cloud storage for local
+application completion. Record cloud privacy/access as deferred to authorized live-validation, not passed.
+Retain static infrastructure/resource-policy checks. After deployment, verify the deployed configuration and
+one representative allowed/denied access path for the affected identity/data boundary. Reuse unchanged valid
+evidence; do not repeat broad subscription/login/privacy probes at every application handoff.
 
 ## Company branding prerequisite
 
@@ -203,6 +280,9 @@ Use the framework's password hashing and cookie authentication, durable role/acc
 CSRF protection, login lockout/throttling and persistent session keys. Keep participants out of coach roles.
 Generate separate private participant and coach credential guides/access files; do not commit live passwords
 or publish them with application assets or public guides.
+Use eight-character randomly generated demo passwords and include the actual username/password and application
+URL in each role's private access instructions supplied to its users. Keep sign-in simple; these are not Azure
+accounts. Explain that the coach login is separate to demonstrate facilitator-only access.
 All Azure resource calls use managed identity. Include scoped data-plane RBAC for the signed-in deploying
 admin user as well as the workload identity, so initialization and full acceptance are actually executable.
 This section overrides historical anonymous-demo guidance in this skill and its references.
@@ -868,6 +948,12 @@ public class DetailsModel : PageModel
 - Use Fluent 2 design principles and semantic design tokens for color,
     typography, spacing, elevation, focus, and state. Do not default every
     scenario to Azure blue.
+- Start from the reusable app's self-hosted Fluent UI Web Components, selected official SVG icons,
+    responsive navigation, semantic Razor cards, status badges, record filters/details and help controls.
+    Preserve native Razor form submission/antiforgery. Fluent Web Components 3 does not ship a Card component;
+    its theme tokens style the semantic cards without a React/Blazor rewrite.
+    Keep the small pinned frontend build on the selected build host; do not introduce runtime CDN imports,
+    ship the whole icon catalog or require Node.js on a remote-build deployment workstation.
 - Use official Microsoft Fluent System Icons for navigation, common actions,
     status, and Foundry chat interactions. Do not create substitute icons when a
     Fluent icon exists.
@@ -877,6 +963,22 @@ public class DetailsModel : PageModel
     loading, empty, error, and missing-configuration states.
 - Keep layouts professional and task-focused. Avoid decorative card-heavy
     composition; use cards only for repeated records or genuinely grouped data.
+
+### Industry imagery
+
+Once the scenario's industry and activity are known, search the web for a small number of relevant,
+professional images using generic industry/activity terms. Never send imported records, private briefs,
+fictional-person/company identifiers or secrets to an external search service.
+Prefer supplied assets with clear reuse rights. For web assets, inspect the original source's explicit
+download/reuse license; a search thumbnail, attribution alone or a publicly accessible URL is not permission.
+Check any model/property restrictions for the intended use.
+Download only permitted, optimized JPEG/PNG/WebP assets into the app's local image folder, with meaningful
+alt text (empty alt for genuinely decorative imagery), explicit dimensions and responsive sizing.
+Do not hotlink, add external runtime image dependencies or embed remote tracking.
+Record each source URL, license URL/name, author/required attribution and local filename in the scenario's
+existing application summary or a small image-source manifest; retain required credits/notices in the app.
+If no suitable permitted image is available, state that in the summary and keep a clean no-image layout.
+Do not invent an image, silently copy an unlicensed one or add another routine approval stage.
 
 ## 9. Homepage
 

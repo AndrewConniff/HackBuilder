@@ -53,8 +53,17 @@ Legacy scoping-only/source-selection review remains bounded; complete imported i
 
 Bicep owns `infra\`, `azure.yaml` and infrastructure/deployment lifecycle scripts.
 Application owns `src\`, application tests/data and application-specific scripts.
+It also owns the root application `Dockerfile`, `.dockerignore` and `NuGet.Config`.
+For the Fluent-based template it also owns `package.json`, `package-lock.json`, `client/` and
+`scripts/build-client.mjs`. Build manifests/lockfile/build script remain within the existing reviewed
+build-definition fingerprint; changed client sources require fresh build evidence.
 Application returns an `azure.yaml` service/hook/output wiring proposal instead of editing the shared file.
 Bicep/conductor integrates that proposal serially before local validation.
+For selected remote builds, local validation records unrun application tests as deferred to ACR.
+The existing deployment review covers source upload/build/test cost and tests before application rollout.
+The approved build definition and current-source build evidence are checked through the existing workflow guard.
+Source readiness is not a passed test. Remote tests must succeed before rollout and deployment completion;
+live Azure acceptance remains separate. See the [portable contract](../../../../PREREQUISITES.md).
 Bicep and application may run in parallel only after architecture and diagrams complete, with disjoint files.
 If either must change a shared file, stop that write and return the proposal; do not race or broaden ownership.
 Validation owns demo/evidence and checks actual implementation against design; it does not silently repair other owners.
