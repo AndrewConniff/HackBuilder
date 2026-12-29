@@ -21,8 +21,16 @@ main { min-width: 0; }
   border-radius: 8px; background: var(--panel); }
 .connections[open] > summary { margin-bottom: 12px; }
 .connection-summary-status { display: inline-flex; align-items: center; gap: 6px; margin-left: 16px; }
+.connection-account-warning, #connection-account-match[data-state="mismatch"] {
+  color: var(--warning); font-weight: 700;
+}
+.connection-account-warning { margin-left: 16px; }
 .connection-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.connection-list .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.connection-list .actions button { min-width: 0; }
+.connection-list .actions button:last-child { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
 .connection-list p { overflow-wrap: anywhere; }
+.connection-diagnostics { white-space: pre-line; font-size: 13px; }
 .connection-indicator { display: inline-flex; align-items: center; justify-content: center;
   width: 21px; height: 21px; border: 2px solid currentColor; border-radius: 50%;
   font-size: 14px; font-weight: 700; line-height: 1; color: var(--muted); }
@@ -322,6 +330,9 @@ body { font-family: "Segoe UI", system-ui, sans-serif; }
 header { max-width: 1600px; }
 .workspace { max-width: 1800px; }
 header { padding-top: 25px; padding-bottom: 25px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+header .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+header .brand img { flex-shrink: 0; border-radius: 8px; }
+header .brand h1 { margin: 0; }
 header h1 { font-size: 23px; letter-spacing: -.04em; }
 header p { color: var(--muted); font-size: 13px; margin: 0; }
 .brand-label { display: inline-block; margin-left: 8px; padding: 4px 9px; border-radius: 6px;

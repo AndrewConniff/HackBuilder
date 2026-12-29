@@ -329,11 +329,22 @@ Reported limitations remain visible in their original summaries.
 ## System checks before scenarios
 
 The **System prerequisites** panel shows the minimum shared builder/deployment checklist.
-The workspace-wide **Connections** panel separately checks the local Azure CLI account and subscription and
-the active GitHub CLI account, only when requested. Its connection buttons open separate VS Code agent chats
+The workspace-wide **Connections** panel separately checks the local Azure CLI account and subscription,
+azd account and active GitHub CLI account, only when requested. It warns if the last checked Azure CLI and
+azd accounts or tenants differ. The azd tenant is an unverified claim from its default management token in
+the portal's context; a scenario can target a different tenant. The portal does not store or send tokens to the browser.
+Matching accounts and tenants do not establish deployment permissions.
+Its connection buttons open separate VS Code agent chats
 to guide sign-in; the portal does not perform login. Check again afterward. The last result and check time
 are saved in the current browser tab until it closes; they can become stale. The indicators do not establish
-agent-session access or azd authentication.
+agent-session access or deployment authorization.
+Each **Diagnose** button separately reports CLI availability, HTTPS responses and authentication.
+Azure probes use the public-cloud sign-in and management endpoints; GitHub probes use its website and API.
+These probes do not cover sovereign clouds or scenario-specific endpoints. Python uses its configured proxy
+settings without proxy credentials, so an authenticated proxy may reject the probe. A response can come from an
+intermediary; CLI tools may use different proxies or certificates. A failed authentication/identity check can
+also have network or configuration causes. **Check** provides the existing CLI error details. Diagnostics are
+remembered per tab until closure and are cleared for affected services when sign-in is opened.
 Authorize read-only diagnostics, then select **Check prerequisites**.
 The default `builder` profile checks Python, Git, PowerShell, Azure CLI/Bicep and azd.
 SDKs, Python authoring packages, Graphviz, Docker, local Functions and load tools belong to selected work profiles,

@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FBC Builder</title>
+  <link rel="icon" href="/favicon.ico?v=1" type="image/x-icon">
   <link rel="stylesheet" href="/visualizer.css">
   <script src="/markdown.js" defer></script>
   <script src="/visualizer.js" defer></script>
 </head>
 <body>
   <header>
-    <div><h1>FBC Builder <span class="brand-label">Scenario studio</span></h1></div>
+    <div class="brand">
+      <img src="/logo.png" alt="" width="48" height="48">
+      <h1>FBC Builder <span class="brand-label">Scenario studio</span></h1>
+    </div>
     <label class="appearance">Appearance
       <select id="theme" aria-describedby="theme-notice">
         <option value="system">System</option>
@@ -56,30 +60,57 @@
       <summary>Connections
         <span class="connection-summary-status">Azure <span id="connection-azure-indicator"
           class="connection-indicator" data-state="unknown" role="img" aria-label="Azure: not checked">?</span></span>
+        <span class="connection-summary-status">azd <span id="connection-azd-indicator"
+          class="connection-indicator" data-state="unknown" role="img" aria-label="azd: not checked">?</span></span>
         <span class="connection-summary-status">GitHub <span id="connection-github-indicator"
           class="connection-indicator" data-state="unknown" role="img" aria-label="GitHub: not checked">?</span></span>
+        <span id="connection-account-warning" class="connection-account-warning" role="status" hidden>
+          Last checked Azure and azd accounts or tenants differ
+        </span>
       </summary>
       <p class="muted">Check the local CLI accounts before starting. These observations do not prove an agent
         session has access, authorize deployment or change your sign-in. Results are remembered in this tab
-        until it closes and may become outdated; recheck after changing accounts.</p>
+        until it closes and may become outdated; recheck after changing accounts. The azd tenant is an unverified
+        claim from its default token in this portal's context; a scenario can target a different tenant.
+        Matching accounts and tenants do not establish deployment permissions.</p>
+      <p class="muted">Diagnose separately checks CLI availability, HTTPS responses from named public-cloud endpoints,
+        and the existing authentication context. HTTPS uses Python's proxy settings without proxy credentials and may
+        use different certificates than the CLI. An authenticated proxy may reject this probe. A response may come from
+        an intermediary and does not prove access or deployment permissions.
+        Azure sovereign clouds and scenario-specific endpoints are not tested.</p>
       <div class="connection-list">
         <div>
           <strong>Azure</strong>
-          <p id="connection-azure-status" role="status">Not checked.</p>
           <div class="actions">
             <button id="connection-azure-check" type="button" class="secondary" disabled>Check Azure</button>
+            <button id="connection-azure-diagnose" type="button" class="secondary" disabled>Diagnose Azure</button>
             <button id="connection-azure-chat" type="button" class="secondary" disabled>Connect Azure in VS Code</button>
           </div>
+          <p id="connection-azure-status" role="status">Not checked.</p>
+          <p id="connection-azure-diagnostics" class="connection-diagnostics" role="status">Diagnostics not run.</p>
+        </div>
+        <div>
+          <strong>azd</strong>
+          <div class="actions">
+            <button id="connection-azd-check" type="button" class="secondary" disabled>Check azd</button>
+            <button id="connection-azd-diagnose" type="button" class="secondary" disabled>Diagnose azd</button>
+            <button id="connection-azd-chat" type="button" class="secondary" disabled>Connect azd in VS Code</button>
+          </div>
+          <p id="connection-azd-status" role="status">Not checked.</p>
+          <p id="connection-azd-diagnostics" class="connection-diagnostics" role="status">Diagnostics not run.</p>
         </div>
         <div>
           <strong>GitHub</strong>
-          <p id="connection-github-status" role="status">Not checked.</p>
           <div class="actions">
             <button id="connection-github-check" type="button" class="secondary" disabled>Check GitHub</button>
+            <button id="connection-github-diagnose" type="button" class="secondary" disabled>Diagnose GitHub</button>
             <button id="connection-github-chat" type="button" class="secondary" disabled>Connect GitHub in VS Code</button>
           </div>
+          <p id="connection-github-status" role="status">Not checked.</p>
+          <p id="connection-github-diagnostics" class="connection-diagnostics" role="status">Diagnostics not run.</p>
         </div>
       </div>
+      <p id="connection-account-match" role="status">Check Azure and azd to compare their accounts and tenants.</p>
       <p id="connection-support" class="muted" role="status"></p>
     </details>
     <div id="project-switch" class="project-switch" hidden>
@@ -247,8 +278,14 @@
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import your requirements and sample data to start in VS Code.</p>
       <details class="help-details"><summary>Before you begin</summary>
-        <p>For a smoother workflow, sign in to Azure and GitHub before starting. Use the connection checks above
-          to review the local CLI accounts. Azure and GitHub sign-in can be handled independently.</p>
+        <p>For a smoother workflow, sign in to <strong>Azure</strong>, <strong>azd</strong> and
+          <strong>GitHub</strong> before starting. Use the connection checks above to review the local CLI accounts
+          and compare the Azure and azd accounts and tenants.</p>
+        <p>Choose VS Code tool permissions according to your organization's policy. Manual approvals may pause
+          the agent; <strong>Allow all</strong> can permit destructive actions without ordinary confirmation
+          and is not required. Tool permissions do not authorize deployment or scenario approval.</p>
+        <p>For a consistent run, consider using one <strong>high-performing model</strong> throughout;
+          available models change over time.</p>
       </details>
       <section class="flow-overview" aria-labelledby="flow-title">
         <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>

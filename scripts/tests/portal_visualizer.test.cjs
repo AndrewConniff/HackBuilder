@@ -65,6 +65,15 @@ async function portal({ saved = null, dark = false, storageError = null, session
   savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
   testStatusWait = null, testPublicationFailure = false, connectionFailure = null, refreshAck = true,
+  azdAccount = "user@example.test", azureTenant = "tenant-one", azdTenant = "tenant-one", omitTenant = false,
+  diagnosticFailure = false, diagnosticResult = {
+    tool: { status: "available", detail: "CLI is available on the portal PATH." },
+    network: [
+      { endpoint: "Sign-in", url: "https://login.example.test/", status: "failed", detail: "DNS lookup failed." },
+      { endpoint: "Management", url: "https://management.example.test/", status: "responded", detail: "HTTP 400." },
+    ],
+    authentication: { status: "not_verified", detail: "The authentication check did not complete." },
+  },
   testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
   clipboardFailure = false, testPreviewResult = {
     previewId: "a".repeat(32), eligible: true, files: ["README.md"], resources: [],
@@ -179,10 +188,19 @@ async function portal({ saved = null, dark = false, storageError = null, session
           return { ok: false, status: 400, json: async () => ({ error: "CLI unavailable." }) };
         }
         return { ok: true, json: async () => data.service === "azure"
-          ? { account: "user@example.test", subscription: "Test subscription" } : { account: "test-user" } };
+          ? { account: "user@example.test", subscription: "Test subscription",
+            ...(omitTenant ? {} : { tenantId: azureTenant }) }
+          : data.service === "azd" ? { account: azdAccount, ...(omitTenant ? {} : { tenantId: azdTenant }) }
+            : { account: "test-user" } };
       }
       if (url === "/api/connections/chat") {
         return { ok: true, json: async () => ({ message: "Sign-in request sent to VS Code. Check again." }) };
+      }
+      if (url === "/api/connections/diagnose") {
+        if (diagnosticFailure) {
+          return { ok: false, status: 500, json: async () => ({ error: "Diagnostics unavailable." }) };
+        }
+        return { ok: true, json: async () => diagnosticResult };
       }
       if (url === "/api/scenarios" && options.method !== "POST") {
         if (scenarioLoad.wait) await scenarioLoad.wait;
@@ -331,6 +349,7 @@ async function portal({ saved = null, dark = false, storageError = null, session
     navigate, location, checkChoice, inputs, sendMessage,
     connectionAction: (service, action) => vm.runInContext(
       `connectionAction(${JSON.stringify(service)}, ${JSON.stringify(action)})`, context),
+    diagnoseConnection: (service) => vm.runInContext(`diagnoseConnection(${JSON.stringify(service)})`, context),
     setNow: (value) => vm.runInContext(`Date.now = () => ${value}`, context),
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     approveWorkflow: (kind) => vm.runInContext(
@@ -371,7 +390,7 @@ test("Existing tab requests confirmation before discarding drafts on refresh", a
 test("Connection checks and sign-in chats are independently requested", async () => {
   const summary = html.match(/<details class="connections" open>\s*<summary>([\s\S]*?)<\/summary>/);
   assert.ok(summary, "Connection statuses must remain visible in the collapsible summary");
-  for (const service of ["azure", "github"]) {
+  for (const service of ["azure", "azd", "github"]) {
     assert.match(summary[1], new RegExp(`id="connection-${service}-indicator"[\\s\\S]*?data-state="unknown" role="img" aria-label="[^"]+">\\?`));
   }
   const ui = await portal();
@@ -397,6 +416,118 @@ test("Connection checks and sign-in chats are independently requested", async ()
   const old = await portal({ backendVersion: 50 });
   assert.equal(old.get("connection-github-chat").disabled, true);
   assert.match(old.get("connection-support").textContent, /Restart/);
+});
+
+test("On-demand diagnostics show separate results, persist per tab and are invalidated by sign-in", async () => {
+  const sessionData = new Map();
+  const ui = await portal({ backendVersion: 55, sessionData });
+  assert.equal(ui.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  for (const service of ["azure", "azd", "github"]) {
+    assert.equal(ui.get(`connection-${service}-diagnose`).disabled, false);
+    await ui.diagnoseConnection(service);
+    const text = ui.get(`connection-${service}-diagnostics`).textContent;
+    assert.match(text, /Tool \(available\)/);
+    assert.match(text, /Network - Sign-in.*failed.*DNS lookup failed/);
+    assert.match(text, /Network - Management.*responded.*HTTP 400/);
+    assert.match(text, /Authentication \(not verified\)/);
+    assert.notEqual(ui.get(`connection-${service}-indicator`).dataset.state, "connected");
+  }
+  assert.deepEqual(ui.requests.filter((entry) => entry.url === "/api/connections/diagnose")
+    .map((entry) => JSON.parse(entry.options.body).service), ["azure", "azd", "github"]);
+  const reloaded = await portal({ backendVersion: 55, sessionData });
+  assert.match(reloaded.get("connection-azd-diagnostics").textContent, /Last diagnosis.*results may have changed/);
+  assert.equal(reloaded.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await reloaded.connectionAction("azure", "chat");
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-azure"), false);
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-azd"), false);
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-github"), true);
+  assert.match(reloaded.get("connection-azd-diagnostics").textContent, /Diagnose again/);
+});
+
+test("Diagnostics failures are explicit and older backends do not offer diagnostics", async () => {
+  const old = await portal({ backendVersion: 54 });
+  assert.equal(old.get("connection-azure-diagnose").disabled, true);
+  assert.match(old.get("connection-support").textContent, /Restart.*diagnostics/);
+  await old.diagnoseConnection("azure");
+  assert.equal(old.requests.some((entry) => entry.url === "/api/connections/diagnose"), false);
+
+  const sessionData = new Map();
+  const ui = await portal({ backendVersion: 55, sessionData, diagnosticFailure: true });
+  sessionData.set("fbcbuilder-connection-diagnostic-github", "{}");
+  await ui.diagnoseConnection("github");
+  assert.match(ui.get("connection-github-diagnostics").textContent, /Diagnostics could not complete/);
+  assert.equal(ui.get("connection-github-diagnose").disabled, false);
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-github"), false);
+
+  const invalid = await portal({ backendVersion: 55, diagnosticResult: {}, sessionData });
+  await invalid.diagnoseConnection("github");
+  assert.match(invalid.get("connection-github-diagnostics").textContent, /response was incomplete/);
+});
+
+test("Azure and azd account checks warn about mismatches and invalidate stale comparisons", async () => {
+  const sessionData = new Map();
+  const ui = await portal({ backendVersion: 54, azdAccount: "other@example.test", sessionData });
+  assert.equal(ui.get("connection-azd-check").disabled, false);
+  assert.equal(ui.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await ui.connectionAction("azure", "check");
+  await ui.connectionAction("azd", "check");
+  assert.match(ui.get("connection-azd-status").textContent, /other@example\.test/);
+  assert.equal(ui.get("connection-azd-indicator").dataset.state, "connected");
+  assert.equal(ui.get("connection-account-warning").hidden, false);
+  assert.match(ui.get("connection-account-match").textContent, /Warning:.*account names differ/);
+  assert.match(ui.get("connection-azd-status").textContent, /tenant: tenant-one/);
+  const reloaded = await portal({ backendVersion: 54, sessionData });
+  assert.equal(reloaded.get("connection-account-warning").hidden, false);
+  await reloaded.connectionAction("azure", "chat");
+  assert.equal(reloaded.get("connection-account-warning").hidden, true);
+  assert.equal(reloaded.get("connection-azd-indicator").dataset.state, "unknown");
+  assert.equal(sessionData.has("fbcbuilder-connection-azure"), false);
+  assert.equal(sessionData.has("fbcbuilder-connection-azd"), false);
+
+  const matching = await portal({ backendVersion: 54, azdAccount: "USER@example.test" });
+  await matching.connectionAction("azure", "check");
+  await matching.connectionAction("azd", "check");
+  assert.equal(matching.get("connection-account-warning").hidden, true);
+  assert.match(matching.get("connection-account-match").textContent, /accounts and observed tenants match/);
+  await matching.connectionAction("azd", "chat");
+  assert.equal(matching.get("connection-azure-indicator").dataset.state, "connected");
+  assert.match(matching.get("connection-account-match").textContent, /Check Azure and azd/);
+
+  const unsupported = await portal({ backendVersion: 53, omitTenant: true });
+  assert.equal(unsupported.get("connection-azd-check").disabled, true);
+  assert.match(unsupported.get("connection-support").textContent, /Restart.*azd/);
+  await unsupported.connectionAction("azure", "check");
+  assert.equal(unsupported.get("connection-azure-indicator").dataset.state, "connected");
+});
+
+test("Different tenants are warned about independently of matching account names", async () => {
+  const ui = await portal({ backendVersion: 54, azureTenant: "tenant-one", azdTenant: "tenant-two" });
+  await ui.connectionAction("azure", "check");
+  await ui.connectionAction("azd", "check");
+  assert.equal(ui.get("connection-account-warning").hidden, false);
+  assert.match(ui.get("connection-account-match").textContent, /Warning:.*tenants differ/);
+  assert.match(ui.get("connection-azure-status").textContent, /tenant: tenant-one/);
+  assert.match(ui.get("connection-azd-status").textContent, /tenant: tenant-two/);
+  const missing = await portal({ backendVersion: 54, omitTenant: true });
+  await missing.connectionAction("azd", "check");
+  assert.equal(missing.get("connection-azd-indicator").dataset.state, "failed");
+  assert.match(missing.get("connection-azd-status").textContent, /valid account and tenant/);
+  const olderResult = new Map([["fbcbuilder-connection-azure", JSON.stringify({
+    state: "connected", checkedAt: new Date().toISOString(), account: "user@example.test",
+    subscription: "Test subscription",
+  })]]);
+  const restored = await portal({ backendVersion: 54, sessionData: olderResult });
+  assert.notEqual(restored.get("connection-azure-indicator").dataset.state, "connected");
+  assert.match(restored.get("connection-azure-status").textContent, /invalid; check again/);
+});
+
+test("A failed azd check does not claim account compatibility", async () => {
+  const ui = await portal({ backendVersion: 54, connectionFailure: "azd" });
+  await ui.connectionAction("azure", "check");
+  await ui.connectionAction("azd", "check");
+  assert.equal(ui.get("connection-azd-indicator").dataset.state, "failed");
+  assert.equal(ui.get("connection-account-warning").hidden, true);
+  assert.match(ui.get("connection-account-match").textContent, /Check Azure and azd/);
 });
 
 test("A failed connection check remains visible without changing the other account", async () => {
@@ -1711,6 +1842,22 @@ test("Implementation milestones surface incomplete design without changing repor
     assert.equal(card.children.at(-1).textContent, "Implementation reported");
   }
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+});
+
+test("Before you begin includes sign-in, permission and model guidance alongside the existing reminder", () => {
+  const before = html.match(/<details class="help-details"><summary>Before you begin<\/summary>([\s\S]*?)<\/details>/);
+  const reminder = html.match(/<details id="editor-permissions"[\s\S]*?<\/details>/);
+  assert.ok(before);
+  assert.ok(reminder);
+  assert.match(before[1], /sign in to <strong>Azure<\/strong>, <strong>azd<\/strong> and\s+<strong>GitHub<\/strong>/);
+  assert.match(before[1], /<strong>high-performing model<\/strong>/);
+  for (const section of [before[1], reminder[0]]) {
+    assert.match(section, /Manual approvals|manual permissions/i);
+    assert.match(section, /Allow all/);
+    assert.match(section, /destructive actions/);
+    assert.match(section, /not required/);
+    assert.match(section, /high-performing model/);
+  }
 });
 
 test("The VS Code permission reminder follows the selected workflow without dispatching work", async () => {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
 import tempfile
@@ -44,6 +45,39 @@ class AzureContextTests(unittest.TestCase):
             self.assertEqual("{}", azure_context.command(self.root, ["az", "account", "show"]))
         self.assertEqual(r"C:\Tools\az.cmd", run.call_args.args[0][0])
         self.assertNotIn("shell", run.call_args.kwargs)
+
+    def test_azd_account_requires_an_identified_logged_in_user(self) -> None:
+        with patch.object(azure_context, "command", return_value="Logged in to Azure as operator@example.test") as run:
+            self.assertEqual("operator@example.test", azure_context.azd_account(self.root))
+        self.assertEqual(["azd", "auth", "login", "--check-status", "--no-prompt"], run.call_args.args[1])
+        for output in ("Not logged in", "Logged in to Azure as    "):
+            with self.subTest(output=output), patch.object(azure_context, "command", return_value=output):
+                with self.assertRaisesRegex(ValueError, "did not identify"):
+                    azure_context.azd_account(self.root)
+
+    def test_azd_tenant_uses_only_tenant_metadata_and_never_returns_token(self) -> None:
+        tenant = "11111111-1111-4111-8111-111111111111"
+        payload = base64.urlsafe_b64encode(json.dumps({"tid": tenant}).encode()).decode().rstrip("=")
+        token = f"header.{payload}.signature"
+        with patch.object(azure_context, "command", return_value=json.dumps({"token": token})) as run:
+            self.assertEqual(tenant, azure_context.azd_tenant(self.root))
+        self.assertTrue(run.call_args.kwargs["sensitive"])
+        self.assertIn("--no-prompt", run.call_args.args[1])
+        for output in (json.dumps({"token": "private-token"}), '{"token":"a.e30.c"}', "not-json"):
+            with self.subTest(output=output), patch.object(azure_context, "command", return_value=output):
+                with self.assertRaisesRegex(ValueError, "tenant metadata") as error:
+                    azure_context.azd_tenant(self.root)
+                self.assertNotIn("private-token", str(error.exception))
+
+    def test_sensitive_command_suppresses_failure_output(self) -> None:
+        with (
+            patch.object(azure_context.shutil, "which", return_value="azd"),
+            patch.object(azure_context.subprocess, "run", return_value=
+                         subprocess.CompletedProcess([], 1, stdout="private-token", stderr="private-token")),
+            self.assertRaisesRegex(ValueError, "output was withheld") as error,
+        ):
+            azure_context.command(self.root, ["azd", "auth", "token"], sensitive=True)
+        self.assertNotIn("private-token", str(error.exception))
 
     def test_discovery_reuses_architecture_and_conventions_without_resource_queries(self) -> None:
         with patch.object(azure_context, "command", side_effect=self.responses()) as command:

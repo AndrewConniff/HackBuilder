@@ -39,6 +39,9 @@ let briefDisplayKey = "";
 let systemBusy = false;
 let systemReport = null;
 let systemIdentity = null;
+let azdConnectionsSupported = false;
+let connectionDiagnosticsSupported = false;
+const connectionObservations = new Map();
 let projectSignature = "";
 const boardSignatures = new Map();
 const milestoneSignatures = new Map();
@@ -2709,9 +2712,9 @@ function systemButtons() {
     $(id).disabled = systemBusy || !$("system-consent").checked;
   }
 }
-function saveConnectionObservation(service, observation) {
+function saveConnectionObservation(service, observation, kind = "") {
   try {
-    const key = `fbcbuilder-connection-${service}`;
+    const key = `fbcbuilder-connection-${kind ? `${kind}-` : ""}${service}`;
     if (observation === null) sessionStorage.removeItem(key);
     else sessionStorage.setItem(key, JSON.stringify(observation));
   } catch (value) {
@@ -2719,8 +2722,76 @@ function saveConnectionObservation(service, observation) {
     $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
   }
 }
+function validConnectionDiagnostics(result) {
+  const detail = (item) => item && typeof item.detail === "string" && item.detail.length <= 1000;
+  return result && detail(result.tool) && ["available", "missing"].includes(result.tool.status)
+    && detail(result.authentication) && ["verified", "not_verified", "not_checked"].includes(result.authentication.status)
+    && Array.isArray(result.network) && result.network.length === 2 && result.network.every((item) =>
+      detail(item) && typeof item.endpoint === "string" && item.endpoint.length <= 300
+      && typeof item.url === "string" && item.url.length <= 300
+      && ["responded", "attention", "failed"].includes(item.status));
+}
+function drawConnectionDiagnostics(service, observation) {
+  const { tool, network, authentication } = observation.result;
+  $(`connection-${service}-diagnostics`).textContent = [
+    `Last diagnosis: ${new Date(observation.checkedAt).toLocaleString()}; results may have changed.`,
+    `Tool (${tool.status}): ${tool.detail}`,
+    ...network.map((item) => `Network - ${item.endpoint} (${item.url}; ${item.status}): ${item.detail}`),
+    `Authentication (${authentication.status.replaceAll("_", " ")}): ${authentication.detail}`,
+  ].join("\n");
+}
+function restoreConnectionDiagnostics(service) {
+  let saved;
+  try { saved = sessionStorage.getItem(`fbcbuilder-connection-diagnostic-${service}`); }
+  catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
+    return;
+  }
+  if (saved === null) return;
+  let observation;
+  try { observation = JSON.parse(saved); }
+  catch (value) {
+    if (!(value instanceof SyntaxError)) throw value;
+  }
+  if (!observation || typeof observation.checkedAt !== "string" || !Number.isFinite(Date.parse(observation.checkedAt))
+      || !validConnectionDiagnostics(observation.result)) {
+    $(`connection-${service}-diagnostics`).textContent = "Saved diagnostics are invalid; diagnose again.";
+    return;
+  }
+  drawConnectionDiagnostics(service, observation);
+}
+function clearConnectionDiagnostics(service) {
+  saveConnectionObservation(service, null, "diagnostic");
+  $(`connection-${service}-diagnostics`).textContent = "Sign-in may change this result. Diagnose again afterward.";
+}
+async function diagnoseConnection(service) {
+  const check = $(`connection-${service}-check`);
+  const chat = $(`connection-${service}-chat`);
+  const diagnose = $(`connection-${service}-diagnose`);
+  const status = $(`connection-${service}-diagnostics`);
+  if (!connectionDiagnosticsSupported || check.disabled || chat.disabled || diagnose.disabled) return;
+  check.disabled = true;
+  chat.disabled = true;
+  diagnose.disabled = true;
+  status.textContent = "Checking the tool, network endpoints and authentication; this may take a moment...";
+  try {
+    saveConnectionObservation(service, null, "diagnostic");
+    const result = await api("/api/connections/diagnose", { service });
+    if (!validConnectionDiagnostics(result)) throw new Error("The diagnostic response was incomplete.");
+    const observation = { checkedAt: new Date().toISOString(), result };
+    drawConnectionDiagnostics(service, observation);
+    saveConnectionObservation(service, observation, "diagnostic");
+  } catch (value) {
+    status.textContent = `Diagnostics could not complete: ${value.message}`;
+  } finally {
+    check.disabled = false;
+    chat.disabled = false;
+    diagnose.disabled = false;
+  }
+}
 function drawConnectionObservation(service, observation) {
-  const label = service === "azure" ? "Azure" : "GitHub";
+  const label = { azure: "Azure", azd: "azd", github: "GitHub" }[service];
   const indicator = $(`connection-${service}-indicator`);
   const passed = observation.state === "connected";
   indicator.dataset.state = observation.state;
@@ -2728,9 +2799,31 @@ function drawConnectionObservation(service, observation) {
   indicator.setAttribute("aria-label", `${label}: last connection check ${passed ? "passed" : "failed"}`);
   const checked = new Date(observation.checkedAt).toLocaleString();
   $(`connection-${service}-status`).textContent = passed
-    ? `${label} CLI: ${observation.account}${service === "azure" ? `; subscription: ${observation.subscription}` : ""}. `
+    ? `${service === "azd" ? label : `${label} CLI`}: ${observation.account}`
+      + `${service === "azure" ? `; subscription: ${observation.subscription}` : ""}`
+      + `${observation.tenantId ? `; tenant: ${observation.tenantId}` : ""}. `
       + `Last checked ${checked}; the account may have changed.`
     : `Last connection check failed ${checked}; check again for details.`;
+  connectionObservations.set(service, observation);
+  updateConnectionMatch();
+}
+function updateConnectionMatch() {
+  const azure = connectionObservations.get("azure");
+  const azd = connectionObservations.get("azd");
+  const message = $("connection-account-match");
+  const warning = $("connection-account-warning");
+  const comparable = azure?.state === "connected" && azd?.state === "connected";
+  const accountsDiffer = comparable && azure.account.trim().toLowerCase() !== azd.account.trim().toLowerCase();
+  const tenantsDiffer = comparable && azure.tenantId.trim().toLowerCase() !== azd.tenantId.trim().toLowerCase();
+  const mismatch = accountsDiffer || tenantsDiffer;
+  warning.hidden = !mismatch;
+  message.dataset.state = mismatch ? "mismatch" : comparable ? "match" : "unknown";
+  message.textContent = mismatch
+    ? `Warning: The last checked Azure CLI and azd ${accountsDiffer && tenantsDiffer ? "accounts and tenants"
+      : accountsDiffer ? "account names" : "tenants"} differ. Verify the intended deployment context.`
+    : comparable ? "The last checked Azure CLI and azd accounts and observed tenants match; "
+      + "deployment permissions are not verified."
+      : "Check Azure and azd to compare their accounts and tenants.";
 }
 function restoreConnectionObservation(service) {
   let saved;
@@ -2753,6 +2846,8 @@ function restoreConnectionObservation(service) {
       || typeof observation.checkedAt !== "string" || !Number.isFinite(Date.parse(observation.checkedAt))
       || (observation.state === "connected" && (typeof observation.account !== "string"
         || !observation.account.trim() || observation.account.length > 300
+        || (azdConnectionsSupported && ["azure", "azd"].includes(service) && (typeof observation.tenantId !== "string"
+          || !observation.tenantId.trim() || observation.tenantId.length > 300))
         || (service === "azure" && (typeof observation.subscription !== "string"
           || !observation.subscription.trim() || observation.subscription.length > 300))))) {
     $(`connection-${service}-status`).textContent = "Saved connection result is invalid; check again.";
@@ -2763,21 +2858,54 @@ function restoreConnectionObservation(service) {
 async function connectionAction(service, action) {
   const check = $(`connection-${service}-check`);
   const chat = $(`connection-${service}-chat`);
+  const diagnose = $(`connection-${service}-diagnose`);
   const status = $(`connection-${service}-status`);
   const indicator = $(`connection-${service}-indicator`);
-  const label = service === "azure" ? "Azure" : "GitHub";
+  const label = { azure: "Azure", azd: "azd", github: "GitHub" }[service];
   if (check.disabled || chat.disabled) return;
+  const resetsAzd = service === "azure" && action === "chat" && azdConnectionsSupported;
+  const azdCheck = $("connection-azd-check");
+  const azdChat = $("connection-azd-chat");
+  const azdDiagnose = $("connection-azd-diagnose");
+  if (resetsAzd && (azdCheck.disabled || azdChat.disabled)) {
+    status.textContent = "Wait for the azd action to finish before opening Azure sign-in.";
+    return;
+  }
   check.disabled = true;
   chat.disabled = true;
+  diagnose.disabled = true;
   indicator.dataset.state = "unknown";
   indicator.textContent = "?";
   indicator.setAttribute("aria-label", `${label}: not checked`);
   status.textContent = action === "check" ? "Checking the local CLI account..." : "Opening VS Code...";
   try {
     saveConnectionObservation(service, null);
+    if (action === "chat" && connectionDiagnosticsSupported) clearConnectionDiagnostics(service);
+    connectionObservations.delete(service);
+    updateConnectionMatch();
+    if (resetsAzd) {
+      azdCheck.disabled = true;
+      azdChat.disabled = true;
+      azdDiagnose.disabled = true;
+      saveConnectionObservation("azd", null);
+      if (connectionDiagnosticsSupported) clearConnectionDiagnostics("azd");
+      connectionObservations.delete("azd");
+      updateConnectionMatch();
+      $("connection-azd-indicator").dataset.state = "unknown";
+      $("connection-azd-indicator").textContent = "?";
+      $("connection-azd-indicator").setAttribute("aria-label", "azd: not checked");
+      $("connection-azd-status").textContent = "Azure sign-in may change azd. Check again afterward.";
+    }
     const result = await api(`/api/connections/${action}`, { service });
     if (action === "check") {
+      if (typeof result.account !== "string" || !result.account.trim()
+          || (azdConnectionsSupported && ["azure", "azd"].includes(service)
+            && (typeof result.tenantId !== "string" || !result.tenantId.trim()))
+          || (service === "azure" && (typeof result.subscription !== "string" || !result.subscription.trim()))) {
+        throw new Error("The connection check did not return valid account and tenant information.");
+      }
       const observation = { state: "connected", checkedAt: new Date().toISOString(), account: result.account,
+        ...(typeof result.tenantId === "string" ? { tenantId: result.tenantId } : {}),
         ...(service === "azure" ? { subscription: result.subscription } : {}) };
       drawConnectionObservation(service, observation);
       saveConnectionObservation(service, observation);
@@ -2795,6 +2923,12 @@ async function connectionAction(service, action) {
   } finally {
     check.disabled = false;
     chat.disabled = false;
+    diagnose.disabled = !connectionDiagnosticsSupported;
+    if (resetsAzd) {
+      azdCheck.disabled = false;
+      azdChat.disabled = false;
+      azdDiagnose.disabled = !connectionDiagnosticsSupported;
+    }
   }
 }
 function setSystemStatus(text) {
@@ -3395,15 +3529,24 @@ async function initialize() {
   if (catalog.backendEngineVersion >= 53) listenForPortalRefresh();
   importSupported = catalog.backendEngineVersion >= 50;
   const connectionsSupported = catalog.backendEngineVersion >= 51;
-  for (const service of ["azure", "github"]) {
-    if (connectionsSupported) restoreConnectionObservation(service);
+  azdConnectionsSupported = catalog.backendEngineVersion >= 54;
+  connectionDiagnosticsSupported = catalog.backendEngineVersion >= 55;
+  for (const service of ["azure", "azd", "github"]) {
+    const supported = service === "azd" ? azdConnectionsSupported : connectionsSupported;
+    if (supported) restoreConnectionObservation(service);
     for (const action of ["check", "chat"]) {
       const button = $(`connection-${service}-${action}`);
-      button.disabled = !connectionsSupported;
+      button.disabled = !supported;
       button.addEventListener("click", () => { void connectionAction(service, action); });
     }
+    const diagnose = $(`connection-${service}-diagnose`);
+    diagnose.disabled = !connectionDiagnosticsSupported;
+    if (connectionDiagnosticsSupported) restoreConnectionDiagnostics(service);
+    diagnose.addEventListener("click", () => { void diagnoseConnection(service); });
   }
   if (!connectionsSupported) $("connection-support").textContent = "Restart the portal to enable connection checks.";
+  else if (!azdConnectionsSupported) $("connection-support").textContent = "Restart the portal to enable the azd check.";
+  else if (!connectionDiagnosticsSupported) $("connection-support").textContent = "Restart the portal to enable diagnostics.";
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;

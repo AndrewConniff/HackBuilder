@@ -17,7 +17,7 @@ import zipfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import portal_status
@@ -50,11 +50,13 @@ class VisualizerTests(unittest.TestCase):
                    "subscriptionId": "sub", "tenantId": "tenant"}
         token = {"tenant": "tenant", "subscription": "sub"}
         github = [{"login": "test-user", "active": True, "state": "success"}]
-        with patch.object(portal.azure_context, "command", side_effect=[
-            json.dumps(account), json.dumps(token), json.dumps(github),
-        ]) as command:
-            self.assertEqual({"account": "person@example.test", "subscription": "Development"},
+        with (patch.object(portal.azure_context, "command", side_effect=[
+            json.dumps(account), json.dumps(token), "Logged in to Azure as person@example.test", json.dumps(github),
+        ]) as command, patch.object(portal.azure_context, "azd_tenant", return_value="tenant")):
+            self.assertEqual({"account": "person@example.test", "subscription": "Development", "tenantId": "tenant"},
                              self.studio.connection_status("azure"))
+            self.assertEqual({"account": "person@example.test", "tenantId": "tenant"},
+                             self.studio.connection_status("azd"))
             self.assertEqual({"account": "test-user"}, self.studio.connection_status("github"))
         self.assertIn("--no-refresh", command.call_args.args[1])
         self.assertFalse(self.studio.state.exists())
@@ -67,6 +69,126 @@ class VisualizerTests(unittest.TestCase):
         ])), self.assertRaisesRegex(ValueError, "no verified active"):
             self.studio.connection_status("github")
 
+    def test_connection_diagnostics_report_independent_results_for_all_services(self) -> None:
+        def probe(label, url):
+            return {"endpoint": label, "url": url, "status": "failed", "detail": "Network unavailable."}
+
+        with (patch.object(portal.check_prerequisites, "execution_environment", return_value={"PATH": "test-path"}),
+              patch.object(portal.shutil, "which", return_value="cli") as which,
+              patch.object(portal, "connection_network_probe", side_effect=probe) as network,
+              patch.object(self.studio, "connection_status", return_value={"account": "private-user"}),
+              patch.object(portal.azure_context, "azd_account", return_value="private-user"),
+              patch.object(portal.azure_context, "azd_tenant", return_value="private-tenant")):
+            for service, command in (("azure", "az"), ("azd", "azd"), ("github", "gh")):
+                result = self.studio.connection_diagnostics(service)
+                self.assertEqual("available", result["tool"]["status"])
+                self.assertEqual(["failed", "failed"], [entry["status"] for entry in result["network"]])
+                self.assertEqual("verified", result["authentication"]["status"])
+                self.assertNotIn("private-", json.dumps(result))
+                which.assert_called_with(command, path="test-path")
+            self.assertEqual(6, network.call_count)
+            with self.assertRaisesRegex(ValueError, "Choose Azure"):
+                self.studio.connection_diagnostics("https://example.test")
+
+    def test_diagnostics_distinguish_missing_tools_and_azd_tenant_failure(self) -> None:
+        probe = {"endpoint": "test", "url": "https://example.test/", "status": "responded", "detail": "HTTP 200"}
+        with (patch.object(portal.check_prerequisites, "execution_environment", return_value={"PATH": "test-path"}),
+              patch.object(portal.shutil, "which", return_value=None),
+              patch.object(portal, "connection_network_probe", return_value=probe) as network,
+              patch.object(self.studio, "connection_status") as identity):
+            result = self.studio.connection_diagnostics("github")
+            self.assertEqual("missing", result["tool"]["status"])
+            self.assertEqual("not_checked", result["authentication"]["status"])
+            self.assertEqual(2, network.call_count)
+            identity.assert_not_called()
+        with (patch.object(portal.check_prerequisites, "execution_environment", return_value={"PATH": "test-path"}),
+              patch.object(portal.shutil, "which", return_value="azd"),
+              patch.object(portal, "connection_network_probe", return_value=probe),
+              patch.object(portal.azure_context, "azd_account", return_value="person"),
+              patch.object(portal.azure_context, "azd_tenant", side_effect=ValueError("private token value"))):
+            result = self.studio.connection_diagnostics("azd")
+            self.assertEqual("not_verified", result["authentication"]["status"])
+            self.assertIn("reports a signed-in account", result["authentication"]["detail"])
+            self.assertNotIn("private token value", json.dumps(result))
+        with (patch.object(portal.check_prerequisites, "execution_environment", return_value={"PATH": "test-path"}),
+              patch.object(portal.shutil, "which", return_value="gh"),
+              patch.object(portal, "connection_network_probe", return_value=probe),
+              patch.object(self.studio, "connection_status", side_effect=ValueError("private CLI output"))):
+            result = self.studio.connection_diagnostics("github")
+            self.assertEqual("not_verified", result["authentication"]["status"])
+            self.assertIn("network or configuration", result["authentication"]["detail"])
+            self.assertNotIn("private CLI output", json.dumps(result))
+
+    def test_network_probes_report_responses_and_errors_without_proxy_credentials(self) -> None:
+        url = "https://login.microsoftonline.com/"
+        opener = Mock()
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        opener.open.return_value = response
+        with (patch.object(portal, "getproxies", return_value={"https": "http://user:secret@proxy.test:8080"}),
+              patch.object(portal, "build_opener", return_value=opener) as build):
+            result = portal.connection_network_probe("Azure", url)
+            self.assertEqual("responded", result["status"])
+            self.assertEqual({"https": "http://proxy.test:8080"}, build.call_args.args[0].proxies)
+            self.assertIs(build.call_args.args[1], portal.NoProbeRedirect)
+            request = opener.open.call_args.args[0]
+            self.assertEqual("HEAD", request.get_method())
+            self.assertEqual(url, request.full_url)
+            self.assertEqual(8, opener.open.call_args.kwargs["timeout"])
+            for code, status in ((302, "responded"), (407, "attention"), (403, "attention"), (503, "attention")):
+                opener.open.side_effect = portal.HTTPError(url, code, "test", {}, None)
+                self.assertEqual(status, portal.connection_network_probe("Azure", url)["status"])
+            for reason, text in (
+                (portal.socket.gaierror("sensitive"), "DNS"),
+                (portal.ssl.SSLError("sensitive"), "TLS"),
+                (TimeoutError("sensitive"), "timed out"),
+            ):
+                opener.open.side_effect = portal.URLError(reason)
+                result = portal.connection_network_probe("Azure", url)
+                self.assertEqual("failed", result["status"])
+                self.assertIn(text, result["detail"])
+                self.assertNotIn("sensitive", json.dumps(result))
+
+    def test_connection_diagnostics_api_routes_only_explicit_requests(self) -> None:
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(client.close)
+        with patch.object(server.app, "connection_diagnostics", return_value={"tool": {"status": "missing"}}) as diagnose:
+            client.request("POST", "/api/connections/diagnose", json.dumps({"service": "azd"}),
+                           {"Content-Type": "application/json"})
+            response = client.getresponse()
+            self.assertEqual(200, response.status)
+            self.assertEqual({"tool": {"status": "missing"}}, json.loads(response.read()))
+            diagnose.assert_called_once_with("azd")
+
+    def test_brand_images_are_served_with_image_types(self) -> None:
+        for name in ("favicon.ico", "logo.png"):
+            shutil.copy(portal.ROOT / name, self.root / name)
+        server = portal.make_server(self.root, 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(server.shutdown)
+        client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        self.addCleanup(client.close)
+        client.request("GET", "/")
+        response = client.getresponse()
+        self.assertIn(b'href="/favicon.ico?v=1"', response.read())
+        for path, name, mime in (("/favicon.ico?v=1", "favicon.ico", "image/x-icon"),
+                                 ("/logo.png", "logo.png", "image/png")):
+            with self.subTest(path=path):
+                client.request("GET", path)
+                response = client.getresponse()
+                self.assertEqual(200, response.status)
+                self.assertEqual(mime, response.getheader("Content-Type"))
+                self.assertEqual((self.root / name).read_bytes(), response.read())
+
     def test_connection_chat_only_launches_the_requested_agent_prompt(self) -> None:
         with patch.object(portal.shutil, "which", return_value="code"), \
                 patch.object(portal.subprocess, "run", return_value=Mock(returncode=0)) as run:
@@ -76,8 +198,17 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual(["code", "chat", "--mode", "agent", "--reuse-window"], command[:-1])
         self.assertIn("GitHub CLI", command[-1])
         self.assertIn("Do not create or change repositories", command[-1])
-        with self.assertRaisesRegex(ValueError, "Choose Azure or GitHub"):
+        with self.assertRaisesRegex(ValueError, "Choose Azure, azd or GitHub"):
             self.studio.connect_chat("other")
+
+    def test_azd_signin_chat_requests_only_azd_authentication(self) -> None:
+        with patch.object(portal.shutil, "which", return_value="code"), \
+                patch.object(portal.subprocess, "run", return_value=Mock(returncode=0)) as run:
+            self.studio.connect_chat("azd")
+        prompt = run.call_args.args[0][-1]
+        self.assertIn("sign in to azd", prompt)
+        self.assertIn("Do not change Azure CLI defaults", prompt)
+        self.assertIn("or expose tokens", prompt)
 
     def test_tab_refresh_requires_a_live_tab_acknowledgement(self) -> None:
         tab_id, events = self.studio.register_tab()

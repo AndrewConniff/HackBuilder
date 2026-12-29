@@ -12,6 +12,8 @@ import os
 import queue
 import re
 import shutil
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -24,7 +26,9 @@ from datetime import datetime, timezone
 from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener, getproxies
 
 import azure_context
 import agent_workflow
@@ -42,7 +46,7 @@ import scenario_work
 import skillable_test_preview
 from portal_status import ROOT, STAGES, prerequisite_conflicts, scenario_state, state_directory, write_json
 
-VERSION = 53
+VERSION = 56
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -65,6 +69,59 @@ STAGE_LABELS = (
 WORKFLOW_KINDS = {"deployment", "suitability", "publication"}
 WORKFLOW_MESSAGE_LIMIT = 48000
 MESSAGE_RECORD_LIMIT = 256 * 1024
+CONNECTION_PROBES = {
+    "azure": (
+        ("Azure public sign-in", "https://login.microsoftonline.com/"),
+        ("Azure public management", "https://management.azure.com/"),
+    ),
+    "azd": (
+        ("Azure public sign-in", "https://login.microsoftonline.com/"),
+        ("Azure public management", "https://management.azure.com/"),
+    ),
+    "github": (("GitHub website", "https://github.com/"), ("GitHub API", "https://api.github.com/")),
+}
+
+
+class NoProbeRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def connection_network_probe(label: str, url: str) -> dict:
+    request = Request(url, method="HEAD", headers={"User-Agent": "FBCBuilder-connection-diagnostics"})
+    try:
+        proxy = getproxies().get("https")
+        proxies = {}
+        if proxy:
+            parts = urlsplit(proxy if "://" in proxy else f"http://{proxy}")
+            proxies["https"] = f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}"
+        with build_opener(ProxyHandler(proxies), NoProbeRedirect).open(request, timeout=8) as response:
+            status = response.status
+    except HTTPError as error:
+        status = error.code
+        error.close()
+    except ValueError:
+        return {"endpoint": label, "url": url, "status": "failed",
+                "detail": "The HTTPS probe could not use the configured proxy. Check its configuration."}
+    except (URLError, OSError, HTTPException) as error:
+        reason = error.reason if isinstance(error, URLError) else error
+        if isinstance(reason, ssl.SSLError):
+            detail = "TLS verification or negotiation failed; check certificates and the network proxy."
+        elif isinstance(reason, socket.gaierror):
+            detail = "DNS lookup failed; check DNS and proxy settings."
+        elif isinstance(reason, TimeoutError):
+            detail = "The HTTPS probe timed out; check the network and proxy."
+        else:
+            detail = "The HTTPS probe failed; check network connectivity and proxy settings."
+        return {"endpoint": label, "url": url, "status": "failed", "detail": detail}
+    if status == 407:
+        return {"endpoint": label, "url": url, "status": "attention",
+                "detail": "HTTP 407 response; the proxy may require authentication, which this probe does not send."}
+    if status in (401, 403) or status >= 500:
+        return {"endpoint": label, "url": url, "status": "attention",
+                "detail": f"HTTP {status} response; access or an intermediary may be blocking the request."}
+    return {"endpoint": label, "url": url, "status": "responded",
+            "detail": f"HTTP {status} response received; redirects were not followed."}
 
 
 class OrphanedWorkspaceError(ValueError):
@@ -159,6 +216,8 @@ class Studio:
         return self.root / "generated-scenarios" / slug
 
     def connection_status(self, service: object) -> dict:
+        if service == "azd":
+            return {"account": azure_context.azd_account(self.root), "tenantId": azure_context.azd_tenant(self.root)}
         if service == "azure":
             account = json.loads(azure_context.command(self.root, [
                 "az", "account", "show", "--query",
@@ -175,7 +234,8 @@ class Studio:
                 raise ValueError("Azure CLI did not return a complete account and subscription.")
             if token.get("tenant") != account["tenantId"] or token.get("subscription") != account["subscriptionId"]:
                 raise ValueError("Azure CLI token metadata does not match the selected subscription.")
-            return {"account": account["account"], "subscription": account["subscriptionName"]}
+            return {"account": account["account"], "subscription": account["subscriptionName"],
+                    "tenantId": account["tenantId"]}
         if service == "github":
             accounts = json.loads(azure_context.command(self.root, [
                 "gh", "auth", "status", "--hostname", "github.com", "--active", "--no-refresh",
@@ -186,18 +246,58 @@ class Studio:
                     or not isinstance(accounts[0].get("login"), str) or not accounts[0]["login"].strip()):
                 raise ValueError("GitHub CLI has no verified active github.com account.")
             return {"account": accounts[0]["login"]}
-        raise ValueError("Choose Azure or GitHub.")
+        raise ValueError("Choose Azure, azd or GitHub.")
+
+    def connection_diagnostics(self, service: object) -> dict:
+        if not isinstance(service, str) or service not in CONNECTION_PROBES:
+            raise ValueError("Choose Azure, azd or GitHub.")
+        command = {"azure": "az", "azd": "azd", "github": "gh"}[service]
+        environment = check_prerequisites.execution_environment(self.root)
+        available = shutil.which(command, path=environment.get("PATH", "")) is not None
+        tool = {"status": "available" if available else "missing",
+                "detail": f"{command} is {'available' if available else 'not available'} on the portal PATH."}
+        network = [connection_network_probe(label, url) for label, url in CONNECTION_PROBES[service]]
+        if not available:
+            authentication = {
+                "status": "not_checked", "detail": "Authentication was not checked because the CLI is missing.",
+            }
+        else:
+            try:
+                if service == "azd":
+                    azure_context.azd_account(self.root)
+                    try:
+                        azure_context.azd_tenant(self.root)
+                    except ValueError:
+                        authentication = {
+                            "status": "not_verified",
+                            "detail": "azd reports a signed-in account, but its tenant/token check did not complete. "
+                                      "Select Check azd for details; network, tenant or authentication may be involved.",
+                        }
+                    else:
+                        authentication = {"status": "verified", "detail": "The account and tenant checks passed."}
+                else:
+                    self.connection_status(service)
+                    authentication = {"status": "verified", "detail": "The account and credential checks passed."}
+            except ValueError:
+                authentication = {
+                    "status": "not_verified",
+                    "detail": "The authentication/identity check did not complete. Select Check for details; "
+                              "this can also result from network or configuration problems.",
+                }
+        return {"tool": tool, "network": network, "authentication": authentication}
 
     def connect_chat(self, service: object) -> dict:
         prompts = {
             "azure": "Help me sign in to Azure CLI and azd for FBC Builder. Verify the account and selected "
                      "subscription, and ask before changing any existing defaults. Do not deploy resources, "
                      "start a scenario, grant permissions, or expose tokens.",
+            "azd": "Help me sign in to azd for FBC Builder and verify the signed-in account. Do not change Azure "
+                   "CLI defaults, deploy resources, start a scenario, grant permissions, or expose tokens.",
             "github": "Help me sign in to GitHub CLI for FBC Builder and verify the active github.com account. "
                       "Do not create or change repositories, start a scenario, or expose tokens.",
         }
         if not isinstance(service, str) or service not in prompts:
-            raise ValueError("Choose Azure or GitHub.")
+            raise ValueError("Choose Azure, azd or GitHub.")
         executable = shutil.which("code")
         if not executable:
             raise ValueError("The VS Code launcher is unavailable. Open VS Code to sign in.")
@@ -1972,6 +2072,12 @@ class Handler(BaseHTTPRequestHandler):
                 slug = query.get("project", [""])[0]
                 audience = query.get("audience", [""])[0]
                 self.send(200, self.app.export(slug, audience), "application/zip", f"{slug}-{audience}.zip")
+            elif parsed.path in {"/favicon.ico", "/logo.png"}:
+                filename, mime = {
+                    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+                    "/logo.png": ("logo.png", "image/png"),
+                }[parsed.path]
+                self.send(200, (self.app.root / filename).read_bytes(), mime)
             elif parsed.path in {"/", "/visualizer.js", "/visualizer.css", "/markdown.js"}:
                 filename, mime = {
                     "/": ("visualizer.html", "text/html; charset=utf-8"),
@@ -2035,6 +2141,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, self.app.check_system_identity(data))
             elif self.path == "/api/connections/check":
                 self.send(200, self.app.connection_status(data.get("service")))
+            elif self.path == "/api/connections/diagnose":
+                self.send(200, self.app.connection_diagnostics(data.get("service")))
             elif self.path == "/api/connections/chat":
                 self.send(200, self.app.connect_chat(data.get("service")))
             elif self.path == "/api/handoff":

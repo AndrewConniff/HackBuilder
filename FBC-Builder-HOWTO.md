@@ -87,11 +87,22 @@ Manual permissions may pause an action, but the portal cannot detect pending pro
 the existing chat. **Allow all** is optional and can permit destructive actions without ordinary confirmation.
 For a consistent run, consider using one high-performing model throughout; available models change over time.
 
-Before starting, sign in to Azure and GitHub. The **Connections** panel checks the local Azure CLI account and
-subscription and active GitHub CLI account independently. Each **Connect** button opens a separate VS Code
-agent chat to guide sign-in; complete it there, then check again. These observations do not prove an individual
-agent session has access, confirm azd sign-in, or authorize deployment or publication.
+Before starting, sign in to Azure CLI, azd and GitHub. The **Connections** panel checks each local CLI
+independently and warns when the last checked Azure CLI and azd accounts or tenants differ. The azd tenant is
+an unverified claim from its default management token in the portal's context; a scenario can target another tenant.
+The portal does not store or send tokens to the browser. Each **Connect** button opens a separate VS Code
+agent chat to guide sign-in; complete it there, then check again. Matching accounts and tenants do not prove
+deployment permissions. These observations do not prove an individual agent session has access or authorize
+deployment or publication.
 The last result remains in the current browser tab across refreshes until the tab closes; recheck after switching accounts.
+
+Select **Diagnose** for Azure, azd or GitHub to check its CLI availability, named HTTPS endpoints and
+authentication separately. Azure probes cover public-cloud sign-in and management, not sovereign clouds or
+scenario-specific endpoints. GitHub probes cover the website and API. The Python HTTPS probes use configured
+proxy settings without sending proxy credentials; a proxy that requires authentication can reject them.
+A response may come from an intermediary, and tools can use different proxies or certificates. Authentication
+failures can also involve network or configuration problems; use **Check** for details. Diagnostics do not prove
+deployment permissions. Results are saved in the current tab and can become stale; sign-in clears affected results.
 
 The progress board shows each stage's latest reported status, current-stage update and next stages where reported.
 Expand **Stage details** for its purpose and reported update or next action. The completed scenario
