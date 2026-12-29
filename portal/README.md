@@ -329,6 +329,10 @@ Reported limitations remain visible in their original summaries.
 ## System checks before scenarios
 
 The **System prerequisites** panel shows the minimum shared builder/deployment checklist.
+The workspace-wide **Connections** panel separately checks the local Azure CLI account and subscription and
+the active GitHub CLI account, only when requested. Its connection buttons open separate VS Code agent chats
+to guide sign-in; the portal does not perform login. Check again afterward. The indicators do not establish
+agent-session access or azd authentication, and their results are not persisted.
 Authorize read-only diagnostics, then select **Check prerequisites**.
 The default `builder` profile checks Python, Git, PowerShell, Azure CLI/Bicep and azd.
 SDKs, Python authoring packages, Graphviz, Docker, local Functions and load tools belong to selected work profiles,

@@ -41,7 +41,7 @@ import scenario_work
 import skillable_test_preview
 from portal_status import ROOT, STAGES, prerequisite_conflicts, scenario_state, state_directory, write_json
 
-VERSION = 50
+VERSION = 51
 WORKFLOW_VERSION = 5
 LOG = logging.getLogger(__name__)
 BUNDLES = {"learner": ("hack", "participant"), "coach": ("coach", "coach-guide")}
@@ -109,6 +109,58 @@ class Studio:
         scenario_state(self.root, slug)
         # Scenario roots can be repository-managed junctions into the adjacent azd-projects folder.
         return self.root / "generated-scenarios" / slug
+
+    def connection_status(self, service: object) -> dict:
+        if service == "azure":
+            account = json.loads(azure_context.command(self.root, [
+                "az", "account", "show", "--query",
+                "{account:user.name,subscriptionName:name,subscriptionId:id,tenantId:tenantId}", "--output", "json",
+            ]))
+            token = json.loads(azure_context.command(self.root, [
+                "az", "account", "get-access-token", "--query",
+                "{tenant:tenant,subscription:subscription}", "--output", "json",
+            ]))
+            if not isinstance(account, dict) or not isinstance(token, dict) or any(
+                not isinstance(account.get(key), str) or not account[key].strip()
+                for key in ("account", "subscriptionName", "subscriptionId", "tenantId")
+            ):
+                raise ValueError("Azure CLI did not return a complete account and subscription.")
+            if token.get("tenant") != account["tenantId"] or token.get("subscription") != account["subscriptionId"]:
+                raise ValueError("Azure CLI token metadata does not match the selected subscription.")
+            return {"account": account["account"], "subscription": account["subscriptionName"]}
+        if service == "github":
+            accounts = json.loads(azure_context.command(self.root, [
+                "gh", "auth", "status", "--hostname", "github.com", "--active", "--no-refresh",
+                "--json", "hosts", "--jq", '.hosts."github.com" | map({login, active, state})',
+            ]))
+            if (not isinstance(accounts, list) or len(accounts) != 1 or not isinstance(accounts[0], dict)
+                    or accounts[0].get("active") is not True or accounts[0].get("state") != "success"
+                    or not isinstance(accounts[0].get("login"), str) or not accounts[0]["login"].strip()):
+                raise ValueError("GitHub CLI has no verified active github.com account.")
+            return {"account": accounts[0]["login"]}
+        raise ValueError("Choose Azure or GitHub.")
+
+    def connect_chat(self, service: object) -> dict:
+        prompts = {
+            "azure": "Help me sign in to Azure CLI and azd for FBC Builder. Verify the account and selected "
+                     "subscription, and ask before changing any existing defaults. Do not deploy resources, "
+                     "start a scenario, grant permissions, or expose tokens.",
+            "github": "Help me sign in to GitHub CLI for FBC Builder and verify the active github.com account. "
+                      "Do not create or change repositories, start a scenario, or expose tokens.",
+        }
+        if not isinstance(service, str) or service not in prompts:
+            raise ValueError("Choose Azure or GitHub.")
+        executable = shutil.which("code")
+        if not executable:
+            raise ValueError("The VS Code launcher is unavailable. Open VS Code to sign in.")
+        for command in (
+            [executable, "--reuse-window", str(self.root)],
+            [executable, "chat", "--mode", "agent", "--reuse-window", prompts[service]],
+        ):
+            result = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=20, check=False)
+            if result.returncode:
+                raise ValueError(f"Could not open the sign-in chat: {(result.stderr or result.stdout).strip()[:1000]}")
+        return {"message": "VS Code accepted the chat request. Complete sign-in there, then check the connection again."}
 
     def test_preview(self, data: dict) -> dict:
         kind = data.get("kind")
@@ -1904,6 +1956,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, self.app.check_system_prerequisites(data))
             elif self.path == "/api/system/identity":
                 self.send(200, self.app.check_system_identity(data))
+            elif self.path == "/api/connections/check":
+                self.send(200, self.app.connection_status(data.get("service")))
+            elif self.path == "/api/connections/chat":
+                self.send(200, self.app.connect_chat(data.get("service")))
             elif self.path == "/api/handoff":
                 with self.app.lock:
                     self.send(200, self.app.handoff(data.get("projectSlug"), data.get("phase", "scenario"),

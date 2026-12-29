@@ -85,6 +85,12 @@ Genuine missing requirements, actual permissions and central-policy conflicts st
 While waiting for the first agent report, the scenario status card offers **Check VS Code permissions**.
 Manual permissions may pause an action, but the portal cannot detect pending prompts; use the button to inspect
 the existing chat. **Allow all** is optional and can permit destructive actions without ordinary confirmation.
+For a consistent run, consider using one high-performing model throughout; available models change over time.
+
+Before starting, sign in to Azure and GitHub. The **Connections** panel checks the local Azure CLI account and
+subscription and active GitHub CLI account independently. Each **Connect** button opens a separate VS Code
+agent chat to guide sign-in; complete it there, then check again. These observations do not prove an individual
+agent session has access, confirm azd sign-in, or authorize deployment or publication.
 
 The progress board shows each stage's latest reported status, current-stage update and next stages where reported.
 Expand **Stage details** for its purpose and reported update or next action. The completed scenario

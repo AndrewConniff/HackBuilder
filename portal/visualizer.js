@@ -2694,6 +2694,44 @@ function systemButtons() {
     $(id).disabled = systemBusy || !$("system-consent").checked;
   }
 }
+async function connectionAction(service, action) {
+  const check = $(`connection-${service}-check`);
+  const chat = $(`connection-${service}-chat`);
+  const status = $(`connection-${service}-status`);
+  const indicator = $(`connection-${service}-indicator`);
+  const label = service === "azure" ? "Azure" : "GitHub";
+  if (check.disabled || chat.disabled) return;
+  check.disabled = true;
+  chat.disabled = true;
+  indicator.dataset.state = "unknown";
+  indicator.textContent = "?";
+  indicator.setAttribute("aria-label", `${label}: not checked`);
+  status.textContent = action === "check" ? "Checking the local CLI account..." : "Opening VS Code...";
+  try {
+    const result = await api(`/api/connections/${action}`, { service });
+    if (action === "check") {
+      indicator.dataset.state = "connected";
+      indicator.textContent = "✓";
+      indicator.setAttribute("aria-label", `${label}: connection check passed`);
+    }
+    status.textContent = action === "chat" ? result.message
+      : service === "azure" ? `Azure CLI: ${result.account}; subscription: ${result.subscription}. `
+        + `Checked ${new Date().toLocaleTimeString()}.`
+        : `GitHub CLI: ${result.account}. Checked ${new Date().toLocaleTimeString()}.`;
+  } catch (value) {
+    if (action === "check") {
+      indicator.dataset.state = "failed";
+      indicator.textContent = "!";
+      indicator.setAttribute("aria-label", `${label}: connection check failed`);
+    }
+    status.textContent = action === "chat"
+      ? `Sign-in chat could not be confirmed: ${value.message} Check VS Code before retrying.`
+      : `Connection check failed: ${value.message}`;
+  } finally {
+    check.disabled = false;
+    chat.disabled = false;
+  }
+}
 function setSystemStatus(text) {
   $("system-status").textContent = text;
   $("system-nav-status").textContent = text;
@@ -3290,6 +3328,15 @@ async function initialize() {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
   importSupported = catalog.backendEngineVersion >= 50;
+  const connectionsSupported = catalog.backendEngineVersion >= 51;
+  for (const service of ["azure", "github"]) {
+    for (const action of ["check", "chat"]) {
+      const button = $(`connection-${service}-${action}`);
+      button.disabled = !connectionsSupported;
+      button.addEventListener("click", () => { void connectionAction(service, action); });
+    }
+  }
+  if (!connectionsSupported) $("connection-support").textContent = "Restart the portal to enable connection checks.";
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;

@@ -51,7 +51,7 @@ class Element {
 }
 
 async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 50, review = { available: false },
+  patterns = catalogPatterns, backendVersion = 51, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
@@ -63,7 +63,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   testPreviewWait = null, testSavedPublication = null,
   savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
-  testStatusWait = null, testPublicationFailure = false,
+  testStatusWait = null, testPublicationFailure = false, connectionFailure = null,
   testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
   clipboardFailure = false, testPreviewResult = {
     previewId: "a".repeat(32), eligible: true, files: ["README.md"], resources: [],
@@ -159,6 +159,16 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       if (url === "/api/catalog") {
         if (catalogWait) await catalogWait;
         if (catalogFailure) return { ok: false, json: async () => ({ error: "Catalog unavailable." }) };
+      }
+      if (url === "/api/connections/check") {
+        if (connectionFailure === data.service) {
+          return { ok: false, status: 400, json: async () => ({ error: "CLI unavailable." }) };
+        }
+        return { ok: true, json: async () => data.service === "azure"
+          ? { account: "user@example.test", subscription: "Test subscription" } : { account: "test-user" } };
+      }
+      if (url === "/api/connections/chat") {
+        return { ok: true, json: async () => ({ message: "Sign-in request sent to VS Code. Check again." }) };
       }
       if (url === "/api/scenarios" && options.method !== "POST") {
         if (scenarioLoad.wait) await scenarioLoad.wait;
@@ -304,6 +314,8 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   return { get: findElement, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh,
     preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
+    connectionAction: (service, action) => vm.runInContext(
+      `connectionAction(${JSON.stringify(service)}, ${JSON.stringify(action)})`, context),
     setNow: (value) => vm.runInContext(`Date.now = () => ${value}`, context),
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     approveWorkflow: (kind) => vm.runInContext(
@@ -320,6 +332,49 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
 }
+
+test("Connection checks and sign-in chats are independently requested", async () => {
+  const summary = html.match(/<details class="connections" open>\s*<summary>([\s\S]*?)<\/summary>/);
+  assert.ok(summary, "Connection statuses must remain visible in the collapsible summary");
+  for (const service of ["azure", "github"]) {
+    assert.match(summary[1], new RegExp(`id="connection-${service}-indicator"[\\s\\S]*?data-state="unknown" role="img" aria-label="[^"]+">\\?`));
+  }
+  const ui = await portal();
+  assert.equal(ui.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await ui.connectionAction("azure", "check");
+  assert.match(ui.get("connection-azure-status").textContent, /user@example\.test.*Test subscription/);
+  assert.equal(ui.get("connection-azure-indicator").dataset.state, "connected");
+  assert.equal(ui.get("connection-azure-indicator").textContent, "✓");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: connection check passed");
+  await ui.connectionAction("github", "check");
+  assert.match(ui.get("connection-github-status").textContent, /test-user/);
+  assert.equal(ui.get("connection-github-indicator").dataset.state, "connected");
+  await ui.connectionAction("azure", "chat");
+  assert.match(ui.get("connection-azure-status").textContent, /Check again/);
+  assert.equal(ui.get("connection-azure-indicator").dataset.state, "unknown");
+  assert.equal(ui.get("connection-azure-indicator").textContent, "?");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: not checked");
+  const requests = ui.requests.filter((entry) => entry.url.startsWith("/api/connections/"));
+  assert.deepEqual(requests.map((entry) => [entry.url, JSON.parse(entry.options.body).service]), [
+    ["/api/connections/check", "azure"], ["/api/connections/check", "github"],
+    ["/api/connections/chat", "azure"],
+  ]);
+  const old = await portal({ backendVersion: 50 });
+  assert.equal(old.get("connection-github-chat").disabled, true);
+  assert.match(old.get("connection-support").textContent, /Restart/);
+});
+
+test("A failed connection check remains visible without changing the other account", async () => {
+  const ui = await portal({ connectionFailure: "azure" });
+  await ui.connectionAction("github", "check");
+  await ui.connectionAction("azure", "check");
+  assert.match(ui.get("connection-azure-status").textContent, /Connection check failed: CLI unavailable/);
+  assert.equal(ui.get("connection-azure-indicator").dataset.state, "failed");
+  assert.equal(ui.get("connection-azure-indicator").textContent, "!");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: connection check failed");
+  assert.match(ui.get("connection-github-status").textContent, /test-user/);
+  assert.equal(ui.get("connection-github-indicator").dataset.state, "connected");
+});
 
 test("Scenario loading is visible throughout startup and does not interrupt later polling", async () => {
   assert.match(html, /id="scenarios-loading"[^>]*role="status"/);

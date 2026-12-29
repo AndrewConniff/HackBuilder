@@ -43,6 +43,35 @@
   <main>
     <p id="theme-notice" class="muted" role="status" hidden></p>
     <p id="error" role="alert" hidden></p>
+    <details class="connections" open>
+      <summary>Connections
+        <span class="connection-summary-status">Azure <span id="connection-azure-indicator"
+          class="connection-indicator" data-state="unknown" role="img" aria-label="Azure: not checked">?</span></span>
+        <span class="connection-summary-status">GitHub <span id="connection-github-indicator"
+          class="connection-indicator" data-state="unknown" role="img" aria-label="GitHub: not checked">?</span></span>
+      </summary>
+      <p class="muted">Check the local CLI accounts before starting. These observations do not prove an agent
+        session has access, authorize deployment or change your sign-in.</p>
+      <div class="connection-list">
+        <div>
+          <strong>Azure</strong>
+          <p id="connection-azure-status" role="status">Not checked.</p>
+          <div class="actions">
+            <button id="connection-azure-check" type="button" class="secondary" disabled>Check Azure</button>
+            <button id="connection-azure-chat" type="button" class="secondary" disabled>Connect Azure in VS Code</button>
+          </div>
+        </div>
+        <div>
+          <strong>GitHub</strong>
+          <p id="connection-github-status" role="status">Not checked.</p>
+          <div class="actions">
+            <button id="connection-github-check" type="button" class="secondary" disabled>Check GitHub</button>
+            <button id="connection-github-chat" type="button" class="secondary" disabled>Connect GitHub in VS Code</button>
+          </div>
+        </div>
+      </div>
+      <p id="connection-support" class="muted" role="status"></p>
+    </details>
     <div id="project-switch" class="project-switch" hidden>
       <label>Working scenario
         <select id="active-project" disabled><option value="">Choose a scenario</option></select>
@@ -74,6 +103,7 @@
         level under your organization's policy. <strong>Allow all</strong> can permit destructive actions
         without ordinary confirmation and is not required. Tool permissions do not authorize Azure deployment
         or scenario approval.</p>
+      <p>For a consistent run, consider using one high-performing model throughout; available models change over time.</p>
       <button id="permissions-open-chat" type="button" class="secondary">Open chat to review permissions</button>
       <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
         VS Code permission guidance</a>
@@ -206,6 +236,10 @@
     <section id="view-create" class="panel" aria-labelledby="intake-title">
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import your requirements and sample data to start in VS Code.</p>
+      <details class="help-details"><summary>Before you begin</summary>
+        <p>For a smoother workflow, sign in to Azure and GitHub before starting. Use the connection checks above
+          to review the local CLI accounts. Azure and GitHub sign-in can be handled independently.</p>
+      </details>
       <section class="flow-overview" aria-labelledby="flow-title">
         <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>
           <p>Approve the working reference before creating the hack.</p></div>

@@ -17,6 +17,22 @@ body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); back
 header, .workspace { max-width: 1440px; margin: auto; padding: 20px; }
 .workspace { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 24px; padding-top: 0; }
 main { min-width: 0; }
+.connections { margin: 0 0 20px; padding: 14px 18px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel); }
+.connections[open] > summary { margin-bottom: 12px; }
+.connection-summary-status { display: inline-flex; align-items: center; gap: 6px; margin-left: 16px; }
+.connection-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.connection-list p { overflow-wrap: anywhere; }
+.connection-indicator { display: inline-flex; align-items: center; justify-content: center;
+  width: 21px; height: 21px; border: 2px solid currentColor; border-radius: 50%;
+  font-size: 14px; font-weight: 700; line-height: 1; color: var(--muted); }
+.connection-indicator[data-state="connected"] { color: #157340; }
+.connection-indicator[data-state="failed"] { color: var(--error); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .connection-indicator[data-state="connected"] { color: #76dfa5; }
+}
+:root[data-theme="dark"] .connection-indicator[data-state="connected"] { color: #76dfa5; }
+.connections button { font-size: 13px; }
 .workflow-nav { position: sticky; top: 20px; z-index: 2; align-self: start; display: grid; gap: 10px; }
 .workflow-nav a { position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0;
   border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-decoration: none; background: var(--panel); }

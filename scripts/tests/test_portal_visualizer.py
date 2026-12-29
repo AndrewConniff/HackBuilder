@@ -45,6 +45,40 @@ class VisualizerTests(unittest.TestCase):
         self.studio.save_brief(self.data)
         return portal_status.scenario_state(self.root, "test-scenario")
 
+    def test_connection_checks_are_independent_and_return_only_identity(self) -> None:
+        account = {"account": "person@example.test", "subscriptionName": "Development",
+                   "subscriptionId": "sub", "tenantId": "tenant"}
+        token = {"tenant": "tenant", "subscription": "sub"}
+        github = [{"login": "test-user", "active": True, "state": "success"}]
+        with patch.object(portal.azure_context, "command", side_effect=[
+            json.dumps(account), json.dumps(token), json.dumps(github),
+        ]) as command:
+            self.assertEqual({"account": "person@example.test", "subscription": "Development"},
+                             self.studio.connection_status("azure"))
+            self.assertEqual({"account": "test-user"}, self.studio.connection_status("github"))
+        self.assertIn("--no-refresh", command.call_args.args[1])
+        self.assertFalse(self.studio.state.exists())
+        with patch.object(portal.azure_context, "command", side_effect=[
+            json.dumps(account), json.dumps({"tenant": "tenant", "subscription": "other"}),
+        ]), self.assertRaisesRegex(ValueError, "does not match"):
+            self.studio.connection_status("azure")
+        with patch.object(portal.azure_context, "command", return_value=json.dumps([
+            {"login": "test-user", "active": True, "state": "error"},
+        ])), self.assertRaisesRegex(ValueError, "no verified active"):
+            self.studio.connection_status("github")
+
+    def test_connection_chat_only_launches_the_requested_agent_prompt(self) -> None:
+        with patch.object(portal.shutil, "which", return_value="code"), \
+                patch.object(portal.subprocess, "run", return_value=Mock(returncode=0)) as run:
+            self.studio.connect_chat("github")
+        self.assertEqual(2, run.call_count)
+        command = run.call_args.args[0]
+        self.assertEqual(["code", "chat", "--mode", "agent", "--reuse-window"], command[:-1])
+        self.assertIn("GitHub CLI", command[-1])
+        self.assertIn("Do not create or change repositories", command[-1])
+        with self.assertRaisesRegex(ValueError, "Choose Azure or GitHub"):
+            self.studio.connect_chat("other")
+
     def test_chat_activity_requires_matching_link_and_is_never_live_status(self) -> None:
         folder = self.save()
         session = str(uuid.uuid4())
