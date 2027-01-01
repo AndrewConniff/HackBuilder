@@ -34,8 +34,10 @@ DATA_SUFFIXES = {".json", ".jsonl", ".ndjson", ".csv", ".tsv", ".xlsx", ".xlsm",
 # Never put answers, scoring material or intake metadata where learners can read it.
 PROTECTED = re.compile(r"answer|coach|protected|scoring|held[-_ ]?(back|out)|secret|hidden|solution|rubric",
                        re.IGNORECASE)
-METADATA = re.compile(r"^(request|scenario_request|intake[\w-]*|build-manifest)\.json$|(^|/)demo-deploy-intake/",
-                      re.IGNORECASE)
+# Brief metadata can sit at any depth of the pack (request files, coordinator status and traceability, intake notes).
+METADATA = re.compile(r"(^|/)(request|scenario_request|intake[\w-]*|build-manifest)\.json$"
+                      r"|(^|/)(demo-deploy-intake|coordinator-run)/", re.IGNORECASE)
+README = re.compile(r"(^|/)readme[^/]*$", re.IGNORECASE)
 COMPONENTS = {"app": ["app", "foundation"], "agents": ["agent-foundation"]}
 
 
@@ -87,14 +89,24 @@ def select_data(input_folder: Path) -> tuple[list[dict], list[dict]]:
         elif data_schema.read(path, relative):
             excluded.append({"path": relative, "reason": "Data schema; the data is built from it"})
         else:
-            challenge = data_schema.challenge_of(relative)
-            folder = hack_spec.folder_name(challenge)
-            name = path.name if (folder, path.name.lower()) not in names else relative.replace("/", "-")
-            names.add((folder, name.lower()))
-            included.append({"path": relative, "name": name, "folder": folder, "challenge": challenge,
-                             "size": path.stat().st_size,
-                             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), **profile(path)})
+            included.append(data_entry(path, relative, names))
+    # Guides that sit beside the data (brand voice, policies) ground the agent, so they travel with it.
+    data_folders = {Path(item["path"]).parent for item in included}
+    for path in sorted(input_folder.rglob("*.md")):
+        relative = path.relative_to(input_folder).as_posix()
+        if (path.is_file() and Path(relative).parent in data_folders and not METADATA.search(relative)
+                and not PROTECTED.search(relative) and not README.search(relative)):
+            included.append({**data_entry(path, relative, names), "grounding": True})
     return included, excluded
+
+
+def data_entry(path: Path, relative: str, names: set) -> dict:
+    challenge = data_schema.challenge_of(relative)
+    folder = hack_spec.folder_name(challenge)
+    name = path.name if (folder, path.name.lower()) not in names else relative.replace("/", "-")
+    names.add((folder, name.lower()))
+    return {"path": relative, "name": name, "folder": folder, "challenge": challenge, "size": path.stat().st_size,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), **profile(path)}
 
 
 def requirement_record(input_folder: Path, mode: str) -> dict:

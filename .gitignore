@@ -97,3 +97,5 @@ system-tools/reports/
 
 # Generated Scenarios
 generated-scenarios/
+# Local handoff notes for the input-creation tool owner
+schemas/intake-brief/proposed-input-tool-changes.md

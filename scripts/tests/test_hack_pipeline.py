@@ -199,6 +199,26 @@ class PackageTests(TemporaryScenario):
 
 
 class LaterDataTests(TemporaryScenario):
+    def test_pack_metadata_is_never_learner_data_and_guides_beside_the_data_travel_with_it(self):
+        pack = self.root / "pack-hack" / "input" / "pack"
+        for name, text in {
+            "scenario_request.json": "{}", "coordinator-run/proposals.json": "{}",
+            "coordinator-run/matrix.csv": "id\n1\n", "demo-deploy-intake/01-requirements.md": "# Brief\n",
+            "README_sample_data.md": "# Readme\n", "start/orders.csv": "id,total\n1,5\n",
+            "start/brand_voice.md": "Be kind.\n", "start/README.md": "# Readme\n",
+            "protected/answer_key.csv": "id\n1\n", "protected/notes.md": "Answers\n",
+        }.items():
+            path = pack / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        included, excluded = build_starter.select_data(self.root / "pack-hack" / "input")
+        self.assertEqual({"pack/start/orders.csv", "pack/start/brand_voice.md"}, {item["path"] for item in included})
+        self.assertEqual(["pack/start/brand_voice.md"],
+                         [item["path"] for item in included if item.get("grounding")])
+        reasons = {item["path"]: item["reason"] for item in excluded}
+        self.assertEqual("Intake metadata", reasons["pack/scenario_request.json"])
+        self.assertEqual("Intake metadata", reasons["pack/coordinator-run/matrix.csv"])
+
     def test_challenger_assets_use_the_composed_starter_and_coach_uses_the_reference(self):
         scenario = self.root / "starter-hack"
         (scenario / "packages" / "participant" / "infra").mkdir(parents=True)
