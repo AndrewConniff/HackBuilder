@@ -575,7 +575,7 @@ const workflowTitles = { deployment: "Deploy Azure", suitability: "Scenario func
   publication: "Push to GitHub" };
 const workflowTaskTitles = {
   requirements: "Scenario brief", architecture: "Architecture design", diagrams: "Create diagrams",
-  bicep: "Azure infrastructure", application: "Application and sample data", "local-validation": "Local validation",
+  bicep: "Azure infrastructure", application: "Application and sample data", "local-validation": "Creation review",
   deployment: "Azure deployment", "live-validation": "Test the deployed scenario", "hack-content": "Hack challenges",
   "hack-starter": "Learner starter", "hack-coach": "Coach materials", "hack-validation": "Validate hack package",
   publication: "GitHub publication",
@@ -590,7 +590,7 @@ const workflowTaskDescriptions = {
   diagrams: "Creates pictures showing the planned services and how the solution works.",
   bicep: "Prepares the Azure resources needed for the solution.",
   application: "Builds the application and adapts it to the supplied sample data.",
-  "local-validation": "Checks the solution locally before deployment.",
+  "local-validation": "Reviews schema, architecture, policy and deployment wiring; runtime checks follow deployment.",
   deployment: "Deploys the reviewed solution to Azure after your approval.",
   "live-validation": "Tests the deployed solution and its expected behavior.",
   "hack-content": "Creates challenges based on the approved working scenario.",
@@ -770,7 +770,7 @@ function updateWorkflowControls() {
     }
     status.textContent = review.status === "approved"
       ? deploymentFailed
-        ? "The deployment did not complete. The agent must repair and revalidate it, then provide a fresh retry review."
+        ? "The agent must repair the deployment. Unchanged approved scope needs no new approval; changed scope does."
         : "Your approval has been recorded. Follow the stage progress above."
       : review.status === "stale"
       ? "This review is stale. The agent must report the updated scope before approval."
@@ -783,6 +783,30 @@ function updateWorkflowControls() {
       : "Review the details above, then select the confirmation box and approve. "
         + "The portal sends your decision to the agent working on this scenario.";
   }
+}
+// One evidence view: a missing mandatory check overrides any "completed" report above it.
+function renderReadiness(readiness, visible) {
+  const host = $("workflow-readiness");
+  host.hidden = !visible || !readiness;
+  if (host.hidden) return;
+  const labels = workflowTaskTitles;
+  const lines = [["deployment", "Ready to deploy"], ["completion", "Reference complete"]].map(([key, title]) => {
+    const gate = readiness[key] || { ready: false, missing: [] };
+    const line = document.createElement("p");
+    line.dataset.ready = String(gate.ready);
+    line.textContent = gate.ready ? `${title}: Yes`
+      : `${title}: No - missing or failed: ${gate.missing.map((name) => labels[name] || name).join(", ")}`;
+    return line;
+  });
+  const blockers = document.createElement("ul");
+  for (const blocker of readiness.blockers || []) {
+    const item = document.createElement("li");
+    item.textContent = `${labels[blocker.check] || blocker.check} - owner: ${blocker.owner}. `
+      + `Action: ${blocker.userAction} Evidence: ${blocker.evidence}`;
+    blockers.append(item);
+  }
+  blockers.hidden = !(readiness.blockers || []).length;
+  host.replaceChildren(...lines, blockers);
 }
 function renderWorkflow(item) {
   const panel = $("agent-workflow");
@@ -804,6 +828,7 @@ function renderWorkflow(item) {
     + "Approval requests stay inside their related stage; completed work requires a verified result.";
   const workflow = item.workflow;
   const experience = workflowExperience(item, view);
+  renderReadiness(workflow.readiness, view === "build");
   const tasks = experience.stages;
   $("workflow-current-stage").disabled = !tasks.some(task => task.id === experience.current?.id);
   $("workflow-current-stage").dataset.stageId = experience.current?.id || "";
@@ -1453,7 +1478,25 @@ async function deleteScenario() {
     renderConversation();
   }
 }
+const bannerStatuses = {
+  handed_off: "Sent to agent", approved: "Approved", saved: "Saved", in_progress: "In progress", unknown: "Unknown",
+};
+let hackTypes = [];
+function renderBanner() {
+  const item = scenarios.find((entry) => entry.projectSlug === selected);
+  const chosen = hackTypes.find((type) => type.id === $("hack-type").value);
+  $("banner-type").textContent = item?.hackType?.name || (!item && chosen?.name) || "FBC - AI Apps (Azure)";
+  $("banner-project").textContent = item ? item.title || item.projectSlug : "No project selected";
+  const stage = item?.progress?.stage;
+  const status = item?.progress?.status;
+  const label = stage === "review" ? "Working scenario review" : workflowTaskTitles[stage] || stage;
+  const statusLabel = bannerStatuses[status] || workflowTaskStatuses[status] || status;
+  $("banner-stage").textContent = !item ? "Not started"
+    : [label || (status === "saved" ? "Not started" : "Waiting for first report"), statusLabel]
+      .filter(Boolean).join(" - ");
+}
 function drawBoard() {
+  renderBanner();
   const hackItems = scenarios.filter(hackVisible);
   const referenceItems = scenarios.filter((item) => !hackEligible(item) || workflowManaged(item));
   const items = !$("view-hack").hidden ? hackItems
@@ -1818,11 +1861,10 @@ function renderMilestones(stages, listId, countId, item = null) {
       li.append(time);
     }
     if (listId === "stage-history" && ["bicep", "application"].includes(stage.id) && stage.status === "running"
-        && ["architecture", "diagrams"].some((id) =>
-          stages.find((entry) => entry.id === id)?.status !== "completed")) {
+        && stages.find((entry) => entry.id === "architecture")?.status !== "completed") {
       const notice = document.createElement("p");
       notice.className = "milestone-prerequisite";
-      notice.textContent = "Architecture and diagrams must be completed before implementation continues.";
+      notice.textContent = "Architecture must be completed before implementation continues.";
       li.append(notice);
     }
     const currentStage = listId === "stage-history" && item?.progress.stage === stage.id;
@@ -2297,7 +2339,7 @@ async function showDeploymentReview(item, slug, version) {
   reviewContext = null;
   const outcomes = [["requirements", "Scenario description"], ["architecture", "Architecture"],
     ["diagrams", "Architecture and runtime diagrams"], ["bicep", "Bicep"],
-    ["application", "Application"], ["local-validation", "Local validation"]]
+    ["application", "Application"], ["local-validation", "Creation review"]]
     .map(([id, label]) => {
       const step = item.stages?.find((stage) => stage.id === id);
       return step?.status === "completed" ? null
@@ -3365,6 +3407,10 @@ async function importInputs() {
     if ($("import-source").value) {
       payload.reuseSource = importSource;
     }
+    if ($("hack-type").value) payload.hackType = $("hack-type").value;
+    if (payload.hackType === "m365-copilot") {
+      payload.m365Options = ["agents", "cowork"].filter((id) => $(`m365-option-${id}`).checked);
+    }
     $("import-status").textContent = "Importing files...";
     result = await api("/api/import", payload);
   } catch (value) {
@@ -3523,6 +3569,16 @@ async function compareBriefMatches() {
 async function initialize() {
   const catalog = await api("/api/catalog");
   if (catalog.portalMode !== "visualizer") throw new Error("Restart the old portal to load visualization-only mode.");
+  hackTypes = catalog.hackTypes || [];
+  for (const type of hackTypes) {
+    const option = new Option(type.enabled ? type.name : `${type.name} (not available yet)`, type.id);
+    option.disabled = !type.enabled;
+    $("hack-type").append(option);
+  }
+  $("hack-type").addEventListener("change", () => {
+    $("m365-options").hidden = $("hack-type").value !== "m365-copilot";
+    renderBanner();
+  });
   if (!Number.isInteger(catalog.backendEngineVersion) || catalog.backendEngineVersion < 20) {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }

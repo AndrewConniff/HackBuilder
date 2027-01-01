@@ -21,10 +21,10 @@ DECISIONS = ("readiness-authorization", "deployment-authorization", "deployment-
 STAGE_PREREQUISITES = {
     "architecture": ("requirements",),
     "diagrams": ("requirements", "architecture"),
-    "bicep": ("requirements", "architecture", "diagrams"),
-    "application": ("requirements", "architecture", "diagrams"),
-    "local-validation": ("requirements", "architecture", "diagrams", "bicep", "application"),
-    "deployment": ("requirements", "architecture", "diagrams", "bicep", "application", "local-validation"),
+    "bicep": ("requirements", "architecture"),
+    "application": ("requirements", "architecture"),
+    "local-validation": ("requirements", "architecture", "bicep", "application"),
+    "deployment": ("requirements", "architecture", "bicep", "application", "local-validation"),
     "live-validation": (
         "requirements", "architecture", "diagrams", "bicep", "application", "local-validation", "deployment",
     ),
@@ -173,12 +173,10 @@ def design_sequence_notice(value: dict) -> str:
     if value.get("stage") not in {"bicep", "application"} or value.get("status") != "running":
         return ""
     steps = value.get("steps", {})
-    pending = [stage for stage in ("architecture", "diagrams")
-               if steps.get(stage, {}).get("status") != "completed"]
-    if not pending:
+    if steps.get("architecture", {}).get("status") == "completed":
         return ""
-    return ("Design stages need attention before infrastructure or application changes: " + ", ".join(pending)
-            + ". Pause dependent implementation, verify and report the completed architecture and design diagrams, "
+    return ("Design stages need attention before infrastructure or application changes: architecture. "
+            "Pause dependent implementation, verify and report the completed architecture, "
             "then resume. Do not infer completion from implementation or artifact presence.")
 
 

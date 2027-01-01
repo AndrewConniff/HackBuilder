@@ -3,6 +3,66 @@
   "scenarios": [
     {
       "schemaVersion": 1,
+      "id": "andrew-test-bob-2",
+      "title": "Hotel Schedule Variance Review",
+      "summary": "Synthetic hotel schedule variance analysis with deterministic comparisons, AI interpretation and in-app human review.",
+      "industry": "Hospitality & Travel",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "managed-identity"
+      ],
+      "domains": [
+        "identity",
+        "data-protection"
+      ],
+      "artifacts": [
+        "01-requirements.md"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "operations",
+        "workforce management"
+      ],
+      "manifestDigest": "b2a93961ca98801fa03bfb45923b3aaed90a0e29ee44b6b789f4eae8efddc4b5"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "andrew-test-input",
+      "title": "First Up Consultants Schedule Variance Review",
+      "summary": "A Hotels scenario for deterministic staffing-plan comparison, evidence-grounded Foundry interpretation, and durable in-app human review.",
+      "industry": "Hospitality & Travel",
+      "services": [
+        "foundry",
+        "storage",
+        "container-apps",
+        "cosmos-db",
+        "container-registry",
+        "managed-identity",
+        "monitor"
+      ],
+      "domains": [
+        "identity",
+        "data-protection",
+        "observability",
+        "safe-delivery",
+        "cost-controls"
+      ],
+      "artifacts": [
+        "01-requirements.md"
+      ],
+      "source": null,
+      "metadataStatus": "curated",
+      "businessUnits": [
+        "operations",
+        "workforce management"
+      ],
+      "manifestDigest": "f58d42952bf8d869adfb74fca238b8ab76756114d996b0aa39c9f331ff2f9c75"
+    },
+    {
+      "schemaVersion": 1,
       "id": "2nd-lamna-healthcare",
       "title": "Lamna Healthcare Appointment Reminders",
       "summary": "A consent-aware outpatient reminder planning scenario with risk scoring, multilingual drafting and human approval.",

@@ -11,28 +11,33 @@ description: >
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own the contracted design outputs; return results, costs and unresolved blockers to the conductor.
 Do not delegate, write shared progress or ask routine architecture approval.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Prefer its common support baseline; the coach/reference adds Foundry configuration while learners build projects/agents.
+Apply the [delayed-observation and explicit-creation contract](
+../hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+Inventory every selected asynchronous process with a sourced expected wait, real consumers, owner and manual check.
+Avoid long waits in the timed learner path: preprovision, overlap independent work or choose a faster permitted
+design without weakening security. Reconcile all required resources/settings/grants and supported managed
+identities with their initial creation requests; do not assume they appear as provider defaults.
 
 1. Read the imported requirements, any sibling `request.json`, and the mandatory allowed-resource policy.
    Do not ask users to choose, prioritize or reconfirm a budget or region, or present SKU as an architecture
    preference choice. Use supplied constraints without inventing a budget.
-   Use the centrally approved `westus3` region and policy-permitted configurations.
-   Still validate actual required SKUs, subscription eligibility and quota before deployment.
+   The region is chosen at test deployment; prefer services available widely, and avoid any that
+   `blocked-regions.json` would narrow sharply (such as Static Web Apps).
+   Do not check subscription eligibility or quota in advance: the FBC workbook sets up the subscription.
    Cost remains part of the separately required deployment approval, not an architecture option.
 1. Refine the requirements' policy-fit rows; do not restart the same assessment.
    Consult the [FBC Foundry design library](../../../Design%20Patterns/FBC%20Foundry/README.md) and any selected
    catalog source before designing from scratch. Reuse fitting designs/components with recorded provenance,
    evidence status and keep/change/remove differences. Old success is not current policy or target readiness.
    Prefer fewer services and the existing business-app template; justify each additional dependency by a requirement.
-   Keep local checks to source/build/policy and representative app behavior. Plan Azure security/identity/data
+   Keep Creation review to schema/architecture/policy and wiring. Plan Azure business/security/identity/data
    acceptance in Azure, not as a local emulator, network recreation or custom privacy framework.
-1. Read current region evidence.
-   If target evidence is unavailable, distinguish a provisional local design from
-   a validated deployable design; report the missing evidence or blocker without asking for region preferences.
-   Public regional availability is not subscription eligibility. Local-only architecture remains provisional.
-   As soon as exact-target read-only preparation is authorized, validate the whole design against that subscription:
-   exact service/SKU, required zones/features, model quota, provider restrictions and usable quota headroom.
-   Read and produce the subscription matrix in `00-region-availability.json` before calling a region deployable.
-   Use the workflow's [subscription regional readiness](../hack-builder-workflow/SKILL.md#subscription-regional-readiness).
+1. Leave `selectedRegion` null in `00-region-availability.json` until the user picks it at deployment
+   ([subscription regional readiness](../hack-builder-workflow/SKILL.md#subscription-regional-readiness));
+   no subscription availability or quota matrix.
 1. Trace industry and any supplied business scope into personas, data ownership, app workflows,
    handoffs and acceptance. Units are optional; Generic means a workflow without unit targeting.
    For adaptations, source architecture is read-only guidance, not inherited
@@ -43,6 +48,9 @@ Do not delegate, write shared progress or ask routine architecture approval.
    existing deployment scope review. Include required support app hosting and initialization in cost and policy
    checks; do not assume learners will build a missing data-test app without an explicit task and usable instructions.
    This inventory does not create challenge plans or packages before suitability approval.
+1. Before choosing services, run `python scripts\known_issues.py --services <ids>` (ids from the policy's
+   `serviceIds`, plus `rbac`) and design around every `blocker` and `rework` entry. These are already
+   researched; do not re-research them.
 1. Use current Microsoft Foundry guidance and AVM metadata. Prefer the simplest
    design meeting business, identity, networking, residency and security requirements.
    Explain requested services that are unnecessary or unavailable; do not silently
@@ -105,7 +113,7 @@ Do not delegate, write shared progress or ask routine architecture approval.
    and its notification behavior in the reviewed scope. Do not invent a pre-provisioning policy blocker
    for those defaults; actual post-provisioning inventory remains required.
 1. Perform the architecture validation gate below before reporting completion.
-1. Persist all decisions and return the design to the conductor for the subsequent `az-04-diagrams` task.
+1. Persist decisions and return the design for architecture-dependent Bicep, application and diagrams work.
    This is the complete private reference architecture, not a learner starter.
 
 ## Architecture validation gate
@@ -144,7 +152,7 @@ Do not amend policy, weaken security or silently substitute services to obtain a
 Live subscription quota, tenant permissions and runtime checks may remain explicitly `deferred` when they require
 authorized reads or provisioned resources. Separate these from locally detectable incompatibilities; record
 their owner and the later gate where they must pass. Do not claim deployment readiness or perform unauthorized probes.
-Record exact commands and outcomes for actual local checks; a traceability review is design evidence, not a
+Return evidence-backed assessments or exact commands/results for checks actually executed; design review is not a
 runtime test. The compiled-reference resource-policy check remains required in the Bicep/validation stage;
 do not generate infrastructure or fabricate compiled evidence merely to validate this design.
 

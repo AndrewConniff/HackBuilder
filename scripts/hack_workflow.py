@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 import skillable_delivery
 import resource_policy
+from deployment_observations import pending_checks
 
 STATE_FILE = "workflow-state.json"
 REQUIRED_CHECKS = {"deployment", "modelInference", "agentInvocation", "applicationChat", "negativeCase"}
@@ -139,9 +140,12 @@ def validate_reference(root: Path) -> None:
         raise ValueError("Unsupported scenario evidence type.")
     if evidence.get("status") != "passed":
         raise ValueError("Live scenario validation has not passed.")
+    deferred = pending_checks(evidence.get("deferredChecks", []), functional_acceptance=True)
     checks = evidence.get("checks")
     if not isinstance(checks, dict) or not REQUIRED_CHECKS.issubset(checks):
         raise ValueError("Live validation is missing required checks.")
+    if any(item["name"] in checks for item in deferred):
+        raise ValueError("Pending observations must not also be reported as boolean acceptance checks.")
     if any(value is not True for value in checks.values()):
         raise ValueError("Every supplied live acceptance check must be true.")
     url = urlparse(evidence.get("applicationUrl", ""))
@@ -270,8 +274,7 @@ def check_approval(root: Path) -> dict:
 
 
 PACKAGE_CHECKS = {
-    "coach-bicep-build", "coach-bicep-lint", "participant-bicep-build", "participant-bicep-lint",
-    "coach-build", "coach-tests", "coach-script-guards", "starter-status", "package-boundaries",
+    "coach-bicep-build", "participant-bicep-build", "package-boundaries",
     "skillable", "release-archives", "skillable-arm-learner", "skillable-arm-reference", "skillable-delivery",
 }
 

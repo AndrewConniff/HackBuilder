@@ -35,8 +35,9 @@ class SystemProfileTests(unittest.TestCase):
             patch("builtins.print"),
         ):
             self.assertEqual(0, checker.main())
+        system = profiles.system_plan()
         report.assert_called_once_with(
-            profiles.system_plan()["services"], "auto", False, load_tests=False, contributor=True,
+            system["services"], system["buildMode"], False, load_tests=False, contributor=True,
             purpose="builder", stage=None, docker=False,
         )
 

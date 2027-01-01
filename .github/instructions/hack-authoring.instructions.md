@@ -21,6 +21,12 @@ return the exact required decision, then stop rather than guessing consent.
 
 ## Hack authoring defaults
 
+Apply the [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse common support and reviewed template/image evidence; package checks compile both IaC projects and
+verify static omissions, inventory, sanitization and actual validators, not local app/unit/client/UI scenario tests.
+Actual rollout acceptance remains required for every separately authorized destination.
+
 When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
 
 - **Platform is always Microsoft Foundry / Azure AI Foundry.** Never propose
@@ -62,8 +68,9 @@ When I ask for a hack, hackathon, challenge, lab, or workshop, assume:
   Follow `.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md`.
   Include independent challenger and coach deployment assets and separate instruction folders.
   Coach materials in this repository are public. Keep secrets and private operational evidence out.
-- Parameterize coach/participant regions from destination azd configuration; never hardcode or default to
-  the reference-validation region. Do not copy its subscription, tenant, `.azure` or quota/access evidence.
+- Parameterize coach/participant regions: templates take `region` and `Deploy.ps1` asks for `-Region`, refusing
+  blocked regions. Never hardcode or default to the reference-validation region. Do not copy its subscription,
+  tenant, `.azure` or quota/access evidence.
   Document fresh destination-subscription regional/model/SKU checks for actual event rollout.
 - Use the confirmed [learner and coach provisioning inventory](
   ../skills/hack-builder-workflow/SKILL.md#learner-and-coach-provisioning-inventory).
@@ -124,7 +131,8 @@ generated-scenarios/<project>/
             └── 99-finale.md
 ```
 
-The four numbered coach challenge files are exact copies of the learner pages.
+The four numbered coach challenge files are fast-track guides, not copies of the learner pages; follow the
+[coach fast-track contract](../skills/skillable-lod-authoring/SKILL.md#coach-fast-track-pages).
 Use prefixes `00-` through `03-`. `99-finale.md` contains the team completion checks
 and coach notes and must not appear in `packages/hack/`; it is public in the final repository.
 

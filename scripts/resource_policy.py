@@ -11,7 +11,10 @@ import json
 import math
 import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
+
+import regions as region_data
 
 POLICY_PATH = (
     Path(__file__).resolve().parents[1] / ".github" / "skills" / "hack-builder-workflow"
@@ -19,6 +22,11 @@ POLICY_PATH = (
 )
 DEFAULT_PROFILE = "fbc"
 PROFILES = ({"id": DEFAULT_PROFILE, "name": "FBC Resource Restrictions"},)
+ANY_REGION = "any"
+REGION_GUARD = re.compile(
+    r"\[if\(contains\(variables\('([^']+)'\), toLower\(parameters\('([^']+)'\)\)\), fail\(.*\), "
+    r"toLower\(parameters\('\2'\)\)\)\]",
+)
 REFERENCE = re.compile(r"\[(parameters|variables)\('([^']+)'\)\]", re.IGNORECASE)
 LITERAL_JSON = re.compile(r"\[json\('((?:[^']|'')*)'\)\]", re.IGNORECASE)
 GLOBAL_TYPES = {
@@ -29,6 +37,11 @@ GLOBAL_TYPES = {
     "microsoft.network/privatednszones/virtualnetworklinks",
     "microsoft.alertsmanagement/smartdetectoralertrules",
     "microsoft.insights/actiongroups",
+    "microsoft.insights/metricalerts",
+    "microsoft.insights/activitylogalerts",
+    "microsoft.botservice/botservices",
+    "microsoft.bing/accounts",
+    "microsoft.eventgrid/partnerconfigurations",
 }
 UNLOCATED_TYPES = {
     "microsoft.authorization/roleassignments", "microsoft.eventgrid/eventsubscriptions",
@@ -167,6 +180,73 @@ def check_fields(resource: dict, template: dict, rules: dict) -> None:
                         raise ValueError(f"{path} must be a bounded number.")
                     if value < rule.get("min", value) or value > rule.get("max", value):
                         raise ValueError(f"{path}={value} exceeds its allowed policy bounds.")
+
+
+def region_token(value: object, template: dict, guards: dict, literals: set) -> str:
+    """Identify one location source: a literal region, or the region the caller chooses."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Resource location must be a region name or a provable region expression.")
+    if not value.startswith("["):
+        region = region_data.normalize(value)
+        literals.add(region)
+        return region
+    if value == "[resourceGroup().location]":
+        return "[resourceGroup().location]"
+    match = REFERENCE.fullmatch(value)
+    if not match:
+        raise ValueError(f"Cannot prove constrained ARM expression is policy-safe: {value}")
+    kind, name = match.groups()
+    if kind.lower() == "variables":
+        expression = template.get("variables", {}).get(name)
+        guard = REGION_GUARD.fullmatch(expression) if isinstance(expression, str) else None
+        if guard:
+            listed = values(template.get("variables", {}).get(guard[1]), template)
+            if len(listed) != 1 or not isinstance(listed[0], list):
+                raise ValueError("The blocked-regions list must be a literal array.")
+            token = f"[guarded:{guard[2]}]"
+            guards[token] = set(listed[0])
+            return token
+        return region_token(expression, template, guards, literals)
+    if isinstance(template, TemplateContext) and name in template.bindings:
+        binding = template.bindings[name]
+        if not isinstance(binding, dict) or set(binding) != {"value"} or template.parent is None:
+            raise ValueError(f"Nested parameter {name} needs an explicit value binding.")
+        return region_token(binding["value"], template.parent, guards, literals)
+    parameter = template.get("parameters", {}).get(name)
+    if not isinstance(parameter, dict):
+        raise ValueError(f"Missing constrained ARM parameter: {name}")
+    if parameter.get("allowedValues"):
+        literals.update(region_data.normalize(item) for item in values(value, template))
+        return f"[allowed:{name}]"
+    return f"[parameter:{name}]"
+
+
+def check_blocked_regions(template: dict, used: set, guards: dict, literals: set) -> None:
+    known = set(region_data.load_map()["regions"])
+    unknown = literals - known
+    if unknown:
+        raise ValueError(f"Unknown Azure region: {', '.join(sorted(unknown))}.")
+    unavailable = set(region_data.blocked(template))
+    refused = literals & unavailable
+    if refused:
+        raise ValueError(f"This template cannot be deployed to: {', '.join(sorted(refused))}.")
+    for token in used:
+        if not token.startswith(("[guarded:", "[parameter:", "[resourceGroup")):
+            continue
+        missing = unavailable - guards.get(token, set())
+        if missing:
+            raise ValueError(
+                "A template with a region input needs the blocked-regions guard (blocked-regions.json) "
+                f"listing: {', '.join(sorted(missing))}."
+            )
+
+
+def check_model_name(name: object, policy: dict) -> None:
+    """Allow model families by name pattern; excluded patterns win."""
+    value = name.lower() if isinstance(name, str) else ""
+    excluded = any(fnmatchcase(value, pattern) for pattern in policy["excludedModelPatterns"])
+    if excluded or not any(fnmatchcase(value, pattern) for pattern in policy["allowedModelPatterns"]):
+        raise ValueError(f"Model is not allowed by repository policy: {name}")
 
 
 def same_group_resource_type(identifier: object) -> str:
@@ -363,6 +443,9 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
     storage_count = 0
     diagnostic_count = 0
     workload_region: str | None = None
+    any_region = policy.get("approvedRegions") == ANY_REGION
+    guards: dict[str, set] = {}
+    literal_regions: set[str] = set()
 
     def inspect(document: dict, parent_type: str = "") -> None:
         nonlocal storage_count, diagnostic_count, workload_region
@@ -420,7 +503,20 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                     if notice not in notices:
                         notices.append(notice)
             try:
-                check_fields(resource, document, allowed[resource_type])
+                rules = allowed[resource_type]
+                exempt = {name.lower(): skus for name, skus in policy.get("identityExemptSkus", {}).items()}
+                if resource_type in exempt and "identity.type" in rules:
+                    skus = [sku for raw in field_values(resource, "sku.name", document, optional=True)
+                            for sku in values(raw, document)]
+                    if skus and all(sku in exempt[resource_type] for sku in skus) and "identity" not in resource:
+                        rules = {path: rule for path, rule in rules.items() if path != "identity.type"}
+                check_fields(resource, document, rules)
+                if "identity.type" in rules:
+                    identity_types = field_values(resource, "identity.type", document)
+                    if any("UserAssigned" in kind for raw in identity_types for kind in values(raw, document)):
+                        for raw in field_values(resource, "identity.userAssignedIdentities", document):
+                            if any(not isinstance(item, dict) or not item for item in values(raw, document)):
+                                raise ValueError("UserAssigned identity requires explicit nonempty identity attachments.")
                 if resource_type == "microsoft.insights/diagnosticsettings":
                     diagnostic_count += 1
                     configuration = policy["diagnosticSettings"]
@@ -434,12 +530,16 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                         continue
                     if not policy["approvedRegions"]:
                         raise ValueError("Approved regions are unresolved; an explicit repository policy edit is required.")
-                    regions = values(location, document)
-                    if len(regions) != 1 or regions[0] not in policy["approvedRegions"]:
-                        raise ValueError("Resource location is outside the approved region list.")
-                    if workload_region is not None and workload_region != regions[0]:
+                    if any_region:
+                        token = region_token(location, document, guards, literal_regions)
+                    else:
+                        regions = values(location, document)
+                        if len(regions) != 1 or regions[0] not in policy["approvedRegions"]:
+                            raise ValueError("Resource location is outside the approved region list.")
+                        token = regions[0]
+                    if workload_region is not None and workload_region != token:
                         raise ValueError("Every regional resource must use one common approved region.")
-                    workload_region = regions[0]
+                    workload_region = token
                 if resource_type == "microsoft.storage/storageaccounts":
                     storage_count += 1
                     if storage_count > 1:
@@ -448,43 +548,34 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                     capabilities = field_values(resource, "properties.capabilities", document, optional=True)
                     serverless = capabilities == [[{"name": "EnableServerless"}]]
                     if not serverless:
-                        cap = policy["cosmosAutoscaleMaxThroughput"]
-                        if cap is None:
-                            raise ValueError("Cosmos provisioned autoscale cap is unresolved in repository policy.")
                         if capabilities not in ([], [[]]):
-                            raise ValueError("Only NoSQL serverless or provisioned autoscale is allowed.")
+                            raise ValueError("Only NoSQL serverless or provisioned throughput is allowed.")
                         check_fields(resource, document, {
-                            "properties.capacity.totalThroughputLimit": {"min": 1, "max": cap},
+                            "properties.capacity.totalThroughputLimit": {
+                                "min": 1, "max": policy["cosmosMaxThroughput"],
+                            },
                         })
                     for regions in field_values(resource, "properties.locations", document):
-                        if any(region.get("locationName") != workload_region for region in regions):
+                        names = [region.get("locationName") for region in regions]
+                        if any_region:
+                            names = [region_token(name, document, guards, literal_regions) for name in names]
+                        if any(name != workload_region for name in names):
                             raise ValueError("The Cosmos data region must match the common approved region.")
                 if resource_type in {
                     "microsoft.documentdb/databaseaccounts/sqldatabases",
                     "microsoft.documentdb/databaseaccounts/sqldatabases/containers",
                 }:
+                    cap = policy["cosmosMaxThroughput"]
                     for options in field_values(resource, "properties.options", document, optional=True):
-                        if options.get("throughput") is not None:
-                            raise ValueError("Manual provisioned Cosmos throughput is not allowed.")
+                        if "throughput" in options:
+                            check_fields(options, document, {"throughput": {"min": 1, "max": cap}})
                         if "autoscaleSettings" in options:
-                            cap = policy["cosmosAutoscaleMaxThroughput"]
-                            if cap is None:
-                                raise ValueError("Cosmos provisioned autoscale cap is unresolved in repository policy.")
                             check_fields(options, document, {"autoscaleSettings.maxThroughput": {"min": 1, "max": cap}})
                 if resource_type == "microsoft.cognitiveservices/accounts/deployments":
                     names = field_values(resource, "properties.model.name", document)
-                    versions = field_values(resource, "properties.model.version", document)
-                    for name, version in itertools.product(
-                        *(values(item, document) for item in (names[0], versions[0])),
-                    ):
-                        if name not in policy["models"] or version not in policy["models"][name]:
-                            raise ValueError(f"Model name/version is not explicitly approved: {name}/{version}")
-                        rate = policy["modelCapacityTpm"].get(f"{name}/{version}")
-                        if type(rate) not in (int, float) or not math.isfinite(rate) or rate <= 0:
-                            raise ValueError(f"Verified tokens per capacity unit are unresolved: {name}/{version}")
-                        capacity = field_values(resource, "sku.capacity", document)
-                        if any(units * rate > policy["maxModelTpm"] for units in values(capacity[0], document)):
-                            raise ValueError("Model deployment TPM exceeds its repository policy bounds.")
+                    for name in values(names[0], document):
+                        check_model_name(name, policy)
+                    field_values(resource, "sku.capacity", document)
                 if resource_type in {"microsoft.app/containerapps", "microsoft.app/jobs"}:
                     for path in ("properties.template.containers", "properties.template.initContainers"):
                         for raw in field_values(resource, path, document, optional="initContainers" in path):
@@ -530,10 +621,12 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
             inspect(children, resource_type)
 
     inspect(template)
+    if any_region:
+        check_blocked_regions(template, {workload_region} - {None}, guards, literal_regions)
 
 
-def validate_application_insights_inventory(inventory: dict) -> None:
-    """Check the supplied live footprint, not permission to declare or provision alert resources."""
+def validate_application_insights_inventory(inventory: dict, *, reference: bool = False) -> None:
+    """Check the live footprint in its deployment mode, without permitting alert declarations or writes."""
     policy = load_policy()
     configuration = policy["applicationInsights"]
     generated = configuration["providerManagedResourceTypes"]
@@ -543,7 +636,14 @@ def validate_application_insights_inventory(inventory: dict) -> None:
             or any(not isinstance(item, dict) for item in resources)):
         raise ValueError("Application Insights inventory needs a nonempty resource array from actual resource reads.")
     effective = {**policy, "resourceTypes": allowed}
-    _validate_template({"resources": resources}, effective, author_validation=False)
+    policy_resources = [
+        {**resource, "location": "global"}
+        if isinstance(resource.get("location"), str) and resource["location"].lower() == "global"
+        else resource
+        for resource in resources
+    ]
+    _validate_template({"resources": policy_resources}, effective,
+                       author_validation=False, reference_validation=reference)
     records = {}
     subscription = None
     component_group = None
@@ -560,7 +660,7 @@ def validate_application_insights_inventory(inventory: dict) -> None:
             identifier, re.IGNORECASE,
         ) if isinstance(identifier, str) else None
         if (not match or f"{match[3]}/{match[4]}".lower() != resource_type
-                or not isinstance(resource.get("name"), str) or match[5] != resource["name"]):
+                or not isinstance(resource.get("name"), str) or match[5].lower() != resource["name"].lower()):
             raise ValueError("Application Insights inventory requires literal matching resource IDs, names and types.")
         if subscription is not None and subscription != match[1].lower():
             raise ValueError("Application Insights inventory cannot span subscriptions.")
@@ -618,7 +718,8 @@ def validate_application_insights_inventory(inventory: dict) -> None:
         component = scopes[0].lower()
         if records[rule["id"].lower()][1] != records[component][1]:
             raise ValueError("Failure Anomalies must remain in its component's resource group.")
-        if rule["name"] != f"Failure Anomalies - {components[component]['name']}" or rule["location"] != "global":
+        if (rule["name"] != f"Failure Anomalies - {components[component]['name']}"
+                or not isinstance(rule["location"], str) or rule["location"].lower() != "global"):
             raise ValueError("Only the global default Failure Anomalies rule for the component is allowed.")
         if properties["detector"].get("parameters") not in (None, {}):
             raise ValueError("Custom Failure Anomalies detector parameters are not allowed.")
@@ -724,7 +825,7 @@ def main() -> int:
             inventory = json.loads(args.application_insights_inventory.read_text(encoding="utf-8-sig"))
             if not isinstance(inventory, dict):
                 raise ValueError("Application Insights inventory must be an object.")
-            validate_application_insights_inventory(inventory)
+            validate_application_insights_inventory(inventory, reference=args.reference)
     except (OSError, ValueError, TypeError) as error:
         parser.exit(1, f"Resource policy blocked: {error}\n")
     print("Resource policy: passed for the checked ARM types, SKUs and configuration bounds.")

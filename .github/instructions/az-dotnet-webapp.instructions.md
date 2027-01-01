@@ -30,9 +30,12 @@ unfamiliar controls or data. Keep essential instructions and errors visible rath
 Read JSON using `System.Text.Json` and display only role-authorized records;
 never serve protected data as static assets.
 
-Keep local checks focused on application behavior, authentication/roles, JSON ingestion/display, explicit failures
-and publish contents. Do not recreate Azure privacy with local Blob/Key Vault emulators, encryption frameworks,
-credential journals or custom image scanners. Use public synthetic fixtures or narrow service doubles.
+Apply the [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Assess source/configuration, authentication/roles, JSON/CSV ingestion/display, errors and publish inventory once.
+Do not impose local mocked/unit/integration/client/UI scenario-test gates or mandatory local SDK/Docker/Checkov.
+Build once on the authorized cloud path or reuse a reviewed unchanged image; verify after deployment.
+Do not recreate Azure privacy with emulators, encryption frameworks, credential journals or custom scanners.
 Azure privacy/access verification belongs to authorized post-deployment checks and stays visibly deferred locally;
 do not claim it passed or remove static infrastructure/resource-policy validation.
 Private Blob containers and managed-identity RBAC are the default storage pattern; Key Vault is only for required
@@ -90,16 +93,21 @@ This is a starting point, not a required entity or CRUD inventory:
 
 ### Seed Data
 
-- Use supplied synthetic records and documents; derive actions from the requirements' industry,
+- Apply the [builder-owned data-pack contract](../skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+  "Supplied data pack" means FBC Builder supplies it; author missing synthetic records, mappings, history,
+  held-back/protected cases, independent scoring keys and loaders in application-owned paths.
+  Label generated provenance, use actual release hashes and keep protected keys out of public/publish assets.
+- Use actual imported synthetic records and documents; derive actions from the requirements' industry,
   optional `businessUnits`, personas and handoffs. Preserve supplied labels; Generic
   is exclusive and means a typical industry workflow without unit targeting.
 - For catalog adaptations, adapt the target business app to the supplied data rather than
   relabeling source examples. Use source architecture as read-only guidance;
   never copy deployment state, secrets, scopes, approvals, packages or runtime success.
-- Cover selected-unit workflows, cross-unit handoffs and negative cases in tests.
+- Preserve selected-unit workflows, cross-unit handoffs and negative cases for actual deployed acceptance.
 - Preserve supplied identity provenance and exact recorded identities across
   seeds, app displays, grounding, evaluations and learner/coach fixtures.
-- Use supplied fixture formats and records; do not generate replacement datasets.
+- Preserve actual imported fixture formats and records; do not overwrite them with generated replacements.
+  A brief's reference to a pack with no files is an authoring assignment, not a missing user-upload prerequisite.
 - Preserve supplied fixture formats and property names; map them to C# models as needed
 - Include varied data (different statuses, dates, amounts)
 - No real personal information — use fictional names and addresses

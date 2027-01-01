@@ -43,6 +43,29 @@ class ApprovalTests(unittest.TestCase):
     def write_evidence(self) -> None:
         (self.root / "scenario-validation.json").write_text(json.dumps(self.evidence), encoding="utf-8")
 
+    def test_only_noncritical_observations_can_remain_pending_at_suitability(self) -> None:
+        pending = {
+            "name": "consoleLogs", "kind": "platform-logs", "status": "pending",
+            "resource": "fixture-environment", "evidence": "Fixture observation; not an actual deployment.",
+            "expectedWait": "Up to 90 minutes", "retryAfterUtc": "2026-12-30T18:00:00Z",
+            "manualValidation": "Query a fresh console marker.", "owner": "az-08-validation",
+            "source": "https://learn.microsoft.com/azure/container-apps/migrate-logs-azure-monitor",
+        }
+        self.evidence["deferredChecks"] = [pending]
+        self.write_evidence()
+        workflow.validate_reference(self.root)
+        self.evidence["checks"]["consoleLogs"] = True
+        self.write_evidence()
+        with self.assertRaisesRegex(ValueError, "must not also be reported"):
+            workflow.validate_reference(self.root)
+        del self.evidence["checks"]["consoleLogs"]
+        for kind in ("rbac-propagation", "identity-replication", "service-readiness",
+                     "grounding-indexing", "dns-propagation"):
+            pending["kind"] = kind
+            self.write_evidence()
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "dependent acceptance"):
+                workflow.validate_reference(self.root)
+
     def approve(self) -> None:
         workflow.snapshot(self.root)
         workflow.record_decision(self.root, "Yes, this working scenario is usable for the hack.", "approved")
@@ -1149,9 +1172,10 @@ class CustomizationTests(unittest.TestCase):
         for requirement in (
             "Bicep owns `infra\\`, `azure.yaml`", "Application owns `src\\`",
             "Application returns an `azure.yaml`", "Validation owns demo/evidence",
-            "after architecture and diagrams complete, with disjoint files",
+            "after architecture completes, with disjoint files",
             "The conductor alone calls", "not filesystem sandboxes or authenticated proof",
-            "Successful completion requires nonempty successful checks",
+            'evidence-backed `assessments` with `name`, `status: "passed"` and `summary`',
+            "Do not fabricate shell commands for those assessments",
             "Parent/input fingerprints are held and checked by the helper", "reopen only the affected component",
             "Exactly three normal approval gates", "No routine brief, architecture, challenge or starter approval",
             "Composition requires `hack_workflow.check_approval`", "publication requires `current_packages`",

@@ -10,16 +10,10 @@
 !src/
 !src/FbcHackApp.Web/
 !src/FbcHackApp.Web/**
-!tests/
-!tests/FbcHackApp.Tests/
-!tests/FbcHackApp.Tests/**
-!tests/scenario-display.test.cjs
 src/**/bin
 src/**/obj
 src/**/App_Data
 src/**/.private
-tests/**/bin
-tests/**/obj
 **/TestResults
 **/App_Data
 **/.private*

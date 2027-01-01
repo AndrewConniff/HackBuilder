@@ -16,9 +16,9 @@ class TemplateAssemblyTests(unittest.TestCase):
     def test_selected_sources_exclude_builds_and_prepare_without_cloud_success(self):
         with tempfile.TemporaryDirectory() as temporary:
             target = Path(temporary)
-            result = assembly.assemble(target, list(assembly.COMPONENTS))
+            result = assembly.assemble(target, [name for name in assembly.COMPONENTS if name != "agent-foundation"])
             self.assertTrue(result["preparedOnly"])
-            self.assertEqual(len(result["missingHostedSettings"]), 4)
+            self.assertEqual(len(result["missingHostedSettings"]), 5)
             self.assertTrue((target / "package-lock.json").is_file())
             self.assertTrue((target / "src/FbcHackApp.Web/Services/FoundryAgentClient.cs").is_file())
             self.assertTrue((target / "infra/main.bicep").is_file())
@@ -27,6 +27,16 @@ class TemplateAssemblyTests(unittest.TestCase):
             self.assertFalse((target / "src/FbcHackApp.Web/wwwroot/lib/fluentui").exists())
             self.assertFalse((target / "src/FbcHackApp.Web/.private").exists())
             self.assertFalse(any(path.name in ("bin", "obj") for path in target.rglob("*")))
+
+    def test_agent_only_foundation_becomes_the_azd_entry_point_without_the_app(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary)
+            assembly.assemble(target, ["agent-foundation"])
+            self.assertIn("Agent-only hacks", (target / "infra/main.bicep").read_text(encoding="utf-8"))
+            self.assertTrue((target / "azure.yaml").is_file())
+            self.assertFalse((target / "src").exists())
+            with self.assertRaisesRegex(ValueError, "conflicting"):
+                assembly.assemble(Path(temporary) / "both", ["foundation", "agent-foundation"], plan=True)
 
     def test_plan_and_conflict_do_not_write_or_replace_any_files(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -65,6 +75,10 @@ class TemplateAssemblyTests(unittest.TestCase):
                                     "value": "https://example.services.ai.azure.com/api/projects/example"
                                 },
                                 "APP_FOUNDRY_AGENT_NAME": {"value": "example-agent"},
+                                "APPLICATIONINSIGHTS_CONNECTION_STRING": {
+                                    "value": "InstrumentationKey=00000000-0000-0000-0000-000000000002;"
+                                    "IngestionEndpoint=https://westus3-1.in.applicationinsights.azure.com/"
+                                },
                                 "password": {"value": "must-not-be-copied"},
                             }
                         }
@@ -76,10 +90,11 @@ class TemplateAssemblyTests(unittest.TestCase):
             settings = json.loads((target / result["localSettings"]).read_text())
             self.assertEqual(result["missingHostedSettings"], [])
             self.assertEqual(
-                settings["APP_DATA_BLOB_URI"],
-                "https://example.blob.core.windows.net/scenario-data/scenario.json",
+                settings["APP_DATA_CONTAINER_URI"],
+                "https://example.blob.core.windows.net/scenario-data",
             )
             self.assertNotIn("password", settings)
+            self.assertIn("APPLICATIONINSIGHTS_CONNECTION_STRING", settings)
             self.assertFalse((target / "src/FbcHackApp.Web/.private").exists())
             self.assertNotIn("must-not-be-copied", (target / "template-assembly.json").read_text())
 
@@ -89,8 +104,19 @@ class TemplateAssemblyTests(unittest.TestCase):
             for value in [
                 {"APP_FOUNDRY_AGENT_NAME": "agent"},
                 {"AZURE_STORAGE_BLOB_ENDPOINT": "https://example.blob.core.windows.net/?sig=secret"},
-                {"APP_DATA_BLOB_URI": "https://user:password@example.invalid/data.json"},
+                {"APP_DATA_CONTAINER_URI": "https://user:password@example.invalid/data"},
                 {"AZURE_CLIENT_ID": 12},
+                {"APPLICATIONINSIGHTS_CONNECTION_STRING": "InstrumentationKey=invalid"},
+                {
+                    "APPLICATIONINSIGHTS_CONNECTION_STRING":
+                        "InstrumentationKey=00000000-0000-0000-0000-000000000002;"
+                        "IngestionEndpoint=https://user:password@example.invalid/"
+                },
+                {
+                    "APPLICATIONINSIGHTS_CONNECTION_STRING":
+                        "InstrumentationKey=00000000-0000-0000-0000-000000000002;"
+                        "IngestionEndpoint=https://example.invalid/;AccountKey=secret"
+                },
             ]:
                 outputs = root / "outputs.json"
                 outputs.write_text(json.dumps(value), encoding="utf-8")

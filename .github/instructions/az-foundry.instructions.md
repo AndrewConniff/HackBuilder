@@ -20,7 +20,7 @@ Before selecting a provisional local design:
 2. Fetch and read the high-value Learn pages found by the search.
 3. Query current AVM metadata and Azure resource schemas before generating
    Bicep.
-4. Record supported provisional model/version/deployment type and the policy-approved region
+4. Record supported provisional model/version/deployment type
    from official public documentation. Reuse supplied preferences or delegated choices;
    do not block local construction on deployment account, quota or budget decisions.
 5. Record the evidence date, URLs, requested regions and candidate regions in
@@ -63,8 +63,8 @@ Foundry project.
 ## Validate One Deployable Region
 
 The following live checks are deployment-preparation gates, not local-construction prerequisites.
-Use the policy-approved region rather than asking for regional preferences or proposing unapproved alternatives.
-Treat it as provisional until Azure proves it is deployable. Validate all of the following in the target
+Ask the user for the test region and check it with `python scripts\regions.py check`; any region not blocked
+for the design is allowed. Validate all of the following in the target
 subscription and tenant:
 
 - Foundry resource and project availability.
@@ -76,9 +76,9 @@ subscription and tenant:
   scale/surge demand. Use Microsoft.Web quota for App Service workers, not Compute VM-family quota.
 - Azure Policy and provider registration constraints.
 
-Use the approved common region only when the complete resource set can deploy there.
+Use one common region for the complete resource set.
 Report incompatible requirements, unavailable capacity or missing evidence as blockers; do not silently
-substitute a region or model, propose an unapproved region or invent a multi-region exception.
+substitute a region or model or invent a multi-region exception.
 
 The machine-readable evidence file must contain:
 
@@ -130,6 +130,13 @@ Follow the [delegation contract](../skills/hack-builder-workflow/references/dele
 only the conductor uses native `task`, specialists use existing skills without nested delegation.
 Only the conductor updates shared state and integrates evidence; no routine architecture/challenge approval.
 The normal gates are Azure deployment scope, functional suitability and GitHub publication.
+Apply the [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Use the operator-configured high-capability authoring model consistently without pins or claims of host changes;
+deployed model policy is separate and unchanged.
+Conductor-owned Creation review retains `local-validation`; no separate local scenario-test subagent/gates.
+Build once on the authorized cloud path or reuse a reviewed unchanged image; verify real behavior after deployment.
+Generated project/model/agent IDs and endpoints are completion evidence after their producer, not circular ready gates.
 Composition runs automatically in the same orchestrator conversation only after actual suitability approval.
 Task contracts/reports and static tests do not prove live Foundry calls, permissions or actual agent invocation.
 
@@ -153,8 +160,9 @@ Before claiming success, verify and record:
 7. After requested event rollout, the deployment manifest contains no `planned` or `deploying` status and no
    null application URL required by the package contract.
 
-Use Playwright for web acceptance checks and Azure queries for resource,
+Use representative deployed workflow evidence, with Playwright where useful, and Azure queries for resource,
 project, model, agent, quota, capacity, and deployment evidence.
+Do not require screenshots of every Azure blade.
 
 For a pattern-scoped scenario, apply the
 [agentic runtime contract](../skills/az-scenario-requirements/references/agentic-patterns.md).

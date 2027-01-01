@@ -3,7 +3,7 @@ name: az-scenario-bicep
 description: >
   Use when planning or generating governance-aware AVM-first Bicep, azd wiring,
   identity/RBAC, policy checks or local infrastructure validation for a reference.
-  Used by az-05-bicep after design and diagrams; deployment is a separate authorized task.
+  Used by az-05-bicep after architecture; deployment is a separate authorized task.
 ---
 
 # Reference infrastructure
@@ -11,7 +11,9 @@ description: >
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own contracted infra/azure.yaml and infrastructure scripts, not application files or shared progress.
 Application owns src/tests/data and app scripts; it returns azure.yaml wiring proposals for serialized integration.
-Parallel work is allowed only after architecture/diagrams complete with disjoint files.
+Parallel work is allowed after architecture completes with disjoint files; diagram images are not prerequisites.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 
 Enforce the [mandatory resource policy](../hack-builder-workflow/references/allowed-azure-resources.md)
 across the entire compiled resource set, including AVM dependencies and child resources.
@@ -20,6 +22,11 @@ No prompt exception, safe parameter default or older example overrides the polic
 Apply the [documented AVM-first fallback](../az-consolidated/SKILL.md#avm-first-policy):
 record the actual conflict before using a direct declaration for a permitted resource,
 and validate the complete compiled output without relaxing policy or security.
+
+Before writing new infrastructure, run `python scripts\known_issues.py --services <ids>` for the designed
+services and apply every `blocker` and `rework` action in the first version. After `az bicep build`, run
+`python scripts\known_issues.py --template <compiled-reference.json>` and fix every `TEMPLATE:` line.
+The full list is in [known resource issues](../hack-builder-workflow/references/known-resource-issues.md).
 
 Before writing new infrastructure, consult the
 [FBC Foundry design/Bicep library](../../../Design%20Patterns/FBC%20Foundry/README.md) and the selected design's
@@ -46,6 +53,22 @@ diagnostic setting to the scenario's same-group Log Analytics workspace. Follow 
 Configure `azure-monitor`, both console/system log categories and Dedicated tables without shared keys.
 Unlike the Application Insights defaults, declare this setting in the reviewed IaC and validate its compiled
 scope and destination. Do not assume automatic creation or live ingestion; other diagnostics remain denied.
+Keep Dedicated in the submitted template. A null destination-selector readback is pending evidence, not proof
+that logging failed and not a blocker for unrelated deployment. Apply the workflow's
+[delayed-observation exceptions](../hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+Verify console ingestion after the app runs; system logs need a natural platform event.
+Repair actual wrong destinations/categories or missing declarations rather than waiving them.
+
+Apply the workflow's same bounded exception for the reviewed Foundry parent `armFeatures` omission prediction.
+Keep the full delta and warn; do not require a provider attestation or invent flag preservation/legal acceptance.
+Retain managed identity/keyless configuration and verify the actual parent and child project after deployment.
+
+Before returning implementation, reconcile the architecture's resource/configuration inventory with the actual
+compiled graph: API/SKU, explicit supported managed identity, exact scoped grants and principal types, settings,
+producer outputs and consumer dependencies. Include identity in the initial request, not a later manual repair.
+Do not rely on defaults to create required projects, agents, diagnostics or grants, or add unsupported identity
+properties to resources without that capability. Use `principalType` on new role assignments to avoid a known
+principal-replication race. No new local scenario-test suite or separate lint receipt is required.
 
 ## Reference tagging
 
@@ -91,14 +114,14 @@ Any non-Bicep installer must use actual deployment outputs rather than stale res
 have a read-only verification mode and fail explicitly when a required assignment is missing or cannot
 be inspected. Verify CLI argument combinations and error handling. Include its precise grants and
 authorization in the deployment review; an ARM what-if cannot show non-ARM role writes.
-Add focused local tests for missing, existing and conflicting assignments, exact principal/role/scope,
-and lifecycle ordering. These tests must not create cloud resources. Report local checks separately
+Inspect missing/existing/conflicting assignment handling, exact principal/role/scope and lifecycle ordering
+in Creation review; do not create scenario-owned local test gates. Report static evidence separately
 from authorized live verification: confirm effective access and the actual managed-identity Foundry
 operation after deployment. A successful build, provision or role-list query alone does not prove access.
 
 ## Implementation and evidence
 
-Complete and report architecture and both design diagrams before creating or changing infrastructure.
+Complete and report architecture before creating or changing infrastructure; do not wait for rendered diagrams.
 Inspect existing implementation read-only where needed; reconcile material design changes before implementing them.
 Apply [builder-owned resource-group targets](
 ../hack-builder-workflow/SKILL.md#builder-owned-resource-group-targets) before authoring deployment wiring.
@@ -132,9 +155,9 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
    dependencies within the reviewed design. Do not silently use a public image, expand access or weaken
    networking as a bootstrap. Record what was locally verified and what requires authorized live validation;
    a compiled template or a successful registry output alone does not prove image pull.
-   Add and run scenario-owned automated checks against the actual compiled template and deployment scripts:
-   reject a sample/placeholder first image, verify the intended registry and managed-identity pull wiring,
-   and test the planned ordering for initial deployment and reprovision without overwriting a working image.
+   Inspect the actual compiled template and deployment scripts during Creation review:
+   reject sample/placeholder images, verify intended registry and managed-identity pull wiring,
+   and trace initial/reprovision ordering without overwriting a working image.
    Record exact commands and results in the implementation or deployment summary. A static check cannot
    prove Azure image publication or a pull; keep those as live checks after the authorized deployment.
    The policy check warns on the known Azure hello-world image and explicit Container Apps logging shared keys;
@@ -172,11 +195,11 @@ authorize Azure writes. The separate Skillable ARM export remains group-scoped a
    Keep separately approved author-validation networking out of reference/delivery workload templates.
    Wire the selected permitted publishing/initialization path into the lifecycle and review its scope/cost.
    Cloud reachability and effective identity/data access are Azure acceptance, not local-emulator prerequisites.
-1. Return implementation evidence for validation to check design/diagrams;
+1. Return implementation evidence for the conductor's Creation review;
    return material design changes to the conductor.
-1. Run `az bicep build` and `az bicep lint` for Bicep sources when tooling is available.
-   Before reporting Bicep or local validation complete, run the scenario-specific checks above against
-   the final artifacts. A successful build, policy checker or what-if alone is not deployment readiness.
+1. Run `az bicep build` and the compiled resource-policy check on final changed artifacts.
+   Inspect compiler diagnostics; no separate mandatory lint receipt or scenario test suite is required.
+   A successful compile, policy check or what-if alone is not runtime acceptance.
    Prepare what-if commands/targets; Azure execution needs its own authorization.
    Record exact results and blockers before proceeding.
    Follow the workflow's [task-continuity contract](../hack-builder-workflow/SKILL.md#display-only-progress)

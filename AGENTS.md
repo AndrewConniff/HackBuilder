@@ -12,6 +12,7 @@ Seven hidden specialists (`az-02-requirements` through `az-08-validation`) own c
 `HackCreator Agent` composes automatically as a subagent after actual suitability approval,
 with its standalone manual compatibility entry preserved.
 Only conductor has the Copilot-native `task` tool and portal startup/status hooks; no nested agents or model pins.
+Use the operator-configured high-capability authoring model consistently; do not claim host configuration changed.
 `agents` frontmatter allowlists are Local-only, not Copilot security.
 Read the [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md).
 Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.
@@ -22,11 +23,18 @@ Every agent follows [phase persistence and repair](
 diagnose and repair owned failures until acceptance passes. The conductor coordinates cross-owner repairs,
 revalidation and resumption; ordinary technical errors are not routine user decisions.
 Never repeat unchanged failures indefinitely or bypass stops, policy, ownership, permissions or approval guards.
+Apply the workflow's [delayed-observation and explicit-creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+Expected logging/telemetry propagation is pending validation, not a blanket deployment blocker.
+Report wait times and manual checks in chat; continue independent authorized resources.
+Declare supported managed identities and all architecture-required resources/configuration in the initial IaC.
 
 The separate `m365-challenge-builder` handles explicitly requested M365 Copilot experiences.
 One build generates Skillable Markdown and a CIE site, with a separate private coach pack.
 It defaults to Copilot Chat and Microsoft 365 apps; agents, Cowork and other new tools require an
-explicit request, as do preview features. The portal does not yet provide builder or feature selection.
+explicit request, as do preview features. The portal's **Type of hack** field (or the intake pack's
+`targetPlatform`) routes M365 Copilot packs to this builder, with optional agents and Cowork (both off unless
+selected or asked for); other non-FBC types stay blocked until instructions are added.
 
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical
@@ -125,6 +133,12 @@ Carry supplied business scope through personas, story, application/data, accepta
 tests and post-approval learner/coach materials. Generic means a typical industry
 workflow without unit targeting, not a selection of every unit.
 
+Apply the [builder-owned data-pack contract](.github/skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+"Supplied data pack" always means FBC Builder supplies it. Preserve actual imported data and author missing
+synthetic files, mappings, history, held-back/protected cases, scoring keys and loaders as solution work.
+Requirements specifies the pack; application authors it. Missing generated fixtures are not a user-upload blocker.
+Label generated provenance and derive real release hashes without claiming original uploads or Azure success.
+
 Catalog discovery reads `generated-scenarios\*\scenario-manifest.json` only.
 Workers maintain curated metadata through `scripts\scenario_catalog.py refresh`
 with `--metadata`; inferred manifests remain visibly `needs-review`.
@@ -146,9 +160,13 @@ The M365 delivery tests require `openpyxl`, `cryptography` and Node.js 18+ in th
 See the [M365 setup guidance](.github/skills/copilot-agent-challenge-builder/references/platform-github-copilot.md).
 Use an isolated Python environment rather than changing a shared interpreter.
 
-The conductor follows the fixed requirements -> architecture -> diagrams -> bicep/application ->
-local-validation -> authorized deployment -> live-validation DAG and repairs only affected components.
-Bicep/application may run in parallel only after architecture/diagrams complete, with disjoint writable paths.
+Apply the [reusable support and creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Requirements -> architecture -> bicep/application -> Creation review -> authorized deployment.
+Diagrams follows architecture independently; live-validation depends on deployment and both diagrams.
+The conductor owns Creation review under compatibility key/file `local-validation` / `local-validation.json`,
+not a separate validation subagent or local scenario-test stage.
+Bicep/application may run in parallel after architecture completes, with disjoint writable paths.
 Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts, returning shared wiring proposals.
 Validation owns demo/evidence. Composition stages share files and run serially after actual approval.
 
@@ -171,10 +189,12 @@ python -m unittest discover -s scripts\tests -p "test_hack_workflow.py"
 python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py --check-skill
 ```
 
-For generated packages, run the Skillable validator with the package path and
-canonical industry slug, plus `az bicep build`, `az bicep lint`, `dotnet build`
-and focused application tests as appropriate. Run real Azure acceptance only
-for the deployment scope authorized by the user.
+The commands above are builder-maintenance checks, not scenario gates.
+For generated packages, use the Skillable validator and the required command names in the composition contract.
+Retain both audience IaC compilations, static omissions/inventory/publish sanitization and actual package validators;
+no mandatory coach app/unit/client/UI tests or separate lint receipts.
+Build the app once on the authorized cloud path or reuse a reviewed unchanged image.
+Run real Azure acceptance only for the user's authorized scope and verify every rollout destination.
 
 No package manager manifest or artifact-template lint npm task currently ships
 in this repository. Do not claim those commands passed or retry them.

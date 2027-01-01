@@ -8,12 +8,22 @@ applyTo: "**/*.bicep, **/azure.yaml"
 The [allowed-resource policy](../skills/hack-builder-workflow/references/allowed-azure-resources.md)
 overrides all examples below, including resource types, regions, roles and security settings.
 Unlisted infrastructure, extension resources and weaker security are not authorized by these examples.
+Apply the [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse the existing Azure foundation; compile changed IaC and inspect diagnostics, policy and wiring.
+Separate lint receipts and scenario-owned local test suites are not gates.
+Reconcile every architecture-required resource, managed identity, role, setting and producer/consumer dependency
+with the actual compiled template and reviewed installers. Include managed identity in each supported resource's
+initial request; do not assume defaults or add unsupported identity fields to Key Vault/Application Insights.
+Apply [delayed-observation exceptions](
+../skills/hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations):
+pending logging/readiness observations do not block unrelated deployment or justify unchanged reprovisioning.
 
 ## Quick Reference
 
 | Rule              | Standard                                                                    |
 | ----------------- | --------------------------------------------------------------------------- |
-| Region            | The policy-approved region; currently `westus3`                             |
+| Region            | A `region` input; any region not in `blocked-regions.json`                  |
 | Resource group    | Reference wrapper or reviewed existing group; see below                     |
 | Unique suffix     | `var uniqueSuffix = uniqueString(resourceGroup().id)` in main.bicep         |
 | AVM first         | Prefer Azure Verified Modules; use the documented policy-safe fallback below |
@@ -64,14 +74,20 @@ Resource-group tag changes must not replace existing tags or bypass the policy o
 ## Parameters
 
 ```bicep
-@description('Azure region for all resources.')
-@allowed(['westus3'])
-param location string = 'westus3'
+@description('Azure region to deploy to. Regions listed in blocked-regions.json are refused.')
+@metadata({ azd: { type: 'location' } })
+param region string
+
+var blockedRegions = loadJsonContent('blocked-regions.json')
+var location = contains(blockedRegions, toLower(region)) ? fail('This hack cannot be deployed to ${region}. Blocked regions: ${join(blockedRegions, ', ')}') : toLower(region)
 
 @description('Unique suffix for resource naming.')
 @minLength(5)
 param uniqueSuffix string
 ```
+
+Use `location` for every regional resource and pass it into modules. The policy check rejects a region input
+without this guard or with a stale list.
 
 ## Security Defaults (MANDATORY)
 
@@ -196,7 +212,6 @@ infra:
 
 ```bash
 bicep build main.bicep
-bicep lint main.bicep
 python scripts\resource_policy.py <compiled-reference.json> --reference
 # After explicit authorization and parameter resolution, for a subscription-scoped reference:
 az deployment sub what-if --location <reviewed-location> --template-file main.bicep --parameters main.bicepparam

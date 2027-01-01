@@ -204,13 +204,67 @@
       "category": "Integration",
       "description": "Consumption workflows for authorized actions",
       "url": "https://learn.microsoft.com/azure/logic-apps/"
+    },
+    {
+      "id": "app-service",
+      "name": "Azure App Service",
+      "category": "Compute",
+      "description": "Free or Basic web apps",
+      "url": "https://learn.microsoft.com/azure/app-service/"
+    },
+    {
+      "id": "static-web-apps",
+      "name": "Azure Static Web Apps",
+      "category": "Compute",
+      "description": "Free or Standard; offered in only a few regions",
+      "url": "https://learn.microsoft.com/azure/static-web-apps/"
+    },
+    {
+      "id": "api-management",
+      "name": "Azure API Management",
+      "category": "Integration",
+      "description": "Consumption, Developer or BasicV2 gateway and MCP servers",
+      "url": "https://learn.microsoft.com/azure/api-management/"
+    },
+    {
+      "id": "bot-service",
+      "name": "Azure Bot Service",
+      "category": "Integration",
+      "description": "F0 or S1 bot channels",
+      "url": "https://learn.microsoft.com/azure/bot-service/"
+    },
+    {
+      "id": "signalr",
+      "name": "Azure SignalR Service",
+      "category": "Integration",
+      "description": "Free or Standard real-time messaging",
+      "url": "https://learn.microsoft.com/azure/azure-signalr/"
+    },
+    {
+      "id": "web-pubsub",
+      "name": "Azure Web PubSub",
+      "category": "Integration",
+      "description": "Free or Standard WebSocket messaging",
+      "url": "https://learn.microsoft.com/azure/azure-web-pubsub/"
+    },
+    {
+      "id": "bing-grounding",
+      "name": "Grounding with Bing Search",
+      "category": "AI",
+      "description": "Web grounding tool for agents",
+      "url": "https://learn.microsoft.com/azure/foundry/agents/how-to/tools/bing-tools"
+    },
+    {
+      "id": "playwright",
+      "name": "Microsoft Playwright Testing workspace",
+      "category": "AI",
+      "description": "Browser automation tool for agents",
+      "url": "https://learn.microsoft.com/azure/foundry/agents/how-to/tools/browser-automation"
     }
   ],
   "historicalServices": [
     {"id": "sql", "name": "Azure SQL Database"},
-    {"id": "app-service", "name": "Azure App Service"},
     {"id": "virtual-network", "name": "Azure Virtual Network"},
-    {"id": "api-management", "name": "Azure API Management"},
     {"id": "monitor", "name": "Azure Monitor"}
   ],
   "domains": [

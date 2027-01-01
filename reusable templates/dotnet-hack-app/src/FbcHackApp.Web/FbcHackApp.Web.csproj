@@ -8,10 +8,12 @@
     <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="1.5.5" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageReference Include="Azure.Storage.Queues" Version="12.28.2" />
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+    <PackageReference Include="Microsoft.OpenTelemetry" Version="1.2.0" />
   </ItemGroup>
   <ItemGroup>
-    <Content Update="SampleData\**\*.json" CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="SampleData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="FbcHackApp.Tests" />
     <Content Remove="App_Data/**;.private/**;.local/**" />
     <None Remove="App_Data/**;.private/**;.local/**" />

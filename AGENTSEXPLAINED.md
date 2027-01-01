@@ -194,6 +194,11 @@ Interrupted stops and the host's second stop are never blocked by this continuat
 The hook cannot guarantee continued execution or that the agent follows the reminder; approval and pause
 boundaries always take precedence. Existing dated session observations are not proof that the updated hook ran.
 
+Reconciliation reminders leave a blocked or failed downstream report visible without repeatedly requesting
+another reconciliation while an upstream prerequisite is reported running as its repair. Existing reminders
+for that dependent report are retired; user-decision reminders and the bounded continuation check remain intact.
+This changes reminder selection only, not reports, approvals, task execution or evidence requirements.
+
 On 2026-12-27, the Proseware session ended normally after reporting unfinished Bicep and application work as
 `handed_off`; the stop hook emitted no reminder because that status was excluded from its continuation predicate.
 The observed ending was not an Azure denial or timeout. The updated predicate includes pending and partial-stage

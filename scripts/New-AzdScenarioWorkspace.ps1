@@ -31,7 +31,7 @@ param(
     [string]$ExternalRoot,
 
     [Parameter()]
-    [ValidateSet('app', 'foundation', 'data-loader', 'smoke-tests', 'diagrams')]
+    [ValidateSet('app', 'foundation', 'agent-foundation', 'data-loader', 'smoke-tests', 'diagrams')]
     [string[]]$TemplateComponents,
 
     [Parameter()]

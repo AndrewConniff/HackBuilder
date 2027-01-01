@@ -86,9 +86,12 @@ The [template index][templates] supplies a partial policy-checked Bicep/azd foun
 invocation adapter, selected synthetic-data preparation, a small Azure smoke pack and M365 Word/Excel shells.
 These are locally tested components, not successful full scenario designs.
 
-Next, retain full designs/Bicep from qualifying Azure executions, extend the
-[test-gated ACR recipe][remote-build] for other app types after verification, and derive scenario-specific
-command sets using the [portable dependency contract][portable].
+Apply the [reusable support and creation contract][creation] for Azure work.
+Extend the existing Azure foundation, not another framework: Storage JSON/CSV, the shared authenticated viewer,
+workspace monitoring, managed identities and scoped RBAC; Key Vault only for genuine secrets.
+Use one conductor Creation review and authorized cloud build or reviewed unchanged image reuse,
+then verify deployed behavior. Local scenario tests are not gates.
+Retain full designs/Bicep only from qualifying Azure executions and use the [portable dependency contract][portable].
 
 The reusable .NET business app already supplies JSON display, demo login and private access-guide generation.
 Do not rebuild those features or add every proposed component to every scenario.
@@ -100,3 +103,4 @@ These are reuse priorities, not authorization to create cloud resources or resum
 [remote-build]: ../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build
 [portable]: ../PREREQUISITES.md#portable-per-scenario-deployment-contract
 [templates]: ../reusable%20templates/README.md
+[creation]: ../.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract

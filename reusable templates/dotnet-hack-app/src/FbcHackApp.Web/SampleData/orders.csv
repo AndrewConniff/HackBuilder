@@ -1,0 +1,13 @@
+orderId,customer,status,amount,orderedOn
+ORD-1001,Contoso Retail,Open,249.50,2026-10-02
+ORD-1002,Fabrikam Stores,Shipped,89.00,2026-10-03
+ORD-1003,Northwind Traders,Review,412.75,2026-10-05
+ORD-1004,Adventure Works,Open,133.20,2026-10-06
+ORD-1005,Tailspin Toys,Shipped,57.90,2026-10-08
+ORD-1006,Contoso Retail,Review,612.00,2026-10-09
+ORD-1007,Fabrikam Stores,Open,75.40,2026-10-11
+ORD-1008,Northwind Traders,Shipped,221.10,2026-10-12
+ORD-1009,Adventure Works,Open,98.65,2026-10-14
+ORD-1010,Tailspin Toys,Review,305.00,2026-10-15
+ORD-1011,Contoso Retail,Shipped,45.30,2026-10-17
+ORD-1012,Fabrikam Stores,Open,189.99,2026-10-19

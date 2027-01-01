@@ -9,6 +9,11 @@ description: >
 
 # Scenario story and requirements
 
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse the common Storage JSON/CSV, authenticated viewer, monitoring and managed-identity support baseline.
+Assess requirements using cited evidence; do not invent commands or impose local scenario tests.
+
 ## Adaptive prompt scoping
 
 Before committing to architecture, read all imported Markdown, structured metadata and data regardless
@@ -40,7 +45,8 @@ Do not ask for account IDs available from configured CLIs; scoping is not an aut
 Read cost and region constraints from all applicable imported requirements and structured metadata.
 Do not ask users to choose, prioritize or reconfirm a budget or region during scoping or architecture.
 Apply the resource policy, report incompatible input or unavailable capacity as a blocker, and do not invent
-a budget or offer an unapproved region. Include targets and costs in the existing deployment review.
+a budget or ask for a region (that happens at test deployment). Include targets and costs in the existing
+deployment review.
 
 Use the answers to refine the business story and success/negative cases, then recheck only material remaining
 gaps. Prefer one concise round, with a follow-up only for a consequential ambiguity, contradiction or safety issue.
@@ -53,7 +59,15 @@ the requested business outcome. Distinguish supplied acceptance targets and requ
 from optional enterprise features; do not invent production availability, throughput, scale or operational
 requirements. Preserve explicit requirements and surface a material scope conflict for the user rather than
 silently dropping it. Identify required fixtures, formats and referenced files early so missing input does
-not become a surprise after implementation. This does not authorize deployment or weaken acceptance.
+not become a surprise after implementation. Apply the
+[builder-owned data-pack contract](../hack-builder-workflow/SKILL.md#builder-owned-data-packs):
+"supplied data pack" means FBC Builder supplies it, not the user.
+Define the complete synthetic pack, mappings, contacts, history, held-back/protected cases and independently
+derived scoring outcomes for application to author. Missing synthetic files are builder work, not a user-input
+blocker. Preserve actual imported data and distinguish it from generated data; do not invent user-provided
+originals or runtime success. Ask only about genuine unresolved business choices, not permission to author
+the required synthetic fixtures. Scoping-only work defines ownership without creating a pack.
+This does not authorize deployment or weaken acceptance.
 
 For a portal handoff, preserve the original `request.json` and maintain a concise `scoping.md` beside it,
 inside that scenario's portal state directory. Record the refined brief, actual questions/answers, decisions,

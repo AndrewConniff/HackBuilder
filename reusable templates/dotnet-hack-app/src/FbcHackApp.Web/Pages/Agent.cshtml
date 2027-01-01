@@ -25,6 +25,18 @@
         <label asp-for="Question">What would you like to know?</label>
         <textarea asp-for="Question" rows="4" required maxlength="2000"
                   aria-describedby="question-help" disabled="@(!Model.IsConfigured)"></textarea>
+        <label asp-for="Dataset">Records to use</label>
+        <select asp-for="Dataset" disabled="@(!Model.IsConfigured)">
+            <option value="">All datasets</option>
+            @foreach (var set in Model.Datasets)
+            {
+                <option value="@set.Id">@set.Name</option>
+            }
+        </select>
+        <label asp-for="Filter">Only rows containing (optional)</label>
+        <input asp-for="Filter" maxlength="200" disabled="@(!Model.IsConfigured)" />
+        <label asp-for="RecordKey">One record ID (optional, choose a dataset)</label>
+        <input asp-for="RecordKey" maxlength="200" disabled="@(!Model.IsConfigured)" />
         <button type="submit" class="primary" data-busy-label="Waiting for the agent..."
                 disabled="@(!Model.IsConfigured)">Ask the agent</button>
     </form>

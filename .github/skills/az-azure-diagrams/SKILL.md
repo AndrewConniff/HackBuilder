@@ -10,6 +10,8 @@ description: >
 
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own only contracted diagram outputs; return generation/design checks to the conductor without shared progress writes.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 
 1. Read requirements and the completed architecture. Inspect existing IaC read-only when adapting or repairing
    an existing reference, but do not require new implementation before completing design diagrams.
@@ -27,11 +29,12 @@ Own only contracted diagram outputs; return generation/design checks to the cond
    and app-to-service traffic. Apply the [management-access contract](
    ../hack-builder-workflow/SKILL.md#private-workload-management-access); do not imply Bastion connects local hooks.
    Standalone requests may use a user-specified filename and scope.
-1. Before infrastructure or application implementation, verify generation, readability and agreement with the
+1. Before live-validation/review, verify generation, readability and agreement with the
    documented design; embed images with meaningful alt text and report diagrams completed. This is design
    completion, not proof of implementation or deployment. If the design is blocked, report the blocker.
-1. During later local validation, compare diagrams with actual implementation and correct material differences.
-   Reopen and update the affected design and diagrams before implementing a material architecture change.
+1. Compare diagrams with actual implementation and correct material differences before live-validation/review.
+   Architecture completion unlocks Bicep/application independently; PNG rendering is not an implementation gate.
+   Repair material architecture changes before affected implementation, then reconcile both final diagrams.
 
 Use [preserved diagram patterns](./references/historical-diagrammer.md)
 as technical reference only. Its retired tools, agent roles and handoffs do not

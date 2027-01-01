@@ -23,6 +23,13 @@
       </select>
     </label>
   </header>
+  <div id="hack-banner" class="hack-banner" role="status" aria-label="Current hack">
+    <dl>
+      <div><dt>Hack type</dt><dd id="banner-type">FBC - AI Apps (Azure)</dd></div>
+      <div><dt>Project</dt><dd id="banner-project">No project selected</dd></div>
+      <div><dt>Stage</dt><dd id="banner-stage">Not started</dd></div>
+    </dl>
+  </div>
   <div class="workspace">
   <nav class="workflow-nav" aria-label="Workflow">
     <a id="nav-flow" href="#flow" aria-label="Overview">
@@ -306,6 +313,19 @@
       </section>
       <form id="import-form">
         <div class="import-heading"><h3 id="import-heading" tabindex="-1">Choose an input pack</h3></div>
+        <label>Type of hack
+          <select id="hack-type" aria-describedby="hack-type-help">
+            <option value="">From input pack (FBC if not stated)</option>
+          </select>
+        </label>
+        <p id="hack-type-help" class="muted">Only FBC and M365 Copilot hacks build today.</p>
+        <fieldset id="m365-options" hidden aria-describedby="m365-options-help">
+          <legend>M365 options</legend>
+          <label><input id="m365-option-agents" type="checkbox" value="agents"> Use agents</label>
+          <label><input id="m365-option-cowork" type="checkbox" value="cowork"> Use Copilot Cowork</label>
+          <p id="m365-options-help" class="muted">Off unless selected or the brief asks. Otherwise challenges use
+            Copilot Chat and Microsoft 365 apps.</p>
+        </fieldset>
         <label>Scenario name
           <input id="import-name" type="text" required autocomplete="off"
             aria-describedby="import-identifier import-name-help">
@@ -364,6 +384,7 @@
             <div id="workflow-observed-list"></div>
           </details>
           <p id="workflow-error" role="alert" hidden></p>
+          <section id="workflow-readiness" class="readiness" aria-label="Evidence and readiness" hidden></section>
           <details id="workflow-task-board" open>
             <summary>Stages and status</summary>
             <ul id="workflow-tasks" class="workflow-tasks"></ul>

@@ -1,19 +1,7 @@
 {
   "schemaVersion": 1,
-  "source": "FBC workbook 2026-11-10; owner policy edits through 2026-12-27",
-  "approvedRegions": ["westus3"],
-  "cosmosAutoscaleMaxThroughput": null,
-  "models": {
-    "gpt-4.1-mini": [],
-    "gpt-5-mini": ["2025-08-07"],
-    "gpt-4.1": [],
-    "gpt-5": [],
-    "text-embedding-3-small": []
-  },
-  "maxModelTpm": 50000,
-  "modelCapacityTpm": {
-    "gpt-5-mini/2025-08-07": 1000
-  },
+  "source": "FBC Azure Resources for Skillable.xlsx sha256:87cc65d2d417; owner overrides in scripts/sync_resource_policy.py",
+  "approvedRegions": "any",
   "referenceDeployment": {
     "subscriptionSchema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
     "resourceGroupType": "Microsoft.Resources/resourceGroups",
@@ -28,17 +16,34 @@
   },
   "deliveryForbiddenTagNames": ["SecurityControl"],
   "serviceIds": [
-    "foundry", "cosmos-db", "ai-search", "storage", "container-apps", "functions",
-    "key-vault", "managed-identity", "service-bus", "monitor", "event-grid",
-    "automation", "container-registry", "communication-email", "logic-apps"
+    "foundry",
+    "cosmos-db",
+    "ai-search",
+    "storage",
+    "container-apps",
+    "functions",
+    "key-vault",
+    "managed-identity",
+    "service-bus",
+    "monitor",
+    "event-grid",
+    "automation",
+    "container-registry",
+    "communication-email",
+    "logic-apps",
+    "app-service",
+    "static-web-apps",
+    "api-management",
+    "bot-service",
+    "signalr",
+    "web-pubsub",
+    "bing-grounding",
+    "playwright"
   ],
   "applicationInsights": {
     "maximumRulesPerComponent": 1,
     "maximumActionGroups": 1,
-    "allowedArmRoleIds": [
-      "749f88d5-cbae-40b8-bcfc-e573ddc772fa",
-      "43d0d8ad-25c7-4714-9337-8ba259a9fe05"
-    ],
+    "allowedArmRoleIds": ["749f88d5-cbae-40b8-bcfc-e573ddc772fa", "43d0d8ad-25c7-4714-9337-8ba259a9fe05"],
     "providerManagedResourceTypes": {
       "Microsoft.AlertsManagement/smartDetectorAlertRules": {
         "location": {"in": ["global"]},
@@ -64,25 +69,16 @@
   "authorValidation": {
     "purpose": "author-validation",
     "resourceTypes": {
-      "Microsoft.Network/virtualNetworks": {
-        "properties.addressSpace.addressPrefixes": {"length": 1},
-        "properties.subnets": {"length": 2}
-      },
+      "Microsoft.Network/virtualNetworks": {"properties.addressSpace.addressPrefixes": {"length": 1}, "properties.subnets": {"length": 2}},
       "Microsoft.Network/networkSecurityGroups": {},
       "Microsoft.Network/privateEndpoints": {
         "properties.privateLinkServiceConnections": {"length": 1},
         "properties.privateLinkServiceConnections.*.properties.groupIds": {"length": 1},
         "properties.privateLinkServiceConnections.*.properties.groupIds.*": {"in": ["blob"]}
       },
-      "Microsoft.Network/privateEndpoints/privateDnsZoneGroups": {
-        "properties.privateDnsZoneConfigs": {"length": 1}
-      },
-      "Microsoft.Network/privateDnsZones": {
-        "name": {"in": ["privatelink.blob.core.windows.net"]}
-      },
-      "Microsoft.Network/privateDnsZones/virtualNetworkLinks": {
-        "properties.registrationEnabled": {"in": [false]}
-      }
+      "Microsoft.Network/privateEndpoints/privateDnsZoneGroups": {"properties.privateDnsZoneConfigs": {"length": 1}},
+      "Microsoft.Network/privateDnsZones": {"name": {"in": ["privatelink.blob.core.windows.net"]}},
+      "Microsoft.Network/privateDnsZones/virtualNetworkLinks": {"properties.registrationEnabled": {"in": [false]}}
     },
     "maximumDeclarations": {
       "Microsoft.Network/virtualNetworks": 1,
@@ -114,41 +110,94 @@
   },
   "resourceTypes": {
     "Microsoft.Storage/storageAccounts": {
-      "kind": {"in": ["StorageV2"]},
-      "sku.name": {"in": ["Standard_LRS"]},
-      "properties.accessTier": {"in": ["Hot"]},
-      "properties.minimumTlsVersion": {"in": ["TLS1_2", "TLS1_3"]}
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "properties.accessTier": {"in": ["Hot"], "optional": true},
+      "properties.minimumTlsVersion": {"in": ["TLS1_2", "TLS1_3"]},
+      "sku.name": {"in": ["Standard_LRS"]}
     },
     "Microsoft.Storage/storageAccounts/blobServices": {},
     "Microsoft.Storage/storageAccounts/blobServices/containers": {},
     "Microsoft.Storage/storageAccounts/queueServices": {},
     "Microsoft.Storage/storageAccounts/queueServices/queues": {},
-    "Microsoft.EventGrid/topics": {},
-    "Microsoft.EventGrid/systemTopics": {},
+    "Microsoft.Storage/storageAccounts/fileServices": {},
+    "Microsoft.Storage/storageAccounts/fileServices/shares": {},
+    "Microsoft.Storage/storageAccounts/tableServices": {},
+    "Microsoft.Storage/storageAccounts/tableServices/tables": {},
+    "Microsoft.EventGrid/topics": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["Basic", "Premium"], "optional": true}
+    },
     "Microsoft.EventGrid/eventSubscriptions": {},
+    "Microsoft.EventGrid/systemTopics": {"identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]}},
+    "Microsoft.EventGrid/systemTopics/eventSubscriptions": {},
+    "Microsoft.EventGrid/namespaces": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.capacity": {"min": 1, "max": 20, "optional": true}
+    },
+    "Microsoft.EventGrid/namespaces/topics": {},
+    "Microsoft.EventGrid/namespaces/topics/eventSubscriptions": {},
+    "Microsoft.ServiceBus/namespaces": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.tier": {"in": ["Basic", "Standard"], "optional": true},
+      "sku.name": {"in": ["Basic", "Standard"]}
+    },
+    "Microsoft.ServiceBus/namespaces/queues": {},
+    "Microsoft.ServiceBus/namespaces/topics": {},
+    "Microsoft.ServiceBus/namespaces/topics/subscriptions": {},
+    "Microsoft.ServiceBus/namespaces/topics/subscriptions/rules": {},
+    "Microsoft.ServiceBus/namespaces/AuthorizationRules": {},
     "Microsoft.App/managedEnvironments": {
-      "properties.workloadProfiles.*.workloadProfileType": {"in": ["Consumption"], "optional": true}
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "properties.workloadProfiles.*.workloadProfileType": {
+        "in": ["Consumption", "D4", "D8", "D16", "D32", "E4", "E8", "E16", "E32", "Flexible", "Flex"],
+        "optional": true
+      }
     },
     "Microsoft.App/containerApps": {
-      "properties.workloadProfileName": {"in": ["Consumption"], "optional": true},
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
       "properties.template.containers.*.resources.cpu": {"in": [0.25, 0.5]},
       "properties.template.containers.*.resources.memory": {"in": ["0.5Gi", "1Gi"]},
       "properties.template.scale.minReplicas": {"min": 0, "max": 1, "optional": true},
       "properties.template.scale.maxReplicas": {"min": 0, "max": 3}
     },
     "Microsoft.App/jobs": {
-      "properties.workloadProfileName": {"in": ["Consumption"], "optional": true},
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
       "properties.template.containers.*.resources.cpu": {"in": [0.25, 0.5]},
       "properties.template.containers.*.resources.memory": {"in": ["0.5Gi", "1Gi"]}
     },
-    "Microsoft.ServiceBus/namespaces": {
-      "sku.name": {"in": ["Basic", "Standard"]},
-      "sku.tier": {"in": ["Basic", "Standard"], "optional": true}
+    "Microsoft.App/managedEnvironments/storages": {},
+    "Microsoft.App/managedEnvironments/daprComponents": {},
+    "Microsoft.App/managedEnvironments/certificates": {},
+    "Microsoft.App/managedEnvironments/managedCertificates": {},
+    "Microsoft.App/containerApps/authConfigs": {},
+    "Microsoft.App/sessionPools": {"identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]}},
+    "Microsoft.Web/serverfarms": {"sku.name": {"in": ["F1", "D1", "B1", "FC1", "WS1"]}},
+    "Microsoft.Web/sites": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "properties.functionAppConfig.scaleAndConcurrency.instanceMemoryMB": {"in": [512, 2048], "optional": true}
     },
-    "Microsoft.ServiceBus/namespaces/queues": {},
-    "Microsoft.ServiceBus/namespaces/topics": {},
-    "Microsoft.ServiceBus/namespaces/topics/subscriptions": {},
+    "Microsoft.Web/sites/config": {},
+    "Microsoft.Web/sites/sourcecontrols": {},
+    "Microsoft.Web/sites/hostNameBindings": {},
+    "Microsoft.Web/sites/extensions": {},
+    "Microsoft.Web/sites/functions": {},
+    "Microsoft.Web/sites/sitecontainers": {},
+    "Microsoft.Web/sites/slots": {},
+    "Microsoft.Web/staticSites": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["Free", "Standard"]}
+    },
+    "Microsoft.Web/staticSites/config": {},
+    "Microsoft.Web/staticSites/linkedBackends": {},
+    "Microsoft.ContainerRegistry/registries": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["Basic", "Standard"]}
+    },
+    "Microsoft.ContainerRegistry/registries/tasks": {},
+    "Microsoft.ContainerRegistry/registries/runs": {},
+    "Microsoft.ContainerRegistry/registries/webhooks": {},
     "Microsoft.DocumentDB/databaseAccounts": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
       "kind": {"in": ["GlobalDocumentDB"]},
       "properties.locations": {"length": 1},
       "properties.enableMultipleWriteLocations": {"in": [false], "optional": true}
@@ -156,49 +205,30 @@
     "Microsoft.DocumentDB/databaseAccounts/sqlDatabases": {},
     "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers": {},
     "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments": {},
+    "Microsoft.DocumentDB/databaseAccounts/sqlRoleDefinitions": {},
     "Microsoft.Search/searchServices": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
       "sku.name": {"in": ["basic", "standard"]},
       "properties.replicaCount": {"in": [1]},
       "properties.partitionCount": {"in": [1]}
     },
     "Microsoft.KeyVault/vaults": {
-      "properties.sku.name": {"in": ["standard"]},
       "properties.enableRbacAuthorization": {"in": [true]},
       "properties.softDeleteRetentionInDays": {"in": [7]},
-      "properties.enablePurgeProtection": {"in": [false]}
+      "properties.enablePurgeProtection": {"in": [false]},
+      "properties.sku.name": {"in": ["standard"]}
     },
-    "Microsoft.CognitiveServices/accounts": {
-      "kind": {"in": ["AIServices"]},
-      "sku.name": {"in": ["S0"]}
-    },
-    "Microsoft.CognitiveServices/accounts/projects": {},
-    "Microsoft.CognitiveServices/accounts/projects/connections": {},
-    "Microsoft.CognitiveServices/accounts/deployments": {
-      "sku.name": {"in": ["GlobalStandard"]},
-      "sku.capacity": {"min": 1}
-    },
-    "Microsoft.CognitiveServices/accounts/capabilityHosts": {},
-    "Microsoft.CognitiveServices/accounts/projects/capabilityHosts": {},
-    "Microsoft.Automation/automationAccounts": {
-      "properties.sku.name": {"in": ["Basic"]}
-    },
-    "Microsoft.Automation/automationAccounts/runbooks": {},
-    "Microsoft.Automation/automationAccounts/schedules": {},
-    "Microsoft.Automation/automationAccounts/webhooks": {},
+    "Microsoft.KeyVault/vaults/secrets": {},
     "Microsoft.ManagedIdentity/userAssignedIdentities": {},
     "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials": {},
     "Microsoft.Authorization/roleAssignments": {},
-    "Microsoft.ContainerRegistry/registries": {
-      "sku.name": {"in": ["Basic", "Standard"]}
-    },
     "Microsoft.OperationalInsights/workspaces": {
-      "properties.sku.name": {"in": ["PerGB2018"]},
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned"]},
       "properties.retentionInDays": {"in": [30]},
-      "properties.workspaceCapping.dailyQuotaGb": {"min": 0, "max": 5}
+      "properties.sku.name": {"in": ["PerGB2018"]}
     },
-    "Microsoft.Insights/components": {
-      "properties.WorkspaceResourceId": {"nonempty": true}
-    },
+    "Microsoft.Insights/components": {"properties.WorkspaceResourceId": {"nonempty": true}},
+    "Microsoft.Insights/components/ProactiveDetectionConfigs": {},
     "Microsoft.Insights/diagnosticSettings": {
       "properties.workspaceId": {"nonempty": true},
       "properties.logAnalyticsDestinationType": {"in": ["Dedicated"]},
@@ -206,19 +236,104 @@
       "properties.logs.*.enabled": {"in": [true]},
       "properties.logs.*.category": {"in": ["ContainerAppConsoleLogs", "ContainerAppSystemLogs"]}
     },
-    "Microsoft.Communication/communicationServices": {},
+    "Microsoft.CognitiveServices/accounts": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["F0", "S0", "S", "S1"]}
+    },
+    "Microsoft.CognitiveServices/accounts/projects": {"identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]}},
+    "Microsoft.CognitiveServices/accounts/projects/connections": {},
+    "Microsoft.CognitiveServices/accounts/connections": {},
+    "Microsoft.CognitiveServices/accounts/deployments": {"sku.name": {"in": ["GlobalStandard", "DataZoneStandard", "Standard"]}, "sku.capacity": {"min": 1}},
+    "Microsoft.CognitiveServices/accounts/capabilityHosts": {},
+    "Microsoft.CognitiveServices/accounts/projects/capabilityHosts": {},
+    "Microsoft.CognitiveServices/accounts/raiPolicies": {},
+    "Microsoft.CognitiveServices/accounts/projects/applications": {},
+    "Microsoft.CognitiveServices/accounts/projects/applications/agentDeployments": {},
+    "Microsoft.Bing/accounts": {},
+    "Microsoft.LoadTestService/playwrightWorkspaces": {},
+    "Microsoft.ApiManagement/service": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["Consumption", "Developer", "BasicV2"]}
+    },
+    "Microsoft.ApiManagement/service/apis": {},
+    "Microsoft.ApiManagement/service/backends": {},
+    "Microsoft.ApiManagement/service/namedValues": {},
+    "Microsoft.ApiManagement/service/products": {},
+    "Microsoft.ApiManagement/service/subscriptions": {},
+    "Microsoft.BotService/botServices": {"properties.msaAppType": {"in": ["SingleTenant", "UserAssignedMSI"]}, "sku.name": {"in": ["F0", "S1"]}},
+    "Microsoft.BotService/botServices/channels": {},
+    "Microsoft.BotService/botServices/connections": {},
+    "Microsoft.SignalRService/signalR": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["Free_F1", "Standard_S1"]}
+    },
+    "Microsoft.SignalRService/webPubSub": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "sku.name": {"in": ["Free_F1", "Standard_S1"]}
+    },
+    "Microsoft.SignalRService/webPubSub/hubs": {},
+    "Microsoft.Logic/workflows": {"identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]}},
+    "Microsoft.Web/connections": {},
+    "Microsoft.Web/connections/accessPolicies": {},
+    "Microsoft.Web/customApis": {},
+    "Microsoft.Communication/communicationServices": {"identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned,UserAssigned"]}},
     "Microsoft.Communication/emailServices": {},
-    "Microsoft.Communication/emailServices/domains": {
-      "properties.domainManagement": {"in": ["AzureManaged"]}
+    "Microsoft.Communication/emailServices/domains": {"properties.domainManagement": {"in": ["AzureManaged"]}},
+    "Microsoft.Communication/emailServices/domains/senderUsernames": {},
+    "Microsoft.Automation/automationAccounts": {
+      "identity.type": {"in": ["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"]},
+      "properties.sku.name": {"in": ["Free", "Basic"]}
     },
-    "Microsoft.Logic/workflows": {},
-    "Microsoft.Web/serverfarms": {
-      "sku.name": {"in": ["FC1"]},
-      "sku.tier": {"in": ["FlexConsumption"], "optional": true}
-    },
-    "Microsoft.Web/sites": {
-      "kind": {"in": ["functionapp", "functionapp,linux"]},
-      "properties.functionAppConfig.scaleAndConcurrency.instanceMemoryMB": {"in": [512, 2048]}
-    }
-  }
+    "Microsoft.Insights/workbooks": {},
+    "Microsoft.Insights/scheduledQueryRules": {},
+    "Microsoft.Insights/metricAlerts": {},
+    "Microsoft.Insights/activityLogAlerts": {},
+    "Microsoft.EventGrid/partnerConfigurations": {},
+    "Microsoft.EventGrid/partnerTopics": {},
+    "Microsoft.EventGrid/partnerTopics/eventSubscriptions": {},
+    "Microsoft.App/builders": {},
+    "Microsoft.App/builders/builds": {},
+    "Microsoft.Automation/automationAccounts/runbooks": {},
+    "Microsoft.Automation/automationAccounts/schedules": {},
+    "Microsoft.Automation/automationAccounts/webhooks": {}
+  },
+  "cosmosMaxThroughput": 4000,
+  "allowedModelPatterns": ["gpt-*", "text-embedding-*", "embed-v-*", "cohere-embed-*", "mai-*"],
+  "excludedModelPatterns": [
+    "gpt-oss-*",
+    "o1*",
+    "o3*",
+    "o4*",
+    "model-router",
+    "computer-use-preview",
+    "microsoft-*",
+    "phi-*",
+    "whisper",
+    "tts*",
+    "sora*"
+  ],
+  "defaultModelDeployments": [
+    {"name": "gpt-5-mini", "version": "2025-08-07", "sku": "GlobalStandard", "capacity": 10},
+    {"name": "text-embedding-3-small", "version": "1", "sku": "GlobalStandard", "capacity": 10}
+  ],
+  "identityExemptSkus": {
+    "Microsoft.Web/staticSites": ["Free"]
+  },
+  "excludedTypes": {
+    "Microsoft.AnalysisServices/servers": "Owner decision: denied.",
+    "Microsoft.ServiceFabric/managedClusters": "Owner decision: denied; use Container Apps.",
+    "Microsoft.MachineLearningServices/workspaces": "Owner decision: denied; use Agent Framework workflows.",
+    "Microsoft.SaaS/resources": "Workbook 'Decide': partner Marketplace models not approved.",
+    "Microsoft.MarketplaceOrdering/agreements": "Workbook 'Decide': Marketplace terms not approved.",
+    "Microsoft.Web/connectionGateways": "Workbook 'Decide': on-premises gateway not approved.",
+    "Microsoft.Logic/integrationAccounts": "Workbook 'Decide': integration accounts not approved.",
+    "Microsoft.KeyVault/vaults/accessPolicies": "Vaults require RBAC authorization.",
+    "Microsoft.Resources/resourceGroups": "Only the reviewed reference wrapper may declare one group."
+  },
+  "providerCreatedTypes": [
+    "Microsoft.Resources/deployments",
+    "Microsoft.Insights/actionGroups",
+    "Microsoft.AlertsManagement/smartDetectorAlertRules",
+    "Microsoft.Web/sites/basicPublishingCredentialsPolicies"
+  ]
 }

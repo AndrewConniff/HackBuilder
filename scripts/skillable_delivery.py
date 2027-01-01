@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
+import regions
 import resource_policy
 
 DELIVERY_FOLDER = "Skillable Repository"
@@ -115,6 +116,38 @@ def same_files(actual: dict[str, Path], expected: dict[str, Path], label: str) -
                 raise ValueError(f"{label} is stale or differs from its source: {name}")
 
 
+COACH_SECTIONS = ("Build this", "Sample prompts", "Agent instructions", "Done when", "Fast track")
+PLACEHOLDER = re.compile(r"<[A-Z][A-Z0-9_]*>")
+
+
+def section_bodies(text: str) -> dict[str, str]:
+    parts = re.split(r"^## +(.+?)[ \t]*$", text, flags=re.MULTILINE)
+    return {title: body.strip() for title, body in zip(parts[1::2], parts[2::2])}
+
+
+def check_coach_page(name: str, learner: str, coach: str) -> None:
+    """A coach challenge page is a fast track through the learner challenge, never a copy of it."""
+    problems = []
+    bodies = section_bodies(coach)
+    found = [title for title in bodies if title in COACH_SECTIONS]
+    if found != list(COACH_SECTIONS) or not all(bodies[title] for title in found):
+        problems.append(f"needs these filled sections in order: {', '.join(COACH_SECTIONS)}")
+    else:
+        if not re.search(r"^- \[[ xX]\] \S", bodies["Done when"], re.MULTILINE):
+            problems.append("Done when needs a checklist of what must be complete")
+        if not name.startswith("00-") and "```" not in bodies["Agent instructions"]:
+            problems.append("Agent instructions needs the instructions in a code block")
+        if not re.search(r"^1\. \S", bodies["Fast track"], re.MULTILINE):
+            problems.append("Fast track needs numbered steps")
+    title = re.search(r"^# .*?— *(.+?)[ \t]*$", learner, re.MULTILINE)
+    if title and not re.search(rf"^# .*— *{re.escape(title[1])}[ \t]*$", coach, re.MULTILINE):
+        problems.append(f"H1 must end with the challenge title '{title[1]}'")
+    if PLACEHOLDER.search(coach):
+        problems.append("has unfilled template placeholders")
+    if problems:
+        raise ValueError(f"Coach fast-track page {name}: {'; '.join(problems)}.")
+
+
 def instruction_sources(packages: Path) -> dict[str, dict[str, Path]]:
     sources = {}
     industries = set()
@@ -145,13 +178,17 @@ def instruction_sources(packages: Path) -> dict[str, dict[str, Path]]:
             coach_path = sources["coach"].get(name)
             if coach_path is None:
                 raise ValueError(f"Coach instructions must include the challenger file: {name}")
+            if PurePosixPath(name).name in EXPECTED_CHALLENGE_FILES:
+                check_coach_page(PurePosixPath(name).name, path.read_text(encoding="utf-8-sig"),
+                                 coach_path.read_text(encoding="utf-8-sig"))
+                continue
             with path.open("rb") as challenger, coach_path.open("rb") as coach:
                 if checksum(challenger) != checksum(coach):
                     raise ValueError(f"Coach instructions must match the challenger file byte for byte: {name}")
     return sources
 
 
-def validate_template(template: dict) -> None:
+def check_template_structure(template: dict) -> None:
     if template.get("$schema") != TEMPLATE_SCHEMA:
         raise ValueError("Skillable requires a resource-group ARM template, not subscription-scope deployment.")
     if not isinstance(template.get("resources"), (list, dict)):
@@ -171,7 +208,7 @@ def validate_template(template: dict) -> None:
                     raise ValueError("External templateLink/parametersLink is forbidden; embed templates inline.")
                 if not isinstance(properties, dict) or not isinstance(properties.get("template"), dict):
                     raise ValueError("Every nested deployment must contain an inline template.")
-                validate_template(properties["template"])
+                check_template_structure(properties["template"])
             for child in value.values():
                 inspect(child)
         elif isinstance(value, list):
@@ -179,7 +216,31 @@ def validate_template(template: dict) -> None:
                 inspect(child)
 
     inspect(template)
+
+
+def validate_template(template: dict) -> None:
+    check_template_structure(template)
+    # The policy check walks nested deployments itself, with the root's parameters and region guard.
     resource_policy.validate_template(template)
+
+
+def render_deploy_script(template: dict) -> str:
+    """The shared wrapper with this template's unsupported regions listed, including its hack-wide guard."""
+    blocked = set(regions.blocked(template))
+    guard = template.get("variables", {}).get("blockedRegions")
+    if guard is not None:
+        blocked.update(resource_policy.values(guard, template)[0])
+    listed = ", ".join(f"'{region}'" for region in sorted(blocked))
+    return DEPLOY_SCRIPT.read_text(encoding="utf-8-sig").replace(
+        "$blockedRegions = @()", f"$blockedRegions = @({listed})", 1,
+    )
+
+
+def is_shared_wrapper(script: Path) -> bool:
+    """True when only the blocked-region list differs from the shared wrapper."""
+    blank = re.sub(r"^\$blockedRegions = @\([^)\r\n]*\)", "$blockedRegions = @()",
+                   script.read_text(encoding="utf-8-sig"), flags=re.MULTILINE)
+    return blank == DEPLOY_SCRIPT.read_text(encoding="utf-8-sig")
 
 
 def validate_assets(root: Path, audience: str) -> None:
@@ -187,15 +248,19 @@ def validate_assets(root: Path, audience: str) -> None:
     missing = ASSET_FILES - files.keys()
     if missing:
         raise ValueError(f"Missing {audience} assets: {', '.join(sorted(missing))}")
-    if files["Deploy.ps1"].read_text(encoding="utf-8-sig") != DEPLOY_SCRIPT.read_text(encoding="utf-8-sig"):
-        raise ValueError(f"The {audience} Deploy.ps1 must use the shared mandatory-target wrapper.")
     if files[TEMPLATE_NAME].stat().st_size > 4 * 1024 * 1024:
         raise ValueError(f"The {audience} ARM template exceeds the 4 MiB template limit.")
     template = read_object(files[TEMPLATE_NAME])
     validate_template(template)
+    if files["Deploy.ps1"].read_text(encoding="utf-8-sig") != render_deploy_script(template):
+        raise ValueError(
+            f"The {audience} Deploy.ps1 must be the shared mandatory-target wrapper with its blocked regions."
+        )
     parameters = template.get("parameters", {})
     if not isinstance(parameters, dict) or any(not isinstance(value, dict) for value in parameters.values()):
         raise ValueError("ARM parameters must be an object containing parameter definitions.")
+    if str(parameters.get("region", {}).get("type", "")).lower() != "string":
+        raise ValueError(f"The {audience} template needs a string 'region' parameter for the deployment region.")
     for name, definition in parameters.items():
         if str(definition.get("type", "")).lower() in {"securestring", "secureobject"}:
             if definition.get("defaultValue") not in (None, "", {}):
@@ -236,7 +301,7 @@ def validate_assets(root: Path, audience: str) -> None:
             supplied_parameters = set(values)
     missing_parameters = {
         name for name, definition in parameters.items()
-        if "defaultValue" not in definition and name not in supplied_parameters
+        if "defaultValue" not in definition and name not in supplied_parameters | {"region"}
     }
     if missing_parameters:
         raise ValueError(
@@ -271,7 +336,12 @@ def build_delivery(packages: Path) -> Path:
         raise ValueError(f"Author the Skillable repository assets first: {repository}")
     sources = instruction_sources(packages)
     for audience, (asset_folder, _, _) in AUDIENCES.items():
-        validate_assets(repository / asset_folder, audience)
+        folder = repository / asset_folder
+        script = folder / "Deploy.ps1"
+        if (folder / TEMPLATE_NAME).is_file() and script.is_file() and is_shared_wrapper(script):
+            regular_files(folder)
+            script.write_text(render_deploy_script(read_object(folder / TEMPLATE_NAME)), encoding="utf-8")
+        validate_assets(folder, audience)
     for audience, (_, instruction_folder, _) in AUDIENCES.items():
         destination = repository / instruction_folder
         if destination.exists():

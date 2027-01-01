@@ -35,6 +35,15 @@ to the user. The conductor coordinates cross-owner repairs and resumes affected 
 continuation questions. Progress checkpoints and per-operation retry windows are not phase-abandonment limits.
 Real stops, permissions, policy, scope decisions and existing review/approval guards remain binding.
 
+## Hack types and the minimum starter
+
+Hack types come from [hack-types.json](assets/hack-types.json). `fbc` uses this Azure workflow and only the FBC
+workbook sheets; `m365-copilot` uses the independent M365 builder. All other types stay blocked until their
+instructions are added. Input is a minimum viable scenario (brief plus data in the Blob pattern).
+`scripts\build_starter.py` assembles the reusable [data viewer](../../../reusable%20templates/dotnet-hack-app/README.md)
+or, for agent-only hacks, the [agent foundation](../../../reusable%20templates/azure-foundation/README.md#agent-only-hacks).
+Do not regenerate data loading, tables, pagination or record lookup per scenario.
+
 ## Mandatory allowed-resource policy
 
 Read [the canonical allowed-resource policy](references/allowed-azure-resources.md)
@@ -63,11 +72,152 @@ Map incoming capabilities to those restrictions in the existing requirements art
 Consult [Design Patterns](../../../Design%20Patterns/README.md), using its FBC Foundry library for this workflow.
 Prefer the smallest fitting, evidence-labelled design and reusable Bicep/app components; justify extra dependencies.
 Refine the same policy-fit/reuse decisions through design and implementation rather than repeating discovery.
-Local checks cover source/build/policy and representative app behavior, not local recreation of Azure security.
+Creation review covers schema, architecture, policy and wiring, not local recreation of Azure or scenario tests.
 Real managed-identity, private-data and access acceptance belongs in authorized Azure validation.
 Keep unrun cloud checks deferred, not passed. Reuse never transfers targets, authority or runtime success.
 After successful validation, retain sanitized reusable designs/Bicep with source-version evidence in the library,
 within repository write authority. Library housekeeping is not another approval or scenario-completion gate.
+
+## Reusable support and creation contract
+
+Use the existing [Azure foundation](../../../reusable%20templates/azure-foundation/README.md)
+and [authenticated data-viewer app](../../../reusable%20templates/dotnet-hack-app/README.md)
+as the common support baseline, not a new framework. Reuse Storage JSON/CSV, the shared authenticated app,
+workspace-based Application Insights/Log Analytics, managed identities and scoped workload/deployer RBAC.
+Add Key Vault only for genuine secrets; non-secret IDs, endpoints and settings use deployment outputs/app settings.
+Adapt supplied data, business actions and Foundry configuration rather than rebuilding support per scenario.
+The coach/reference mainly adds the reviewed model, direct child project and working agents.
+Learners receive common support and a Foundry account and build their own projects/agents.
+Explicit requirements and the unchanged resource policy still determine the exact inventory and security.
+
+Requirements precedes architecture. Bicep and application depend on architecture, not rendered images, and may
+run in parallel with disjoint ownership. Diagrams also follows architecture; both architecture/runtime images
+remain final deliverables and must finish before live-validation and suitability review, not before implementation.
+For material changes, repair architecture before affected implementation and reconcile diagrams before live review.
+
+The conductor owns **Creation review**, retaining stage key `local-validation` and file `local-validation.json`.
+Perform one schema/architecture/policy-and-wiring pass over the integrated artifacts; reuse unchanged evidence.
+Do not delegate a separate local validation task or impose mocked, unit, integration, client or UI scenario-test
+gates. Local SDK, Docker and Checkov are not mandatory scenario prerequisites.
+Existing test tools remain optional builder-maintenance utilities.
+Build the app once on the authorized cloud build path, or reuse a reviewed unchanged image, then verify the app
+after deployment. Record source/image/template versions and exact executed compile/build commands and results;
+an assessment is not build or runtime proof. Rerun only changed components plus per-destination live smoke.
+
+Requirements, architecture, application and Creation review may report successful evidence-backed
+`assessments: [{name, status: "passed", summary}]` instead of fabricated command checks.
+Real compilation, cloud build/deployment, live/package validation and publication commands still require
+execution evidence. Preserve auth/target, provider and semantic what-if checks and consent; assume the policy's
+region, SKUs and models are available.
+Evaluate producer-generated IDs, endpoints, accounts, images and logs only after their producer; disclose
+installation ordering and dependent checks in the review instead of inventing circular readiness gates.
+Verify effective deployer/workload access, real model/agent/chat/business/error behavior and private-data/network
+requirements after deployment. Apply the delayed-observation exceptions below: a null diagnostic destination
+selector is not evidence that ingestion failed, nor a reason to block independent provisioning.
+Keep the reviewed Dedicated declaration; record inconclusive readback and unobserved ingestion as pending, not passed.
+
+A returned failed task alone does not revoke unchanged fingerprint-bound deployment consent.
+After Creation review of an affected repair, reuse the current same-scope approval.
+Changed scope, security, cost, targets, infrastructure or explicit review artifacts require a fresh affected review.
+Explicitly supplied retry review details also require exact current consent for that review.
+Retain failures, explicit stops/restrictions, denials and stale guards. Deployment fingerprints exclude diagram
+images; live suitability fingerprints still include both diagrams. Reuse never grants authority or certifies a
+new destination. Do not claim a new template was deployed or will never need future destination checks.
+
+Use the operator-configured high-capability authoring model consistently for generation across the conductor
+and specialists. Inherit host configuration; never pin a model name or claim the host configuration was changed.
+This authoring choice does not change deployed model policy.
+
+## Builder-owned data packs
+
+"Supplied data pack" always means **FBC Builder supplies the pack** as part of the solution.
+It is not a requirement for the user to upload an existing pack. Preserve and reuse actual imported datasets
+and identities; when required synthetic files are absent or incomplete, author the missing scenario-specific
+JSON/CSV or tabular data, mappings, review contacts, history, held-back cases and protected scoring keys.
+Do not leave an otherwise authorable synthetic pack blocked on a "data owner" or ask the user to create it.
+Scoring keys are expected business outcomes, not Azure credentials; preserve their coach-only isolation.
+
+Requirements owns the pack's formats, scenario cases, required counts, expected outcomes and audience boundaries.
+Architecture reconciles its storage/access and loader dependencies. Application owns authoring the data and loader
+in its contracted paths before Creation review. The conductor routes missing generated fixtures to these owners,
+not to the user, and resumes affected work without restarting or reprovisioning successful resources.
+For scoping-only work, define this ownership without authoring files outside that scope.
+
+Label each input as imported or builder-generated and record actual file hashes and release membership.
+Never label generated data as an original user upload, overwrite supplied records, fabricate a released-data
+receipt, or claim generated cases passed Azure acceptance. Derive protected expected results from the designed
+cases independently of the application being evaluated. Check the real authored pack's schema, counts and
+required output shapes during Creation; do not introduce local mocked/unit/integration scenario-test gates.
+Unconfirmed business thresholds or genuine external-data requirements still need their actual decisions;
+they do not excuse deferring independent synthetic authoring. Deployment, release, source/image fingerprints,
+security and approval guards still apply.
+
+## Deployment completion and delayed observations
+
+Expected propagation and observation delays are not blanket deployment blockers.
+After a successful resource operation containing the reviewed configuration, proceed with independent authorized
+provisioning. Do not repeatedly redeploy unchanged Bicep to force a metadata field, table or portal view to appear.
+Separate provisioning success, observed configuration, pending observations and real functional acceptance.
+The [guide's wait catalogue](../../../FBC-Builder-HOWTO.md#plan-for-azure-wait-times) defines the normal exceptions.
+For every selected asynchronous process, record its source, expected wait, producer/dependent steps, evidence,
+owner, next-check time and manual validation in the existing architecture and deployment documents.
+Unknown service timing needs current guidance, not an invented timeout or a passing default.
+
+For the reviewed Foundry parent `properties.armFeatures` omission prediction, retain the complete native
+what-if and record an unverified warning, not an automatic provider-statement gate.
+The shared `scripts\deployment_observations.py` classifier recognizes only the known metadata flags on an
+AIServices parent retaining SystemAssigned identity, project management and keyless authentication.
+Do not drop the delta from the review, claim preservation/no effect, submit undocumented properties or accept
+legal/Responsible-AI terms automatically. Relay the warning and include it in task limitations.
+The actual approved target, full preview, resource policy and consent checks still apply.
+After authorized deployment, verify the parent's actual identity and direct-child project creation/identity;
+actual provider errors, denials, resource deletion or security changes are not covered by this exception.
+Microsoft documents both [what-if deletion noise][what-if-noise] and [possible omitted-property resets][arm-modes].
+
+[what-if-noise]: https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-what-if
+[arm-modes]: https://learn.microsoft.com/azure/azure-resource-manager/templates/deployment-modes
+
+- Logging and telemetry: submit the explicit route/settings, deploy the app and continue other resources.
+  Container Apps diagnostic changes can take up to 90 minutes. Verify a fresh console marker afterward.
+  Check system logs after a natural platform event; no event means pending observation, not failed routing.
+  A null `logAnalyticsDestinationType` readback alone neither proves nor disproves resource-specific ingestion.
+  Wrong workspace, missing enabled categories, shared keys or actual provider failures still require owner repair.
+- RBAC, identity replication and token caches: create the reviewed identities/grants explicitly, then continue
+  independent deployment. Wait/retry only the affected initialization or runtime operation.
+  A denial is not a pass; retain its actual result. Do not assume effective access, broaden roles or use keys.
+- Service/model readiness, DNS and grounding/indexing: keep actual operation/readiness evidence and generated
+  outputs. Submit dependency-ordered infrastructure where supported, while continuing independent branches.
+  Do not consume an unavailable endpoint, principal, image, model, secret or grounding asset.
+  Failed operations, missing configuration and absent fixtures are not propagation exceptions.
+
+Deployment and live-validation results may include `deferredChecks`, validated by
+`scripts\deployment_observations.py`, with `name`, `kind`, `status: "pending"`, `resource`, `evidence`,
+`expectedWait`, `retryAfterUtc`, `manualValidation`, `owner` and HTTPS `source`.
+Kinds are `platform-logs`, `application-telemetry`, `rbac-propagation`, `identity-replication`,
+`service-readiness`, `grounding-indexing` and `dns-propagation`.
+The helper returns actionable `userMessages`; the conductor must relay them in chat, not only save JSON.
+State that manual validation may need to wait. Deployment may complete with these pending observations.
+Only noncritical logging/telemetry observations may remain pending at functional suitability;
+all required business, identity, security, access and grounding acceptance still needs real proof.
+Keep pending items out of passed boolean checks and carry unresolved warnings into the demo and coach guide.
+An expired expected window triggers focused diagnosis, not automatic success, another approval or an endless retry.
+Retain approval, policy, quota, actual permission and security boundaries.
+
+Creation review must reconcile every architecture-required component with an explicit IaC declaration or reviewed
+installer: resource/API/SKU, supported managed identity, RBAC principal/type/scope, settings, producer outputs and
+consumer dependencies. Include managed identity in the initial request for each resource whose schema supports it;
+the compiled policy checker rejects omitted/None identities on supported allowed types.
+Do not add an unsupported identity property to Key Vault, Application Insights, email services or ordinary
+children/extension resources. These accept workload identity access but do not all own an assignable identity.
+No extra permissions follow merely from enabling identity. Document provider-generated IDs/default artifacts;
+never rely on an undocumented default to supply a required resource, role, project, agent or diagnostic route.
+Review the actual compiled graph once; no local mock scenario-test gate is introduced.
+
+For time-limited hacks, move long setup into preprovisioning, start independent work during waits, or select a
+faster policy-permitted equivalent during design. Prefer direct application responses/log streaming for immediate
+learner feedback rather than a telemetry-ingestion milestone. Never replace required audit logging or security,
+silently change the approved story, or pretend a preprovisioned result was produced by the learner.
+Carry wait warnings, coach-owned setup, checkpoints and safe fallback instructions into post-approval content.
 
 ## Intake and local portal
 
@@ -87,9 +237,11 @@ The normal user flow is:
    `az-01-conductor` in VS Code. Read all imported Markdown, structured metadata and data under `input\`
    for requirements and constraints, regardless of filename or folder. Review saved intake warnings;
    preserve supplied synthetic data and identities and clarify material conflicts.
-   Do not ask users to choose or reconfirm cost, budget or region during scoping or architecture.
-   Apply the resource policy and report conflicts or unavailable capacity without offering unapproved regions.
+   Do not ask users to choose or reconfirm cost or budget during scoping or architecture. Ask for the region only
+   at test deployment ([regions](#subscription-regional-readiness)).
    The consolidated deployment review still presents targets and costs.
+   Apply the builder-owned data-pack contract: reuse imported data and author missing synthetic files
+   during application work rather than waiting for the user to provide them.
    Copy participant-appropriate data to the scenario storage account and embed it in the app
    where appropriate. Preserve held-back and protected data boundaries; do not expose answer
    keys or restricted files to participants. Importing does not authorize cloud operations.
@@ -113,13 +265,10 @@ The normal user flow is:
    Never dispatch or retry automatically during polling.
    Missing bridge acknowledgement is an explicit continuation failure, not successful execution.
    It is not a fixed questionnaire, stage scheduler or another agent.
-1. The agent completes requirements and architecture, then generates and verifies the architecture and
-   runtime diagrams against that design. Report architecture and diagrams completed before creating or
-   changing Bicep/ARM infrastructure or application code. Existing implementation may be inspected
-   read-only to reconcile an adaptation or repair. If either design stage is blocked, stop dependent
-   implementation until it is resolved; continue independent analysis and preparation.
-   Then implement infrastructure, the real app and tests. Verify diagrams against the resulting implementation
-   during local validation; if a material design change is needed, update architecture and diagrams first.
+1. The agent completes requirements and architecture, then implements infrastructure and the real app.
+   Generate both diagrams from the completed architecture independently of implementation; reconcile them
+   with the final design before live-validation/review. A blocked architecture stops dependent implementation,
+   not independent work. The conductor performs Creation review under the reusable support contract above.
    The allowed-resource policy is the sole resource
    allowlist; retain applicable security requirements, deployment cost review and technical guidance.
    Before architecture, apply the same adaptive gap review to normal build requests; reuse answers,
@@ -205,8 +354,8 @@ version and behavior, and reuse or obtain matching scoped write authority before
   Request only missing authority or the material change, not the entire previously approved deployment again.
   Genuine business choices and observed permission failures still require a decision; never invent their answers.
 
-When exact-target Azure readiness reads are genuinely unauthorized, request the necessary subscription eligibility,
-provider, model quota and what-if reads together, stating the target, scope and exclusions. Ask only for checks
+When exact-target Azure readiness reads are genuinely unauthorized, request the necessary provider and what-if
+reads together, stating the target, scope and exclusions. Ask only for checks
 not already covered by actual consent. Separate any Entra reads or writes and deployment writes; do not broaden a
 local-only or otherwise restricted instruction. Run already-authorized checks as soon as the target and design
 are known, before the consolidated deployment review where possible. Record the actual grant's source, target,
@@ -253,10 +402,10 @@ Do not list composition plans before suitability approval. Scoping-only, pause, 
 boundaries still apply. Use no secrets or private transcript text in reports. For example:
 
 ```powershell
-python scripts\scenario_work.py <projectSlug> put app-tests --stage application --state pending `
-  --scope local --summary "Run scenario-specific tests"
-python scripts\scenario_work.py <projectSlug> put app-tests --stage application --state completed `
-  --scope local --summary "Run scenario-specific tests" --evidence "Command and actual result"
+python scripts\scenario_work.py <projectSlug> put app-wiring --stage application --state pending `
+  --scope local --summary "Assess application wiring"
+python scripts\scenario_work.py <projectSlug> put app-wiring --stage application --state completed `
+  --scope local --summary "Assess application wiring" --evidence "Reviewed source and configuration"
 python scripts\scenario_work.py <projectSlug> list
 ```
 
@@ -289,15 +438,16 @@ On a new prompt during an unfinished reference stage, the hook can also supply t
 prioritizing local work. The latest user instruction and all approval boundaries still control.
 Validated package receipts establish package completion; a handoff alone never means an agent started.
 Before starting dependent work, verify its actual prerequisites and reconcile their stage reports.
-Architecture follows requirements; diagrams follow architecture; Bicep and application both follow design;
-local validation follows Bicep and application; deployment follows local validation; live validation follows
-deployment. Independent Bicep and application work may proceed in parallel once design is complete.
+Architecture follows requirements; diagrams, Bicep and application follow architecture.
+Conductor-owned Creation review (`local-validation`) follows integrated Bicep/application;
+deployment follows Creation review; live-validation follows deployment and diagrams.
+Independent Bicep and application work may proceed in parallel with disjoint files once architecture is complete.
 Hack package validation follows challenge, starter and coach work; suitability review and earlier architecture
 decisions have distinct meanings and are not inferred from milestone order. Continue other authorized work
 that does not depend on a blocker.
 
 Without asking the user, reconcile earlier reports when work advances or the status helper flags them.
-Inspect actual evidence, including application behavior and local test outcomes; a later deployment does not
+Inspect actual evidence, including the application assessment and actual build/live outcomes; deployment does not
 clear a genuine application or validation blocker. Report an already-started operation truthfully and do not
 start further dependent work until the discrepancy is resolved. Never stop or alter an in-flight Azure operation
 merely to make the portal consistent. For verified completions,
@@ -313,13 +463,13 @@ Keep proposed resources, targets, local build outcomes and current readiness fin
 reconcile any findings previously recorded in the deployment summary without changing historical evidence.
 After reporting verified Bicep, application and local-validation completion and all required pre-deployment checks
 passed, use `--decision deployment-ready-authorization` when requesting genuinely missing deployment approval.
-Neither marker grants authority or independently proves readiness. Failed, unknown or dependency-deferred
+Neither marker grants authority or independently proves readiness. Failed or unknown independent
 pre-deployment checks block that ready report; explain the specific blocker and next action instead.
-For explicitly selected remote builds, the exception is unrun application tests assigned to the authorized build.
-Complete local source/static checks, disclose the deferred tests and include source upload/build/test ordering
-and cost in the existing deployment review. This authorizes requesting the build scope, not claiming tests passed.
-The [test-gated recipe](../../../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build)
-must pass before application rollout; all other failed or unknown required checks retain their normal boundary.
+Producer-dependent checks and documented post-deployment observations use the exceptions above, not a circular gate.
+Generated IDs/endpoints, image publication and log ingestion are producer-dependent checks, not readiness gates
+before their producer exists. Disclose their ordering and cost in the existing deployment review.
+Include the authorized cloud build or reviewed unchanged image reuse; do not claim unrun build/live checks passed
+or require scenario tests before rollout. Independent pre-deployment checks retain their normal boundary.
 If an existing group-scoped what-if requires resource-group creation, request any missing, narrowly scoped
 write authority separately in chat; do not create it under read-only consent. Do not revoke existing matching authority or
 mislabel inherently post-deployment checks as passed. Record deployment attempts, failures and actual results in
@@ -357,18 +507,19 @@ Include the scenario's selected service IDs and confirmed build mode when needed
 These are standalone diagnostics, not worker leases or timed execution gates; the System page records its own report.
 
 The standalone checker selects the same FBC Builder Python environment and child PATH as System, even when
-the invoking `python` is a different interpreter. Inspect `pythonExecutable`, the `venv`, Checkov package and
-Checkov CLI results, and `blockedStages` before reporting a missing dependency. A global interpreter's missing
+the invoking `python` is a different interpreter. Inspect `pythonExecutable`, the `venv` and selected tool results
+before reporting a missing dependency. Checkov is optional maintenance tooling, not a Creation review gate.
+A global interpreter's missing
 package or inactive virtual environment alone does not mean the selected environment is absent. If the selected
 environment fails to start or its CLI fails, report that actual failure; never infer readiness from package
-metadata or a previous System result. For subsequent Checkov commands, use the selected environment's own
+metadata or a previous System result. For explicitly selected Checkov maintenance, use the environment's own
 Scripts/bin directory on the command's PATH and verify the resolved CLI, not an unrelated global executable.
 Re-run affected checks after changes, then report and validate the actual scenario work in the existing chat.
 
 The checker allows requirements/design while later gates fail. Do not require a browser launch or a temporary
 .NET build before writing a story. After architecture completion, update manifest services and check
-new dependencies before using them. Actual scenario builds/tests remain required, but the portal does not
-repeat them after the agent has run them. Dashboard reports do not require a separate timed machine-audit receipt.
+new dependencies before using them. Use the Creation review and authorized build/live path above, not local
+scenario test gates. Dashboard reports do not require a separate timed machine-audit receipt.
 Report all failed checks and affected stages together in chat; block only before an affected operation.
 Offer the user an explicit choice of their approved manual setup or the Windows opt-in installer; do not
 install shared tools yourself or treat diagnostic consent as installation consent. Point to System's
@@ -392,8 +543,8 @@ Use `--profile deployment` for a deployment host, and select `authoring`, `valid
 `publication` or explicit `full` diagnostics for the environment performing that work.
 Record the [portable dependency/deployment contract](
 ../../../PREREQUISITES.md#portable-per-scenario-deployment-contract)
-in existing architecture/deployment documents. A remote build removes local SDK/Docker/Node test gates,
-not source/policy validation or the actual tests. It does not relocate initialization or local hooks automatically.
+in existing architecture/deployment documents. The authorized cloud build avoids local SDK/Docker/Node gates;
+retain source/policy review and deployed acceptance. It does not relocate initialization or hooks automatically.
 Use `--local-functions` only for a planned local Functions host; do not require emulators or optional tools by default.
 Verify new design-specific packages with real restore/build. Unknown dependencies require explicit additional checks.
 No preflight grants Azure/host permission, starts engines, installs software or replaces deployment acceptance.
@@ -403,8 +554,8 @@ Status refresh is read-only. Agents own execution, evidence and decisions in VS 
 Continue between technical steps in the same context; reporting status is not a handoff or gate.
 Never infer successful deployment or validation from existing files or a successful handoff.
 
-For local-only work, account, subscription quota and budget are deferred deployment concerns.
-Use current public evidence for provisional region/model choices and label unresolved live checks.
+For local-only work, account and budget are deferred deployment concerns.
+Use the policy's models and a region not blocked for the design; label unrun live checks.
 Complete local implementation and authorized preparation,
 then obtain one concise Azure deployment scope approval in chat.
 This checkpoint is not deployed-scenario suitability approval. Reuse answered choices and
@@ -421,51 +572,26 @@ An existing explicitly restricted approval is not broadened by this rule; consol
 
 ### Subscription regional readiness
 
-Regional validation belongs to architecture, not a trial deployment. Public service locations support only
-provisional local design. At the first authorized exact-target read-only preparation, validate the actual
-subscription before deployment consent or provisioning. If that scope was already authorized during design,
-perform these checks then; do not ask again. Authentication alone is not subscription-query authorization.
+Hacks are delivered worldwide, so any Azure region is allowed unless a resource, model or feature the hack uses
+is not available there. Those regions are listed in `infra\blocked-regions.json`, built from
+[region-map.json](assets/region-map.json) by `python scripts\regions.py`.
 
-Build a matrix for the policy-approved region and the complete resource set, exact SKUs, models, feature
-requirements and scale limits. Query only within authorized scope. Public service tables do not establish
-subscription eligibility; missing or denied data is unknown, not available. Preserve residency, security,
-zone redundancy and selected services. Report a failing approved region as a blocker rather than asking users
-to choose a region, proposing an unapproved alternative or silently changing targets.
+- Before the test deployment, ask the user which region to use (no default, no shortlist). Check it with
+  `python scripts\regions.py check --region <name> --template <compiled-reference.json>`. If it is blocked, show the
+  blocked list and ask again. Include the region in the deployment scope review and set azd `AZURE_LOCATION`.
+- Every hacker and coach template takes a `region` input and refuses blocked regions; `Deploy.ps1` asks for
+  `-Region`. After adding resources, rebuild the list:
+  `python scripts\regions.py blocked --template <compiled.json> --write infra\blocked-regions.json`.
+- Refresh availability with `python scripts\regions.py scan` (shows changes; `--write` applies).
 
-- Cosmos DB: query subscription-scoped location properties. `supportsAvailabilityZone` does not prove access.
-  For zone-redundant accounts require `isSubscriptionRegionAccessAllowedForAz: true`; nonzonal accounts require
-  `isSubscriptionRegionAccessAllowedForRegular: true`. Require `status: Online` and applicable feature support.
-  Record rejected regions and the actual access flags; do not disable zones as a workaround.
-- Compute VMs/VMSS: query `az vm list-skus --all` and `az vm list-usage` with explicit subscription and region.
-  Verify exact SKU/family, subscription restrictions and requested zones, plus both total regional and family
-  vCPU headroom and VM-count quota. Aggregate all instances, maximum scale and rollout/surge demand.
-  Require `currentValue + required <= limit`; a zero limit with positive demand fails.
-- App Service/Functions plans: identify the actual ARM resource type before interpreting a size/quota error.
-  An App Service B2 worker quota is Microsoft.Web, not a Microsoft.Compute B-family VM quota.
-  Validate its exact SKU/worker quota and hosting requirements using the correct provider.
-- Foundry and dependencies: validate exact model/version/deployment type, quota, required tools/features,
-  provider registration, policy and each supporting service's restrictions. Provider registration is not quota.
+The FBC workbook is what sets up the lab tenant and subscription. Treat every resource, SKU and model in the
+allowed-resource policy as available: do not build a subscription availability or quota matrix, and do not block
+design, deployment review or packaging waiting for one. Record the chosen region and this assumption in
+`00-region-availability.json`. Keep the target/identity check, what-if and deployment consent.
 
-The agent records actual regional results in `00-region-availability.json` and the deployment summary.
-Use the validation skill and service-specific checks; do not introduce a second portal-specific evidence
-schema or repeat unchanged checks merely to satisfy a timed dashboard receipt.
-Missing, denied or insufficient eligibility remains a real blocker, never a passing default.
-Report missing or stale evidence as unverified, denied queries as permission failures, and actual ineligibility or
-insufficient quota as observed failures. Do not describe an unknown result as an Azure rejection.
-Clearly distinguish actual failures from checks dependent on resources/identities created during installation.
-Disclose those dependencies, planned installation changes, what-if limits and cost in the consolidated review.
-Only actual user authorization for the reviewed targets permits deployment; preparation is not provisioning consent.
-
-Refresh after provider/capacity failure and immediately before deployment when stale. ARM what-if, quota and
-region metadata cannot reserve capacity or guarantee allocation; distinguish checked eligibility from capacity
-that Azure only resolves at deployment. Do not submit quota requests, change shared defaults or allocate probes.
-Keep each scenario's evidence, targets and approvals separate, even when two scenarios encounter similar errors.
-
-Official references:
-[Cosmos location properties][cosmos-locations] and [Compute quota and capacity][compute-quota].
-
-[cosmos-locations]: https://learn.microsoft.com/rest/api/cosmos-db-resource-provider/locations/list
-[compute-quota]: https://learn.microsoft.com/azure/virtual-machines/quotas
+If a deployment returns a real capacity, quota, policy or permission error, report that exact error as a blocker
+with its owner and required action. Do not switch region, SKU or design, submit quota requests or change shared
+defaults to work around it. Report missing or stale evidence as unverified, denied queries as permission failures.
 
 ### Private-workload management access
 
@@ -492,7 +618,7 @@ Record exact results and limitations.
 Missing required access blocks the affected acceptance, not independent local work.
 
 Do not reproduce Azure networking, Blob/Key Vault infrastructure or cloud privacy checks locally.
-Local tests use representative synthetic fixtures and verify app behavior and authorization.
+Creation review inspects data/authentication wiring without requiring local scenario tests.
 Mark cloud checks deferred, not passed, until executed in the approved Azure environment.
 
 ### Setup architecture versus hack architecture
@@ -548,7 +674,7 @@ ownership. An unlisted app host, SKU or security dependency is a blocker, not an
 After suitability approval, carry the confirmed inventory into `08-hack-package-contract.md`, `nextsteps.MD`,
 learner/reference ARM selection, payloads, setup scripts and audience-specific guides.
 Both guides must say what is already provided, what learners build and how to verify their starting checkpoint.
-Before package completion, test provided apps/data paths and the intended incomplete agent state locally.
+Before package completion, inspect provided app/data wiring and the intended incomplete agent state statically.
 During separately authorized rollout, install and verify those same dependencies for coach and every learner environment.
 Inventory confirmation authorizes neither cloud operations nor event deployment.
 
@@ -589,7 +715,7 @@ If that integration needs admin consent, stop the affected integration and retai
   including grounding ingestion and queue/tool operations required by acceptance; avoid broad tenant roles.
   Execute assignments only within authorized scope. Missing role-assignment rights are an explicit blocker,
   not permission to elevate or silently omit validation.
-- Prove local login/logout, failed login/lockout, anonymous and wrong-role denial, and the real app-to-Azure
+- After deployment, prove login/logout, failed login/lockout, anonymous and wrong-role denial, and the real app-to-Azure
   managed-identity path. Deployer probes complement, but never replace, runtime managed-identity acceptance.
 
 ### Deployment-user full scenario access
@@ -679,7 +805,7 @@ Resolve them during architecture and carry one identity installation plan throug
   Never elevate roles, weaken tenant policy or grant broad Graph/admin consent to avoid a blocker.
 - Execute approved setup through the current authorized identity and azd lifecycle wiring when supported.
   Capture real outputs automatically; do not ask the user to copy client IDs that the tooling can retrieve.
-  Keep local builds/tests running with explicit test configuration while live IDs are unresolved;
+  Keep independent source/configuration review moving while live IDs are unresolved;
   never invent production IDs or present placeholder-dependent what-if/runtime checks as passed.
 - If actual policy/permission evidence or a known tenant restriction prevents required setup, report one
   precise technical prerequisite with the failed operation, least-privilege remediation, prepared script
@@ -1031,8 +1157,8 @@ Only after `check-approval` passes:
    [learner and coach provisioning inventory](#learner-and-coach-provisioning-inventory).
 1. The serial composition `package` tasks create `packages/coach/`, `packages/participant/`,
    `packages/hack/`, and `packages/coach-guide/`, plus the event manifest.
-1. Build/lint both IaC projects and test the starter's intended incomplete state.
-   The approved reference tests remain the complete-solution baseline.
+1. Compile both IaC projects and inspect the starter's intended omissions, inventory and publish sanitization.
+   Reuse unchanged approved support/image evidence; validate the real runtime during authorized rollout.
 1. Create `packages/Skillable Repository/` using the
    [repository delivery contract](../skillable-lod-authoring/references/skillable-deployment-package.md).
    Include separate complete challenger and coach deployments, their applications, data and initialization,
@@ -1098,7 +1224,7 @@ packages that actually include a deployed application.
   failures; do not repeat unchanged templates/docs at every stage.
 - The conductor delegates the fixed DAG through native `task`; specialists use existing skills directly
   with no nested agents. No nested conductor or CLI worker is permitted.
-  Bicep/application may run in parallel only after architecture/diagrams complete and with disjoint writable paths.
+  Bicep/application may run in parallel after architecture completes and with disjoint writable paths.
   Serialize shared azure.yaml integration, progress and composition stages.
 - Report completed artifacts/checks at each phase change. Record step start/end,
   tool/deployment waits, failures and retries in the scenario README or summary.

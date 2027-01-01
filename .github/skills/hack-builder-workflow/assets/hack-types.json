@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "default": "fbc",
+  "types": [
+    {
+      "id": "fbc", "name": "FBC - AI Apps (Azure)", "policyBox": "sdp-aia", "enabled": true,
+      "agent": "az-01-conductor", "platforms": ["fbc", "foundry", "azure", "azure-foundry"],
+      "scope": "Azure reference and hack using the FBC allowed-resource policy."
+    },
+    {
+      "id": "m365-copilot", "name": "M365 Copilot", "policyBox": "sdp-m365 (proposed)", "enabled": true,
+      "agent": "m365-challenge-builder", "platforms": ["m365", "m365-copilot"],
+      "scope": "Copilot Chat and Microsoft 365 apps challenge built by the M365 builder. No Azure resources.",
+      "options": [
+        {"id": "agents", "name": "Use agents", "platforms": ["m365-agents"]},
+        {"id": "cowork", "name": "Use Copilot Cowork", "platforms": ["m365-cowork"]}
+      ]
+    },
+    {
+      "id": "copilot-studio", "name": "Copilot Studio + Power Platform", "policyBox": "sdp-cps (proposed)",
+      "enabled": false, "platforms": ["copilot-studio", "power-platform"], "scope": "Awaiting instructions."
+    },
+    {
+      "id": "fabric", "name": "Data / Fabric & Power BI", "policyBox": "sdp-fab", "enabled": false,
+      "platforms": ["fabric", "power-bi"], "scope": "Awaiting instructions."
+    },
+    {
+      "id": "fabric-gcc", "name": "Fabric & Power BI (Government)", "policyBox": "sdp-fabgcc", "enabled": false,
+      "platforms": ["fabric-gcc"], "scope": "Awaiting instructions."
+    },
+    {
+      "id": "data-science", "name": "Lakehouse & Data Science", "policyBox": "sdp-ds", "enabled": false,
+      "platforms": ["data-science", "databricks"], "scope": "Awaiting instructions."
+    },
+    {
+      "id": "security", "name": "Secure AI & Security Operations", "policyBox": "sdp-sec", "enabled": false,
+      "platforms": ["security"], "scope": "Awaiting instructions."
+    },
+    {
+      "id": "migrate", "name": "Migrate & Modernize", "policyBox": "sdp-mig", "enabled": false,
+      "platforms": ["migrate"], "scope": "Awaiting instructions."
+    }
+  ]
+}

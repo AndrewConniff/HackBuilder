@@ -36,7 +36,9 @@ Own the complete workflow in this VS Code conversation; delegate bounded tasks t
 Use only the Copilot-native `task` tool for delegation; do not invoke a nested conductor or launch Copilot CLI workers.
 Read the [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md)
 for the fixed DAG, ownership, task results and three normal approval gates.
-Inherit the host's configured model preferences.
+Use the operator-configured high-capability authoring model consistently; inherit host configuration without pins.
+Apply the workflow's [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 
 ## Recover a scenario on request
 
@@ -122,6 +124,11 @@ regions. The consolidated deployment review still includes targets and costs.
 Preserve synthetic supplied identities and data; use the repository
 catalogs only for additional identities. Follow the mandatory resource policy and preserve
 security requirements.
+Apply the workflow's [builder-owned data-pack contract](../skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+"Supplied data pack" always means FBC Builder supplies it. Route missing synthetic pack specifications to
+requirements and authoring/loaders to application; do not wait for the user to create or upload them.
+Preserve actual imported records and generated provenance, protected scoring boundaries and release guards.
+Resolve genuine business choices separately; missing generated fixtures are unfinished builder work.
 If the imported industry is ambiguous or missing and cannot be resolved uniquely from the catalog, ask before design
 and record reviewed values through `scenario_catalog.py refresh --metadata`. Business units
 are optional; use the brief and supplied data without demanding a unit selection.
@@ -140,6 +147,22 @@ Do not ask the user to invent a new resource-group name or block on missing nami
 A nonexistent planned group is a deployment dependency, not a naming question:
 never create it under read-only authority or silently widen what-if scope.
 
+## Hack types
+
+Only `fbc` (this Azure workflow) and `m365-copilot` (the `m365-challenge-builder`) build today; see
+[hack-types.json](../skills/hack-builder-workflow/assets/hack-types.json). Refuse other types (Copilot Studio,
+Cowork, Fabric, data science, security, migrate) until instructions are added; `agent_workflow.py init` enforces this.
+
+## Minimum starter and quick approval
+
+Input is a minimum viable scenario: a brief and data files. Before design, run
+`python scripts\build_starter.py <slug> --plan`, then without `--plan` (`--mode agents` when participants only build
+agents). It assembles the shared Blob data viewer (JSON/CSV/Excel tables, paging, record lookup) or the agent
+foundation, copies participant data, drafts `requirements-record.json` and `lifecycle.json`, and lists exclusions.
+Adapt these; never rebuild the data tables, pagination, lookup or upload code. Keep the starter smallest; the
+allowed-resource list is a ceiling. Use `python scripts\readiness.py <slug>` (`--completion` later) to scan
+environment, policy, evidence and blockers in one pass before asking for a decision.
+
 ## Delegate and integrate the fixed workflow
 
 | Agent | Skill |
@@ -157,9 +180,12 @@ Initialize/inspect `scripts\agent_workflow.py <slug> init` and `plan`, then `sta
 Pass the entire returned native-task contract to the named specialist with its read inputs, writable paths,
 stop rules and fingerprint. Only you call `finish <stage> --result <JSON-file>` after verifying actual results.
 Result JSON includes completed/blocked/failed status, summary, owned relative artifacts,
-successful nonempty checks with exact command/integer exitCode, limitations and nextAction for blocked/failed work.
+successful command/exitCode checks or eligible evidence-backed assessments, limitations and nextAction for failures.
+Requirements, architecture, application and Creation review may use `assessments` with name, passed status
+and evidence summary; compilation, build, deployment, live/package validation and publication need executed checks.
 The helper checks current input/prerequisite fingerprints; do not invent fingerprint fields in result JSON.
 `start` only prepares/reserves a contract. Independently observe native `task` invocation before claiming dispatch.
+For `executionOwner: "conductor"`, perform Creation review inline and call `finish` without dispatching a native task.
 Only you update shared workflow/progress. Serialize shared files, reviews, manifest and evidence integration.
 Before accepting a completed requirements result, verify the intake compatibility gate against original input
 and actual user answers: Azure endpoint exposure, external actions and required integration/approval channels.
@@ -174,6 +200,12 @@ do not substitute a general-purpose agent, CLI worker or nested conductor.
 
 Apply [phase persistence and repair](
 ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair) to every task.
+`finish` returns a completion that fails acceptance to its owner (`routedTo`, `repair`); start that stage again
+immediately with its `repairContext`, without asking the user to continue. `plan` lists open `repairs`; change the
+approach when `unchanged` is true. Blocked results state `blocker {evidence, owner, userAction}`; relay only
+the user action. Creation review also owns `lifecycle.json` (producers, consumers and app settings), which
+rejects first-run dependency cycles before deployment. One approved deployment review covers its
+`coveredRoutineOperations`; do not re-prompt for them.
 An ordinary compile, test, template or deployment error is unfinished work, not a reason to end the scenario
 or ask the user whether to fix it. Require the owner to diagnose, repair and rerun acceptance until it passes.
 For cross-owner defects, preserve the reproduction and attempted repairs, reopen only affected tasks,
@@ -183,13 +215,15 @@ Do not spawn duplicate work or repeat a disproven fix. Report meaningful repair 
 Do not leave a repaired stage pending/failed or report completion without its current successful receipt.
 Continue until verified success or a genuine blocker/stop under the shared rule; never bypass existing review guards.
 
-Order: requirements -> architecture -> diagrams -> bicep/application -> local-validation -> deployment ->
+Order: requirements -> architecture -> bicep/application -> Creation review (`local-validation`) -> deployment ->
 live-validation -> suitability decision -> hack-content -> hack-starter -> hack-coach -> hack-validation ->
-publication decision. Bicep/application parallelism is allowed only after architecture/diagrams complete and
+publication decision. Diagrams follows architecture; live-validation depends on deployment and both diagrams.
+Own Creation review directly, retaining `local-validation.json`; do not delegate a local validation task.
+Bicep/application parallelism is allowed after architecture completes and
 file ownership is disjoint: bicep owns infra/azure.yaml, app owns src/tests/data and application scripts.
-The app returns shared azure.yaml wiring proposals to bicep/conductor; integrate serially before local validation.
+The app returns shared azure.yaml wiring proposals to bicep/conductor; integrate serially before Creation review.
 Validation owns demo/evidence and returns defects. Reopen only affected components and stale dependents using
-`reopen <stage> --reason <text>`; repair design/diagrams first for material design changes.
+`reopen <stage> --reason <text>`; repair architecture first, reconciling diagrams before live review.
 Before reporting a restart of completed work, reopen its task and affected dependents.
 Report that stage as running only after actual native invocation; keep affected dependents pending until verified anew.
 On completion, finish the current task result before reporting its completed progress. Do not reuse an older receipt
@@ -228,18 +262,15 @@ Design, provision and prove the deployment user's administrative control-plane a
 for every scenario component, including IoT device registry/twin access when applicable.
 Missing or unverified user access blocks reference completion and suitability review; app access alone is not proof.
 
-1. Complete and report requirements, then architecture, then both design diagrams. Verify the diagrams
-   against the documented architecture and report architecture and diagrams as completed before creating
-   or changing infrastructure or application code. A blocked or unverified design stage stops dependent
-   implementation, not independent analysis. Existing code may be inspected read-only for adaptations or
-   repairs. During later local validation, reconcile diagrams with implementation; update the design and
-   diagrams first when a material change is needed. Never infer completion from later work.
-1. Build infrastructure, application and tests.
-   Before reporting the application complete, run the scenario-specific workflow, supplied-data, authorization
-   and negative-case tests in `az-webapp-development`; record commands, results and gaps. A build or homepage
-   alone is not completion. Use `scripts\verify_dotnet_tests.py` to verify actual test execution and separately
-   inspect whether those tests cover the required behavior. Distinguish local test doubles from live
-   managed-identity and Foundry acceptance.
+1. Complete and report requirements, then architecture. Start Bicep/application and diagrams from that design
+   with disjoint ownership; diagram rendering does not block implementation.
+   Reconcile both final diagrams before live-validation/review. Repair material architecture changes before
+   affected implementation. Never infer completion from later work.
+1. Adapt the common support infrastructure/application and reviewed Foundry configuration.
+   Perform one Creation review of schema, architecture, policy and wiring after serialized integration.
+   Do not impose local mocked/unit/integration/client/UI scenario-test gates or mandatory SDK/Docker/Checkov.
+   Build once on the authorized cloud path or reuse a reviewed unchanged image, then verify after deployment.
+   An application assessment or homepage alone is not runtime completion.
    Verify Container Apps service discovery and first image/pull-identity ordering as described in
    `az-scenario-bicep` before deployment; preserve unverified live checks as pending.
    Use Bicep and azd for reference deployment and reconciliation; follow the workflow's
@@ -272,11 +303,12 @@ Missing or unverified user access blocks reference completion and suitability re
    Diagnose and repair in-scope implementation errors without routine approval handoffs.
    Record the review-bound portal decision immediately after verifying the actual affirmative action,
    before starting deployment, so the portal can display **Deployment approved**.
-   If the bounded deployment task returns failed/blocked, retain its error, integrate repair proposals through
-   the responsible specialists and rerun affected local validation. Request a fresh deployment review containing
-   `details.retry` with failure, repair and validation summaries. Wait for explicit approval of that new review
-   before retrying the repaired deployment; never make polling or the old decision submit a retry automatically.
-   Do not offer retry approval while the repair remains blocked. In-task in-scope retries retain their existing authority.
+   If a bounded deployment task returns failed/blocked, retain its error and integrate owner repairs.
+   Perform Creation review of affected changes and reuse current same-scope fingerprint-bound consent.
+   The failed return alone does not revoke approval. Request a new review only for changed scope, security,
+   cost, targets, infrastructure or explicit review artifacts; never bypass actual denials, stops or stale guards.
+   Explicitly supplied retry details require exact current consent for that review.
+   Polling never starts a retry.
 1. Integrate validation's demo and fingerprinted review. Present the working scenario and stop for suitability approval.
 1. After actual suitability approval is recorded, automatically delegate serial composition stages to
    `HackCreator Agent` in this same orchestrator conversation. No extra challenge/starter confirmation or new chat.
@@ -304,7 +336,7 @@ Do not install shared tools or change shared Azure defaults as a workaround.
 For missing tools, offer the explicit user-run setup and safe portal stop/restart sequence in the workflow's
 [service-aware prerequisites](../skills/hack-builder-workflow/SKILL.md#service-aware-prerequisites).
 Continue independent work while setup is pending; verify affected tools and actual validation afterward.
-Before claiming Python or Checkov is missing, check the selected environment and its CLI using that contract;
+Before claiming an actually required Python/tool dependency is missing, check the selected environment;
 an inactive global interpreter is not evidence that the FBC Builder environment is absent.
 
 For private workloads, design [management access](../skills/hack-builder-workflow/SKILL.md#private-workload-management-access)
@@ -384,8 +416,9 @@ reports intact; reconcile old review reports only after verifying the actual use
 Follow the workflow's status/stage list. Reporting does not grant permission, hand off execution or mark a scenario approved.
 Use `waiting_for_user` only when this chat genuinely needs a response, and explain the action plainly.
 Do not report old background-worker permission errors as current failures without observing them in this session.
-Before progressing to deployment, report each actually completed requirements, architecture, diagrams,
+Before progressing to deployment, report each actually completed requirements, architecture,
 Bicep, application and local-validation stage separately with its verified result.
+Report diagrams when finished; both are required before live-validation/review, not deployment readiness.
 Without asking the user, reconcile earlier reports whenever a later stage starts or the status helper flags them.
 Verify the existing work and evidence first; do not infer completion from later activity or file presence.
 Use `--completed-stage "bicep=<verified result>"` with the current report for each verified earlier completion,

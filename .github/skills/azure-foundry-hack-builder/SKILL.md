@@ -35,6 +35,10 @@ Follow the [delegation contract](../hack-builder-workflow/references/delegation-
 Do not invoke nested implementation/deployment agents or write shared workflow/progress.
 Return stage results to the conductor, which automatically starts composition only after actual suitability approval.
 No routine challenge/starter approval is required. Do not alter the approved reference.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse common support/template/image versions; no mandatory local app, unit, integration, client or UI test gates.
+Retain static omissions/inventory/publish sanitization and actual authorized rollout acceptance.
 
 Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
 alongside the Foundry-specific portal and SDK paths, templates and approval rules below.
@@ -56,8 +60,9 @@ deliverables that share one design:
    account and learner-created projects. Leave the explicitly assigned agent exercises incomplete.
 - A **hacker file set** that is safe for a public GitHub repository and teaches
    participants to build the omitted Foundry solution.
-- A **coach guide** that explains the complete solution and deployment process
-   and includes exact copies of the challenger pages plus a Finale
+- A **coach guide** that explains the complete solution and deployment process,
+   gives a fast-track page per challenge (what to build, sample prompts, agent
+   instructions, what must be complete and emergency steps) plus a Finale
    page containing team completion checks and coach notes for every page.
 - A scenario-level **supporting-artifact plan** named `nextsteps.MD` that
    specifies every synthetic dataset, source document, media file, contract,
@@ -266,7 +271,7 @@ generated-scenarios/<project>/
 - [ ] Hacker file set contains no coach answers, secrets, environment state,
    tenant details, subscription IDs, deployed endpoints, or local paths
 - [ ] Coach guide documents the complete solution and deployment process
-- [ ] Coach guide challenge files exactly match the canonical hacker files
+- [ ] Coach challenge pages are fast tracks built from the hacker pages, not copies
 - [ ] Both documentation roots contain the required Skillable/Jekyll root files
 - [ ] Challenge pages use valid `lab` frontmatter beneath the selected industry
    folder in `Instructions`

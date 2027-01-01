@@ -27,13 +27,16 @@ def report_fixture(services: list[str], failed: str | None = None) -> dict:
 
 
 class ProfileTests(unittest.TestCase):
-    def test_bicep_and_validation_require_the_selected_environment_and_checkov_cli(self) -> None:
-        for failed in ("python", "venv", "python-package:checkov", "checkov-cli"):
+    def test_creation_checks_require_only_schema_and_policy_tools(self) -> None:
+        for failed in ("python", "azure-cli", "bicep"):
             report = report_fixture(["foundry"], failed)
             for stage in ("bicep", "local-validation"):
                 with self.subTest(failed=failed, stage=stage):
                     self.assertEqual([failed], [item["id"] for item in profiles.stage_failures(report, stage)])
             self.assertEqual([], profiles.stage_failures(report, "requirements"))
+        for stage in ("bicep", "local-validation"):
+            self.assertEqual({"python", "azure-cli", "bicep"},
+                             set(profiles.plan(["foundry"])["stages"][stage]))
 
     def test_nuget_metadata_probe_is_optional_full_diagnostics_not_duplicate_restore(self) -> None:
         profile = profiles.plan(["foundry"], purpose="full")
@@ -61,17 +64,21 @@ class ProfileTests(unittest.TestCase):
         profile = profiles.plan(["container-apps"])
         for stage in ("requirements", "architecture", "diagrams", "bicep", "application"):
             self.assertNotIn("docker", profile["stages"][stage])
-        self.assertIn("docker", profile["stages"]["local-validation"])
-        self.assertIn("docker", profile["stages"]["deployment"])
+        self.assertEqual("remote", profile["buildMode"])
+        self.assertNotIn("docker", profile["stages"]["local-validation"])
+        self.assertNotIn("docker", profile["stages"]["deployment"])
         self.assertNotIn("docker", profiles.plan(["app-service"])["stages"]["local-validation"])
         self.assertNotIn("docker", profiles.plan(["container-apps"], "remote")["stages"]["local-validation"])
-        self.assertIn("docker", profiles.plan(["app-service"], "local")["stages"]["local-validation"])
+        local = profiles.plan(["container-apps"], "local")
+        self.assertNotIn("docker", local["stages"]["local-validation"])
+        self.assertIn("docker", local["stages"]["deployment"])
 
     def test_explicit_sdk_image_build_requires_dotnet_but_not_docker(self) -> None:
         profile = profiles.plan(["container-apps"], "sdk")
         for stage in ("local-validation", "deployment"):
             self.assertNotIn("docker", profile["stages"][stage])
-            self.assertIn("dotnet", profile["stages"][stage])
+        self.assertNotIn("dotnet", profile["stages"]["local-validation"])
+        self.assertIn("dotnet", profile["stages"]["deployment"])
         report = {
             "services": profile["services"], "buildMode": "sdk", "localFunctions": False,
             "checks": [

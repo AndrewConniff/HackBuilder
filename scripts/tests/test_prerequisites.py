@@ -430,7 +430,7 @@ class PrerequisiteChecksTests(unittest.TestCase):
         self.assertFalse(report["ready"])
         self.assertEqual(["graphviz"], report["blockedStages"]["diagrams"])
         self.assertEqual([], report["blockedStages"]["bicep"])
-        self.assertEqual(["docker"], report["blockedStages"]["local-validation"])
+        self.assertEqual([], report["blockedStages"]["local-validation"])
         self.assertEqual([], report["blockedStages"]["requirements"])
 
     def test_requirements_stage_does_not_probe_future_build_tools_or_network(self) -> None:

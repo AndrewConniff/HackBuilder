@@ -1,7 +1,7 @@
 # FBC Builder prerequisites
 
 Install only what this machine will do. The portal uses Python's standard library.
-Source authoring, diagrams, static validation and application builds may run in a separate prepared environment.
+Source authoring, diagrams and IaC compilation may run in a separate prepared environment.
 The deployment workstation does not need every author's SDK, package or local emulator.
 
 ## Agent-owned scenario execution
@@ -20,8 +20,13 @@ The former Backend readiness/setup/retry controls belong to the historical runne
 
 The agent owns scheduling, Bicep/application builds and validation in one context until an actual approval
 boundary or blocker. Python displays reported status and hands off to the actual agent, without repeating those builds
-or creating a subprocess per stage. Scenario-specific packages, container behavior and real Azure/Foundry
-acceptance still require actual scenario validation; a baseline diagnostic cannot prove them.
+or creating a subprocess per stage. Real cloud build and Azure/Foundry acceptance require execution evidence;
+a baseline diagnostic cannot prove them.
+Apply the [reusable support and creation contract][creation].
+The conductor owns one schema/architecture/policy-and-wiring **Creation review**, retaining stage key
+`local-validation` and file `local-validation.json`. No separate local validation specialist, local scenario tests,
+SDK, Docker or Checkov are required. Build once on the authorized cloud path or reuse a reviewed unchanged image,
+then verify deployed behavior and every new destination. Existing local test tools remain optional maintenance tools.
 
 ## Purpose-based profiles and service-aware validation
 
@@ -52,7 +57,7 @@ not an automatic response to a Docker, permission or network failure.
 | `builder` (System/default) | Python, Git and deployment tools; editor/Copilot for interactive authoring |
 | `deployment` | Python, Azure CLI/Bicep, azd, PowerShell; SDK/Docker only for explicitly selected packaging |
 | `authoring` | Stage-specific diagrams, Bicep validation and local application tools |
-| `validation` | Azure CLI/Bicep and the isolated Python Checkov environment |
+| `validation` | Optional maintenance diagnostics: Azure CLI/Bicep and isolated Python Checkov |
 | `diagrams` | Isolated Python diagram packages, Graphviz and a real PNG render |
 | `m365` | Isolated Python with openpyxl/cryptography and Node.js |
 | `publication` | Python, Git and GitHub CLI |
@@ -67,15 +72,15 @@ Map incoming requirements to the canonical resource policy before choosing servi
 
 | Service or build choice | Additional local requirement beyond the shared baseline |
 | --- | --- |
-| Foundry | .NET 10 application; actual package restore/build verifies SDK dependencies |
+| Foundry | Supported .NET app; restore/build dependencies belong on the authorized cloud build host |
 | Cosmos DB, AI Search, Storage, SQL | Application packages; no mandatory local database/search emulator |
 | App Service | Default .NET publish/zip path; Docker only for a chosen container build |
-| Container Apps | Default local image build: Docker CLI and a responsive **Linux** engine |
+| Container Apps | Authorized cloud image build or reviewed unchanged image; no default local Docker gate |
 | Functions | Application packages; Core Tools 4+ only for an explicit local Functions host |
 | Key Vault, managed identity | Application packages; live identity/RBAC verification remains separate |
 | Virtual Network, API Management | Shared infrastructure tools; live connectivity/gateway checks remain separate |
 | Service Bus, Monitor | Application packages; live messaging/telemetry tests remain separate |
-| Explicit remote image build | No local SDK/Docker gate; reviewed source upload/build/tests before rollout |
+| Authorized cloud image build | No local SDK/Docker gate; reviewed source upload/build before rollout |
 | Explicit .NET SDK image build | .NET SDK archive publishing; no Docker gate or container runtime required |
 
 Only profiles that need Python packages require a virtual environment and package-consistency checks.
@@ -86,10 +91,10 @@ Node.js/GitHub CLI are selected by purpose, `-IncludeContributorTools`, or expli
 | --- | --- |
 | Requirements and architecture | No tooling gate; collect all future setup issues together |
 | Diagrams | Python environment/packages, Graphviz and a real PNG render |
-| Bicep | Azure CLI/Bicep and Python Checkov dependencies |
-| Application scaffolding | .NET 10 SDK |
-| Local validation | Static/policy checks and tests in the selected build environment; optional local tools only |
-| Deployment | CLI/azd/PowerShell, plus Docker for local image packaging; cloud consent remains separate |
+| Bicep | Azure CLI/Bicep compilation and Python standard-library policy checker |
+| Application creation | Source/configuration assessment; no local SDK or scenario-test gate |
+| Creation review (`local-validation`) | Conductor schema/architecture/policy-and-wiring pass |
+| Deployment | CLI/azd/PowerShell, authorized cloud build or reviewed image; cloud consent remains separate |
 
 Run a selected-service audit outside a worker:
 
@@ -132,7 +137,8 @@ if ((Split-Path $checkov.Source) -ne "$environmentPath\Scripts") {
 & $checkov.Source --version
 ```
 
-Changing this terminal's PATH does not change machine defaults. Run the required actual security scan separately;
+Changing this terminal's PATH does not change machine defaults. If explicitly using optional Checkov maintenance,
+run its actual scan separately;
 the version check is not scan evidence. The checker does not alter the VS Code agent's terminal PATH.
 
 The checker prints observations; it does not issue worker receipts, leases or execution permission.
@@ -156,14 +162,15 @@ Record this contract in the existing architecture and deployment review/summary,
 - Separate authoring/diagram/validation/build dependencies and their selected profile commands.
 - Required approved package feeds, container base-image sources, outbound HTTPS and normal certificate trust.
 - Existing signed-in identities, exact target, scoped provisioning/RBAC and ACR build/publish operations when selected.
-- Credential-free source inputs, exclusions, image version, test commands, initialization and azd rollout ordering.
+- Credential-free source inputs, exclusions, template/image version, cloud build, initialization and azd ordering.
 - Which checks run before approval, during the authorized build, and after Azure deployment.
 - Source-version evidence reused unchanged, remaining unknowns, bounded timeouts and the failure/retry owner.
 
 Use the shared profile resolver and curated scenario manifest's existing service list.
 Do not invent a parallel dependency database. Generated deployment instructions must list the actual commands and
 dependencies needed on a new supported host; do not assume the builder's installed SDKs or user-level feed settings.
-For remote .NET builds, use the [reusable app's build/test recipe][remote-recipe].
+For cloud .NET builds, reuse the [app build definition][remote-recipe] under the [creation contract][creation].
+Do not import optional template-maintenance test suites as mandatory scenario or rollout gates.
 This is a supported recipe, not independently observed clean-machine or Azure deployment proof.
 
 ## Package-feed HTTPS and TLS connectivity
@@ -225,10 +232,12 @@ Do not repeat a metadata probe after a successful actual restore/build with unch
 Capture stdout separately from stderr: CLI notices on stderr do not make valid JSON stdout invalid.
 
 [remote-recipe]: reusable%20templates/dotnet-hack-app/README.md#cloud-image-build
+[creation]: .github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract
 
 ## Scenario-specific runtime tools
 
-Inventory additional SDK and test-tool requirements before implementation and probe them separately.
+Optional builder-maintenance tools are not scenario gates. Inventory additional dependencies for a selected
+maintenance operation and probe them separately.
 A missing optional browser or load-test tool must not block unrelated application authoring.
 Actual required tool execution, restore/build and browser/load validation still need evidence.
 PowerShell checks must not assign results to automatic/read-only variables such as `$HOME`, `$PID`
@@ -252,7 +261,7 @@ actual failure before requesting additional access; genuine unknown paths/URLs s
 For a design that explicitly uses k6, record `"validationTools": ["k6"]` in the scenario manifest.
 The scenario agent checks k6 when that design needs it; standalone audits can use
 `python scripts\check_prerequisites.py --services foundry --load-tests --json`.
-Missing k6 gates local validation, not application authoring. It is not required for other scenarios.
+Missing k6 blocks only that explicitly selected load-check operation, not Creation review or application authoring.
 An operator can install it outside workers with
 `winget install --id GrafanaLabs.k6 --exact --source winget`.
 The portal resolves an existing standard `Program Files\k6\k6.exe` installation on its child PATH,

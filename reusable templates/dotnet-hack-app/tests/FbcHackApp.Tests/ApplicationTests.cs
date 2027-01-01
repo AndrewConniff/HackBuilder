@@ -149,38 +149,99 @@ public sealed class ApplicationTests
         Assert.DoesNotContain(factory.RootDirectory, message);
     }
 
-    /// <summary>Reads actual JSON through the authenticated application boundary.</summary>
+    /// <summary>Lists, pages, searches, sorts and looks up JSON and CSV data behind the login.</summary>
     [Fact]
-    public async Task Json_records_require_login_and_preserve_numbers_booleans_and_nested_values()
+    public async Task Datasets_require_login_and_page_search_sort_and_look_up_records()
     {
         using var factory = new AppFactory();
+        File.WriteAllText(Path.Combine(factory.DataDirectory, "orders.csv"),
+            "orderId,amount\n" + string.Concat(Enumerable.Range(1, 12).Select(n => $"ORD-{n},{n * 10}\n")));
         using var client = factory.Client();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/scenario-data")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/datasets")).StatusCode);
         await LoginAsync(client, "participant", factory.Password("participant"));
-        var response = await client.GetAsync("/scenario-data");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var record = json.RootElement.GetProperty("records")[0];
-        Assert.Equal(120, record.GetProperty("planned").GetInt32());
-        Assert.True(record.GetProperty("reviewRequired").GetBoolean());
-        Assert.Equal("public fixture", record.GetProperty("details").GetProperty("source").GetString());
+
+        var listed = await client.GetAsync("/api/datasets");
+        Assert.Equal("no-store", listed.Headers.CacheControl!.ToString());
+        using var datasets = JsonDocument.Parse(await listed.Content.ReadAsStringAsync());
+        Assert.Equal(["orders-csv", "scenario-json-records"],
+            datasets.RootElement.EnumerateArray().Select(set => set.GetProperty("id").GetString()));
+
+        using var page = JsonDocument.Parse(await client.GetStringAsync(
+            "/api/datasets/orders-csv?sort=amount&desc=true&page=2&pageSize=5"));
+        var data = page.RootElement.GetProperty("data");
+        Assert.Equal(3, data.GetProperty("pages").GetInt32());
+        Assert.Equal("ORD-7", data.GetProperty("rows")[0].GetProperty("key").GetString());
+        using var search = JsonDocument.Parse(await client.GetStringAsync("/api/datasets/orders-csv?q=ord-1"));
+        Assert.Equal(4, search.RootElement.GetProperty("data").GetProperty("matching").GetInt32());
+
+        using var record = JsonDocument.Parse(
+            await client.GetStringAsync("/api/datasets/orders-csv/record?key=ord-12"));
+        Assert.Equal("120", record.RootElement.GetProperty("values").GetProperty("amount").GetString());
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.GetAsync("/api/datasets/orders-csv/record?key=ORD-99")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/datasets/missing")).StatusCode);
+
+        using var records = JsonDocument.Parse(await client.GetStringAsync("/api/datasets/scenario-json-records"));
+        var values = records.RootElement.GetProperty("data").GetProperty("rows")[0].GetProperty("values");
+        Assert.Equal(120, values.GetProperty("planned").GetInt32());
+        Assert.Equal("public fixture", values.GetProperty("details").GetProperty("source").GetString());
     }
 
-    /// <summary>Rejects missing and malformed data without presenting an empty success table.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Required_json_errors_are_visible_application_failures(bool missing)
+    /// <summary>Reads every Excel sheet with numbers, dates and de-duplicated headers.</summary>
+    [Fact]
+    public void Excel_sheets_become_separate_typed_tables()
+    {
+        var content = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "stock.xlsx"));
+        var sets = DataReaders.Read("stock.xlsx", content);
+        Assert.Equal(["stock-xlsx-stock", "stock-xlsx-notes"], sets.Select(set => set.Id));
+        var stock = sets[0];
+        Assert.Equal(["sku", "quantity", "counted", "sku (2)"], stock.Columns);
+        Assert.Equal("sku", stock.KeyColumn);
+        Assert.Equal(2, stock.Rows.Count);
+        Assert.Equal(3.5, stock.Rows[1]["quantity"]);
+        Assert.Equal("2026-10-02", stock.Rows[1]["counted"]);
+    }
+
+    /// <summary>A bad file is an explicit error beside good ones; a missing source is a failure.</summary>
+    [Fact]
+    public async Task Bad_files_show_errors_and_a_missing_source_fails()
     {
         using var factory = new AppFactory();
+        File.WriteAllText(Path.Combine(factory.DataDirectory, "bad.json"), "not-valid-json");
+        File.WriteAllText(Path.Combine(factory.DataDirectory, "short.csv"), "a,b\n1\n");
         using var client = factory.Client();
         await LoginAsync(client, "participant", factory.Password("participant"));
-        if (missing)
-            File.Delete(factory.DataPath);
-        else
-            await File.WriteAllTextAsync(factory.DataPath, "not-valid-json");
-        Assert.Equal(HttpStatusCode.InternalServerError, (await client.GetAsync("/scenario-data")).StatusCode);
+        using var datasets = JsonDocument.Parse(await client.GetStringAsync("/api/datasets"));
+        var errors = datasets.RootElement.EnumerateArray()
+            .Where(set => set.GetProperty("error").ValueKind == JsonValueKind.String)
+            .Select(set => set.GetProperty("source").GetString());
+        Assert.Equal(["bad.json", "short.csv"], errors);
+        Directory.Delete(factory.DataDirectory, true);
+        Assert.Equal(HttpStatusCode.InternalServerError, (await client.GetAsync("/api/datasets")).StatusCode);
+    }
+
+    /// <summary>Sends one looked-up record and rejects oversized selections before calling the agent.</summary>
+    [Fact]
+    public async Task Agent_action_sends_the_selected_record_and_refuses_oversized_selections()
+    {
+        using var factory = new AppFactory(HttpStatusCode.OK);
+        File.WriteAllText(Path.Combine(factory.DataDirectory, "big.csv"),
+            "id,note\n1,small\n2," + new string('x', 70_000) + "\n");
+        using var client = factory.Client();
+        await LoginAsync(client, "participant", factory.Password("participant"));
+        var page = await client.GetStringAsync("/Agent");
+        var token = ("__RequestVerificationToken", Token(page));
+        var tooBig = await client.PostAsync("/Agent", Form(("Question", "Summarize"), ("Dataset", "big-csv"), token));
+        Assert.Equal(HttpStatusCode.BadRequest, tooBig.StatusCode);
+        Assert.Contains("64,000", await tooBig.Content.ReadAsStringAsync());
+        Assert.Equal(0, factory.AgentRequests);
+        var one = await client.PostAsync("/Agent",
+            Form(("Question", "Summarize"), ("Dataset", "big-csv"), ("RecordKey", "1"), token));
+        Assert.Equal(HttpStatusCode.OK, one.StatusCode);
+        using var body = JsonDocument.Parse(factory.AgentBody!);
+        var input = body.RootElement.GetProperty("input").GetString()!;
+        Assert.Contains("small", input);
+        Assert.DoesNotContain("xxxx", input);
     }
 
     /// <summary>Proves the authenticated action submits server-owned records and encodes the actual reply.</summary>
@@ -295,7 +356,7 @@ public sealed class ApplicationTests
         internal string RootDirectory { get; } = Path.Combine(Path.GetTempPath(), $"fbc-template-test-{Guid.NewGuid():N}");
         internal string StateDirectory => Path.Combine(RootDirectory, "state");
         internal string PrivateDirectory => Path.Combine(RootDirectory, ".private");
-        internal string DataPath => Path.Combine(RootDirectory, "scenario.json");
+        internal string DataDirectory => Path.Combine(RootDirectory, "data");
         internal AccountStore Store => new(StateDirectory);
 
         internal AppFactory(HttpStatusCode? agentStatus = null)
@@ -303,7 +364,8 @@ public sealed class ApplicationTests
             this.agentStatus = agentStatus;
             AccountInitializer.InitializeAsync(Store, PrivateDirectory, new Uri("https://example.invalid/app"))
                 .GetAwaiter().GetResult();
-            File.WriteAllText(DataPath,
+            Directory.CreateDirectory(DataDirectory);
+            File.WriteAllText(Path.Combine(DataDirectory, "scenario.json"),
                 """{"records":[{"planned":120,"reviewRequired":true,"details":{"source":"public fixture"}}]}""");
         }
 
@@ -327,6 +389,7 @@ public sealed class ApplicationTests
             builder.UseContentRoot(Path.Combine(root, "src", "FbcHackApp.Web"));
             builder.UseEnvironment("Testing");
             builder.UseSetting("APP_STATE_DIRECTORY", StateDirectory);
+            builder.UseSetting("APP_DATA_DIRECTORY", DataDirectory);
             if (agentStatus is not null)
             {
                 builder.UseSetting("APP_FOUNDRY_PROJECT_ENDPOINT",
@@ -335,7 +398,6 @@ public sealed class ApplicationTests
             }
             builder.ConfigureServices(services =>
             {
-                services.Replace(ServiceDescriptor.Singleton(new ScenarioData(DataPath)));
                 services.Replace(ServiceDescriptor.Singleton<TokenCredential>(new TestCredential()));
                 services.AddHttpClient("Foundry").ConfigurePrimaryHttpMessageHandler(
                     () => new AgentHandler(this, agentStatus ?? HttpStatusCode.Forbidden));

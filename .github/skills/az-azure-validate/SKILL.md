@@ -13,7 +13,7 @@ metadata:
 
 Pre-deployment and post-deployment validation gates that ensure Azure
 infrastructure is ready for deployment and correctly provisioned afterward.
-Executed by `az-08-validation` as local-validation or authorized live-validation under the conductor.
+Executed by `az-08-validation` for authorized live-validation; the conductor owns Creation review.
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own demo/evidence, inspect other components read-only and return defects to their owners through the conductor.
 Do not delegate, deploy, rewrite infrastructure/application files or update shared progress.
@@ -33,24 +33,24 @@ do not install shared SDKs or repair PATH from a scenario worker.
 
 ## 1. Pre-Deployment Validation Gates
 
-For a `local-validation` task, distinguish local application/static infrastructure checks from live Azure checks.
-Apply the application skill's [bounded local/cloud quality contract](
-../az-webapp-development/SKILL.md#template-adaptation-and-quality-check-contract).
-Inspect existing application test evidence and rerun only changed/stale relevant checks. Do not require local
-Blob/Key Vault emulators, protected-dataset downloads, custom privacy scanners or a reachable Azure service to
-pass application-local acceptance. Public synthetic fixtures or narrow doubles are sufficient for that boundary.
-Keep cloud privacy/access checks visibly deferred, not passed; they remain required for the affected deployed
-boundary during authorized live-validation. Retain static policy/security checks and real application authorization.
-Reuse matching live evidence rather than repeating broad authentication/subscription probes at every handoff.
-
-For an explicitly selected remote ACR build, local validation covers source/static preparation.
-Record `applicationTests` with `status: "deferred"`, `executionLocation: "acr"` and its reason in
-`local-validation.json`; do not invent test results or require cloud build permission to complete local preparation.
-The existing deployment review must include source upload, registry/image, tests before rollout and build cost.
-Actual tests run in the authorized build environment before app rollout, using the
-[reusable recipe](../../../reusable%20templates/dotnet-hack-app/README.md#cloud-image-build).
-Failed, zero-execution or missing test results still block rollout. This exception defers execution location,
-not policy checks, application coverage or required Azure acceptance.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+The conductor performs one schema/architecture/policy-and-wiring Creation review under stage key
+`local-validation` and file `local-validation.json`, with `executionOwner: "conductor"` and `checksRequired: false`.
+Evidence-backed passed assessments may replace command checks only for requirements, architecture,
+application and Creation review. Do not dispatch a separate local-validation specialist or require local
+mocked/unit/integration/client/UI scenario tests, SDK, Docker or Checkov.
+Compile/policy commands still require real execution evidence. Reuse unchanged component evidence.
+Build the app once on the authorized cloud path or reuse a reviewed unchanged image, then verify after deployment.
+Live-validation depends on deployment and both diagrams; diagram rendering does not block Bicep/application.
+Retain effective deployer/workload access, real Foundry/business/error and explicit network/data acceptance.
+Apply the [delayed-observation exceptions](
+../hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+Do not make log-ingestion latency or a null diagnostic destination selector a global deployment gate.
+Record pending telemetry separately with sourced wait/manual-check instructions and relay `userMessages` in chat.
+Container Apps diagnostic changes can take up to 90 minutes; system logs require a natural platform event.
+Noncritical monitoring observations may remain pending with explicit limitations. Required functional/access
+checks may not be deferred into a passing suitability receipt. Wrong routing, denials and actual failures need repair.
 
 First enforce the [repository resource policy](
 ../hack-builder-workflow/references/allowed-azure-resources.md) against the compiled ARM template:
@@ -60,8 +60,9 @@ This is a local hard gate, not live Azure Policy enforcement. Unresolved regions
 caps and unprovable constrained expressions block the affected deployment.
 Review script-created resources, ownership, authentication and synthetic data separately.
 
-All gates must pass before deployment proceeds. Each gate is a hard stop —
-failure means the deployment cannot continue until the issue is resolved.
+Independent pre-deployment checks must pass before their dependent operation.
+Generated IDs/endpoints, account/image existence and logs are checked after their producer; disclose ordering
+in the deployment review rather than making them circular readiness prerequisites.
 
 > [!CAUTION]
 > **GATE FAILURE POLICY**: A failed required check still blocks its dependent operation.
@@ -87,10 +88,10 @@ Report stale or unknown evidence, denied reads and actual Azure ineligibility di
 ```text
 Gate 1: Authentication    → az login / azd auth status
 Gate 2: Subscription      → correct subscription selected
-Gate 3: Template          → az bicep build + az bicep lint pass
+Gate 3: Template          → compilation, policy and schema/wiring review
 Gate 4: Parameters        → required params resolve to concrete values
 Gate 5: Resource Providers → all needed providers registered
-Gate 6: What-If           → no unexpected destructive changes
+Gate 6: What-If           → semantic review of changes, deletes, RBAC and limitations
 ```
 
 ---
@@ -172,15 +173,11 @@ automatically; use explicit scope for authorized operations after the mismatch i
 # Build main template (transpiles to ARM JSON)
 az bicep build --file generated-scenarios/{project}/infra/main.bicep
 
-# Build all bicep files in the directory
-Get-ChildItem generated-scenarios/{project}/infra -Recurse -Filter "*.bicep" | ForEach-Object {
-    Write-Host "Building: $($_.FullName)"
-    az bicep build --file $_.FullName
-}
 ```
 
 Check the exit code and diagnostics from `az bicep build`; output alone is not a success/failure signal.
-Surface errors and assess warnings explicitly.
+Compile the changed entrypoint and transitive modules once; reuse unchanged evidence.
+Surface errors and assess warnings explicitly. Separate lint execution is optional maintenance, not a receipt gate.
 
 ### Bicep Lint (Best Practice Check)
 

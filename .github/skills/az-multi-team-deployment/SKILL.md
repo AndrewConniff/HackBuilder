@@ -17,6 +17,10 @@ delegating bounded deployment/validation tasks under the
 Reference deployment never uses this manifest. Package authoring may finish
 with all targets `planned`; only requested event rollout requires live success.
 An application URL is required only when the minimum starter includes an app.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse unchanged template/image/component evidence; rerun changed components and each destination's live smoke.
+This never transfers target authority, region/quota evidence or runtime success.
 
 ## Team Rules
 
@@ -86,8 +90,8 @@ in prose, and do not use this manifest to track challenge completion.
    Confirm Azure CLI, azd and available extension contexts match the user-selected
    subscription/tenant and any local default-account instruction. Stop on mismatch.
 2. Read and validate the deployment manifest.
-3. Build, lint, and run what-if for the coach package.
-4. Build and lint the participant package once, then run what-if for every
+3. Reuse current coach compile/policy evidence or compile changed IaC, then review exact-destination what-if.
+4. Reuse current participant compile/policy evidence or compile changed IaC once, then run what-if for every
    distinct participant resource group.
 5. Present one confirmation containing the coach group and all numbered team
    groups.

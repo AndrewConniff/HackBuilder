@@ -148,5 +148,21 @@ def request(root: Path, slug: str, files: dict[str, bytes]) -> dict:
         "businessUnits": units, "services": [], "domains": [],
         "agenticPattern": "ai-decides", "intakeMode": "build",
         "resourceRestrictionProfile": "fbc", "inputPath": "input",
-        "intakeWarnings": warnings,
+        "intakeWarnings": warnings, "targetPlatform": declared_platform(files),
     }
+
+
+def declared_platform(files: dict[str, bytes]) -> str | None:
+    """Read the target platform the intake tool declares in its request files, if any."""
+    for path in sorted(files):
+        if PurePosixPath(path).name not in {"request.json", "scenario_request.json"}:
+            continue
+        try:
+            value = json.loads(files[path].decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if isinstance(value, dict):
+            for key in ("hackType", "targetPlatform"):
+                if isinstance(value.get(key), str) and value[key].strip():
+                    return value[key].strip()
+    return None

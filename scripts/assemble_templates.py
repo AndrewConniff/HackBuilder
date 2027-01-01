@@ -15,21 +15,32 @@ TEMPLATES = ROOT / "reusable templates"
 COMPONENTS = {
     "app": ("dotnet-hack-app", ""),
     "foundation": ("azure-foundation", ""),
+    "agent-foundation": ("azure-foundation", ""),
     "data-loader": ("synthetic-data-loader", "tools/data-loader"),
     "smoke-tests": ("azure-smoke-tests", "tools/smoke-tests"),
     "diagrams": ("foundry-diagrams", "diagram-source"),
+}
+# Agent-only hacks deploy agents.bicep as the azd entry point, without the app foundation.
+AGENT_FOUNDATION_FILES = {
+    "azure.yaml": "azure.yaml",
+    "infra/agents.bicep": "infra/main.bicep",
+    "infra/main.parameters.json": "infra/main.parameters.json",
+    "infra/blocked-regions.json": "infra/blocked-regions.json",
+    "lifecycle.agents.json": "lifecycle.json",
 }
 HOSTED_SETTINGS = (
     "AZURE_CLIENT_ID",
     "APP_ACCOUNTS_BLOB_URI",
     "APP_SESSION_KEYS_BLOB_URI",
-    "APP_DATA_BLOB_URI",
+    "APP_DATA_CONTAINER_URI",
+    "APPLICATIONINSIGHTS_CONNECTION_STRING",
 )
 OPTIONAL_SETTINGS = (
     "APP_FOUNDRY_PROJECT_ENDPOINT",
     "APP_FOUNDRY_AGENT_NAME",
     "APP_PUBLIC_URL",
     "APP_DISPLAY_NAME",
+    "APP_QUEUE_URI",
 )
 SKIP_PARTS = {
     "bin",
@@ -61,6 +72,8 @@ def deployment_settings(source: Path | None) -> dict[str, str]:
     settings = {}
     for key in (*HOSTED_SETTINGS, *OPTIONAL_SETTINGS, "AZURE_STORAGE_BLOB_ENDPOINT"):
         if key in values:
+            if key == "APP_QUEUE_URI" and values[key] == "":
+                continue
             if not isinstance(values[key], str) or not values[key].strip():
                 raise ValueError(f"{key} must be a non-empty string.")
             settings[key] = values[key]
@@ -82,11 +95,33 @@ def deployment_settings(source: Path | None) -> dict[str, str]:
         for key, path in (
             ("APP_ACCOUNTS_BLOB_URI", "app-accounts/accounts.json"),
             ("APP_SESSION_KEYS_BLOB_URI", "app-session-keys/keys.xml"),
-            ("APP_DATA_BLOB_URI", "scenario-data/scenario.json"),
+            ("APP_DATA_CONTAINER_URI", "scenario-data"),
         ):
             settings.setdefault(key, f"{endpoint.rstrip('/')}/{path}")
     if "AZURE_CLIENT_ID" in settings:
         UUID(settings["AZURE_CLIENT_ID"])
+    if "APPLICATIONINSIGHTS_CONNECTION_STRING" in settings:
+        fields = {}
+        for field in settings["APPLICATIONINSIGHTS_CONNECTION_STRING"].rstrip(";").split(";"):
+            key, separator, value = field.partition("=")
+            if not separator or key in fields or key not in {
+                "InstrumentationKey", "IngestionEndpoint", "LiveEndpoint", "ApplicationId"
+            }:
+                raise ValueError("Application Insights outputs must contain only non-secret routing metadata.")
+            fields[key] = value
+        UUID(fields.get("InstrumentationKey", ""))
+        if "IngestionEndpoint" not in fields:
+            raise ValueError("Application Insights routing metadata requires an actual IngestionEndpoint.")
+        if "ApplicationId" in fields:
+            UUID(fields["ApplicationId"])
+        for key in ("IngestionEndpoint", "LiveEndpoint"):
+            if key in fields:
+                uri = urlsplit(fields[key])
+                if (
+                    uri.scheme != "https" or not uri.hostname or uri.username or uri.password
+                    or uri.query or uri.fragment or uri.port not in (None, 443) or uri.path not in ("", "/")
+                ):
+                    raise ValueError("Application Insights routing endpoints must be credential-free HTTPS.")
     for key, value in settings.items():
         if key.endswith("_URI") or key.endswith("_URL") or key == "APP_FOUNDRY_PROJECT_ENDPOINT":
             uri = urlsplit(value)
@@ -142,7 +177,15 @@ def selected_files(components: list[str]) -> list[tuple[Path, Path]]:
                     "README.md",
                 }:
                     continue
-                if component == "foundation" and relative == Path("README.md"):
+                if component == "foundation" and relative in (Path("README.md"), Path("lifecycle.agents.json")):
+                    continue
+                if component == "agent-foundation":
+                    target = AGENT_FOUNDATION_FILES.get(relative.as_posix())
+                    if target:
+                        files.append((file, Path(target)))
+                    continue
+                if component == "foundation" and relative == Path("lifecycle.app.json"):
+                    files.append((file, Path("lifecycle.json")))
                     continue
                 files.append((file, Path(destination) / relative))
     return files

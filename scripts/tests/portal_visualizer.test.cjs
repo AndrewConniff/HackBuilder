@@ -1015,6 +1015,17 @@ test("A file read failure clears the in-progress import status", async () => {
   assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
 });
 
+test("The banner names the hack type, project and current stage", async () => {
+  const item = { ...scenario("running"), hackType: { id: "fbc", name: "FBC - AI Apps (Azure)" } };
+  item.progress.stage = "bicep";
+  const ui = await portal({ items: [item] });
+  assert.equal(ui.get("banner-project").textContent, "No project selected");
+  await ui.choose();
+  assert.equal(ui.get("banner-type").textContent, "FBC - AI Apps (Azure)");
+  assert.equal(ui.get("banner-project").textContent, "Test scenario");
+  assert.equal(ui.get("banner-stage").textContent, "Azure infrastructure - Running");
+});
+
 test("Folder import retains relative paths and requires a reviewed reuse source", async () => {
   const ui = await portal();
   ui.get("import-folder").files = [{
@@ -1832,7 +1843,7 @@ test("Implementation milestones surface incomplete design without changing repor
   await ui.choose();
   for (const card of ui.get("stage-history").children.slice(2)) {
     assert.equal(card.children[2].textContent, "Running");
-    assert.match(card.children.at(-1).textContent, /Architecture and diagrams must be completed/);
+    assert.match(card.children.at(-1).textContent, /Architecture must be completed before implementation/);
   }
   item.stages[0].status = "completed";
   item.stages[1].status = "completed";
@@ -3475,7 +3486,7 @@ test("Deployment review highlights incomplete preparation without repeating comp
   await ui.choose();
   assert.equal(ui.get("deployment-preparation-attention").hidden, false);
   assert.deepEqual(ui.get("deployment-preparation-outcomes").children.map((entry) => entry.textContent),
-    ["Application: failed - Build failed", "Local validation: not reported"]);
+    ["Application: failed - Build failed", "Creation review: not reported"]);
   assert.equal(ui.get("prepare-readiness-action").hidden, true);
   assert.equal(ui.get("deployment-approval-action").hidden, true);
   assert.match(ui.get("next-action").textContent, /all required checks passed/);
@@ -3733,6 +3744,26 @@ function elementText(element) {
   return typeof element === "string" ? element
     : [element.textContent, ...(element.children || []).map(elementText)].join(" ");
 }
+
+test("Readiness lists missing mandatory checks and each blocker's owner and action", async () => {
+  const item = multiAgentScenario();
+  item.workflow.readiness = {
+    deployment: { ready: true, missing: [] },
+    completion: { ready: false, missing: ["live-validation"] },
+    blockers: [{ check: "bicep", owner: "operator", userAction: "az bicep install",
+      evidence: "No <b>compiler</b>" }],
+  };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const host = ui.get("workflow-readiness");
+  assert.equal(host.hidden, false);
+  assert.equal(host.children[0].textContent, "Ready to deploy: Yes");
+  assert.equal(host.children[1].textContent,
+    "Reference complete: No - missing or failed: Test the deployed scenario");
+  assert.equal(host.children[2].children[0].textContent,
+    "Azure infrastructure - owner: operator. Action: az bicep install Evidence: No <b>compiler</b>");
+});
 
 test("A newer architecture restart removes old completion badges and invalidates completed dependents", async () => {
   const item = multiAgentScenario();
@@ -4292,7 +4323,7 @@ test("Deployment experience has one status, one latest update and a clear revali
   assert.match(ui.get("workflow-latest").textContent, /Waiting for the Azure operation result/);
   assert.match(ui.get("workflow-chat-update").textContent, /Latest observed action.*Updating the solution/);
   assert.match(ui.get("workflow-next").textContent, /Work is continuing.*repair or revalidate.*fresh review/);
-  assert.match(elementText(ui.get("workflow-issues")), /Azure infrastructure.*needs revalidation.*Local validation/);
+  assert.match(elementText(ui.get("workflow-issues")), /Azure infrastructure.*needs revalidation.*Creation review/);
   const stage = ui.get("workflow-tasks").children.find(task => task.dataset.taskId === "deployment");
   assert.equal(stage.children[0].children[1].textContent, "In progress");
   assert.match(stage.children[0].children[2].textContent, /Last reported milestone/);
@@ -4788,7 +4819,7 @@ test("Deployment failure waits for a repaired review and a new explicit retry ap
   await ui.refresh();
   assert.equal(ui.get("workflow-approve-deployment").textContent, "Deployment needs repair");
   assert.equal(ui.get("workflow-approve-deployment").disabled, true);
-  assert.match(elementText(ui.get("workflow-tasks")), /repair and revalidate it/);
+  assert.match(elementText(ui.get("workflow-tasks")), /Unchanged approved scope needs no new approval/);
   item.workflow.reviews[0] = { ...item.workflow.reviews[0],
     status: "waiting_for_user", fingerprint: "c".repeat(64), details: {
       ...item.workflow.reviews[0].details, retry: { failure: "Image publication failed.",

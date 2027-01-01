@@ -9,6 +9,7 @@
   --border: var(--colorNeutralStroke1, #d1d1d1);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; color: var(--text); background: var(--canvas); line-height: 1.5; }
 a { color: var(--accent); }
 button, input, textarea { font: inherit; }
@@ -52,9 +53,19 @@ button:disabled, input:disabled, textarea:disabled { opacity: .6; cursor: not-al
 .help-button { padding: .25rem; }
 fluent-tooltip:not(:defined) { display: none; }
 fluent-badge:not(:defined) { padding: .2rem .65rem; border: 1px solid var(--border); border-radius: 1rem; white-space: nowrap; }
-.filter-bar { display: flex; align-items: flex-end; gap: 1rem; }
-.filter-bar > div { flex: 1; max-width: 32rem; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; max-width: none; }
+.filter-bar > div { flex: 1 1 12rem; max-width: 28rem; }
 .filter-bar label { margin-top: 1.25rem; }
+select { display: block; width: 100%; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: .25rem;
+  background: var(--surface); color: var(--text); font: inherit; }
+.sort-button { background: none; border: 0; margin: 0; padding: 0; font-weight: 600; }
+.view-button { margin: 0; padding: .25rem .75rem; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+.pager button { margin: 0; }
+.record-panel { border: 1px solid var(--accent); border-radius: .5rem; padding: 1rem; margin-block: 1rem; }
+.record-fields { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .35rem 1rem; margin: 0; }
+.record-fields dt { font-weight: 600; }
+.record-fields dd { margin: 0; overflow-wrap: anywhere; }
 .notice { border-left: 4px solid var(--accent); padding: 1rem; margin-block: 1rem; background: var(--surface); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .skip { position: absolute; left: -10000px; }
@@ -81,6 +92,7 @@ pre, .agent-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
   .card { padding: 1rem; }
   .filter-bar { flex-wrap: wrap; }
   .filter-bar > div { flex-basis: 100%; }
+  .record-fields { grid-template-columns: 1fr; }
   .page-heading { flex-wrap: wrap; }
 }
 @media (prefers-color-scheme: dark) {

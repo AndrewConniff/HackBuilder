@@ -78,10 +78,20 @@ Deployment consent does not approve suitability. Suitability does not authorize 
 The conductor delegates bounded native specialist tasks through existing skills in the same conversation.
 Only conductor exposes Copilot-native `task` and scoped portal startup/status hooks.
 Seven hidden specialists plus compatible HackCreator have no delegation tools or model pins.
+Use the operator-configured high-capability authoring model consistently; do not claim host configuration changed.
+Apply the [reusable support and creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 No nested conductor or CLI workers are permitted; Local-only `agents` allowlists are not Copilot security.
 Exactly three normal approval gates: Azure deployment scope, functional suitability and GitHub publication.
 Complete imported input has no routine brief/architecture/challenge approval.
 Missing requirements, actual permissions and policy conflicts still stop affected work.
+For a definition-only repair, an explicit `externalAgentVersionUpdate`/`retainedImage` deployment review
+permits zero image builds/uploads and at most one externally verified immutable version creation.
+The root guard invokes the scenario-owned strict verifier at review creation, every review/decision check
+and completion. Bind the exact definition body, original build/image/initializer proof, declared source changes
+and actual returned version before the version-only azd update. Never relabel the retained image as a new build.
+The completed current deployment receipt must match the new review; archive earlier receipts byte-for-byte
+before replacing the active receipt. The build helper rejects this mode even when `remoteBuild` is also supplied.
 After actual suitability approval, serial composition runs automatically; manual HackCreator remains supported.
 The portal opens real VS Code conversations and displays agent-authored reports.
 It never calls a model endpoint itself.
@@ -369,8 +379,10 @@ Late source selection adds an explicit reviewed-selection step before confirmati
 
 ### Reference implementation and deployment
 
-The conductor delegates requirements -> architecture -> diagrams -> bicep/application -> local-validation.
-Bicep/application may run in parallel only after completed design/diagrams and with disjoint writable paths.
+The conductor delegates requirements -> architecture -> bicep/application, then owns Creation review directly
+under compatibility key `local-validation` and file `local-validation.json`.
+Bicep/application may run in parallel after architecture completes and with disjoint writable paths.
+Diagrams independently follows architecture; both final images finish before live-validation/review.
 Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts and returns shared wiring proposals.
 The conductor serializes integration and shared progress; validation owns demo/evidence and returns component defects.
 It reuses valid existing observations and actual same-scenario authorization.
@@ -754,8 +766,9 @@ Only the conductor updates workflow/progress; specialists return results without
 The dependency graph is:
 
 ```text
-requirements -> architecture -> diagrams -> [bicep + application] -> local-validation
--> deployment -> live-validation -> review
+requirements -> architecture -> [bicep + application] -> Creation review (local-validation) -> deployment
+architecture -> diagrams
+[deployment + diagrams] -> live-validation -> review
 hack-content -> hack-starter -> hack-coach -> hack-validation
 -> publication
 ```
@@ -807,13 +820,23 @@ python scripts\agent_workflow.py <slug> check-decision <kind>
 `start` returns agent/skills/inputs/intakePath/writablePaths/stopRules/inputFingerprint/resultShape for the native task.
 Its `running` state only reserves a prepared contract; independently observe actual native invocation.
 `finish` validates completed/blocked/failed status, summary, artifacts within the stage's owned relative paths,
-nonempty successful `{name, command, exitCode}` checks (integer exitCode), string limitations
+successful `{name, command, exitCode}` checks (integer exitCode), string limitations
 and nextAction for blocked/failed results. It checks current input/prerequisite fingerprints held in state,
 not invented result fingerprint fields. The conductor inspects actual artifacts/results, not just the returned claim.
-Reopen only the affected component and stale dependents; material design changes reopen architecture/diagrams first.
+Requirements, architecture, application and Creation review may replace command checks with evidence-backed
+`assessments: [{name, status: "passed", summary}]`. Other stages need actual execution checks.
+`local-validation` has `executionOwner: "conductor"` and `checksRequired: false`; no validation subagent is dispatched.
+Perform one schema/architecture/policy-and-wiring review without local scenario tests or mandatory SDK/Docker/Checkov.
+Build once on the authorized cloud path or reuse a reviewed unchanged image and verify after deployment.
+Reopen only affected components; material changes repair architecture before implementation and diagrams before review.
 Tracking a graph does not authorize a pre-suitability package plan.
 
 Deployment decision binds reference+policy; publication binds current packages+policy.
+Deployment fingerprints exclude diagram images; live suitability still includes both images.
+A returned task failure alone does not revoke unchanged reviewed authority.
+After Creation review of affected repairs, reuse current same-scope consent.
+Changed scope/security/cost/targets, infrastructure or explicit review artifacts require exact current consent,
+as does a newly supplied explicit retry review; retain failures, denials, stops and stale guards.
 Suitability retains the existing snapshot/approve guard.
 Review JSON includes title, summary, details and relative artifacts.
 Deployment details directly include account/tenantId/subscriptionId/resourceGroup/region,
@@ -828,6 +851,13 @@ These are audit guards, not authenticated proof, filesystem isolation or cloud a
 Completed `deployment-result.json` is immutable; live validation may propose summary changes to the conductor
 but does not rewrite deployment evidence.
 Only the immutable result belongs in completed deployment artifacts; do not hash the evolving summary into that receipt.
+An explicit `details.continuedBuild` permits only reuse of the original successful image for a corrected app update.
+The remote-build helper rejects both planning and execution for continuation or reuse-only reviews.
+Completion retains the original `remoteBuild` receipt and requires `support` and `image` records from the current lifecycle.
+The owned infrastructure verifier checks the exact original approval, run, digest, upload bytes and initializer;
+only explicitly reviewed, non-uploaded Creation metadata may differ.
+The image records the current review/source fingerprints separately, never by relabelling the original build.
+Ordinary builds retain exact current-review/source checks. Changed infrastructure still needs current scoped authority.
 Publication returns `result.publication` with `status: "published"`, exact reviewed GitHub URL and branch,
 plus nonempty successful gh/git checks. Save the result only in portal state: no reference/package artifact
 or `publication-result.json` in the scenario, because that would invalidate approval/package receipts.
@@ -885,9 +915,7 @@ Composition persists `packages\validation\local-checks.json` with real command n
 Required check names are:
 
 ```text
-coach-bicep-build       coach-bicep-lint       participant-bicep-build
-participant-bicep-lint  coach-build            coach-tests
-coach-script-guards    starter-status         package-boundaries
+coach-bicep-build       participant-bicep-build  package-boundaries
 skillable              release-archives
 skillable-arm-learner   skillable-arm-reference  skillable-delivery
 ```
@@ -1073,7 +1101,8 @@ Both installers accept `-Profile` for deployment, authoring, validation, diagram
 or full diagnostics.
 Only selected Python package requirements are installed; stderr diagnostics are not parsed as JSON stdout.
 Use the [portable contract](PREREQUISITES.md#portable-per-scenario-deployment-contract) for generated instructions.
-Selected ACR builds execute application tests before rollout without requiring local SDK/Docker/Node installations.
+Authorized cloud builds compile/publish the app once without local SDK/Docker/Node scenario gates,
+or reuse the reviewed unchanged image. Existing local test suites remain optional maintenance utilities.
 The existing deployment review covers source upload/build scope and cost; it is not a fourth approval gate.
 
 ### Azure identity and readiness
@@ -1251,8 +1280,9 @@ python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package
 ```
 
 For generated packages, run the validator with package path and canonical industry:
-use its `--help` for the actual CLI, then run relevant Bicep builds/lints,
-application builds/tests, script guards and package-boundary/release checks.
+use its `--help` for the actual CLI, then compile both audience IaC projects and run actual
+policy/package-boundary/release/Skillable checks. Inspect omissions, inventory and publish sanitization;
+no mandatory coach app/unit/integration/client/UI tests, script-guard suites or separate lint receipts.
 Persist exact commands and results before recording the package receipt.
 No Azure deployment is needed simply to rerun composition's local checks.
 

@@ -69,11 +69,13 @@
 - [ ] Learner pages contain no coach answers or completed implementation.
 - [ ] Neither root contains secrets, credentials, tenant details, subscription
       IDs, deployed endpoints, customer data, or local paths.
-- [ ] Screenshots are present, current, sanitized, and use meaningful alt text.
+- [ ] Any included screenshots are current, sanitized and use meaningful alt text; representative workflow evidence
+      does not require every Azure blade.
 - [ ] External links are descriptive and verified.
 - [ ] Internal links resolve with exact path capitalization.
-- [ ] Learner challenge pages and media are byte-for-byte identical in the coach
-      root.
+- [ ] Coach challenge pages follow `assets/coach-page.template.md` and are not
+      copies of the learner pages.
+- [ ] Learner media is byte-for-byte identical in the coach root.
 - [ ] Learner and coach `Allfiles/` payloads are byte-for-byte identical.
 - [ ] A repository license is copied only when its use is approved.
 - [ ] No progress-tracking or challenge-checklist application was introduced.
@@ -94,7 +96,8 @@ The deployment checks below apply only after a separate explicit rollout request
 - [ ] Provided support apps and data paths work without falsely reporting incomplete agent exercises as complete.
 - [ ] Challenger assets omit completed assigned agent exercises and coach credentials.
 - [ ] Coach assets include the sanitized full solution, dependencies, configuration and RBAC.
-- [ ] Local tests cover both deployment wrappers and initializers, including native-command failures.
+- [ ] Static wrapper/initializer review covers complete inventory, ordering, failures and publish sanitization.
+      No mandatory local mocked/unit/integration/client/UI scenario-test gates or separate lint receipts.
 - [ ] Each audience manifest lists all of its deployment dependencies.
 - [ ] Both instruction folders match their source roots byte for byte.
 - [ ] Challenger instructions include all four pages with no coach guide.
@@ -103,6 +106,8 @@ The deployment checks below apply only after a separate explicit rollout request
 - [ ] Coach content is described as publicly accessible; no credentials or private evidence are published.
 - [ ] The destination choice and any existing-repository overwrite scope have explicit user confirmation.
 - [ ] `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery` have real passing command evidence.
+- [ ] `coach-bicep-build`, `participant-bicep-build`, `package-boundaries`, `skillable` and `release-archives`
+      complete the eight required command checks with actual execution evidence.
 - [ ] Local-only checks are not represented as a successful Skillable Studio deployment.
 
 ### Separately authorized rollout

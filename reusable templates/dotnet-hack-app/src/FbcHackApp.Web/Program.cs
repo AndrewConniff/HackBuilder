@@ -2,11 +2,13 @@ using System.Security.Claims;
 using Azure.Core;
 using Azure.Identity;
 using Azure.Storage.Blobs;
+using Azure.Storage.Queues;
 using FbcHackApp.Web.Security;
 using FbcHackApp.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.OpenTelemetry;
 
 var initialize = args.Contains("--initialize-accounts", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--initialize-accounts").ToArray());
@@ -45,12 +47,30 @@ if (initialize)
     return;
 }
 
+var telemetryConnection = builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+if (!local && string.IsNullOrWhiteSpace(telemetryConnection))
+    throw new InvalidOperationException("APPLICATIONINSIGHTS_CONNECTION_STRING is required for hosted telemetry.");
+if (!string.IsNullOrWhiteSpace(telemetryConnection))
+    builder.UseMicrosoftOpenTelemetry(options =>
+    {
+        options.Exporters = ExportTarget.AzureMonitor;
+        options.AzureMonitor.ConnectionString = telemetryConnection;
+        options.AzureMonitor.Credential = credential ?? new AzureCliCredential();
+        options.AzureMonitor.DisableOfflineStorage = true;
+    });
+
 _ = await accounts.ReadAsync();
-var data = local
-    ? new ScenarioData(Path.Combine(builder.Environment.ContentRootPath, "SampleData", "scenario.json"))
-    : new ScenarioData(new BlobClient(
-        HostedSettings.BlobUri(builder.Configuration, "APP_DATA_BLOB_URI"), credential!));
-builder.Services.AddSingleton(data);
+var dataDirectory = Path.GetFullPath(
+    builder.Configuration["APP_DATA_DIRECTORY"] ?? "SampleData", builder.Environment.ContentRootPath);
+IDataSource source = local
+    ? new LocalDataSource(dataDirectory)
+    : new BlobDataSource(new BlobContainerClient(
+        HostedSettings.ContainerUri(builder.Configuration, "APP_DATA_CONTAINER_URI"), credential!));
+var queue = string.IsNullOrWhiteSpace(builder.Configuration["APP_QUEUE_URI"])
+    ? null
+    : new QueueDataSource(new QueueClient(HostedSettings.ContainerUri(builder.Configuration, "APP_QUEUE_URI"),
+        credential ?? new AzureCliCredential()));
+builder.Services.AddSingleton(new DataCatalog(source, queue));
 builder.Services.AddSingleton<TokenCredential>(credential ?? new AzureCliCredential());
 builder.Services.AddHttpClient("Foundry", client => client.Timeout = TimeSpan.FromSeconds(90))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -110,11 +130,36 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapGet("/scenario-data", async (ScenarioData source, HttpContext context, CancellationToken cancellationToken) =>
+var api = app.MapGroup("/api/datasets").RequireAuthorization().AddEndpointFilter(async (context, next) =>
 {
-    context.Response.Headers.CacheControl = "no-store";
-    return TypedResults.Json(await source.ReadAsync(cancellationToken));
-}).RequireAuthorization();
+    context.HttpContext.Response.Headers.CacheControl = "no-store";
+    return await next(context);
+});
+api.MapGet("", async (DataCatalog catalog, CancellationToken cancellationToken) =>
+    TypedResults.Json((await catalog.ListAsync(cancellationToken)).Select(set => new
+    {
+        set.Id, set.Name, set.Source, set.Kind, set.Columns, set.KeyColumn, set.Error, Count = set.Rows.Count,
+    })));
+api.MapGet("/{id}", async Task<IResult> (string id, DataCatalog catalog, CancellationToken cancellationToken,
+    string? q = null, string? sort = null, bool desc = false, int page = 1, int pageSize = 25) =>
+{
+    var set = await catalog.FindAsync(id, cancellationToken);
+    if (set is null)
+        return Results.NotFound();
+    var rows = set.Kind == DataKind.Table ? DataCatalog.Query(set, q, sort, desc, page, pageSize) : null;
+    return Results.Json(new
+    {
+        set.Id, set.Name, set.Source, set.Kind, set.Columns, set.KeyColumn, set.Document, set.Text, set.Size,
+        set.Error, Data = rows,
+    });
+});
+api.MapGet("/{id}/record", async Task<IResult> (string id, string key, DataCatalog catalog,
+    CancellationToken cancellationToken) =>
+{
+    var set = await catalog.FindAsync(id, cancellationToken);
+    var row = set is null ? null : DataCatalog.Record(set, key);
+    return row is null ? Results.NotFound() : Results.Json(new { set!.Id, set.Name, set.KeyColumn, row.Key, row.Values });
+});
 app.MapRazorPages();
 app.Run();
 

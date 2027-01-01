@@ -1,4 +1,4 @@
-"""Prepare or execute the reviewed ACR build/test step; never provision resources or roll out the app."""
+"""Prepare or execute the reviewed ACR image build; never provision resources or roll out the app."""
 
 from __future__ import annotations
 
@@ -21,6 +21,10 @@ def build(root: Path, slug: str, execute: bool = False) -> dict:
         else agent_workflow.current_review(root, slug, "deployment")
     )
     details = review["details"]
+    if "externalAgentVersionUpdate" in details or "retainedImage" in details:
+        raise ValueError("An external agent-version review cannot plan or submit an image build or source upload.")
+    if "reusedBuild" in details or "continuedBuild" in details:
+        raise ValueError("A reuse-only or continuation review cannot schedule or plan another image build.")
     scope = agent_workflow.remote_build_scope(details)
     if not re.fullmatch(r"[a-zA-Z0-9]{5,50}", scope["registry"]):
         raise ValueError("Review a valid ACR registry name.")
@@ -48,7 +52,7 @@ def build(root: Path, slug: str, execute: bool = False) -> dict:
         command[0] = executable
         result = subprocess.run(command, cwd=scenario, timeout=1860, check=False)
         if result.returncode:
-            raise ValueError(f"Remote build/tests failed with exit code {result.returncode}; do not roll out the app.")
+            raise ValueError(f"Remote build failed with exit code {result.returncode}; do not roll out the app.")
         if evidence["sourceFingerprint"] != agent_workflow.digest(
             agent_workflow.hashes(scenario, agent_workflow.REMOTE_BUILD_INPUTS)
         ):

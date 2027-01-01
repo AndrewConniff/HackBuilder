@@ -6,41 +6,52 @@
     <div><p class="eyebrow">Business workspace</p><h1>Scenario workspace</h1></div>
     <fluent-badge appearance="tint" color="brand">Synthetic data</fluent-badge>
 </div>
-<p>Review the records, find an item, or ask the agent for help.
+<p>Browse the records, look up one item, or ask the agent for help.
     Signed in as <strong>@User.Identity?.Name</strong>.</p>
-<p class="muted">Reusable application foundation. Adapt these views and terms to the actual business scenario.</p>
 <div class="summary-grid" aria-label="Workspace summary">
     <article class="card metric">
         <img class="icon" src="~/lib/fluentui/icons/document_24_regular.svg" width="24" height="24" alt="" />
-        <h2>Scenario records</h2><strong id="record-count">Not loaded</strong><p>Items available in this workspace</p>
+        <h2>Datasets</h2><strong id="dataset-count">Not loaded</strong><p>Files and tables in this workspace</p>
     </article>
     <article class="card metric">
-        <img class="icon" src="~/lib/fluentui/icons/search_24_regular.svg" width="24" height="24" alt="" />
-        <h2>Matching records</h2><strong id="match-count">Not loaded</strong><p>Items matching your current search</p>
+        <img class="icon" src="~/lib/fluentui/icons/table_24_regular.svg" width="24" height="24" alt="" />
+        <h2>Records</h2><strong id="record-count">Not loaded</strong><p>Rows in the selected dataset</p>
     </article>
     <article class="card">
         <h2>Need an explanation?</h2><p>Ask a question using the same synthetic records you can see here.</p>
-        <a class="action-link" asp-page="/Agent">Ask the agent</a>
+        <a class="action-link" id="ask-link" asp-page="/Agent">Ask the agent</a>
     </article>
 </div>
 <section class="card" aria-labelledby="data-heading" id="scenario-data">
     <div class="section-heading">
-        <h2 id="data-heading">Scenario records</h2>
-        <button type="button" class="help-button" id="data-help" aria-label="About scenario records"
+        <h2 id="data-heading">Scenario data</h2>
+        <button type="button" class="help-button" id="data-help" aria-label="About scenario data"
                 aria-describedby="data-help-tooltip"
-                title="Search matches any field. Open Details to inspect a complete record.">
+                title="Choose a dataset, search any field, sort by a column, or look up one record by its ID.">
             <img class="icon" src="~/lib/fluentui/icons/info_24_regular.svg" width="24" height="24" alt="" /></button>
-        <fluent-tooltip id="data-help-tooltip" anchor="data-help">Search matches any field, including nested values.
-            Open Details to inspect a complete record.</fluent-tooltip>
+        <fluent-tooltip id="data-help-tooltip" anchor="data-help">Choose a dataset, search any field, sort by a
+            column, or look up one record by its ID.</fluent-tooltip>
     </div>
     <div class="filter-bar">
-        <div><label for="record-search">Find a record</label>
-            <input id="record-search" type="search" placeholder="Search any field" disabled
-                   aria-describedby="search-help" /></div>
-        <fluent-button id="clear-search" appearance="secondary" disabled>Clear search</fluent-button>
+        <div><label for="dataset">Dataset</label><select id="dataset" disabled></select></div>
+        <div><label for="record-search">Search</label>
+            <input id="record-search" type="search" placeholder="Search any field" disabled /></div>
+        <div><label for="page-size">Rows per page</label>
+            <select id="page-size" disabled>
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select></div>
     </div>
-    <p class="muted" id="search-help">Search only filters this view. It does not change the stored records.</p>
+    <form id="lookup-form" class="filter-bar" hidden>
+        <div><label for="record-key" id="record-key-label">Look up a record</label>
+            <input id="record-key" autocomplete="off" required /></div>
+        <button type="submit">Look up</button>
+    </form>
     <p id="data-status" role="status">Loading scenario data...</p>
+    <div id="record-detail" class="record-panel" hidden aria-live="polite"></div>
     <div id="data-output" class="data-output" tabindex="0" role="region" aria-label="Scenario data"></div>
-    <noscript>Enable JavaScript to display these records, or <a href="/scenario-data">open the authenticated JSON</a>.</noscript>
+    <nav id="pager" class="pager" aria-label="Table pages" hidden></nav>
+    <noscript>Enable JavaScript to display these records.</noscript>
 </section>

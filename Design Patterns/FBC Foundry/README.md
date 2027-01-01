@@ -22,7 +22,7 @@ Architecture refines those same rows with exact resources and dependencies; do n
 | Asset | Reuse | Evidence status |
 | --- | --- | --- |
 | [.NET business app][app] | Fluent cards/icons/navigation, records, login and connected agent | Locally tested component |
-| [Foundation Bicep/azd][foundation] | Private Blob, app identity, ACR and scoped roles | Locally tested component |
+| [Foundation Bicep/azd][foundation] | Common Storage/viewer/monitoring/identity support | Local evidence only |
 | [Foundry adapter][invocation] | Real agent request path and explicit errors | Locally tested component |
 | [Fixture loader][loader] | Selected JSON/CSV preparation, with Azure upload guidance | Locally tested component |
 | [Small Azure smoke pack][smoke] | Exact-target checks; plan-only by default | Locally tested component |
@@ -54,11 +54,16 @@ The policy's [separate author-validation networking capability][author-networkin
 a default prerequisite or permission to create management VMs/Bastion/VPNs.
 Never copy author-only infrastructure into learner or coach delivery assets.
 
-Keep local checks small: source/build correctness, compiled policy constraints and representative app/data behavior.
-Do not recreate Azure security locally. Verify deployed managed identity, authorized data access and expected
+Apply the [reusable support and creation contract][creation].
+Use Storage JSON/CSV, the shared authenticated viewer and workspace App Insights/Log Analytics with scoped RBAC.
+Coach/reference mainly adds the Foundry model/project/agent configuration; learners get common support and
+a Foundry account and create their own projects/agents.
+Keep one conductor Creation review of schema/architecture/policy and wiring; no local scenario-test gates.
+Build once on the authorized cloud path or reuse a reviewed unchanged image. Do not recreate Azure locally.
+Verify deployed managed identity, authorized data access and expected
 denials in Azure after the applicable authorization and deployment.
 Record unrun cloud checks as deferred, never passed; reuse unchanged evidence within its actual scope.
-Choose local or remote build/test execution explicitly and list only the dependencies that path needs.
+Record template/image versions and only the selected host's dependencies; every new destination needs live smoke.
 
 [policy]: ../../.github/skills/hack-builder-workflow/references/allowed-azure-resources.md
 [constraints]: ../../.github/skills/hack-builder-workflow/assets/allowed-azure-resources.json
@@ -73,3 +78,4 @@ Choose local or remote build/test execution explicitly and list only the depende
 [assembly]: ../../reusable%20templates/README.md#assemble-selected-components
 [app-contract]: ../../.github/skills/az-webapp-development/SKILL.md#template-adaptation-and-quality-check-contract
 [author-networking]: ../../.github/skills/hack-builder-workflow/references/allowed-azure-resources.md
+[creation]: ../../.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract

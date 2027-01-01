@@ -109,6 +109,7 @@ REQUIRED_SKILL_FILES = (
     "references/skillable-deployment-package.md",
     "assets/industry-catalog.json",
     "assets/challenge-page.template.md",
+    "assets/coach-page.template.md",
     "assets/finale-page.template.md",
     "assets/nextsteps.template.MD",
     "assets/deploy-skillable.template.ps1",
@@ -569,11 +570,8 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
         modules.add(module)
         scenarios.add(scenario)
         total_minutes += duration
-        coach_copy = coach_instructions / page.name
-        if not coach_copy.is_file():
-            add_error(errors, f"Missing coach copy {coach_copy}.")
-        elif sha256(page) != sha256(coach_copy):
-            add_error(errors, f"Coach challenge copy differs: {page.name}")
+        if not (coach_instructions / page.name).is_file():
+            add_error(errors, f"Missing coach fast-track page {coach_instructions / page.name}.")
 
     bonus_page = learner_instructions / EXPECTED_CHALLENGE_FILES[-1]
     if bonus_page.is_file():
@@ -604,7 +602,7 @@ def validate_package(packages_root: Path, industry: str) -> list[str]:
     coach_pages = sorted(path.name for path in coach_instructions.glob("[0-9][0-9]-*.md"))
     expected_coach_pages = sorted((*EXPECTED_CHALLENGE_FILES, "99-finale.md"))
     if coach_pages != expected_coach_pages:
-        add_error(errors, f"{coach_instructions} must contain four challenge copies and only one Finale page.")
+        add_error(errors, f"{coach_instructions} must contain four fast-track pages and only one Finale page.")
 
     learner_resources = learner_root / "resources.md"
     coach_resources = coach_root / "resources.md"

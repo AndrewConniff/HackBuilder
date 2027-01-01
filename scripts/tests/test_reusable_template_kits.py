@@ -31,6 +31,62 @@ def load_script(name: str, relative: str) -> ModuleType:
 loader = load_script("fixture_template", "synthetic-data-loader/prepare_data.py")
 smoke = load_script("smoke_template", "azure-smoke-tests/smoke.py")
 shells = load_script("office_template", "m365-document-shells/build_shells.py")
+foundation = load_script("foundation_export", "azure-foundation/export.py")
+
+
+class FoundationExportTests(unittest.TestCase):
+    def test_delivery_is_derived_without_mutating_reference_or_completing_learner_exercises(self):
+        source = {
+            "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+            "variables": {"tags": {"SecurityControl": "Ignore", "purpose": "viewer"}},
+            "metadata": {"_generator": {"templateHash": "source-only-hash"}},
+            "parameters": {
+                "foundryProjectEndpoint": {"type": "string", "defaultValue": ""},
+                "foundryAgentName": {"type": "string", "defaultValue": ""},
+                "imageDigest": {"type": "string"},
+            },
+            "resources": [{"tags": "[variables('tags')]"}],
+        }
+        reference = foundation.select_audience(source, "reference", "viewer")
+        learner = foundation.select_audience(source, "learner", "viewer")
+        self.assertEqual("Ignore", source["variables"]["tags"]["SecurityControl"])
+        self.assertEqual("Ignore", reference["variables"]["tags"]["SecurityControl"])
+        self.assertEqual({"purpose": "viewer"}, learner["variables"]["tags"])
+        self.assertEqual([""], learner["parameters"]["foundryAgentName"]["allowedValues"])
+        self.assertNotIn("_generator", learner["metadata"])
+        self.assertNotIn("defaultValue", learner["parameters"]["imageDigest"])
+        with self.assertRaises(ValueError):
+            foundation.select_audience(source, "learner", "coach")
+
+    def test_delivery_rejects_unproven_tags_or_linked_templates(self):
+        for resource in ({"tags": "[parameters('tags')]"}, {"properties": {"templateLink": {"uri": "external"}}}):
+            source = {
+                "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                "resources": [resource],
+            }
+            with self.assertRaises(ValueError):
+                foundation.select_audience(source, "coach", "foundation")
+
+    def test_failed_policy_does_not_leave_a_delivery_artifact(self):
+        source = {
+            "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+            "resources": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "delivery.json"
+            with (
+                patch.object(foundation.shutil, "which", return_value="az"),
+                patch.object(
+                    foundation.subprocess, "run",
+                    side_effect=[
+                        subprocess.CompletedProcess(["az"], 0, json.dumps(source), ""),
+                        subprocess.CalledProcessError(1, ["resource_policy.py"]),
+                    ],
+                ),
+                self.assertRaises(subprocess.CalledProcessError),
+            ):
+                foundation.export_template("coach", "foundation", output, ROOT / "scripts" / "resource_policy.py")
+            self.assertFalse(output.exists())
 
 
 class FixtureTemplateTests(unittest.TestCase):

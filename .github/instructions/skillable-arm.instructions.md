@@ -78,7 +78,7 @@ Read the actual rule on every new authoring task and report missing or changed s
 These branches also require a permitted group, including model deployments and plans.
 Do not impose a blanket non-`global` rule on branches that do not contain that condition;
 in particular, preserve supported Communication Services metadata locations.
-The FBC-approved workload region remains independently required.
+The region is chosen at deployment and must not be blocked for the template.
 
 The ACP permits these model names with the following `sku.capacity` ceilings:
 
@@ -114,7 +114,7 @@ and is not authorization to ship policy administration or unrestricted role assi
 - The ACP's 100-unit ceiling for some models does not override FBC's 50,000-TPM maximum
   or its unresolved exact-version and conversion requirements.
 - A non-`global` location is not permission to use any Azure region.
-  Retain FBC's approved workload region and verify current target availability and quota separately.
+  Take a `region` parameter and refuse the template's blocked regions.
 - Broad ACP parent allowances do not replace FBC's tighter settings: storage SKU/count/TLS,
   Container Apps compute/replicas, Search replicas/partitions, Cosmos mode/throughput,
   vault security, monitoring retention/caps, registry authentication and least-privilege roles.

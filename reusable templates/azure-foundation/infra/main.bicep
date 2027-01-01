@@ -9,13 +9,28 @@ param environmentName string
 @minLength(1)
 param deployerPrincipalId string
 
-@description('Region fixed by the current FBC reference resource policy.')
-var location = 'westus3'
+@description('Names of genuinely required external secrets. Empty means no Key Vault; never list Azure service keys.')
+param requiredSecretNames string[] = []
+
+@description('Add a Storage Queue on the same account only when the scenario has events.')
+param includeQueue bool = false
+
+@description('Basic by default; Standard when many learners push large images.')
+@allowed(['Basic', 'Standard'])
+param registrySku string = 'Basic'
+
+@description('Azure region to deploy to. Regions listed in blocked-regions.json are refused.')
+@metadata({ azd: { type: 'location' } })
+param region string
+
+@description('Regions where at least one resource or model in this hack is not available.')
+var blockedRegions = loadJsonContent('blocked-regions.json')
+var location = contains(blockedRegions, toLower(region)) ? fail('This hack cannot be deployed to ${region}. Blocked regions: ${join(blockedRegions, ', ')}') : toLower(region)
 
 @description('One stable suffix for resources in the destination group.')
 var suffix = uniqueString(resourceGroup().id)
 
-@description('Reference-only tags. Remove SecurityControl when producing delivery ARM.')
+@description('Reference-only tags. The export helper removes only SecurityControl for portable delivery.')
 var tags = {
   SecurityControl: 'Ignore'
   'azd-env-name': environmentName
@@ -44,6 +59,9 @@ resource storage 'Microsoft.Storage/storageAccounts@2025-06-01' = {
   location: location
   tags: tags
   kind: 'StorageV2'
+  identity: {
+    type: 'SystemAssigned'
+  }
   sku: {
     name: 'Standard_LRS'
   }
@@ -70,6 +88,27 @@ resource dataContainer 'Microsoft.Storage/storageAccounts/blobServices/container
   }
 }
 
+resource queues 'Microsoft.Storage/storageAccounts/queueServices@2025-06-01' = if (includeQueue) {
+  parent: storage
+  name: 'default'
+}
+
+resource eventQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@2025-06-01' = if (includeQueue) {
+  parent: queues
+  name: 'scenario-events'
+}
+
+// Storage Queue Data Reader lets the viewer peek without removing messages.
+resource appQueue 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeQueue) {
+  name: guid('scenario-events', identity.id, '19e7f393-937e-4f77-808e-94535e297925')
+  scope: eventQueue
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '19e7f393-937e-4f77-808e-94535e297925')
+  }
+}
+
 resource accountsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-06-01' = {
   parent: blobs
   name: 'app-accounts'
@@ -90,13 +129,187 @@ resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
   name: 'acr${suffix}'
   location: location
   tags: tags
+  identity: {
+    type: 'SystemAssigned'
+  }
   sku: {
-    name: 'Basic'
+    name: registrySku
   }
   properties: {
     adminUserEnabled: false
     anonymousPullEnabled: false
     roleAssignmentMode: 'LegacyRegistryPermissions'
+  }
+}
+
+resource workspace 'Microsoft.OperationalInsights/workspaces@2025-07-01' = {
+  name: 'log-${suffix}'
+  location: location
+  tags: tags
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+    workspaceCapping: {
+      dailyQuotaGb: 1
+    }
+    features: {
+      disableLocalAuth: true
+    }
+  }
+}
+
+resource insights 'Microsoft.Insights/components@2020-02-02' = {
+  name: 'appi-${suffix}'
+  location: location
+  tags: tags
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: workspace.id
+    DisableLocalAuth: true
+    RetentionInDays: 30
+  }
+}
+
+resource appEnvironment 'Microsoft.App/managedEnvironments@2025-07-01' = {
+  name: 'cae-${suffix}'
+  location: location
+  tags: tags
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    appLogsConfiguration: {
+      destination: 'azure-monitor'
+    }
+    workloadProfiles: [
+      {
+        name: 'Consumption'
+        workloadProfileType: 'Consumption'
+      }
+    ]
+  }
+}
+
+resource platformLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'container-apps-workspace'
+  scope: appEnvironment
+  properties: {
+    workspaceId: resourceId('Microsoft.OperationalInsights/workspaces', workspace.name)
+    logAnalyticsDestinationType: 'Dedicated'
+    logs: [
+      {
+        category: 'ContainerAppConsoleLogs'
+        enabled: true
+      }
+      {
+        category: 'ContainerAppSystemLogs'
+        enabled: true
+      }
+    ]
+  }
+}
+
+resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
+  name: 'ai-${suffix}'
+  location: location
+  tags: tags
+  kind: 'AIServices'
+  sku: {
+    name: 'S0'
+  }
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    customSubDomainName: 'ai-${suffix}'
+    allowProjectManagement: true
+    disableLocalAuth: true
+  }
+}
+
+resource vault 'Microsoft.KeyVault/vaults@2025-05-01' = if (!empty(requiredSecretNames)) {
+  name: 'kv-${suffix}'
+  location: location
+  tags: tags
+  properties: {
+    tenantId: tenant().tenantId
+    sku: {
+      family: 'A'
+      name: 'standard'
+    }
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 7
+    enablePurgeProtection: false
+    enabledForDeployment: false
+    enabledForDiskEncryption: false
+    enabledForTemplateDeployment: false
+  }
+}
+
+resource appTelemetry 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(insights.id, identity.id, '3913510d-42f4-4e42-8a64-420c390055eb')
+  scope: insights
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')
+  }
+}
+
+resource userLogs 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(workspace.id, deployerPrincipalId, '73c42c96-874c-492b-b04d-ab87d138a893')
+  scope: workspace
+  properties: {
+    principalId: deployerPrincipalId
+    principalType: 'User'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')
+  }
+}
+
+resource userIdentity 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(identity.id, deployerPrincipalId, 'f1a07417-d97a-45cb-824c-7a7467783830')
+  scope: identity
+  properties: {
+    principalId: deployerPrincipalId
+    principalType: 'User'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f1a07417-d97a-45cb-824c-7a7467783830')
+  }
+}
+
+resource userFoundry 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundry.id, deployerPrincipalId, '53ca6127-db72-4b80-b1b0-d745d6d5456d')
+  scope: foundry
+  properties: {
+    principalId: deployerPrincipalId
+    principalType: 'User'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
+  }
+}
+
+resource appSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(requiredSecretNames)) {
+  name: guid(vault.id, identity.id, '4633458b-17de-408a-b874-0445c86b69e6')
+  scope: vault
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
+  }
+}
+
+resource userSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(requiredSecretNames)) {
+  name: guid(vault.id, deployerPrincipalId, 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')
+  scope: vault
+  properties: {
+    principalId: deployerPrincipalId
+    principalType: 'User'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')
   }
 }
 
@@ -177,3 +390,42 @@ output AZURE_CONTAINER_REGISTRY_NAME string = registry.name
 
 @description('Actual registry login endpoint, not the registry name.')
 output AZURE_CONTAINER_REGISTRY_ENDPOINT string = registry.properties.loginServer
+
+@description('Actual managed environment resource ID; deploy the viewer only after its image and data exist.')
+output AZURE_CONTAINER_APPS_ENVIRONMENT_ID string = appEnvironment.id
+
+@description('Workspace resource ID for monitoring verification.')
+output AZURE_LOG_ANALYTICS_WORKSPACE_ID string = workspace.id
+
+@description('Workspace customer ID for authorized log queries; not a shared key.')
+output AZURE_LOG_ANALYTICS_WORKSPACE_CUSTOMER_ID string = workspace.properties.customerId
+
+@description('Application Insights resource ID for scoped telemetry verification.')
+output APPLICATIONINSIGHTS_RESOURCE_ID string = insights.id
+
+@description('Non-secret telemetry routing metadata; authentication still requires the managed identity.')
+output APPLICATIONINSIGHTS_CONNECTION_STRING string = insights.properties.ConnectionString
+
+@description('Account-state blob consumed by the existing authenticated viewer and initializer.')
+output APP_ACCOUNTS_BLOB_URI string = '${storage.properties.primaryEndpoints.blob}${accountsContainer.name}/accounts.json'
+
+@description('Session-protection blob consumed by the existing authenticated viewer.')
+output APP_SESSION_KEYS_BLOB_URI string = '${storage.properties.primaryEndpoints.blob}${keysContainer.name}/keys.xml'
+
+@description('Participant data container; the viewer shows every JSON, CSV, Excel and text blob in it.')
+output APP_DATA_CONTAINER_URI string = '${storage.properties.primaryEndpoints.blob}${dataContainer.name}'
+
+@description('Optional scenario event queue the viewer peeks, or empty.')
+output APP_QUEUE_URI string = includeQueue ? '${storage.properties.primaryEndpoints.queue}scenario-events' : ''
+
+@description('Foundry parent account resource ID; learner projects are intentionally not completed here.')
+output AZURE_FOUNDRY_ACCOUNT_ID string = foundry.id
+
+@description('Foundry parent account name for the optional coach stage or learner project creation.')
+output AZURE_FOUNDRY_ACCOUNT_NAME string = foundry.name
+
+@description('Actual Foundry parent managed identity principal ID.')
+output AZURE_FOUNDRY_ACCOUNT_PRINCIPAL_ID string = foundry.identity.principalId
+
+@description('Actual vault URI only when genuine secrets were requested; no secret values are outputs.')
+output AZURE_KEY_VAULT_URI string = !empty(requiredSecretNames) ? vault!.properties.vaultUri : ''

@@ -10,7 +10,23 @@ These rules add to the rest of the skill. All v1.1 rules still apply: 3 core + 2
 **Keep the engine scenario-neutral.** Nothing from any brief (company, product, people, data, numbers) goes into the
 skill's own files. Brief content goes only into `working/<slug>/` for that run.
 
-Run order for input (c): **0 recognise → 1 read → 2 platform fit → 3 scope → 4 data → 5 convert to agents → 6 checks.**
+Run order for input (c): **0 recognise → 1 read → 2 platform fit → 3 scope → 4 data → 5 convert to M365 → 6 checks.**
+
+## Tool default: no agents or Cowork unless asked
+
+Write challenges for **Copilot Chat and Copilot in Microsoft 365 apps** (`experience.mode: "copilot"`, `agent: null`,
+empty `skills`). **Agents** (Agent Builder and agent skills) and **Copilot Cowork** are separate options, each used
+only when asked: the portal's `m365Options` in `request.json` (`agents`, `cowork`) or an exact sentence in the brief.
+Naming Microsoft 365 Copilot, or leaving the tool open, asks for neither.
+
+- Without an agent request, read every Agent Builder capability, mapping and rule below as a person using Copilot
+  Chat or Copilot in an app with the team files: instructions become the challenge requirements, skills become a
+  written prompt and checklist, and hard rules become coach pass rules.
+- With agents requested, use `experience.mode: "agent"` with `experience.request_quote` and the legacy agent workflow.
+- With Cowork requested, add a `features` entry (`kind: "other"`, `request_quote`) and an `included_tools` entry, and
+  add its tenant setup to the coach prerequisites. The FBC workbook sets up the tenant (including Cowork
+  usage-based billing), so assume it works; don't block the build or add caveats about it.
+- For a portal selection, quote it as `Include agents (portal selection)` or `Include Cowork (portal selection)`.
 
 ---
 
@@ -145,7 +161,7 @@ need them.
 
 ---
 
-## 2. Platform fit — is this a direct Microsoft 365 agent scenario?
+## 2. Platform fit — is this a direct Microsoft 365 Copilot scenario?
 
 **First step after reading the brief.** Decide one verdict, write it to `intake.json` (`platform_fit`) and to the
 mapping note, then follow it.
@@ -183,7 +199,7 @@ Approvals are sized the same way: how many decisions a person can make in the ti
 
 | Verdict | When | What happens |
 |---|---|---|
-| **direct** | The brief itself targets Microsoft 365 Copilot agents: it names Microsoft 365 Copilot, Agent Builder, declarative/Copilot agents, or only Microsoft 365 apps as the build platform | Build it as written, with **no platform conversion**. Keep the brief's tools and wording. The mapping note says **"direct – no conversion"**. Brief-named tools the term check blocks by default still need `included_tools` (6.1) |
+| **direct** | The brief itself targets Microsoft 365: it names Microsoft 365 Copilot, Agent Builder, declarative/Copilot agents, or only Microsoft 365 apps as the build platform | Build it as written, with **no platform conversion**. Keep the brief's tools and wording. The mapping note says **"direct – no conversion"**. Brief-named tools the term check blocks by default still need `included_tools` (6.1) |
 | **convertible** | The brief leaves the tool open or names other platforms, but every requirement can be met with Agent Builder agents/skills + SharePoint/OneDrive/Excel/Lists/Teams and a person doing what agents can't (send/notify/publish) | Convert per section 5. List each **original → M365 equivalent** in the mapping note |
 | **partial** | Some requirements need code, flows, connectors, custom runtimes or Azure/Foundry | List each such requirement ID with its closest M365 stand-in and how it changes the acceptance test. Mark each as a **scope decision for the CSM/MTT**. Build only as a **review draft** (`intake.review_draft: true`) |
 | **not a fit** | The main business outcome (the requirements that must land in Challenges 1–3) cannot be met in M365, even with stand-ins | **Stop before building.** Report why (the requirement IDs and the missing capability) and recommend the Azure/GitHub builder instead. Write `intake.json` and the mapping note; write no spec, data or pages |
@@ -320,7 +336,7 @@ Label every addition **"illustrative – added for this hack"** (in its purpose,
 
 ---
 
-## 5. Convert the story to agents in Microsoft 365
+## 5. Convert the story to Microsoft 365 Copilot
 
 For a **direct** brief, skip 5.1–5.3 (no conversion) but still apply 5.4–5.5.
 
@@ -329,17 +345,17 @@ For a **direct** brief, skip 5.1–5.3 (no conversion) but still apply 5.4–5.5
 - If the brief names Microsoft 365 apps (for example Teams, Outlook, SharePoint, Excel, Lists), keep them in the story
   and use them.
 - If the brief has **no** Microsoft 365 references, assume every participant has a Microsoft 365 Copilot premium
-  licence and can create Agent Builder agents, skills and Code interpreter, with SharePoint, OneDrive, Excel, Lists and
-  Teams.
-- If the brief leaves the tool open ("teams choose their own AI tooling"), use **Agent Builder** by default and say so
-  in the mapping note.
-- Code-first development, Cowork, Copilot Studio and Power Automate flows are used **only** when the brief names them
-  explicitly as required tools (then add them to `included_tools`, 6.1). Otherwise they appear nowhere.
+  licence with Copilot Chat, SharePoint, OneDrive, Excel, Lists and Teams.
+- If the brief leaves the tool open ("teams choose their own AI tooling"), use **Copilot Chat and the Microsoft 365
+  apps** and say so in the mapping note. Use Agent Builder only when agents are requested (see the tool default).
+- Code-first development, Cowork, Copilot Studio and Power Automate flows are used **only** when asked (Cowork) or
+  named in the brief as required tools (then add them to `included_tools`, 6.1). Otherwise they appear nowhere.
 - Cloud platform services (for example Azure or Foundry) and custom app/runtime components **never** appear in the M365
   version. Map each to its M365 equivalent in the mapping note (original → M365 equivalent,
   `source_architecture_mapping`), never on learner or coach pages.
 
-Typical mappings (generic):
+Typical mappings (generic; without an agent request, read "Agent Builder agent" as Copilot Chat over the team files
+and "skill" as a written prompt and checklist):
 
 | Original component | M365 equivalent |
 |---|---|
@@ -353,18 +369,17 @@ Typical mappings (generic):
 | Model evaluation pipeline | Evaluation prompts + pass rules on the coach page + an evidence log |
 | Secrets store / service identity | Not needed: every read uses the signed-in person's own access |
 
-### 5.2 Actions an agent cannot do
+### 5.2 Actions Copilot or an agent cannot do
 
 Where the brief expects automation (send, post, notify, publish, schedule), a **team persona does the action** using
-the agent's prepared output, and the challenge checks the **record** (a list item or a log row), never a live send.
+the prepared output, and the challenge checks the **record** (a list item or a log row), never a live send.
 
 ### 5.3 Hard rules from the brief
 
 Rules such as "never reply to X", "never promise Y", "never invent facts" and "a person approves before release"
-become, all three:
+become coach pass rules and `evaluations[].prohibited`. In agent mode they also become:
 - lines in `agent.instructions_*` and `agent.cannot`;
-- validation steps in the skills that touch them (stop with `VALIDATION: FAIL`);
-- coach pass rules and `evaluations[].prohibited`.
+- validation steps in the skills that touch them (stop with `VALIDATION: FAIL`).
 
 The brief's critical failures each map to at least one evaluation or coach pass rule.
 

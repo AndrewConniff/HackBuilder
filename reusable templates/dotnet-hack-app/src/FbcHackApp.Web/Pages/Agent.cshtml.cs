@@ -12,16 +12,39 @@ public sealed class AgentModel(ScenarioAgent agent) : PageModel
     [BindProperty, Required, StringLength(2000)]
     public string Question { get; set; } = "";
 
+    /// <summary>Gets or sets the optional dataset to send; empty sends every dataset.</summary>
+    [BindProperty, StringLength(200)]
+    public string? Dataset { get; set; }
+
+    /// <summary>Gets or sets optional text that narrows table rows.</summary>
+    [BindProperty, StringLength(200)]
+    public string? Filter { get; set; }
+
+    /// <summary>Gets or sets an optional single record identifier.</summary>
+    [BindProperty, StringLength(200)]
+    public string? RecordKey { get; set; }
+
+    /// <summary>Gets the selectable datasets.</summary>
+    public IReadOnlyList<DataSet> Datasets { get; private set; } = [];
+
     /// <summary>Reports configuration without implying a successful Azure connection.</summary>
     public bool IsConfigured => agent.IsConfigured;
 
     /// <summary>Contains only a completed assistant response, rendered as encoded plain text.</summary>
     public string? Answer { get; private set; }
 
+    /// <summary>Lists datasets, honoring a preselected one from the workspace.</summary>
+    public async Task OnGetAsync(string? dataset, CancellationToken cancellationToken)
+    {
+        Dataset = dataset;
+        Datasets = await agent.DatasetsAsync(cancellationToken);
+    }
+
     /// <summary>Validates input before reading data or invoking the existing agent.</summary>
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
+        Datasets = await agent.DatasetsAsync(cancellationToken);
         if (!IsConfigured)
         {
             Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -30,7 +53,18 @@ public sealed class AgentModel(ScenarioAgent agent) : PageModel
         else if (!ModelState.IsValid)
             Response.StatusCode = StatusCodes.Status400BadRequest;
         else
-            Answer = await agent.AskAsync(Question, cancellationToken);
+        {
+            try
+            {
+                var records = await agent.SelectAsync(Dataset, Filter, RecordKey, cancellationToken);
+                Answer = await agent.AskAsync(Question, records, cancellationToken);
+            }
+            catch (SelectionException error)
+            {
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                ModelState.AddModelError("", error.Message);
+            }
+        }
         return Page();
     }
 }

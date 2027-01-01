@@ -46,7 +46,11 @@ Read the [workflow contract](../skills/hack-builder-workflow/SKILL.md) for Azure
 work. Never create Foundry challenge plans or packages before explicit scenario approval.
 The conductor owns the fixed DAG, shared progress, result integration and user decisions.
 Specialists own contracted components; composition owns approved-reference authoring only.
-Bicep/application run in parallel only after architecture/diagrams complete with disjoint files.
+Bicep/application may run in parallel after architecture completes with disjoint files.
+Apply the [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+The conductor owns Creation review under `local-validation`; both diagrams finish before live-validation/review.
+No mandatory local scenario-test, SDK/Docker/Checkov gate is added by evidence-first research.
 The conductor serializes shared azure.yaml/progress writes and reopens only affected stale components.
 Complete imported input has exactly three normal approval gates: Azure deployment scope, functional scenario
 suitability and GitHub publication. No routine brief/architecture/challenge approval is required.

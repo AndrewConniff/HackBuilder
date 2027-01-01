@@ -30,6 +30,7 @@ The current portal, launcher and instructions use **FBC Builder**; the captured 
 ## In this guide
 
 - [Understand the two-window workflow](#understand-the-two-window-workflow)
+- [Plan for Azure wait times](#plan-for-azure-wait-times)
 - [Clone the repository and choose your starting route](#clone-the-repository-and-choose-your-starting-route)
 - [Prepare your machine and open FBC Builder](#prepare-your-machine-and-open-fbc-builder)
 - [Choose manual or online setup](#choose-manual-or-online-setup)
@@ -48,6 +49,74 @@ The current portal, launcher and instructions use **FBC Builder**; the captured 
 - [Share source and protect local work](#share-source-and-protect-local-work)
 - [Branding, compatibility and further references](#branding-compatibility-and-further-references)
 - [First-run checklist](#first-run-checklist)
+
+## Plan for Azure wait times
+
+Successful provisioning does not mean every Azure portal view, permission cache or telemetry table updates
+immediately. FBC Builder continues independent authorized deployment rather than repeatedly redeploying
+unchanged infrastructure or asking you to repair configuration manually.
+It reports each pending observation, the expected wait, who owns the next check and how you can validate it.
+Pending means **not yet validated**, never passed.
+
+| Process | Expected delay | Deployment exception and timed-hack approach |
+| --- | --- | --- |
+| Container Apps diagnostics | Up to 90 minutes to activate. | Deploy the app; use its output/log stream meanwhile. |
+| Log Analytics/App Insights rows | Pipeline/service-dependent minutes. | Validate fresh records later; not a timed milestone. |
+| System logs | Until a platform event occurs. | Check after a natural event; silence alone is not failure. |
+| Direct Azure RBAC grants | Up to 10 minutes to take effect. | Continue unrelated resources; retry only affected use. |
+| Managed-identity group caches | Around 24 hours; changes can take hours. | Avoid this learner path; use reviewed direct grants. |
+| New principal replication | Variable, not a universal fixed wait. | Set role `principalType`; sequence identity before grants. |
+| Service/model startup | Service/operation-dependent. | Preprovision or overlap work; wait only actual consumers. |
+| Grounding/vector indexing | Data/service-dependent asynchronous work. | Preload support data or allow a timed safe checkpoint. |
+| DNS propagation/caches | Provider/TTL-dependent. | Preconfigure permitted networking; retain private access. |
+
+These are not guarantees or new permissions. See Microsoft's guidance on [Container Apps migration][wait-aca],
+[Azure Monitor ingestion][wait-ingestion], [RBAC and identity caches][wait-rbac], and
+[new-principal role assignments][wait-principal].
+For service startup, indexing or DNS, the builder must record the selected service's current guidance and
+actual producer state rather than assume a generic timeout.
+
+For every selected process, architecture and deployment notes must include the expected wait, affected
+dependencies, source, evidence, next-check time, owner and manual check.
+Exceptions allow independent deployment, not use of an unavailable model, endpoint, image, principal or dataset.
+Wrong configuration, failed provisioning and actual permission/security failures still need repair.
+An expected cache delay does not turn a denied request into a successful request.
+
+For a short hack, prefer preprovisioned support setup, independent parallel tasks and fast direct application
+feedback. Keep required monitoring enabled, but do not require learners to wait for telemetry ingestion to prove
+an agent responded. After approval, learner and coach instructions explain preprovided setup, waits and fallbacks.
+Choose a faster policy-permitted equivalent during design if necessary; never silently change approved scope
+or weaken authentication, private-data protection or audit requirements.
+
+An example output is:
+
+> Logging is configured, but new records may take up to 90 minutes to become queryable.
+> Independent deployment is continuing. After the application runs, validate a fresh marker in
+> `ContainerAppConsoleLogs`; check `ContainerAppSystemLogs` after the next natural platform event.
+> This validation is pending, not passed.
+
+The builder must declare every architecture-required resource, identity, grant, setting and dependency explicitly.
+Managed identity belongs in the initial request wherever the resource schema supports it.
+Some resources, including Key Vault vaults and Application Insights components, accept identity-authenticated
+access but do not expose an identity property themselves. The builder must not add unsupported fields.
+No grant is implied by enabling identity, and no required component is assumed to appear as an undocumented default.
+
+### Foundry parent what-if warning
+
+The reviewed `properties.armFeatures` omission prediction is an unverified warning, not an automatic
+deployment blocker. The builder retains the complete preview, explains the uncertainty and proceeds only within
+the current approved scope. It does not claim that existing flags are preserved or that legal terms were accepted.
+After authorized deployment, it verifies the parent's actual managed identity and direct-child project creation.
+Actual provider errors, denied access, resource deletion and security regressions still require repair.
+Microsoft documents [false deletion predictions][wait-what-if], but also warns that
+[omitted properties can reset][wait-modes]; this exception is not a blanket instruction to ignore what-if.
+
+[wait-aca]: https://learn.microsoft.com/azure/container-apps/migrate-logs-azure-monitor
+[wait-ingestion]: https://learn.microsoft.com/azure/azure-monitor/logs/data-ingestion-time
+[wait-rbac]: https://learn.microsoft.com/azure/role-based-access-control/troubleshooting
+[wait-principal]: https://learn.microsoft.com/azure/role-based-access-control/role-assignments-template
+[wait-what-if]: https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-what-if
+[wait-modes]: https://learn.microsoft.com/azure/azure-resource-manager/templates/deployment-modes
 
 ## Understand the two-window workflow
 
@@ -201,7 +270,7 @@ For a first run:
 
 1. Review the repository, open it in VS Code and make your own Workspace Trust decision.
 1. Follow the setup routes below; use **Check** before deciding what needs installation.
-1. Sign in to Copilot and Azure explicitly, and start Docker's Linux engine.
+1. Sign in to Copilot and Azure explicitly. Docker is optional maintenance tooling, not a normal scenario gate.
 1. Install the local bridge for the full portal experience: reopening chats, confirming briefs and sending messages.
 1. Launch the portal and run both **System** diagnostics.
 1. Create a business brief, optionally refine it, and follow the existing agent conversation.
@@ -561,7 +630,16 @@ On narrower screens, the left navigation becomes a compact menu.
 
 ## Step 1: import your scenario
 
-On **Create scenario**, enter a scenario name and review its identifier, then choose an input folder or ZIP.
+The banner at the top of the portal shows the **hack type**, **project** and **current stage** of the selected
+scenario.
+
+On **Create scenario**, choose the **Type of hack** or leave it on the input pack's declared platform (FBC when
+none). FBC and M365 Copilot build today; the other types are listed but not available yet. M365 Copilot challenges
+use Copilot Chat and Microsoft 365 apps; tick **Use agents** or **Use Copilot Cowork** only when you want them (a
+pack declaring `m365-agents` or `m365-cowork`, or a brief that asks, also counts). The lab tenant setup is assumed
+to be in place. A minimal pack is
+enough: a brief and your data files. Enter a scenario name and review its identifier, then choose an input folder
+or ZIP.
 Include at least one Markdown file and any supporting data; their names and folders are unrestricted.
 The requirements specialist reviews the files and asks about material missing or conflicting information.
 Business units are optional: omit `businessUnits`, use `null` or `[]`, or provide descriptive labels.
@@ -579,6 +657,15 @@ The agent reads cost and region constraints from the imported input and does not
 reconfirm them during scoping or architecture. The allowed-resource policy fixes the permitted region
 and configurations; conflicts or unavailable capacity are reported as blockers.
 The deployment review still includes targets and expected costs.
+
+### Who supplies the data pack?
+
+FBC Builder always supplies a "supplied data pack." You may import existing data, but a synthetic pack
+referenced in your brief is not something you must create or upload yourself.
+The builder preserves your imported records and authors missing scenario-specific JSON/CSV data, mappings,
+history, held-back cases, protected scoring keys and loaders. Generated files are labelled as generated;
+they are not presented as original uploads or evidence that Azure tests passed.
+Genuine unresolved business choices still need your answer, while independent data authoring continues.
 
 ## Reuse an existing scenario without inheriting its deployment
 
@@ -746,7 +833,7 @@ Each row can show a status, summary and report timestamp.
 | **Architecture and runtime diagrams** | The resource design and business execution flow are rendered. |
 | **Bicep infrastructure** | Infrastructure and azd wiring are implemented and locally checked. |
 | **Application development** | The real reference application, synthetic fixtures and integration are implemented. |
-| **Local validation** | Relevant local builds, tests and infrastructure checks have run. |
+| **Creation review** | Conductor schema/architecture/policy-and-wiring review; key stays `local-validation`. |
 | **Azure deployment** | The authorized reference scope has been deployed. |
 | **Live runtime validation** | Real model, agent and app behavior is verified, including required error cases. |
 | **Scenario suitability approval** | You explicitly approved this working reference for use as the hack. |
@@ -922,8 +1009,24 @@ The agent must obtain any missing scoped write authorization before allowing it.
 Real host, tenant, policy or RBAC denials remain blockers, not something permissive tool settings can bypass.
 
 After authorization, the conductor delegates deployment and live validation and repairs only affected components.
-Bicep/application may run in parallel only after architecture/diagrams complete with disjoint files;
+Bicep/application may run in parallel after architecture completes with disjoint files;
 shared azure.yaml wiring is integrated serially. Reported completion is not proof of actual runtime behavior.
+Both diagrams remain final deliverables before live-validation and suitability review, not implementation gates.
+Apply the [reusable support and creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract):
+reuse Storage JSON/CSV, the authenticated viewer, workspace monitoring and managed-identity/RBAC support.
+The coach/reference adds Foundry configuration; learners get common support and a Foundry account and build
+their projects/agents. Key Vault is only for genuine secrets; non-secrets use outputs/app settings.
+Creation review is one conductor-owned pass, not local mocked/unit/integration/client/UI scenario tests.
+There is no mandatory local SDK/Docker/Checkov gate. The authorized cloud path builds the app once, or reuses
+a reviewed unchanged image; actual app/data/agent behavior is verified after deployment for every destination.
+When a repaired deployment explicitly reuses a successful image, the current review binds its original approved
+build receipt, run, source, definition and immutable digest. Original timestamps and approval remain unchanged.
+The source-build helper refuses another build under a reuse-only review; this avoids an accidental billable retry.
+The current review decision and actual image/artifact checks still apply before dependent setup continues.
+A failed returned task alone does not revoke unchanged fingerprint-bound consent. After repair review, reuse
+same-scope approval; changed scope/security/cost/targets/infra/review artifacts or explicit retry review needs
+exact current consent. Actual restrictions, denials and stale guards remain binding.
 The approved central policy permits Application Insights' provider-created default Failure Anomalies rule
 and its default action group. Their expected creation is not a pre-provisioning blocker.
 The agent must verify the actual footprint after deployment; custom alerts or notification channels remain excluded.
@@ -1066,7 +1169,7 @@ If you choose to publish, it guides GitHub sign-in if needed and helps you choos
 repository or an existing one. A new repository is recommended.
 For reuse, review the exact additions, replacements and deletions.
 Confirm the account, target repository, branch and publication before the agent creates or changes anything.
-Local validation does not deploy Azure resources or publish a Skillable lab.
+Creation review and local package validation do not deploy Azure resources or publish a Skillable lab.
 Existing scenarios are not repackaged automatically.
 See the [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md).
 

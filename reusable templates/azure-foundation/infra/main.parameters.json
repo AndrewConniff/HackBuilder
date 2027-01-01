@@ -3,6 +3,7 @@
   "contentVersion": "1.0.0.0",
   "parameters": {
     "environmentName": {"value": "${AZURE_ENV_NAME}"},
-    "deployerPrincipalId": {"value": "${AZURE_PRINCIPAL_ID}"}
+    "deployerPrincipalId": {"value": "${AZURE_PRINCIPAL_ID}"},
+    "region": {"value": "${AZURE_LOCATION}"}
   }
 }

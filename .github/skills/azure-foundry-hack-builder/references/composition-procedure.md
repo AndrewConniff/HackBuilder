@@ -31,6 +31,15 @@ Read requirements, architecture, root IaC/application, region evidence,
 - `.github/skills/az-multi-team-deployment/SKILL.md` for manifest shape only
 
 Reuse reference synthetic fixtures, catalog provenance, APIs and passing tests.
+Apply the [reusable support and creation contract](
+../../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Tests remain optional maintenance utilities, not package or scenario gates.
+Carry the workflow's [wait catalogue and exceptions](
+../../hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations) into the approved hack.
+Preprovision long-running support setup, overlap independent tasks or use a reviewed faster equivalent.
+Do not make delayed telemetry ingestion the learner's immediate success checkpoint; use real app output/log
+streaming while preserving required audit logging. Explain each wait, manual check and coach-owned fallback.
+Required behavior/security and approval boundaries remain unchanged; do not invent completed learner work.
 Refresh evidence only when inputs or current service behavior require it.
 Carry the approved industry and any supplied `businessUnits` through scenario text,
 personas, starter fixtures, challenge evidence and private Finale guidance.
@@ -124,9 +133,11 @@ Challenge 1 proves an MVP agent; 2 adds grounding and completes the core.
 Challenge 3 has two optional bonuses: an authenticated action and hardening. Match these
 capabilities to the approved scenario rather than inventing unrelated work.
 
-The coach guide has `solution-overview.md`, `deployment-guide.md`,
-byte-identical learner challenge/media/payload copies and
-`Instructions/<industry-slug>/99-finale.md`. Keep the full architecture, detailed
+The coach guide has `solution-overview.md`, `deployment-guide.md`, byte-identical
+learner media/payload copies, coach fast-track challenge pages and
+`Instructions/<industry-slug>/99-finale.md`. Follow the
+[coach fast-track contract](../../skillable-lod-authoring/SKILL.md#coach-fast-track-pages).
+Keep the full architecture, detailed
 solution steps, resource decisions and coach notes in coach material, not challenger pages.
 Finale maps every challenge and is publicly accessible in the final repository.
 
@@ -142,18 +153,17 @@ The final repository and its coach content are public; exclude all secrets.
 
 ## Validation and return
 
-Run from the package directory, adapting app paths only when an app exists:
+Run from the package directory:
 
 ```powershell
 az bicep build --file coach\infra\main.bicep
-az bicep lint --file coach\infra\main.bicep
 az bicep build --file participant\infra\main.bicep
-az bicep lint --file participant\infra\main.bicep
 ```
 
-Build/test the copied coach app and any starter app. Test the intended incomplete
-starter state, omitted resource denylist in source and compiled ARM, placeholder
-configuration, and absence of completed agent code. Verify both packages'
+Inspect the intended incomplete starter state, omission denylist in source/compiled ARM,
+configuration and absence of completed agent code. Reuse unchanged support/image evidence;
+do not require local coach/starter builds, tests, script-guard suites or separate lint receipts.
+Retain policy, inventory, publish sanitization and static boundary checks. Verify both packages'
 environment names and resource groups are distinct.
 
 Every deployment-critical supporting file must exist at each listed destination,
@@ -172,9 +182,14 @@ python scripts\hack_workflow.py check-approval generated-scenarios\{project}
 ```
 
 Build the delivery before the Skillable validator runs; it validates the repository too.
-Run scenario-specific resource-selection and initialization tests for both audiences.
+Review both audience resource-selection and initialization inventories statically.
+Actual support app/data and intentionally incomplete agent behavior are verified during authorized rollout,
+not through mandatory local mocked/unit/integration/client/UI scenario tests.
 Record these commands as `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`,
 alongside the existing required command evidence, before `hack_workflow.py record-packages`.
+The complete required command names are `coach-bicep-build`, `participant-bicep-build`,
+`package-boundaries`, `skillable`, `release-archives`, `skillable-arm-learner`, `skillable-arm-reference`
+and `skillable-delivery`. Record exact executed commands/results; never fabricate receipts.
 
 After recording the package receipt, proactively offer GitHub publication and follow the
 [publication procedure](../../skillable-lod-authoring/references/skillable-deployment-package.md#github-destination-and-publication).

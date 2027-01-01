@@ -61,6 +61,11 @@ requests remain with `az-01-conductor`.
 - `AGENTS.md`: repository conventions and validation commands.
 - `AGENTSEXPLAINED.md`: inventory, discovery rules and measured execution findings.
 
+Apply the [builder-owned data-pack contract](skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+"Supplied data pack" always means FBC Builder supplies it. Preserve actual imports and author missing
+synthetic files, mappings, history, held-back/protected cases, scoring keys and loaders through the normal owners.
+Do not ask the user to create a missing synthetic pack; label generated provenance and retain release/security guards.
+
 Descriptions enable discovery; a file's presence does not prove invocation.
 Use dated session evidence to distinguish discoverable from actually used.
 Do not assume missing skill files, policy files or npm scripts exist.
@@ -94,8 +99,8 @@ After runtime proof obtain explicit suitability approval in chat and record the 
 The conductor starts composition automatically after actual approval. The portal only displays and relays explicit
 review-bound decisions; polling is read-only and never executes tasks or cloud commands.
 
-The portal's current import flow opens the Azure scenario agent. It does not yet
-provide an M365 route or fallback handoff; use the M365 agent directly when explicitly requested.
+The portal's **Type of hack** field, or the intake pack's `targetPlatform`, routes FBC scenarios to the Azure
+agent and M365 Copilot packs to the M365 builder. Other hack types are blocked until instructions are added.
 
 Industry intake is repository `microsoft_industry_verticals.csv`; Skillable supports
 eight industry slugs. Unsupported industries block composition pending an
