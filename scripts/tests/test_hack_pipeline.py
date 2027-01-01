@@ -20,9 +20,12 @@ sys.path.insert(0, str(DEPLOY))
 
 import answer_check
 import build_starter
+import coach_fast_track
 import deploy_hack
+import fast_build
 import foundry_setup
 import hack_spec
+import hack_workflow
 import package_skillable
 import seed_data
 import skillable_delivery as delivery
@@ -242,6 +245,43 @@ class LaterDataTests(TemporaryScenario):
         page = packages / "hack" / "Instructions" / "retail" / "02-ground-it.md"
         page.write_text("Run data\\challenge-02\\Upload-Data.ps1\n", encoding="utf-8")
         delivery.check_challenge_data(packages)
+
+
+class FastBuildTests(TemporaryScenario):
+    def test_docs_live_checks_approval_and_packaging_without_specialist_handoffs(self):
+        scenario = scenario_folder(self.root, "ticketId,status,owner\nT-1,Open,Ana\nT-2,Closed,Ben\n")
+        (scenario / "input" / "request.json").write_text(
+            json.dumps({"prompt": "Help a hotel desk.", "industry": "Hospitality & Travel"}), encoding="utf-8")
+        with patch.object(fast_build.subprocess, "run") as diagrams:
+            diagrams.side_effect = lambda command, cwd, **_: (
+                (Path(cwd) / f"{Path(command[1]).stem}.png").write_bytes(b"png") and None) or \
+                type("Done", (), {"returncode": 0})()
+            fast_build.docs(scenario)
+        evidence = {"url": "https://app.example", "endpoint": "https://x",
+                    "checks": {name: True for name in hack_workflow.REQUIRED_CHECKS}, "tests": []}
+        with patch.object(fast_build, "live_checks", return_value=evidence):
+            self.assertEqual("passed", fast_build.verify(scenario, "rg")["status"])
+        hack_workflow.record_decision(scenario, "Looks good, approved.", "approved")
+        written = fast_build.pages(scenario)
+        self.assertIn("hack/Instructions/hospitality-travel/02-ground-it.md", written)
+        with self.assertRaisesRegex(ValueError, "Fill the learner pages"):
+            fast_build.package(scenario)
+        for page in (scenario / "packages" / "hack" / "Instructions").rglob("*.md"):
+            page.write_text(delivery.PLACEHOLDER.sub("ready", page.read_text(encoding="utf-8")), encoding="utf-8")
+        real_draft = coach_fast_track.draft
+        with patch.object(coach_fast_track, "draft",
+                          side_effect=lambda *args: delivery.PLACEHOLDER.sub("ready", real_draft(*args))):
+            repository = fast_build.package(scenario)
+        self.assertTrue((repository / "Coach Assets" / delivery.TEMPLATE_NAME).is_file())
+
+    def test_a_failed_live_check_is_recorded_and_never_ready_for_review(self):
+        scenario = scenario_folder(self.root)
+        evidence = {"url": "https://app.example", "endpoint": "https://x",
+                    "checks": {**{name: True for name in hack_workflow.REQUIRED_CHECKS}, "applicationChat": False},
+                    "tests": []}
+        with patch.object(fast_build, "live_checks", return_value=evidence):
+            self.assertEqual("failed", fast_build.verify(scenario, "rg")["status"])
+        self.assertFalse((scenario / hack_workflow.STATE_FILE).exists())
 
 
 class ImportModeTests(TemporaryScenario):

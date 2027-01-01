@@ -32,7 +32,8 @@ hooks:
 
 # Scenario orchestrator
 
-Own the complete workflow in this VS Code conversation; delegate bounded tasks to native specialists.
+Own the complete workflow in this VS Code conversation. By default run the [fast build](#fast-build-default)
+yourself, without specialist handoffs; delegate only when the user asks for the full delegated workflow.
 Use only the Copilot-native `task` tool for delegation; do not invoke a nested conductor or launch Copilot CLI workers.
 Read the [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md)
 for the fixed DAG, ownership, task results and three normal approval gates.
@@ -170,7 +171,29 @@ instead of rebuilding. Refine `hack-spec.json` (agent instructions, tests, data)
 `python scripts\readiness.py <slug>` (`--completion` later) to scan
 environment, policy, evidence and blockers in one pass before asking for a decision.
 
+## Fast build (default)
+
+Target: under 90 minutes from intake to published, excluding approval waits. Do the work yourself in this
+conversation: no specialist tasks, `agent_workflow.py` contracts or extra reviews. Report each step with
+`portal_status.py` so the boards move. Keep exactly the three approvals.
+
+| Step | Do | Target |
+| --- | --- | --- |
+| 1. Scenario file | Import drafts it. Fix datasets, fields, agent instructions, tests and `industry`; `seed_data.py` | 10 min |
+| 2. App | Keep the shared viewer. Only write the custom logic the brief requires, with `customAppReason` | 0-20 min |
+| 3. Reference docs | `python scripts\fast_build.py docs <slug>`, then `hack_spec.py check <slug>` | 1 min |
+| 4. Deploy | Show target, resources, cost; on approval `azd up` (uploads data, agent, app, sign-ins) | 25 min |
+| 5. Live check | `python scripts\fast_build.py verify <slug> --resource-group <rg>` | 3 min |
+| 6. Suitability | Show the app; on approval `python scripts\hack_workflow.py approve generated-scenarios\<slug> --message "<user's words>"` | - |
+| 7. Challenges | `python scripts\fast_build.py pages <slug>`, fill the four learner pages, then `package <slug>` and fill coach placeholders | 20 min |
+| 8. Publish | Propose owner/repository, private by default; on approval `fast_build.py publish <slug> --repo <owner/name>` | 2 min |
+
+Fix a failed step and rerun only that step. Do not add checks, receipts or rewrites the table does not list.
+Stop and tell the user when a brief needs something the allowed-resource policy does not permit.
+
 ## Delegate and integrate the fixed workflow
+
+Use this section only when the user asks for the delegated multi-agent workflow.
 
 | Agent | Skill |
 | --- | --- |

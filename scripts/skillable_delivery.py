@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import tempfile
+import time
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
@@ -382,8 +383,20 @@ def build_delivery(packages: Path) -> Path:
                 target = staged.joinpath(*PurePosixPath(name).parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
-            staged.rename(destination)
+            rename_when_unlocked(staged, destination)
     return _validate_repository_content(repository, sources)
+
+
+def rename_when_unlocked(source: Path, destination: Path, attempts: int = 10) -> None:
+    """Antivirus and OneDrive briefly lock new files on Windows; wait for them rather than fail the package."""
+    for attempt in range(attempts):
+        try:
+            source.rename(destination)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.5 * (attempt + 1))
 
 
 def main() -> int:

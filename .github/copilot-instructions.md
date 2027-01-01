@@ -27,7 +27,10 @@ When a technical user asks to **build an Azure/Foundry hack**, use
 1. Proactively offer GitHub publication after validation; obtain the exact destination/scope decision before writes.
 1. Deploy a coach/team event only on a **separate explicit request**.
 
-The conductor alone delegates using Copilot-native `task` under the
+By default the conductor runs the [fast build](agents/az-01-conductor.agent.md#fast-build-default) itself
+with no specialist handoffs (target under 90 minutes); the delegated steps above and below apply only on request.
+
+When delegation is requested, the conductor alone delegates using Copilot-native `task` under the
 [delegation contract](skills/hack-builder-workflow/references/delegation-contract.md).
 Specialists use existing skills with no nested delegation, conductor or CLI workers.
 Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.

@@ -7,7 +7,9 @@ First prove a complete deployed business scenario. Obtain explicit approval of
 its usability, then derive a minimum learner starter and outcome-led challenges.
 Event rollout and publication are separate user choices.
 
-One user-facing `az-01-conductor` delegates fixed native specialist tasks using existing skills.
+By default `az-01-conductor` runs the [fast build](.github/agents/az-01-conductor.agent.md#fast-build-default)
+itself with no specialist handoffs. On request, one user-facing `az-01-conductor` delegates fixed native specialist
+tasks using existing skills.
 Seven hidden specialists (`az-02-requirements` through `az-08-validation`) own contracted components;
 `HackCreator Agent` composes automatically as a subagent after actual suitability approval,
 with its standalone manual compatibility entry preserved.

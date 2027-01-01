@@ -61,6 +61,11 @@ Changing the shared app needs a `customAppReason` in the spec; prefer data and s
 Expected answers, test prompts and agent instructions are coach-only. Learner pages may list
 `learnerPrompts` without answers; learners test on their own. Delivery validation rejects leaks.
 
+#### Fast build
+
+The default path: `az-01-conductor` runs the [fast build steps](../../agents/az-01-conductor.agent.md#fast-build-default)
+itself, with no specialist handoffs, and keeps the three approvals. The delegated workflow below runs only on request.
+
 #### Data always built, delivered in stages
 
 Intakes usually supply data **schemas**, not data. The builder always writes the data: JSON Schema, field-list

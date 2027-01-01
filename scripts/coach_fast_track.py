@@ -93,11 +93,8 @@ def draft(name: str, learner: str, spec: dict | None = None, results: list[dict]
     return page
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("project")
-    args = parser.parse_args()
-    scenario = ROOT / "generated-scenarios" / args.project
+def draft_pages(scenario: Path) -> tuple[int, int]:
+    """Draft missing coach pages for a scenario; authored pages are kept. Returns (drafted, kept)."""
     packages = scenario / "packages"
     spec = hack_spec.load(scenario) if (scenario / hack_spec.SPEC_FILE).is_file() else None
     expected = scenario / seed_data.EXPECTED_FILE
@@ -107,8 +104,7 @@ def main() -> int:
     for name in delivery.EXPECTED_CHALLENGE_FILES:
         learner_pages = list((packages / "hack" / "Instructions").glob(f"*/{name}"))
         if len(learner_pages) != 1:
-            print(f"Stopped: expected one learner page {name} under {packages / 'hack'}.", file=sys.stderr)
-            return 1
+            raise ValueError(f"Expected one learner page {name} under {packages / 'hack'}.")
         learner = learner_pages[0].read_text(encoding="utf-8-sig")
         target = packages / "coach-guide" / "Instructions" / learner_pages[0].parent.name / name
         if target.is_file() and target.read_text(encoding="utf-8-sig") != learner:
@@ -118,6 +114,18 @@ def main() -> int:
         target.write_text(draft(name, learner, spec, results, later), encoding="utf-8")
         created += 1
         print(f"  drafted {target.relative_to(packages)}")
+    return created, kept
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("project")
+    args = parser.parse_args()
+    try:
+        created, kept = draft_pages(ROOT / "generated-scenarios" / args.project)
+    except ValueError as error:
+        print(f"Stopped: {error}", file=sys.stderr)
+        return 1
     print(f"Coach fast track: {created} drafted, {kept} authored pages kept.")
     return 0
 
