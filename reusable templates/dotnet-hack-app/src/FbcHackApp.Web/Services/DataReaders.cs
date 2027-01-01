@@ -81,14 +81,17 @@ public static partial class DataReaders
     private static string? KeyColumn(IReadOnlyList<string> columns,
         IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
     {
-        var candidates = columns.Where(column => column.Equals("id", StringComparison.OrdinalIgnoreCase))
-            .Concat(columns.Where(column => IdentifierName().IsMatch(column)));
-        return candidates.FirstOrDefault(column =>
+        bool Unique(string column)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             return rows.Count > 0 && rows.All(row =>
                 Display(row.GetValueOrDefault(column)) is { Length: > 0 } value && seen.Add(value));
-        });
+        }
+
+        var candidates = columns.Where(column => column.Equals("id", StringComparison.OrdinalIgnoreCase))
+            .Concat(columns.Where(column => IdentifierName().IsMatch(column)));
+        // A table with no id-like column (for example red_item_type) still leads with its natural key.
+        return candidates.FirstOrDefault(Unique) ?? columns.Take(1).FirstOrDefault(Unique);
     }
 
     private static string Decode(byte[] content)

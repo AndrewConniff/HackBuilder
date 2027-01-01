@@ -170,7 +170,8 @@ The conductor owns Creation review under compatibility key/file `local-validatio
 not a separate validation subagent or local scenario-test stage.
 Bicep/application may run in parallel after architecture completes, with disjoint writable paths.
 Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts, returning shared wiring proposals.
-Validation owns demo/evidence. Composition stages share files and run serially after actual approval.
+Validation owns demo/evidence. Composition stages share files and run serially after actual approval, except that
+hack-starter and hack-coach have disjoint ownership and may run concurrently.
 
 For a user-confirmed historical deployment in a deleted, inaccessible one-off environment, follow
 the workflow's `attest-history` path. Preserve null unavailable endpoints/test times and empty checks;
@@ -190,6 +191,12 @@ Focused customization checks:
 python -m unittest discover -s scripts\tests -p "test_hack_workflow.py"
 python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py --check-skill
 ```
+
+Before presenting any deployment review run `python scripts\predeploy_check.py <slug>` (local; add `--azd-preview`
+only once the planned resource group exists). After changing anything under `reusable templates`, run
+`python scripts\template_canary.py --subscription <id> --region <region>` for its plan; with the user's explicit
+authorization add `--confirm-azure-writes` to deploy the unmodified templates once into a throwaway group, check the
+app, and tear it down. Template defects found there cost one canary, not a scenario's approval rounds.
 
 The commands above are builder-maintenance checks, not scenario gates.
 For generated packages, use the Skillable validator and the required command names in the composition contract.

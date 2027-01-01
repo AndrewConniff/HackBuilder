@@ -129,6 +129,7 @@ resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
     customSubDomainName: 'ai-${suffix}'
     allowProjectManagement: true
     disableLocalAuth: true
+    publicNetworkAccess: 'Enabled'
   }
 }
 

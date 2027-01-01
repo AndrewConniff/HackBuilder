@@ -278,7 +278,8 @@ Review JSON requires `title`, `summary`, `details` object and a nonempty relativ
 Deployment `details` directly contains `account`, `tenantId`, `subscriptionId`, `resourceGroup`, `region`,
 plus `resources`, `cost`, `operations` and `limitations`.
 Publication `details` directly contains `owner`, `repository`, `branch`, `visibility`, `destination`, `scope`,
-`replacements` and `limitations`. Visibility is `public`/`private`; destination is `new`/`existing`.
+`replacements` and `limitations`. Visibility is always `public` (Skillable must read the repository and learners are never
+given its URL); the helper rejects `private`. Destination is `new`/`existing`.
 Review the full sanitized scope and replacements. Do not publish based on a vague "yes" to an unspecified destination.
 Use the runtime helper's current validation schema; a documentation example never overrides its checks.
 Review/decision guards bind deployment to reference+policy and publication to package+policy fingerprints.
@@ -300,6 +301,10 @@ review before the conductor records it. Merely displaying a review, dispatching 
 Deployment `start` requires its decision. Composition requires `hack_workflow.check_approval`;
 publication requires `current_packages` and its decision. Changed fingerprints require a fresh affected review.
 After actual suitability approval, automatically delegate serial composition stages in this orchestrator conversation.
+Exception: `hack-starter` (owns `packages/participant`) and `hack-coach` (owns `packages/coach`,
+`packages/coach-guide` and the event manifest) have disjoint writable paths and both depend only on `hack-content`,
+so dispatch them together; `hack-validation` waits for both. The coach reads the private package contract, not the
+starter's files.
 Do not ask the user to open another chat or approve challenges. Manual HackCreator use still checks the same approval.
 After package validation proactively offer publication now/later and wait for its explicit decision.
 

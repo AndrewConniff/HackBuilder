@@ -256,6 +256,7 @@ resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
     customSubDomainName: 'ai-${suffix}'
     allowProjectManagement: true
     disableLocalAuth: true
+    publicNetworkAccess: 'Enabled'
   }
 }
 
@@ -389,9 +390,11 @@ resource userRegistry 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
-module foundryProject 'foundry-project.bicep' = if (includeProject) {
+// The models always deploy; the project, connections and access only when the hack provides the project.
+module foundryProject 'foundry-project.bicep' = {
   name: 'foundry-project'
   params: {
+    createProject: includeProject
     foundryName: foundry.name
     projectName: projectName
     location: location
@@ -418,7 +421,7 @@ module viewer 'viewer.bicep' = if (!empty(imageDigest)) {
     imageDigest: imageDigest
     displayName: displayName
     includeQueue: includeQueue
-    foundryProjectEndpoint: includeProject && !empty(foundryAgentName) ? foundryProject!.outputs.projectEndpoint : ''
+    foundryProjectEndpoint: includeProject && !empty(foundryAgentName) ? foundryProject.outputs.projectEndpoint : ''
     foundryAgentName: includeProject ? foundryAgentName : ''
   }
   dependsOn: [
@@ -431,10 +434,10 @@ module viewer 'viewer.bicep' = if (!empty(imageDigest)) {
 }
 
 @description('Foundry project endpoint; empty when learners create the project.')
-output APP_FOUNDRY_PROJECT_ENDPOINT string = includeProject ? foundryProject!.outputs.projectEndpoint : ''
+output APP_FOUNDRY_PROJECT_ENDPOINT string = foundryProject.outputs.projectEndpoint
 
-@description('Chat model deployment name for agents.')
-output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = includeProject ? foundryProject!.outputs.chatDeploymentName : ''
+@description('Chat model deployment name for agents; present even when learners create the project.')
+output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = foundryProject.outputs.chatDeploymentName
 
 @description('App URL once the viewer is deployed.')
 output APP_PUBLIC_URL string = !empty(imageDigest) ? viewer!.outputs.APP_PUBLIC_URL : ''

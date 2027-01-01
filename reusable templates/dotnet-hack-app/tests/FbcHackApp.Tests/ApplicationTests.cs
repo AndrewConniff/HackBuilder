@@ -202,6 +202,16 @@ public sealed class ApplicationTests
         Assert.Equal("2026-10-02", stock.Rows[1]["counted"]);
     }
 
+    /// <summary>A table without an id-like column still gets its unique leading column as the lookup key.</summary>
+    [Fact]
+    public void A_unique_leading_column_is_the_key_when_no_column_looks_like_an_id()
+    {
+        var csv = "red_item_type,owner\nSafety,Priya\nLegal,Owen\n"u8.ToArray();
+        Assert.Equal("red_item_type", DataReaders.Read("contacts.csv", csv)[0].KeyColumn);
+        var repeated = "category,owner\nSafety,Priya\nSafety,Owen\n"u8.ToArray();
+        Assert.Null(DataReaders.Read("contacts.csv", repeated)[0].KeyColumn);
+    }
+
     /// <summary>A bad file is an explicit error beside good ones; a missing source is a failure.</summary>
     [Fact]
     public async Task Bad_files_show_errors_and_a_missing_source_fails()
@@ -309,6 +319,20 @@ public sealed class ApplicationTests
         Assert.Contains("request failed", html);
         Assert.DoesNotContain("private upstream detail", html);
         Assert.DoesNotContain("Agent response", html);
+    }
+
+    /// <summary>Tells the user to wait when the model deployment is rate limited instead of a bare server error.</summary>
+    [Fact]
+    public async Task Rate_limited_agent_call_tells_the_user_to_wait()
+    {
+        using var factory = new AppFactory(HttpStatusCode.TooManyRequests);
+        using var client = factory.Client();
+        await LoginAsync(client, "participant", factory.Password("participant"));
+        var page = await client.GetStringAsync("/Agent");
+        var response = await client.PostAsync("/Agent", Form(
+            ("Question", "Question"), ("__RequestVerificationToken", Token(page))));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("busy", await response.Content.ReadAsStringAsync());
     }
 
     /// <summary>Prevents secret-bearing URLs and missing hosted configuration from becoming defaults.</summary>

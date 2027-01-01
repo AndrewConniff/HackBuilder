@@ -893,6 +893,29 @@ def verify_external_agent_update(scenario, reviewed, evidence, workflow):
         self.assertFalse(workflow.is_current(self.scenario, "hack-content", state))
         self.assertFalse(workflow.is_current(self.scenario, "hack-starter", state))
 
+    def test_starter_and_coach_run_together_and_validation_needs_both(self) -> None:
+        self.local()
+        review = self.deployment_review()
+        workflow.decision(self.root, self.slug, "deployment", review["fingerprint"], "Deploy fixture scope.")
+        self.complete("deployment")
+        with patch.object(workflow.hack_workflow, "validate_reference"):
+            self.complete("live-validation")
+        with (
+            patch.object(workflow.hack_workflow, "check_approval", return_value={"fixture": True}),
+            patch.object(workflow.hack_workflow, "current_packages", return_value={"fixture": True}),
+        ):
+            self.complete("hack-content")
+            workflow.start(self.root, self.slug, "hack-starter")
+            workflow.start(self.root, self.slug, "hack-coach")
+            with self.assertRaisesRegex(ValueError, "requires current completed prerequisites"):
+                workflow.start(self.root, self.slug, "hack-validation")
+            starter, coach = self.result("hack-starter"), self.result("hack-coach")
+            workflow.finish(self.root, self.slug, "hack-starter", starter)
+            with self.assertRaisesRegex(ValueError, "requires current completed prerequisites"):
+                workflow.start(self.root, self.slug, "hack-validation")
+            workflow.finish(self.root, self.slug, "hack-coach", coach)
+            workflow.start(self.root, self.slug, "hack-validation")
+
     def test_evolving_deployment_summary_does_not_invalidate_immutable_receipt(self) -> None:
         self.local()
         review = self.deployment_review()

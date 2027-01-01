@@ -29,6 +29,7 @@ from foundry_setup import az
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE_REPOSITORY = "hack-app"
+HOOK_PHASE = "FBC_HOOK_PHASE"
 
 
 def challenge_folders(root: Path) -> list[tuple[int, Path]]:
@@ -62,13 +63,6 @@ def load_challenge(root: Path, group: str, number: int, agent_name: str = "") ->
     if endpoint and not foundry_setup.add_files(endpoint, name, folder, f"challenge-{number:02d}-"):
         print(f"No agent named {name} with file search yet; add the files from {folder} to your agent's "
               "knowledge, or rerun with -AgentName.")
-
-
-def template_path(root: Path) -> Path:
-    for candidate in (root / "azuredeploy.json", root / "infra" / "main.bicep"):
-        if candidate.is_file():
-            return candidate
-    raise RuntimeError("No azuredeploy.json or infra\\main.bicep found.")
 
 
 def outputs_of(deployment: dict) -> dict:
@@ -157,7 +151,22 @@ def app_url(outputs: dict) -> str:
     return f"https://app-{suffix}.{domain}"
 
 
+def azd(root: Path, *args: str, environment: dict | None = None) -> str:
+    executable = shutil.which("azd")
+    if not executable:
+        raise RuntimeError("Install the Azure Developer CLI (azd) to roll out the app.")
+    result = subprocess.run([executable, *args], cwd=root, env=environment or os.environ, text=True,
+                            capture_output=True, check=False)
+    if result.returncode:
+        output = "\n".join(part for part in (result.stderr, result.stdout) if part).strip()
+        # A trailing "update available" banner must not hide the real failure.
+        errors = [line for line in output.splitlines() if "ERROR" in line or "error:" in line.lower()]
+        raise RuntimeError(f"azd {' '.join(args[:2])} failed: " + ("\n".join(errors) or output)[-1500:])
+    return result.stdout.strip()
+
+
 def redeploy(group: str, template: Path, parameters: dict) -> dict:
+    """Skillable delivery only: the portable ARM export has no azd project to roll out through."""
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "parameters.json"
         path.write_text(json.dumps({
@@ -168,6 +177,23 @@ def redeploy(group: str, template: Path, parameters: dict) -> dict:
         result = az("deployment", "group", "create", "-g", group, "--name", "hack-app", "--template-file",
                     str(template), "--parameters", f"@{path}", "-o", "json")
     return outputs_of(json.loads(result))
+
+
+def roll_out_app(root: Path, group: str, parameters: dict, values: dict[str, str]) -> str:
+    """Publish the app with the reviewed infrastructure that is in this folder.
+
+    A delivered package carries azuredeploy.json and is redeployed directly. An FBC reference, coach or event
+    folder carries Bicep and azd: direct template deployment is not allowed there, so the image goes into the azd
+    environment and a second `azd provision` rolls the app out.
+    """
+    template = root / "azuredeploy.json"
+    if template.is_file():
+        return redeploy(group, template, parameters).get("app_public_url", "")
+    for name, value in values.items():
+        azd(root, "env", "set", name, value)
+    # The nested provision would otherwise rerun this hook and rebuild the image.
+    azd(root, "provision", "--no-prompt", environment={**os.environ, HOOK_PHASE: "rollout"})
+    return azd(root, "env", "get-value", "APP_PUBLIC_URL")
 
 
 def run(root: Path, group: str, *, skip_app: bool = False, skip_agent: bool = False,
@@ -195,10 +221,16 @@ def run(root: Path, group: str, *, skip_app: bool = False, skip_agent: bool = Fa
     digest = build_image(root, outputs["azure_container_registry_name"])
     url = app_url(outputs)
     initialize_accounts(root, outputs, url)
-    parameters.update(imageDigest=digest, imageRepository=IMAGE_REPOSITORY,
-                      displayName=spec.get("title", parameters.get("displayName", "")),
-                      foundryAgentName=result["agent"] or parameters.get("foundryAgentName", ""))
-    result["appUrl"] = redeploy(group, template_path(root), parameters).get("app_public_url") or url
+    title = spec.get("title", parameters.get("displayName", ""))
+    agent_name = result["agent"] or parameters.get("foundryAgentName", "")
+    parameters.update(imageDigest=digest, imageRepository=IMAGE_REPOSITORY, displayName=title,
+                      foundryAgentName=agent_name)
+    result["appUrl"] = roll_out_app(root, group, parameters, {
+        "FBC_IMAGE_DIGEST": digest,
+        "FBC_IMAGE_REPOSITORY": IMAGE_REPOSITORY,
+        "FBC_DISPLAY_NAME": title,
+        "FBC_AGENT_NAME": agent_name,
+    }) or url
     return result
 
 
@@ -213,6 +245,9 @@ def main() -> int:
     parser.add_argument("--challenge", type=int, help="Only load the data this challenge introduces.")
     parser.add_argument("--agent", default="", help="With --challenge: the agent that should search the new data.")
     args = parser.parse_args()
+    if os.environ.get(HOOK_PHASE) == "rollout":
+        print("App rollout provision: data, agent and image are already done; nothing to do.")
+        return 0
     try:
         if not args.resource_group:
             raise RuntimeError("Pass --resource-group (azd sets AZURE_RESOURCE_GROUP automatically).")

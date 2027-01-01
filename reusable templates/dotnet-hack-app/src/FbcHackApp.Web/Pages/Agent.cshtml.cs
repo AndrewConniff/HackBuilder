@@ -64,6 +64,13 @@ public sealed class AgentModel(ScenarioAgent agent) : PageModel
                 Response.StatusCode = StatusCodes.Status400BadRequest;
                 ModelState.AddModelError("", error.Message);
             }
+            catch (HttpRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+            {
+                // The model deployment is rate limited; say so instead of a bare server error.
+                Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                Response.Headers.RetryAfter = "60";
+                ModelState.AddModelError("", "The model is busy. Wait a minute and ask again.");
+            }
         }
         return Page();
     }

@@ -38,9 +38,11 @@ provides the complete sanitized solution. Do not copy deployment state.
 
 The user explicitly accepted public coach materials. **Everything in this
 repository is publicly accessible**, including the coach solution and guide.
-Skillable may present the appropriate folder to each audience, but this does not
-make the other folder private. Never publish credentials, keys, real endpoints,
-tenant/subscription IDs, customer data or private operational evidence.
+The repository is always public because Skillable must read it; learners are
+never given its URL. Skillable may present the appropriate folder to each
+audience, but this does not make the other folder private. Never publish
+credentials, keys, real endpoints, tenant/subscription IDs, customer data or
+private operational evidence.
 
 ## Challenger and coach instructions
 
@@ -164,10 +166,12 @@ package and report it as unpublished.
 If the user chooses to proceed, check `gh auth status`. If authentication is
 missing, guide the user through `gh auth login` and verify the resulting account;
 never request passwords or tokens in chat. Report missing tools or authentication
-failures rather than claiming success. Confirm the intended GitHub account.
-Ask whether to **create a new public repository** (recommended) or **reuse an
-existing public repository**, and obtain the exact owner, repository name and
-destination branch. Never guess.
+failures rather than claiming success. Confirm the intended GitHub account. **The repository is always public, never
+private and never a proposal to choose:** Skillable reads the files from
+GitHub, and learners are never given the repository URL. Ask whether to
+**create a new public repository** (recommended) or **reuse an existing public
+repository**, and obtain the exact owner, repository name and destination
+branch. Never guess and never offer a private option.
 
 Present the selected account, repository, branch, public visibility and package
 scope, then explicitly ask the user to confirm repository creation if applicable

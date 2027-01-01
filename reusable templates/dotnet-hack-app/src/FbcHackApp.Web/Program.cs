@@ -7,6 +7,7 @@ using FbcHackApp.Web.Security;
 using FbcHackApp.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenTelemetry;
 
@@ -118,6 +119,17 @@ else
         HostedSettings.BlobUri(builder.Configuration, "APP_SESSION_KEYS_BLOB_URI"), credential!);
 
 var app = builder.Build();
+if (!local)
+{
+    // Container Apps terminates TLS at its ingress; without this the app sees http and builds http redirects.
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+    };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     context.Response.StatusCode = StatusCodes.Status500InternalServerError;

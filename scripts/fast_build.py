@@ -326,7 +326,8 @@ def main() -> int:
     parser.add_argument("--resource-group")
     parser.add_argument("--subscription", default="")
     parser.add_argument("--repo")
-    parser.add_argument("--visibility", choices=("private", "public"), default="private")
+    parser.add_argument("--visibility", choices=("public",), default="public",
+                        help="Always public: Skillable must read the repository.")
     args = parser.parse_args()
     try:
         scenario = scenario_folder(args.project)

@@ -25,7 +25,7 @@ AGENT_FOUNDATION_FILES = {
     "azure.yaml": "azure.yaml",
     "infra/agents.bicep": "infra/main.bicep",
     "infra/coach-agents.bicep": "infra/coach.bicep",
-    "infra/main.parameters.json": "infra/main.parameters.json",
+    "infra/main.parameters.agents.json": "infra/main.parameters.json",
     "infra/blocked-regions.json": "infra/blocked-regions.json",
     "infra/default-model.json": "infra/default-model.json",
     "infra/foundry-project.bicep": "infra/foundry-project.bicep",
@@ -184,7 +184,8 @@ def selected_files(components: list[str]) -> list[tuple[Path, Path]]:
                 }:
                     continue
                 if component == "foundation" and relative in (
-                    Path("README.md"), Path("lifecycle.agents.json"), Path("infra/coach-agents.bicep")
+                    Path("README.md"), Path("lifecycle.agents.json"), Path("infra/coach-agents.bicep"),
+                    Path("infra/main.parameters.agents.json"),
                 ):
                     continue
                 if component == "agent-foundation":

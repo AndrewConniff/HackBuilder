@@ -98,8 +98,11 @@ the reference topology and exact recovery steps stay private. This does not auth
 For sample-app access, follow the [local-account and Azure RBAC contract](
 ../skills/hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).
 Both participant and coach guides explain local sign-in, usernames, assigned roles and secure credential delivery.
-Public guide templates use placeholders; actual generated credentials belong in private, gitignored
-deployment-specific participant and coach guide/access files. Never put coach credentials in participant output.
+The learner and coach instructions ALWAYS keep the app sign-in as an explicit step (address, username, and exactly
+where the deployed lab shows that deployment's address and password), because the public repository's URL is never
+given to learners and they need the sign-in in the deployed lab. Never replace it with "ask your facilitator".
+Public guide templates use placeholders for the generated password; actual generated credentials belong in private,
+gitignored deployment-specific participant and coach guide/access files. Never put coach credentials in participant output.
 Never copy live reference passwords into packages or new deployments. No Entra admin consent is required for
 sample sign-in; Azure resources retain managed identity and scoped runtime/deploying-admin RBAC.
 These are authoring requirements, not authorization to deploy an event or create credentials during composition.

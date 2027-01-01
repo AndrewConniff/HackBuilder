@@ -386,6 +386,10 @@ version and behavior, and reuse or obtain matching scoped write authority before
   otherwise label connectivity unverified. Do not require a preliminary choice between discovering and designing
   a runner merely to prepare this review. Report a policy incompatibility without weakening private access.
   Never create a host, alter networking or treat the author-validation capability as delivery authority.
+- Before presenting the consolidated review, run `python scripts\predeploy_check.py <slug>` (and `--azd-preview` once the
+  planned resource group exists; azd can offer to create a missing group, which is a write) and repair every finding.
+  The approval fingerprint covers `infra/`, the Dockerfile and the scenario root, so a repair after approval costs a
+  fresh review and approval.
 - Present one consolidated new-scope review: what was already approved, the exact addition or conflict,
   account/tenant/subscription and resource targets, Azure reads/writes versus Entra reads/writes,
   security impact, incremental and total estimated cost, evidence and pending dependent checks.
@@ -741,6 +745,11 @@ If that integration needs admin consent, stop the affected integration and retai
   Supply the appropriate access instructions directly to the intended users, not only a technical log/file reference.
   The participant file contains only participant credentials; coach credentials stay coach-only.
   Public/GitHub-ready guides contain placeholders and private-file retrieval instructions, never live passwords.
+  They must still always keep the app sign-in in the lab instructions: learners and coaches need it in the deployed
+  lab, because the public repository's URL is never given to them. Every learner and coach instruction set includes
+  an explicit sign-in step with the application address, the username and exactly where the deployment shows that
+  deployment's address and generated password (its private access file or the initialization output). Never replace
+  it with "ask your facilitator" or omit it.
   Exclude these files from catalogs, web publishing, source archives and public learner exports.
   Do not copy reference credentials to a new coach/team deployment; generate destination-specific credentials.
   Before suitability approval, produce private reference access notes only, not hack plans or packages.
@@ -1204,7 +1213,9 @@ Only after `check-approval` passes:
    Include separate complete challenger and coach deployments, their applications, data and initialization,
    plus separate instruction folders. Validate both and record the complete package receipt.
 1. Proactively ask whether the user wants to publish the Skillable repository to GitHub now or later;
-   the user does not need to initiate this step. If they choose now, guide them through GitHub authentication
+   the user does not need to initiate this step. The repository is ALWAYS public (Skillable must read it and
+   learners are never given the URL); never propose or default to a private repository. If they choose now, guide them
+   through GitHub authentication
    if needed and selecting a new public repository or an existing public repository.
    Follow the [publication procedure](../skillable-lod-authoring/references/skillable-deployment-package.md#github-destination-and-publication),
    including explicit confirmation before creating a repository or publishing.

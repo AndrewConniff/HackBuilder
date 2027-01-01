@@ -81,21 +81,28 @@ def tree(source: Path, destination: str) -> dict[str, Path]:
     return files
 
 
+def learner_source(scenario: Path, audience: str) -> Path:
+    """Learners get the minimum starter when one was composed (it can differ from the reference: no coach page)."""
+    starter = scenario / "packages" / "participant"
+    return starter if audience != "coach" and (starter / "infra" / "main.bicep").is_file() else scenario
+
+
 def payload(scenario: Path, audience: str) -> dict[str, Path]:
     """Files copied into one audience's assets; answers only ever reach the coach."""
-    files = tree(scenario / "data" / "participant", "data/participant")
+    source = learner_source(scenario, audience)
+    files = tree(source / "data" / "participant", "data/participant")
     if not files:
         raise ValueError("No participant data; run scripts\\seed_data.py first.")
-    for number, folder in hack_spec.challenge_folders(scenario):
+    for number, folder in hack_spec.challenge_folders(source):
         if not (folder / seed_data.UPLOAD_SCRIPT).is_file():
             raise ValueError(f"Challenge {number} data has no upload script; run scripts\\seed_data.py first.")
         files.update(tree(folder, f"data/{folder.name}"))
-    if (scenario / "Dockerfile").is_file():
+    if (source / "Dockerfile").is_file():
         for folder in APP_FOLDERS:
-            files.update(tree(scenario / folder, folder))
-        files.update({name: scenario / name for name in APP_FILES if (scenario / name).is_file()})
-        if (scenario / ".dockerignore").is_file():
-            files["dockerignore.txt"] = scenario / ".dockerignore"
+            files.update(tree(source / folder, folder))
+        files.update({name: source / name for name in APP_FILES if (source / name).is_file()})
+        if (source / ".dockerignore").is_file():
+            files["dockerignore.txt"] = source / ".dockerignore"
     deploy = EXPORT.parent / "deploy"
     names = ["deploy_hack.py", "foundry_setup.py"] + (["answer_check.py"] if audience == "coach" else [])
     files.update({f"deploy/{name}": deploy / name for name in names})
@@ -145,13 +152,13 @@ def readme(title: str, audience: str, has_app: bool, challenges: list[int]) -> s
 
 def template_for(scenario: Path, export, spec: dict, audience: str) -> dict:
     """Learners get main.bicep; the coach gets coach.bicep, the full finished solution."""
-    main = compile_bicep(scenario / "infra" / "main.bicep")
-    phase = "foundation" if "imageDigest" in main.get("parameters", {}) else "agents"
     if audience == "coach":
         source = scenario / "infra" / "coach.bicep"
         if not source.is_file():
             raise ValueError("infra\\coach.bicep is missing; every hack needs its own coach template.")
         return export.select_audience(compile_bicep(source), "coach", "coach")
+    main = compile_bicep(learner_source(scenario, audience) / "infra" / "main.bicep")
+    phase = "foundation" if "imageDigest" in main.get("parameters", {}) else "agents"
     include_project = spec.get("learnerStarts", "project") != "account"
     return export.select_audience(main, "learner", phase, include_project=include_project)
 

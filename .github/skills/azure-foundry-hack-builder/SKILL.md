@@ -233,7 +233,11 @@ generated-scenarios/<project>/
   unsure, write `[verify model availability]` rather than guessing.
 - **No credentials, no tenant details, no customer data** in any generated
   content. Prefer Managed Identity / `DefaultAzureCredential` / Key Vault in
-  every code sample.
+  every code sample. The one required exception to "nothing to sign in with" is the
+  app sign-in: keep an explicit sign-in step (address, username, where the deployed
+  lab shows that deployment's password) in the learner and coach instructions,
+  never the password itself. The repository is always public and learners are never
+  given its URL.
 - **Every challenge is independently gradable** — a team that fails Challenge 2
   can still attempt Challenge 3 with a documented fallback.
 - **Build an MVP before extensions** — Challenge 1 must produce a useful

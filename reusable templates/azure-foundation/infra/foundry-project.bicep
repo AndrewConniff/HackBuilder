@@ -16,6 +16,9 @@ param appPrincipalId string = ''
 
 param includeSearch bool = false
 
+@description('Create the project, its connections and access. Off when learners create their own project; the models stay.')
+param createProject bool = true
+
 @allowed(['basic', 'standard'])
 param searchSku string = 'basic'
 
@@ -32,6 +35,7 @@ var chatChoice = defaultModel.regions[?location] ?? defaultModel.default
 var roles = {
   foundryUser: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
   blobReader: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')
+  blobContributor: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
   searchReader: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '1407120a-92aa-4202-b7e9-c0e197c71c8f')
   searchContributor: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8ebe5a00-799e-43f5-93ac-243d3dce84a7')
 }
@@ -97,7 +101,7 @@ resource embeddingModel 'Microsoft.CognitiveServices/accounts/deployments@2025-0
   ]
 }
 
-resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
+resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = if (createProject) {
   parent: foundry
   name: projectName
   location: location
@@ -114,7 +118,7 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
 }
 
 // Foundry's tracing connection accepts only the Application Insights connection string.
-resource tracing 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+resource tracing 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (createProject) {
   parent: project
   name: 'app-insights'
   properties: {
@@ -131,7 +135,7 @@ resource tracing 'Microsoft.CognitiveServices/accounts/projects/connections@2025
   }
 }
 
-resource dataConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+resource dataConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (createProject) {
   parent: project
   name: 'scenario-data'
   properties: {
@@ -163,7 +167,7 @@ resource search 'Microsoft.Search/searchServices@2025-05-01' = if (includeSearch
   }
 }
 
-resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (includeSearch) {
+resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (includeSearch && createProject) {
   parent: project
   name: 'ai-search'
   properties: {
@@ -178,17 +182,32 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
   }
 }
 
-resource projectData 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+resource projectData 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (createProject) {
   name: guid(dataContainer.id, project.id, roles.blobReader)
   scope: dataContainer
   properties: {
-    principalId: project.identity.principalId
+    principalId: project!.identity.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: roles.blobReader
   }
 }
 
-resource appProject 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(appPrincipalId)) {
+// Foundry writes agent file uploads to the connected storage account with the project identity, so reading one
+// container is not enough (else: 403 ResourceMsiTokenDoesntHavePermissionsOnStorage). The condition keeps the
+// reserved coach-only and held-back containers out of its reach whether or not a hack creates them.
+resource projectStorage 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (createProject) {
+  name: guid(storage.id, project.id, roles.blobContributor)
+  scope: storage
+  properties: {
+    principalId: project!.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.blobContributor
+    conditionVersion: '2.0'
+    condition: '''((!(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'}) AND !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write'}) AND !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action'}) AND !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/delete'}) AND !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/move/action'})) OR (@Resource[Microsoft.Storage/storageAccounts/blobServices/containers:name] StringNotEquals 'coach-protected' AND @Resource[Microsoft.Storage/storageAccounts/blobServices/containers:name] StringNotEquals 'challenge-heldback'))'''
+  }
+}
+
+resource appProject 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(appPrincipalId) && createProject) {
   name: guid(project.id, appPrincipalId, roles.foundryUser)
   scope: project
   properties: {
@@ -198,11 +217,11 @@ resource appProject 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!
   }
 }
 
-resource projectSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeSearch) {
+resource projectSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeSearch && createProject) {
   name: guid('srch-${uniqueString(resourceGroup().id)}', project.id, roles.searchReader)
   scope: search
   properties: {
-    principalId: project.identity.principalId
+    principalId: project!.identity.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: roles.searchReader
   }
@@ -228,7 +247,7 @@ resource searchData 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (i
   }
 }
 
-output projectEndpoint string = project.properties.endpoints['AI Foundry API']
-output projectId string = project.id
+output projectEndpoint string = createProject ? project!.properties.endpoints['AI Foundry API'] : ''
+output projectId string = createProject ? project.id : ''
 output chatDeploymentName string = chatModel.name
 output embeddingDeploymentName string = embeddingModel.name

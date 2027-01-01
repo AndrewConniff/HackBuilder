@@ -81,15 +81,23 @@ TASKS = {
     "hack-starter": TaskSpec("HackCreator Agent", ("azure-foundry-hack-builder",), ("hack-content",),
                              ("packages/participant",), ("packages/participant",), "suitability"),
     "hack-coach": TaskSpec("HackCreator Agent", ("azure-foundry-hack-builder", "skillable-lod-authoring"),
-                           ("hack-starter",), ("packages/coach", "packages/coach-guide", "09-hack-event-manifest.json"),
+                           ("hack-content",), ("packages/coach", "packages/coach-guide", "09-hack-event-manifest.json"),
                            ("packages/coach", "packages/coach-guide"), "suitability"),
-    "hack-validation": TaskSpec("HackCreator Agent", ("skillable-lod-authoring",), ("hack-coach",),
+    "hack-validation": TaskSpec("HackCreator Agent", ("skillable-lod-authoring",), ("hack-starter", "hack-coach"),
                                 ("packages/Skillable Repository", "packages/validation", "packages/releases",
                                  "nextsteps.MD"),
                                 ("packages/validation/local-checks.json", "nextsteps.MD"), "suitability"),
     "publication": TaskSpec("az-01-conductor", ("skillable-lod-authoring",), ("hack-validation",),
                             (), (), "publication"),
 }
+
+# Stages with disjoint writable paths that may be dispatched at the same time.
+CONCURRENT_GROUPS = ({"bicep", "application"}, {"hack-starter", "hack-coach"})
+
+
+def concurrent_peers(stage: str) -> set[str]:
+    return {peer for group in CONCURRENT_GROUPS if stage in group for peer in group} - {stage}
+
 
 EXCLUDED = (hack_workflow.EXCLUDED_DIRECTORIES - {"packages"}) | {
     ".private", "local-evidence", "evidence", "secrets",
@@ -226,8 +234,8 @@ def input_fingerprint(scenario: Path, stage: str, state: dict) -> str:
 
 def protected_hashes(scenario: Path, stage: str) -> dict[str, str]:
     writable = TASKS[stage].writable
-    if stage in {"bicep", "application"}:
-        writable += TASKS["application" if stage == "bicep" else "bicep"].writable
+    for peer in sorted(concurrent_peers(stage)):
+        writable += TASKS[peer].writable
     names = [item.name for item in scenario.iterdir() if not item.name.startswith(".") and item.name not in EXCLUDED]
     if (scenario / ".dockerignore").exists():
         names.append(".dockerignore")
@@ -470,7 +478,9 @@ def create_review(root: Path, slug: str, kind: str, spec: dict) -> dict:
                     "limitations"):
             if key not in details or details[key] is None or details[key] == "":
                 raise ValueError(f"Publication review must include {key}.")
-        if details["visibility"] not in {"public", "private"} or details["destination"] not in {"new", "existing"}:
+        if details["visibility"] != "public":
+            raise ValueError("Skillable repositories are always public: Skillable must read them. Never review a private one.")
+        if details["destination"] not in {"new", "existing"}:
             raise ValueError("Review an explicit GitHub visibility and new/existing destination.")
         if (not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", str(details["owner"]))
                 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", str(details["repository"]))
@@ -547,10 +557,8 @@ def start(root: Path, slug: str, stage: str) -> dict:
     if state["tasks"][stage]["status"] == "completed":
         raise ValueError(f"Reopen {stage} and its dependents before changing completed work.")
     for other, task in state["tasks"].items():
-        if task["status"] == "running" and other not in {"bicep", "application"}:
+        if task["status"] == "running" and other not in concurrent_peers(stage):
             raise ValueError(f"Finish or report the existing {other} task before starting {stage}.")
-        if task["status"] == "running" and stage not in {"bicep", "application"}:
-            raise ValueError("Only Bicep and application may run concurrently.")
     contract = {
         "schemaVersion": 1, "projectSlug": slug, "stage": stage, "agent": spec.agent,
         "skills": list(spec.skills), "scenarioPath": str(scenario),

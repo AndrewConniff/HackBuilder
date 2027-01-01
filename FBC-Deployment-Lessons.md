@@ -337,3 +337,34 @@ A later verified outcome may be appended separately without rewriting this cutof
 [r]: .fbcbuilder-portal/scenarios/andrew-test-bob-2/agent-tasks/bicep-foundry-identity-logging-result.json
 [repair]: generated-scenarios/andrew-test-bob-2/infra/foundry-identity-logging-repair-validation.json
 [journal]: generated-scenarios/andrew-test-bob-2/06-deployment-summary.md
+
+## Scenario `andrew-test-fullbrief-2` (December 31, 2026 UTC)
+
+First complete reference plus composition, published as a public Skillable repository. Each item below reached a
+real deployment or packaging and is now fixed in the reusable templates.
+
+- **Direct template deployment in the hook.** The postprovision hook redeployed the template with
+  `az deployment group create`. The reference deployment method forbids that. Fix: the hook stores the image digest,
+  repository, display name and agent name with `azd env set`, `main.parameters.json` binds them, and a second
+  `azd provision` (guard variable `FBC_HOOK_PHASE=rollout`) rolls the app out. The portable Skillable export has no
+  azd project, so `deploy_hack.py` still redeploys `azuredeploy.json` there.
+- **Foundry file upload 403.** `ResourceMsiTokenDoesntHavePermissionsOnStorage`: the project identity had only Blob
+  Data Reader on one container. Waiting did not clear it; a conditional Storage Blob Data Contributor at account
+  scope did (about 80 seconds after the assignment).
+- **ACR build.** `FROM --platform=$BUILDPLATFORM` is not parsed by the ACR Tasks dependency scan.
+- **App accounts on Entra-joined Windows.** `DirectorySecurity.SetOwner` is rejected; the owner-only access rule
+  alone works.
+- **Foundry account rollout.** The second provision failed with `PublicNetworkAccess is required`, although the
+  first deployment of the same template succeeded. Declare `publicNetworkAccess`.
+- **Errors hidden by banners.** azd prints an "update available" banner last; keeping only the tail of stderr hid the
+  real error. The hook now keeps the error lines.
+- **Approval churn.** The deployment review fingerprint covers `infra/`, the Dockerfile and any new file in the
+  scenario root, so each repair after approval needed a new review. Fix known defects in the templates first.
+- **Packaging.** Challenger Assets were built from the reference (coach page and coach accounts included). They now
+  build from `packages/participant` when it exists, for every audience except the coach.
+- **Model throttling.** A burst of agent calls hit the model deployment limit and the app returned a bare 500. The
+  app now returns 503 with a wait message. Capacity (50) is a cost and quota decision.
+- **Forwarded headers.** Behind Container Apps ingress the app built `http://` redirects. Forwarded headers are now
+  honored in hosted mode.
+- **Known, accepted limit.** Logout removes the browser cookie but does not revoke a copied cookie for up to two
+  hours. Rotating the security stamp would sign out every teammate sharing the participant account.

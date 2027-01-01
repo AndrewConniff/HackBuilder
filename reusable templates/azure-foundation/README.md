@@ -19,7 +19,7 @@ Stable names derive from that group's ID; do not move individual phases to a dif
 | Same foundation | PerGB2018 workspace, 30 days, 1 GB/day; workspace-based Application Insights |
 | Same foundation | Consumption ACA environment, `azure-monitor`, one scoped Dedicated console/system diagnostic route |
 | Same foundation | AIServices/S0 Foundry parent with SystemAssigned identity, project management on, local auth off |
-| Same foundation | Foundry project, pinned chat and `text-embedding-3-small` models, data and tracing connections (`includeProject`) |
+| Same foundation | Foundry project, pinned chat and `text-embedding-3-small` models, data and tracing connections; `includeProject` false keeps the models on the account and leaves the project to learners |
 | Same foundation | Optional AI Search (`includeSearch`), Key Vault (`requiredSecretNames`) and `scenario-events` queue (`includeQueue`) |
 | `infra\foundry-project.bicep` | Shared Foundry module used by both app and agent hacks |
 | `infra\coach.bicep` | Coach's own template: the full finished solution in the coach's resource group |
@@ -34,8 +34,14 @@ fitting one to `lifecycle.json`, which Creation review validates for missing pro
 
 `azd up` runs `deploy\deploy_hack.py` as its postprovision hook (Skillable `Initialize.ps1` runs the same script).
 It uploads `data\participant`, creates the spec's agent with File Search (CSV and Excel are converted to JSON),
-builds the app image with ACR Tasks, creates the sign-in accounts and redeploys the template with the image and
-agent name. It is safe to rerun. Learner packages have no agent instructions, so no agent is created for them.
+builds the app image with ACR Tasks, creates the sign-in accounts and rolls the app out with the image and agent
+name. In an azd folder (reference, coach or event) the hook stores them with `azd env set` (`FBC_IMAGE_DIGEST`,
+`FBC_IMAGE_REPOSITORY`, `FBC_DISPLAY_NAME`, `FBC_AGENT_NAME`, bound in `main.parameters.json`) and runs a second
+`azd provision`; the guard variable `FBC_HOOK_PHASE=rollout` stops that run repeating the hook. Direct template
+deployment is not allowed there. A delivered Skillable package has no azd project, so the same script redeploys its
+`azuredeploy.json`. It is safe to rerun. Learner packages have no agent instructions, so no agent is created for them.
+The Foundry project identity gets Storage Blob Data Contributor at account scope (agent file upload needs it), with a
+condition that excludes the reserved `coach-protected` and `challenge-heldback` containers.
 
 Data introduced later sits in `data\challenge-NN` with an `Upload-Data.ps1`, which runs
 `deploy_hack.py --challenge N`. The coach (and `azd up`) uses `--all-challenges` to load everything at once.

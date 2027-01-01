@@ -186,7 +186,7 @@ conversation: no specialist tasks, `agent_workflow.py` contracts or extra review
 | 5. Live check | `python scripts\fast_build.py verify <slug> --resource-group <rg>` | 3 min |
 | 6. Suitability | Show the app; on approval `python scripts\hack_workflow.py approve generated-scenarios\<slug> --message "<user's words>"` | - |
 | 7. Challenges | `python scripts\fast_build.py pages <slug>`, fill the four learner pages, then `package <slug>` and fill coach placeholders | 20 min |
-| 8. Publish | Propose owner/repository, private by default; on approval `fast_build.py publish <slug> --repo <owner/name>` | 2 min |
+| 8. Publish | Propose owner/repository (always public, never private: Skillable must read it); on approval `fast_build.py publish <slug> --repo <owner/name>` | 2 min |
 
 Fix a failed step and rerun only that step. Do not add checks, receipts or rewrites the table does not list.
 Stop and tell the user when a brief needs something the allowed-resource policy does not permit.
@@ -246,13 +246,16 @@ Do not leave a repaired stage pending/failed or report completion without its cu
 Continue until verified success or a genuine blocker/stop under the shared rule; never bypass existing review guards.
 
 Order: requirements -> architecture -> bicep/application -> Creation review (`local-validation`) -> deployment ->
-live-validation -> suitability decision -> hack-content -> hack-starter -> hack-coach -> hack-validation ->
-publication decision. Diagrams follows architecture; live-validation depends on deployment and both diagrams.
+live-validation -> suitability decision -> hack-content -> hack-starter and hack-coach (may run concurrently) ->
+hack-validation -> publication decision. Diagrams follows architecture; live-validation depends on deployment and both diagrams.
 Own Creation review directly, retaining `local-validation.json`; do not delegate a local validation task.
 Bicep/application parallelism is allowed after architecture completes and
 file ownership is disjoint: bicep owns infra/azure.yaml, app owns src/tests/data and application scripts.
 The app returns shared azure.yaml wiring proposals to bicep/conductor; integrate serially before Creation review.
-Validation owns demo/evidence and returns defects. Reopen only affected components and stale dependents using
+Validation owns demo/evidence and returns defects. Before presenting the deployment review, run
+`python scripts\predeploy_check.py <slug>` (add `--azd-preview` once the planned resource group exists) and fix every
+finding first: each repair after approval voids the fingerprint-bound approval and costs another review round.
+Reopen only affected components and stale dependents using
 `reopen <stage> --reason <text>`; repair architecture first, reconciling diagrams before live review.
 Before reporting a restart of completed work, reopen its task and affected dependents.
 Report that stage as running only after actual native invocation; keep affected dependents pending until verified anew.

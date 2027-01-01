@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import importlib.util
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -115,6 +116,7 @@ class DeployScriptTests(TemporaryScenario):
 
     def test_learner_deploy_publishes_the_app_without_creating_an_agent(self):
         (self.root / "Dockerfile").write_text("FROM scratch", encoding="utf-8")
+        (self.root / "azuredeploy.json").write_text("{}", encoding="utf-8")
         (self.root / "hack-spec.json").write_text(json.dumps({"title": "Desk", "agent": {"name": "a"}}),
                                                   encoding="utf-8")
         outputs = {"azure_storage_account_name": "stabc", "azure_container_registry_name": "acrabc",
@@ -126,12 +128,38 @@ class DeployScriptTests(TemporaryScenario):
              patch.object(deploy_hack, "app_url", return_value="https://app"), \
              patch.object(deploy_hack, "redeploy",
                           side_effect=lambda group, template, parameters: sent.update(parameters) or {}), \
-             patch.object(deploy_hack, "template_path", return_value=self.root / "azuredeploy.json"), \
              patch.object(foundry_setup, "setup") as agent_setup:
             result = deploy_hack.run(self.root, "rg")
         agent_setup.assert_not_called()
         self.assertEqual(("https://app", "eastus2", "a" * 64, ""),
                          (result["appUrl"], sent["region"], sent["imageDigest"], sent["foundryAgentName"]))
+
+    def test_azd_folders_roll_the_app_out_through_azd_and_never_deploy_the_template_directly(self):
+        (self.root / "Dockerfile").write_text("FROM scratch", encoding="utf-8")
+        (self.root / "hack-spec.json").write_text(json.dumps({"title": "Desk", "agent": {"name": "a"}}),
+                                                  encoding="utf-8")
+        outputs = {"azure_storage_account_name": "stabc", "azure_container_registry_name": "acrabc",
+                   "app_foundry_project_endpoint": "https://x", "azure_container_apps_environment_id": "/env"}
+        calls = []
+        with patch.object(deploy_hack, "foundation", return_value=(outputs, {})), \
+             patch.object(deploy_hack, "upload_data"), patch.object(deploy_hack, "initialize_accounts"), \
+             patch.object(deploy_hack, "build_image", return_value="b" * 64), \
+             patch.object(deploy_hack, "app_url", return_value="https://app"), \
+             patch.object(deploy_hack, "redeploy") as direct, \
+             patch.object(deploy_hack, "azd",
+                          side_effect=lambda root, *args, environment=None: calls.append((args, environment))
+                          or "https://rolled-out"):
+            result = deploy_hack.run(self.root, "rg")
+        direct.assert_not_called()
+        self.assertEqual("https://rolled-out", result["appUrl"])
+        sets = {args[2]: args[3] for args, _ in calls if args[:2] == ("env", "set")}
+        self.assertEqual(("b" * 64, "Desk"), (sets["FBC_IMAGE_DIGEST"], sets["FBC_DISPLAY_NAME"]))
+        provision = next(environment for args, environment in calls if args[0] == "provision")
+        self.assertEqual("rollout", provision[deploy_hack.HOOK_PHASE])
+        with patch.dict(os.environ, {deploy_hack.HOOK_PHASE: "rollout"}), \
+             patch.object(sys, "argv", ["deploy_hack.py"]), patch.object(deploy_hack, "run") as rerun:
+            self.assertEqual(0, deploy_hack.main())
+        rerun.assert_not_called()
 
 
 @unittest.skipUnless(HAS_BICEP, "Bicep compiler not installed")
@@ -171,6 +199,14 @@ class PackageTests(TemporaryScenario):
 
 
 class LaterDataTests(TemporaryScenario):
+    def test_challenger_assets_use_the_composed_starter_and_coach_uses_the_reference(self):
+        scenario = self.root / "starter-hack"
+        (scenario / "packages" / "participant" / "infra").mkdir(parents=True)
+        (scenario / "packages" / "participant" / "infra" / "main.bicep").write_text("", encoding="utf-8")
+        starter = scenario / "packages" / "participant"
+        self.assertEqual(starter, package_skillable.learner_source(scenario, "challenger"))
+        self.assertEqual(scenario, package_skillable.learner_source(scenario, "coach"))
+
     def staged_scenario(self) -> Path:
         scenario = self.root / "staged-hack"
         (scenario / "input" / "challenge-2").mkdir(parents=True)

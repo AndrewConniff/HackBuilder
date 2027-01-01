@@ -73,6 +73,7 @@ Edit the register, not this file.
 | Severity | Stage | Issue | Do this | Source |
 | --- | --- | --- | --- | --- |
 | blocker | bicep | A system identity does not exist until the app does, so the first private image pull fails. | Use a user-assigned identity with AcrPull granted before the app, and keep ARM-audience tokens enabled on the registry. | [link](https://learn.microsoft.com/azure/container-apps/managed-identity-image-pull) |
+| blocker | deployment | A postprovision hook that rolls out the app with az deployment group create breaks the reference deployment method, and an approval-guarded infra change is then needed to fix it. | Store the image values with azd env set, bind them in main.parameters.json, run a second azd provision with a guard variable so the hook does not rerun. Only the portable Skillable export may redeploy its ARM template directly. | observed: FBC-Deployment-Lessons.md |
 | rework | bicep | azd needs an azd-service-name tag matching azure.yaml, and a later provision can overwrite the deployed image. | Tag the app and preserve the current image with the SERVICE_{NAME}_RESOURCE_EXISTS pattern. | [link](https://learn.microsoft.com/azure/developer/azure-developer-cli/container-apps-workflows) |
 | rework | deployment | azd required Docker to be running even during foundation provisioning. | Start Docker before azd provision, or configure remote build. | observed: FBC-Deployment-Lessons.md |
 | rework | bicep | Calling a dynamic session pool needs the Azure ContainerApps Session Executor role. | Assign that role on the pool to the calling identity. | [link](https://learn.microsoft.com/azure/container-apps/sessions-usage) |
@@ -85,6 +86,7 @@ Edit the register, not this file.
 
 | Severity | Stage | Issue | Do this | Source |
 | --- | --- | --- | --- | --- |
+| blocker | deployment | az acr build fails in its dependency scan on FROM --platform=$BUILDPLATFORM ('unable to understand line'). | Use plain FROM lines. ACR Tasks builds on linux/amd64, so the image is the same. | [link](https://github.com/Azure/acr/issues/697) |
 | blocker | architecture | Private endpoints need the Premium registry tier, which is not allowed. | Design registry access over the public endpoint with managed identity. | [link](https://learn.microsoft.com/azure/container-registry/container-registry-skus) |
 | rework | bicep | An ABAC-enabled registry ignores AcrPull and gives tasks no default source access. | Keep RBAC-only permissions mode and use AcrPull. | [link](https://learn.microsoft.com/azure/container-registry/container-registry-rbac-abac-repository-permissions) |
 | rework | bicep | The resource policy check rejects Bicep resource loops in compiled templates. | Declare each resource explicitly instead of using a for loop. | observed: scripts/resource_policy.py |
@@ -114,7 +116,9 @@ Edit the register, not this file.
 
 | Severity | Stage | Issue | Do this | Source |
 | --- | --- | --- | --- | --- |
+| blocker | bicep | Agent file upload returns 403 ResourceMsiTokenDoesntHavePermissionsOnStorage when the project identity can only read one container: Foundry writes uploaded files to the connected storage account with that identity, and waiting does not clear it. | Grant the project identity Storage Blob Data Contributor at storage-account scope with a role-assignment condition that excludes coach-only and held-back containers. | [link](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/file-search) |
 | blocker | bicep | Creating a project fails unless the parent account has a managed identity, allowProjectManagement and a custom subdomain. | Set identity, allowProjectManagement true and customSubDomainName on the AIServices account, and give the project an identity. | [link](https://learn.microsoft.com/azure/foundry/how-to/create-projects) |
+| blocker | bicep | Re-deploying a Foundry account without publicNetworkAccess is rejected: 'PublicNetworkAccess is required for this resource'. The first deployment can succeed and a later rollout of the same template then fail. | Declare publicNetworkAccess explicitly on the account (Enabled when the design uses a public Entra-only endpoint). | observed: FBC-Deployment-Lessons.md |
 | blocker | bicep | Parallel writes to one Foundry account (projects, model deployments) fail with a conflict. | Chain the account's project and deployments with dependsOn: account, then each model, then the project. | [link](https://github.com/Azure/azure-dev/issues/9398) |
 | blocker | bicep | Keyless use needs the Foundry User role (formerly Azure AI User) for both the person and the project identity. | Assign Foundry User to the user and the project managed identity at the required scope. | [link](https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry) |
 | rework | architecture | Basic agent setup needs no capability host; only one is allowed per scope and changing it means delete and recreate. | Omit capability hosts for basic setup. | [link](https://learn.microsoft.com/azure/foundry/agents/concepts/capability-hosts) |

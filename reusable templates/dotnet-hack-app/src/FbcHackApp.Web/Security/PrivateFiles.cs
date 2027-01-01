@@ -12,7 +12,6 @@ internal static class PrivateFiles
             var owner = WindowsIdentity.GetCurrent().User
                 ?? throw new InvalidOperationException("Cannot determine the owner of private application files.");
             var security = new DirectorySecurity();
-            security.SetOwner(owner);
             security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
             security.AddAccessRule(new FileSystemAccessRule(
                 owner, FileSystemRights.FullControl,
