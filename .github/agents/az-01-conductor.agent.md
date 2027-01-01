@@ -159,8 +159,15 @@ Input is a minimum viable scenario: a brief and data files. Before design, run
 `python scripts\build_starter.py <slug> --plan`, then without `--plan` (`--mode agents` when participants only build
 agents). It assembles the shared Blob data viewer (JSON/CSV/Excel tables, paging, record lookup) or the agent
 foundation, copies participant data, drafts `requirements-record.json` and `lifecycle.json`, and lists exclusions.
+Always build the data: intakes usually give schemas, not rows. Data introduced in challenge N goes in
+`data\challenge-NN` with an upload script ([staged data](
+../skills/hack-builder-workflow/SKILL.md#data-always-built-delivered-in-stages)).
 Adapt these; never rebuild the data tables, pagination, lookup or upload code. Keep the starter smallest; the
-allowed-resource list is a ceiling. Use `python scripts\readiness.py <slug>` (`--completion` later) to scan
+allowed-resource list is a ceiling. Portal import already runs this step: if `starter-report.json` exists, review it
+instead of rebuilding. Refine `hack-spec.json` (agent instructions, tests, data), run `seed_data.py` and
+`hack_spec.py check`; `azd up` then deploys data, agent and app in one step
+([pipeline](../skills/hack-builder-workflow/SKILL.md#one-scenario-file-one-command)). Use
+`python scripts\readiness.py <slug>` (`--completion` later) to scan
 environment, policy, evidence and blockers in one pass before asking for a decision.
 
 ## Delegate and integrate the fixed workflow

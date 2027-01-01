@@ -1,0 +1,52 @@
+{
+  "resolved": "2026-12-31",
+  "rule": "Newest generally available full GPT (sol tier or untiered) usable by Foundry agents, per region.",
+  "sku": "GlobalStandard",
+  "default": {
+    "name": "gpt-6.1-sol",
+    "version": "2026-09-29"
+  },
+  "regions": {
+    "malaysiawest": {
+      "name": "gpt-5.6-sol",
+      "version": "2026-07-09"
+    },
+    "northeurope": {
+      "name": "gpt-5.5",
+      "version": "2026-04-24"
+    }
+  },
+  "unavailable": [
+    "australiacentral",
+    "australiacentral2",
+    "australiasoutheast",
+    "austriaeast",
+    "belgiumcentral",
+    "brazilsoutheast",
+    "centralindia",
+    "chilecentral",
+    "denmarkeast",
+    "eastasia",
+    "francesouth",
+    "germanynorth",
+    "indiasouthcentral",
+    "indonesiacentral",
+    "israelcentral",
+    "japanwest",
+    "jioindiacentral",
+    "jioindiawest",
+    "koreasouth",
+    "mexicocentral",
+    "newzealandnorth",
+    "norwaywest",
+    "qatarcentral",
+    "southafricawest",
+    "southeastasia3",
+    "taiwannorth",
+    "uaecentral",
+    "ukwest",
+    "westcentralus",
+    "westindia",
+    "westus2"
+  ]
+}

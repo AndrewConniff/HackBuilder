@@ -65,9 +65,11 @@ that a static resource/SKU check cannot prove.
 | Reference validation tags | Dec 27, 2026: `SecurityControl: Ignore` on the test reference group and taggable resources; never delivery ARM. |
 | Learner access | May be administered separately by the target environment; builder-managed assignments remain restricted below. |
 
-Default starter model deployments are `gpt-5-mini` (`2025-08-07`) and `text-embedding-3-small`, GlobalStandard,
-capacity 10 (about 10,000 TPM). The workbook sets up the subscription, so assume these are available and report
-any real deployment error instead of checking quota in advance.
+Default model deployments: the newest full GPT (Sol tier or untiered release) that Foundry agents can use,
+per region, capacity 50 (about 50,000 TPM), and `text-embedding-3-small`, capacity 10, both GlobalStandard.
+`python scripts\default_model.py` picks it from Azure's live catalog and `build_starter.py` pins it in the hack's
+`infra\default-model.json`; never name a chat model in instructions or templates. The workbook sets up the
+subscription, so assume these are available and report any real deployment error instead of checking quota.
 
 Regions: hacks run worldwide. `python scripts\regions.py` derives each hack's blocked list from live Azure
 availability ([region-map.json](../assets/region-map.json)); templates and `Deploy.ps1` refuse those regions.
@@ -131,8 +133,9 @@ Keep jobs bounded; do not use jobs to bypass container limits. No GPU or confide
 
 AI Search excludes Free, S2 and higher, storage-optimized and serverless tiers. Cosmos DB excludes additional regions,
 multi-region writes, unlimited throughput and APIs other than NoSQL. Key Vault excludes Premium and Managed HSM.
-Provisioned (PTU), batch and developer model deployments are denied, as are gpt-oss, o-series, model-router,
-computer-use, Phi/Microsoft-, whisper, tts, sora and other publishers' models.
+Provisioned (PTU), batch and developer model deployments are denied, as are o-series, model-router,
+computer-use, Phi/Microsoft-, whisper, tts, sora and other publishers' models. Every `gpt-*` name is allowed;
+gpt-oss still can't deploy because it needs Managed Compute.
 
 Standard Agent Service, when its security-review condition is satisfied, may use only the
 Storage, Cosmos DB and Search configurations in this register.

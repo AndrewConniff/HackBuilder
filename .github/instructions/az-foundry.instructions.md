@@ -23,6 +23,8 @@ Before selecting a provisional local design:
 4. Record supported provisional model/version/deployment type
    from official public documentation. Reuse supplied preferences or delegated choices;
    do not block local construction on deployment account, quota or budget decisions.
+   The default chat model is the newest full GPT pinned in `infra\default-model.json`
+   (`python scripts\default_model.py`); never name a chat model in instructions or templates.
 5. Record the evidence date, URLs, requested regions and candidate regions in
    `00-region-availability.json`.
 

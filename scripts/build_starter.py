@@ -20,10 +20,16 @@ import sys
 from pathlib import Path
 
 import assemble_templates
+import data_schema
+import default_model
+import hack_spec
 import hack_types
 import scenario_contracts
+import seed_data
 
 ROOT = Path(__file__).resolve().parents[1]
+AGENTS_ONLY = re.compile(r"\bagents?[- ]only\b|\bonly (build|create) (the )?agents?\b|\bno (web )?app(lication)?\b",
+                         re.IGNORECASE)
 DATA_SUFFIXES = {".json", ".jsonl", ".ndjson", ".csv", ".tsv", ".xlsx", ".xlsm", ".xlsb", ".xls", ".txt"}
 # Never put answers, scoring material or intake metadata where learners can read it.
 PROTECTED = re.compile(r"answer|coach|protected|scoring|held[-_ ]?(back|out)|secret|hidden|solution|rubric",
@@ -78,10 +84,15 @@ def select_data(input_folder: Path) -> tuple[list[dict], list[dict]]:
             excluded.append({"path": relative, "reason": "Intake metadata"})
         elif PROTECTED.search(relative):
             excluded.append({"path": relative, "reason": "Looks protected (answers or coach material)"})
+        elif data_schema.read(path, relative):
+            excluded.append({"path": relative, "reason": "Data schema; the data is built from it"})
         else:
-            name = path.name if path.name.lower() not in names else relative.replace("/", "-")
-            names.add(name.lower())
-            included.append({"path": relative, "name": name, "size": path.stat().st_size,
+            challenge = data_schema.challenge_of(relative)
+            folder = hack_spec.folder_name(challenge)
+            name = path.name if (folder, path.name.lower()) not in names else relative.replace("/", "-")
+            names.add((folder, name.lower()))
+            included.append({"path": relative, "name": name, "folder": folder, "challenge": challenge,
+                             "size": path.stat().st_size,
                              "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), **profile(path)})
     return included, excluded
 
@@ -111,7 +122,14 @@ def requirement_record(input_folder: Path, mode: str) -> dict:
     return {"schemaVersion": 1, "entries": entries}
 
 
-def build(scenario: Path, mode: str, plan: bool, request: dict) -> dict:
+def detect_mode(input_folder: Path) -> str:
+    """Agent-only hacks skip the app when the brief says so; everything else gets the app and viewer."""
+    text = " ".join(path.read_text(encoding="utf-8-sig", errors="replace")
+                    for path in sorted(input_folder.rglob("*.md")))
+    return "agents" if AGENTS_ONLY.search(text) else "app"
+
+
+def build(scenario: Path, mode: str, plan: bool, request: dict, *, resolve_model: bool = True) -> dict:
     hack = hack_types.buildable(request.get("hackType") or "fbc")
     if hack["id"] != "fbc":
         raise ValueError(f"{hack['name']} hacks are built by {hack['agent']}, not this Azure starter.")
@@ -120,7 +138,7 @@ def build(scenario: Path, mode: str, plan: bool, request: dict) -> dict:
         raise ValueError("Import the input pack first; no input folder was found.")
     included, excluded = select_data(input_folder)
     data_folder = scenario / "data" / "participant"
-    targets = [data_folder / item["name"] for item in included]
+    targets = [scenario / "data" / item["folder"] / item["name"] for item in included]
     existing = [str(path.relative_to(scenario)) for path in targets if path.exists()]
     if existing:
         raise FileExistsError(f"Existing files are never replaced: {', '.join(existing[:5])}")
@@ -130,21 +148,52 @@ def build(scenario: Path, mode: str, plan: bool, request: dict) -> dict:
         "schemaVersion": 1, "mode": mode, "planned": plan, "components": components,
         "templateFiles": assembled["fileCount"], "data": included, "excluded": excluded,
         "problems": [f"{item['path']}: {item['problem']}" for item in included if "problem" in item]
-        + ([] if included else ["No participant data files found; the app will show an empty workspace."]),
-        "upload": "az storage blob upload-batch --account-name <AZURE_STORAGE_ACCOUNT_NAME> "
-                  "-d scenario-data -s data/participant --auth-mode login --overwrite false",
+        + ([] if included else ["No data files supplied; check the data built from the schemas in hack-spec.json."]),
+        "upload": "deploy\\deploy_hack.py loads data/participant; data/challenge-NN loads when the challenge asks.",
     }
     if plan:
         return report
     data_folder.mkdir(parents=True, exist_ok=True)
     for item, target in zip(included, targets):
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(input_folder / item["path"], target)
     record = scenario / scenario_contracts.RECORD_FILE
     if not record.exists():
         record.write_text(json.dumps(requirement_record(input_folder, mode), indent=2) + "\n", encoding="utf-8")
     scenario_contracts.validate_lifecycle(scenario)
+    if resolve_model:
+        report.update(pin_model(scenario, report["problems"]))
+    report.update(seed_scenario(scenario, request, report["problems"]))
     (scenario / "starter-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
+
+def seed_scenario(scenario: Path, request: dict, problems: list[str]) -> dict:
+    """Draft the one scenario file, fill any generated data and compute the coach expected results."""
+    try:
+        hack_spec.write_new(scenario, industry=request.get("industry") or "")
+        seeded = seed_data.seed(scenario)
+    except (OSError, ValueError, KeyError, ImportError) as error:
+        problems.append(f"Seed data needs attention: {str(error)[:200]}")
+        return {}
+    return {"spec": hack_spec.SPEC_FILE, "generated": seeded["written"], "expectedResults": seeded["expected"]}
+
+
+def pin_model(scenario: Path, problems: list[str]) -> dict:
+    """Pin today's newest full GPT for this hack; keep the template's earlier pick if Azure cannot be read."""
+    path = scenario / "infra" / "default-model.json"
+    if not path.is_file():
+        return {}
+    try:
+        pinned = default_model.resolve()
+        default_model.write(path, pinned)
+    except (OSError, ValueError) as error:
+        pinned = json.loads(path.read_text(encoding="utf-8"))
+        problems.append(f"Kept the model pinned on {pinned['resolved']}: {str(error)[:200]}")
+    blocked = path.with_name("blocked-regions.json")
+    listed = sorted(set(json.loads(blocked.read_text(encoding="utf-8"))) | set(pinned["unavailable"]))
+    default_model.write(blocked, listed)
+    return {"model": pinned["default"]}
 
 
 def summarize(report: dict) -> str:
@@ -155,14 +204,19 @@ def summarize(report: dict) -> str:
         if key in {"rows", "columns", "sheets", "shape"}) for item in report["data"]]
     lines += [f"  skip  {item['path']} ({item['reason']})" for item in report["excluded"]]
     lines += [f"  CHECK {problem}" for problem in report["problems"]]
-    lines.append(f"Upload after deployment: {report['upload']}")
+    if "model" in report:
+        lines.append(f"Model pinned for this hack: {report['model']['name']} ({report['model']['version']})")
+    if "spec" in report:
+        lines.append(f"Scenario file: {report['spec']}; {len(report['generated'])} seed files written, "
+                     f"{report['expectedResults']} coach-only expected results.")
+    lines.append("Deploy with `azd up` (or deploy\\deploy_hack.py): uploads data, creates the agent, publishes.")
     return "\n".join(lines)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project")
-    parser.add_argument("--mode", choices=COMPONENTS, default="app")
+    parser.add_argument("--mode", choices=COMPONENTS, help="Default: agents if the brief says agents only.")
     parser.add_argument("--plan", action="store_true")
     args = parser.parse_args()
     try:
@@ -171,7 +225,7 @@ def main() -> int:
             raise ValueError(f"No scenario workspace named {args.project}.")
         saved = ROOT / ".fbcbuilder-portal" / "scenarios" / args.project / "request.json"
         request = json.loads(saved.read_text(encoding="utf-8")) if saved.is_file() else {}
-        report = build(scenario, args.mode, args.plan, request)
+        report = build(scenario, args.mode or detect_mode(scenario / "input"), args.plan, request)
     except (OSError, ValueError) as error:
         print(f"Starter build stopped: {error}", file=sys.stderr)
         return 1

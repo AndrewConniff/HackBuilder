@@ -55,7 +55,6 @@ if (!string.IsNullOrWhiteSpace(telemetryConnection))
     {
         options.Exporters = ExportTarget.AzureMonitor;
         options.AzureMonitor.ConnectionString = telemetryConnection;
-        options.AzureMonitor.Credential = credential ?? new AzureCliCredential();
         options.AzureMonitor.DisableOfflineStorage = true;
     });
 

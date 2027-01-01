@@ -1,102 +1,79 @@
 targetScope = 'resourceGroup'
 
-@description('Destination environment name.')
-@minLength(1)
-param environmentName string
+// Coach entry point: the full finished solution in the coach's own resource group. Nothing is shared with
+// learner teams. Unlike the learner template it always creates the Foundry project and accepts the finished agent.
 
-@description('Scenario-specific coach project name beneath the foundation account.')
+@description('Destination environment name; azd supplies it, delivery uses the resource group name.')
+@minLength(1)
+@maxLength(64)
+param environmentName string = toLower(resourceGroup().name)
+
+@description('Object ID of the signed-in deploying coach.')
+@minLength(1)
+param deployerPrincipalId string = deployer().objectId
+
+@description('Names of genuinely required external secrets. Empty means no Key Vault; never list Azure service keys.')
+param requiredSecretNames string[] = []
+
+@description('Add a Storage Queue on the same account only when the scenario has events.')
+param includeQueue bool = false
+
+@allowed(['Basic', 'Standard'])
+param registrySku string = 'Basic'
+
+@description('Project name beneath the coach Foundry account.')
 @minLength(2)
 @maxLength(64)
-param projectName string
+param projectName string = 'hack'
 
-@description('Scenario-specific model deployment name consumed by the agent initializer.')
-@minLength(1)
-param modelDeploymentName string
+@description('Add a basic AI Search service and connection only when the scenario retrieves over an index.')
+param includeSearch bool = false
 
-@description('Capacity in verified 1,000 TPM units; 10 is 10,000 TPM and 50 is the policy cap.')
-@allowed([10, 20, 30, 40, 50])
-param modelCapacity int = 10
+@allowed(['basic', 'standard'])
+param searchSku string = 'basic'
 
-@description('The region the foundation was deployed to.')
+@description('Published app image digest without sha256:. Empty on the first run; the deploy script supplies it.')
+param imageDigest string = ''
+
+param imageRepository string = 'hack-app'
+
+param displayName string = ''
+
+@description('The finished agent created by the deploy script.')
+param foundryAgentName string = ''
+
+@description('Azure region to deploy to. Regions listed in blocked-regions.json are refused.')
+@metadata({ azd: { type: 'location' } })
 param region string
 
-@description('Regions where at least one resource or model in this hack is not available.')
 var blockedRegions = loadJsonContent('blocked-regions.json')
 var location = contains(blockedRegions, toLower(region)) ? fail('This hack cannot be deployed to ${region}. Blocked regions: ${join(blockedRegions, ', ')}') : toLower(region)
 
-@description('One stable group suffix shared with foundation and viewer.')
-var suffix = uniqueString(resourceGroup().id)
-
-@description('Literal reference-only tags; export.py removes SecurityControl for delivery.')
-var tags = {
-  SecurityControl: 'Ignore'
-  'azd-env-name': environmentName
-}
-
-@description('Foundry User permits project data operations; not a substitute for control-plane administration.')
-var foundryUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
-
-resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' existing = {
-  name: 'ai-${suffix}'
-}
-
-resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' existing = {
-  name: 'id-app-${suffix}'
-}
-
-resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
-  parent: foundry
-  name: projectName
-  location: location
-  tags: tags
-  identity: {
-    type: 'SystemAssigned'
-  }
-  properties: {
-    displayName: projectName
-  }
-  // Serialize writes to the shared Foundry parent; concurrent model/project writes can conflict.
-  dependsOn: [
-    model
-  ]
-}
-
-resource model 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: foundry
-  name: modelDeploymentName
-  tags: tags
-  sku: {
-    name: 'GlobalStandard'
-    capacity: modelCapacity
-  }
-  properties: {
-    model: {
-      format: 'OpenAI'
-      name: 'gpt-5-mini'
-      version: '2025-08-07'
-    }
-    versionUpgradeOption: 'NoAutoUpgrade'
+module solution 'main.bicep' = {
+  name: 'coach-solution'
+  params: {
+    environmentName: environmentName
+    deployerPrincipalId: deployerPrincipalId
+    requiredSecretNames: requiredSecretNames
+    includeQueue: includeQueue
+    registrySku: registrySku
+    includeProject: true
+    projectName: projectName
+    includeSearch: includeSearch
+    searchSku: searchSku
+    imageDigest: imageDigest
+    imageRepository: imageRepository
+    displayName: displayName
+    foundryAgentName: foundryAgentName
+    region: location
   }
 }
 
-resource appProject 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(project.id, identity.id, foundryUser)
-  scope: project
-  properties: {
-    principalId: identity.properties.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: foundryUser
-  }
-}
-
-@description('Actual project endpoint from the provider, never constructed from an assumed hostname.')
-output APP_FOUNDRY_PROJECT_ENDPOINT string = project.properties.endpoints['AI Foundry API']
-
-@description('Actual project resource ID for scenario tools, initialization and access verification.')
-output AZURE_FOUNDRY_PROJECT_ID string = project.id
-
-@description('Actual project managed identity principal ID; tools need separately reviewed resource-scoped grants.')
-output AZURE_FOUNDRY_PROJECT_PRINCIPAL_ID string = project.identity.principalId
-
-@description('Actual approved model deployment name for the scenario-owned agent initializer.')
-output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = model.name
+output APP_FOUNDRY_PROJECT_ENDPOINT string = solution.outputs.APP_FOUNDRY_PROJECT_ENDPOINT
+output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = solution.outputs.AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME
+output APP_PUBLIC_URL string = solution.outputs.APP_PUBLIC_URL
+output AZURE_STORAGE_ACCOUNT_NAME string = solution.outputs.AZURE_STORAGE_ACCOUNT_NAME
+output AZURE_CONTAINER_REGISTRY_NAME string = solution.outputs.AZURE_CONTAINER_REGISTRY_NAME
+output AZURE_CONTAINER_APPS_ENVIRONMENT_ID string = solution.outputs.AZURE_CONTAINER_APPS_ENVIRONMENT_ID
+output APP_ACCOUNTS_BLOB_URI string = solution.outputs.APP_ACCOUNTS_BLOB_URI
+output APP_DATA_CONTAINER_URI string = solution.outputs.APP_DATA_CONTAINER_URI

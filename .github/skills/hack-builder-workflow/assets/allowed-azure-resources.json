@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "FBC Azure Resources for Skillable.xlsx sha256:87cc65d2d417; owner overrides in scripts/sync_resource_policy.py",
+  "source": "FBC Azure Resources for Skillable.xlsx sha256:dab07fc27656; owner overrides in scripts/sync_resource_policy.py",
   "approvedRegions": "any",
   "referenceDeployment": {
     "subscriptionSchema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
@@ -298,9 +298,8 @@
     "Microsoft.Automation/automationAccounts/webhooks": {}
   },
   "cosmosMaxThroughput": 4000,
-  "allowedModelPatterns": ["gpt-*", "text-embedding-*", "embed-v-*", "cohere-embed-*", "mai-*"],
+  "allowedModelPatterns": ["gpt-*", "text-embedding-*", "embed-v-*", "cohere-embed-*", "mai-*", "gpt-oss-*"],
   "excludedModelPatterns": [
-    "gpt-oss-*",
     "o1*",
     "o3*",
     "o4*",
@@ -313,7 +312,7 @@
     "sora*"
   ],
   "defaultModelDeployments": [
-    {"name": "gpt-5-mini", "version": "2025-08-07", "sku": "GlobalStandard", "capacity": 10},
+    {"name": "newest full GPT (scripts/default_model.py)", "sku": "GlobalStandard", "capacity": 50},
     {"name": "text-embedding-3-small", "version": "1", "sku": "GlobalStandard", "capacity": 10}
   ],
   "identityExemptSkus": {

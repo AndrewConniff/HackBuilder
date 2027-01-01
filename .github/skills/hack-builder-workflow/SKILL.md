@@ -44,6 +44,40 @@ instructions are added. Input is a minimum viable scenario (brief plus data in t
 or, for agent-only hacks, the [agent foundation](../../../reusable%20templates/azure-foundation/README.md#agent-only-hacks).
 Do not regenerate data loading, tables, pagination or record lookup per scenario.
 
+### One scenario file, one command
+
+Import (and `build_starter.py`) drafts `hack-spec.json`: data shapes, agent instructions, answer tests and
+optional `learnerPrompts`. Edit that one file instead of re-deciding data, agent and tests in each phase.
+
+| Step | Command |
+| --- | --- |
+| Seed data and coach expected results | `python scripts\seed_data.py <slug>` |
+| Check spec, app changes and learner leaks | `python scripts\hack_spec.py check <slug>` |
+| Deploy data, agent, app image and sign-ins | `azd up` (runs `deploy\deploy_hack.py`) |
+| Coach answer check after deployment | `python deploy\answer_check.py --endpoint <endpoint>` |
+| Build the Skillable repository after approval | `python scripts\package_skillable.py <slug>` |
+
+Changing the shared app needs a `customAppReason` in the spec; prefer data and spec changes.
+Expected answers, test prompts and agent instructions are coach-only. Learner pages may list
+`learnerPrompts` without answers; learners test on their own. Delivery validation rejects leaks.
+
+#### Data always built, delivered in stages
+
+Intakes usually supply data **schemas**, not data. The builder always writes the data: JSON Schema, field-list
+JSON, data dictionaries (`*schema*`/`*dictionary*` CSV, Excel or Markdown) and header-only files are read
+automatically; add fields to `hack-spec.json` yourself when the shape is only described in prose, then run
+`seed_data.py`. Real supplied rows are kept as they are.
+
+| Folder | Loaded | Learners | Coach |
+| --- | --- | --- | --- |
+| `data\participant` | At deployment | Yes | Yes |
+| `data\challenge-NN` (1–3) | When challenge NN asks | `Upload-Data.ps1` in that folder | At deployment |
+
+Mark late data with `"challenge": N` in the spec (or `input\challenge-N\` in the intake). Everything is built up
+front; each late folder gets an `Upload-Data.ps1` that loads it to Blob storage and into the agent's File Search.
+Late rows that extend an existing table continue its IDs. The learner page for challenge N must name the
+`challenge-NN` upload step, and expected results account for which data is loaded.
+
 ## Mandatory allowed-resource policy
 
 Read [the canonical allowed-resource policy](references/allowed-azure-resources.md)
@@ -1159,7 +1193,8 @@ Only after `check-approval` passes:
    `packages/hack/`, and `packages/coach-guide/`, plus the event manifest.
 1. Compile both IaC projects and inspect the starter's intended omissions, inventory and publish sanitization.
    Reuse unchanged approved support/image evidence; validate the real runtime during authorized rollout.
-1. Create `packages/Skillable Repository/` using the
+1. Create `packages/Skillable Repository/` with `python scripts\package_skillable.py <slug>` (after authoring
+   both instruction folders), following the
    [repository delivery contract](../skillable-lod-authoring/references/skillable-deployment-package.md).
    Include separate complete challenger and coach deployments, their applications, data and initialization,
    plus separate instruction folders. Validate both and record the complete package receipt.

@@ -629,10 +629,10 @@ class ResourcePolicyTests(unittest.TestCase):
             "sku": {"name": "GlobalStandard", "capacity": 200},
             "properties": {"model": {"name": "gpt-4.1-mini", "version": "any"}},
         }
-        for name in ("gpt-4.1-mini", "text-embedding-3-large", "MAI-Image-2.5", "Cohere-Embed-V5-Pro"):
+        for name in ("gpt-4.1-mini", "gpt-oss-120b", "text-embedding-3-large", "MAI-Image-2.5", "Cohere-Embed-V5-Pro"):
             resource["properties"]["model"]["name"] = name
             policy.validate_template({"resources": [resource]})
-        for name in ("gpt-oss-120b", "o3", "model-router", "Phi-4", "whisper", "claude-sonnet", "Llama-4"):
+        for name in ("o3", "model-router", "Phi-4", "whisper", "claude-sonnet", "Llama-4"):
             resource["properties"]["model"]["name"] = name
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "not allowed"):
                 policy.validate_template({"resources": [resource]})

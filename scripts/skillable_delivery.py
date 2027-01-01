@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
+import hack_spec
 import regions
 import resource_policy
 
@@ -322,9 +323,35 @@ def _validate_repository_content(repository: Path, sources: dict[str, dict[str, 
     return repository
 
 
+def check_challenge_data(packages: Path) -> None:
+    """Later data is useless unless its learner challenge page says to load it."""
+    folder = packages / DELIVERY_FOLDER / "Challenger Assets" / "data"
+    for later in sorted(folder.glob("challenge-*")) if folder.is_dir() else []:
+        number = int(later.name.rsplit("-", 1)[1])
+        if number >= len(EXPECTED_CHALLENGE_FILES):
+            raise ValueError(f"{later.name}: data can only arrive in challenges 1 to 3.")
+        page = EXPECTED_CHALLENGE_FILES[number]
+        pages = list((packages / "hack" / "Instructions").glob(f"*/{page}"))
+        if not pages or later.name not in pages[0].read_text(encoding="utf-8-sig"):
+            raise ValueError(f"The learner page {page} must tell teams to run data\\{later.name}\\Upload-Data.ps1.")
+
+
+def check_learner_leaks(packages: Path) -> None:
+    """With a hack spec, learner material must not contain coach prompts, held-back records or agent instructions."""
+    scenario = packages.parent
+    if not (scenario / hack_spec.SPEC_FILE).is_file():
+        return
+    folders = [packages / "hack", packages / "participant", packages / DELIVERY_FOLDER / "Challenger Assets"]
+    problems = hack_spec.leak_problems(scenario, folders)
+    if problems:
+        raise ValueError(f"Learner material reveals coach answers: {'; '.join(problems[:5])}")
+
+
 def validate_delivery(packages: Path) -> Path:
     repository = packages / DELIVERY_FOLDER
     sources = instruction_sources(packages)
+    check_learner_leaks(packages)
+    check_challenge_data(packages)
     for audience, (asset_folder, _, _) in AUDIENCES.items():
         validate_assets(repository / asset_folder, audience)
     return _validate_repository_content(repository, sources)
@@ -335,6 +362,8 @@ def build_delivery(packages: Path) -> Path:
     if not repository.is_dir() or repository.is_symlink():
         raise ValueError(f"Author the Skillable repository assets first: {repository}")
     sources = instruction_sources(packages)
+    check_learner_leaks(packages)
+    check_challenge_data(packages)
     for audience, (asset_folder, _, _) in AUDIENCES.items():
         folder = repository / asset_folder
         script = folder / "Deploy.ps1"

@@ -32,6 +32,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 import azure_context
 import agent_workflow
+import build_starter
 import check_prerequisites
 import hack_types
 import hack_workflow
@@ -727,7 +728,20 @@ class Studio:
                 raise RuntimeError(
                     f"Import did not complete. Inspect the new {slug} workspace before retrying; no files were replaced."
                 ) from error
+            if hack["id"] == "fbc" and not brief.get("reuseSource"):
+                self.prepare_starter(folder, brief)
         return brief
+
+    def prepare_starter(self, folder: Path, brief: dict) -> None:
+        """Assemble the starter, scenario file and seed data on import; the agent finishes any reported gaps."""
+        try:
+            report = build_starter.build(
+                folder, build_starter.detect_mode(folder / "input"), False, brief, resolve_model=False)
+        except (OSError, ValueError) as error:
+            LOG.warning("Starter not prepared on import for %s: %s", folder.name, error)
+            return
+        for problem in report["problems"]:
+            LOG.warning("Starter check for %s: %s", folder.name, problem)
 
     def package_status(self, folder: Path) -> dict:
         if not (folder / "packages" / "validation" / "composition-status.json").is_file():

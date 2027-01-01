@@ -83,7 +83,8 @@ Skillable content and recheck approval before returning.
 
 As the final package step, follow the [Skillable deployment delivery contract](
 ../skills/skillable-lod-authoring/references/skillable-deployment-package.md).
-Create `packages/Skillable Repository/` with Challenger Assets, Coach Assets,
+Create `packages/Skillable Repository/` with `python scripts\package_skillable.py <slug>`: Challenger Assets,
+Coach Assets,
 Challenger Instructions and Coach Instructions. Each asset folder contains an independent complete
 deployment with mandatory subscription ID and resource group inputs, initialization and all supporting files.
 Build and validate it with `scripts/skillable_delivery.py`; local packaging does not authorize deployment.

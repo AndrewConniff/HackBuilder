@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REGION_MAP = ROOT / ".github" / "skills" / "hack-builder-workflow" / "assets" / "region-map.json"
+# Models that hacks name literally (embeddings, and earlier hacks); chat defaults come from default_model.py.
 MODELS = {"gpt-5-mini": "2025-08-07", "gpt-4.1-mini": "2025-04-14", "text-embedding-3-small": "1"}
 MODEL_SKUS = ("GlobalStandard", "DataZoneStandard", "Standard")
 AGENTS_PAGE = "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions"
@@ -72,6 +73,20 @@ def literals(value: object, template: dict) -> list:
     return [item for option in options for item in literals(option, template)]
 
 
+def pinned_model(expression: object, template: dict) -> dict | None:
+    """The pinned default-model file behind a per-region `choice.name` selection, or None."""
+    variables = template.get("variables", {})
+    match = re.fullmatch(r"\[variables\('([^']+)'\)\.(?:name|version)\]", str(expression))
+    selection = re.fullmatch(
+        r"\[coalesce\(tryGet\(variables\('([^']+)'\)\.regions, .+\), variables\('\1'\)\.default\)\]",
+        str(variables.get(match[1])),
+    ) if match else None
+    pinned = variables.get(selection[1]) if selection else None
+    while isinstance(pinned, str) and (reference := PARAMETER.fullmatch(pinned)) and reference[1] == "variables":
+        pinned = variables.get(reference[2])
+    return pinned if isinstance(pinned, dict) and isinstance(pinned.get("default"), dict) else None
+
+
 def blocked(template: dict, region_map: dict | None = None) -> list[str]:
     """Regions where at least one declared resource, model or feature is unavailable."""
     region_map = region_map or load_map()
@@ -88,7 +103,10 @@ def blocked(template: dict, region_map: dict | None = None) -> list[str]:
             found.update(region_map["features"]["foundry-agents"])
         if kind == f"{ACCOUNT}/deployments":
             model = (resource.get("properties") or {}).get("model") or {}
-            for name in literals(model.get("name"), owner):
+            pinned = pinned_model(model.get("name"), owner)
+            if pinned:
+                found.update(pinned.get("unavailable", []))
+            for name in [] if pinned else literals(model.get("name"), owner):
                 for option in names:
                     found.update(region_map["models"].get(f"{name}/{option}", []))
     return sorted(found)

@@ -2,14 +2,14 @@ targetScope = 'resourceGroup'
 
 // Agent-only hacks: a ready Foundry project with its models, data, tracing and access. No app hosting.
 
-@description('The destination azd environment name, not a source scenario name.')
+@description('Destination environment name; azd supplies it, delivery uses the resource group name.')
 @minLength(1)
 @maxLength(64)
-param environmentName string
+param environmentName string = toLower(resourceGroup().name)
 
-@description('Object ID of the signed-in deploying user, resolved by azd.')
+@description('Object ID of the signed-in deploying user.')
 @minLength(1)
-param deployerPrincipalId string
+param deployerPrincipalId string = deployer().objectId
 
 @description('Scenario project name beneath the Foundry account.')
 @minLength(2)
@@ -132,123 +132,22 @@ resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
   }
 }
 
-resource chatModel 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: foundry
-  name: 'gpt-5-mini'
-  tags: tags
-  sku: {
-    name: 'GlobalStandard'
-    capacity: 10
-  }
-  properties: {
-    model: {
-      format: 'OpenAI'
-      name: 'gpt-5-mini'
-      version: '2025-08-07'
-    }
-    versionUpgradeOption: 'NoAutoUpgrade'
-  }
-}
-
-// Writes to one Foundry parent are serialized to avoid conflicts.
-resource embeddingModel 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
-  parent: foundry
-  name: 'text-embedding-3-small'
-  tags: tags
-  sku: {
-    name: 'GlobalStandard'
-    capacity: 10
-  }
-  properties: {
-    model: {
-      format: 'OpenAI'
-      name: 'text-embedding-3-small'
-      version: '1'
-    }
+module foundryProject 'foundry-project.bicep' = {
+  name: 'foundry-project'
+  params: {
+    foundryName: foundry.name
+    projectName: projectName
+    location: location
+    environmentName: environmentName
+    storageName: storage.name
+    insightsName: insights.name
+    deployerPrincipalId: deployerPrincipalId
+    includeSearch: includeSearch
+    searchSku: searchSku
   }
   dependsOn: [
-    chatModel
+    dataContainer
   ]
-}
-
-resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
-  parent: foundry
-  name: projectName
-  location: location
-  tags: tags
-  identity: {
-    type: 'SystemAssigned'
-  }
-  properties: {
-    displayName: projectName
-  }
-  dependsOn: [
-    embeddingModel
-  ]
-}
-
-resource tracing 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
-  parent: project
-  name: 'app-insights'
-  properties: {
-    category: 'AppInsights'
-    target: insights.id
-    authType: 'ApiKey'
-    credentials: {
-      key: insights.properties.ConnectionString
-    }
-    metadata: {
-      ApiType: 'Azure'
-      ResourceId: insights.id
-    }
-  }
-}
-
-resource dataConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
-  parent: project
-  name: 'scenario-data'
-  properties: {
-    category: 'AzureStorageAccount'
-    target: storage.properties.primaryEndpoints.blob
-    authType: 'AAD'
-    metadata: {
-      ApiType: 'Azure'
-      ResourceId: storage.id
-      location: location
-    }
-  }
-}
-
-resource search 'Microsoft.Search/searchServices@2025-05-01' = if (includeSearch) {
-  name: 'srch-${suffix}'
-  location: location
-  tags: tags
-  sku: {
-    name: searchSku
-  }
-  identity: {
-    type: 'SystemAssigned'
-  }
-  properties: {
-    replicaCount: 1
-    partitionCount: 1
-    disableLocalAuth: true
-  }
-}
-
-resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (includeSearch) {
-  parent: project
-  name: 'ai-search'
-  properties: {
-    category: 'CognitiveSearch'
-    target: 'https://srch-${suffix}.search.windows.net'
-    authType: 'AAD'
-    metadata: {
-      ApiType: 'Azure'
-      ResourceId: search.id
-      location: location
-    }
-  }
 }
 
 resource userFoundry 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -281,57 +180,17 @@ resource userLogs 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
-resource projectData 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(dataContainer.id, project.id, roles.blobReader)
-  scope: dataContainer
-  properties: {
-    principalId: project.identity.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: roles.blobReader
-  }
-}
-
-resource projectSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeSearch) {
-  name: guid('srch-${suffix}', project.id, roles.searchReader)
-  scope: search
-  properties: {
-    principalId: project.identity.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: roles.searchReader
-  }
-}
-
-resource userSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeSearch) {
-  name: guid('srch-${suffix}', deployerPrincipalId, roles.searchContributor)
-  scope: search
-  properties: {
-    principalId: deployerPrincipalId
-    principalType: 'User'
-    roleDefinitionId: roles.searchContributor
-  }
-}
-
-resource searchData 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeSearch) {
-  name: guid(dataContainer.id, 'srch-${suffix}', roles.blobReader)
-  scope: dataContainer
-  properties: {
-    principalId: search!.identity.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: roles.blobReader
-  }
-}
-
 @description('Actual project endpoint from the provider.')
-output APP_FOUNDRY_PROJECT_ENDPOINT string = project.properties.endpoints['AI Foundry API']
+output APP_FOUNDRY_PROJECT_ENDPOINT string = foundryProject.outputs.projectEndpoint
 
 @description('Project resource ID for agent initialization and access checks.')
-output AZURE_FOUNDRY_PROJECT_ID string = project.id
+output AZURE_FOUNDRY_PROJECT_ID string = foundryProject.outputs.projectId
 
 @description('Chat model deployment name for agents.')
-output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = chatModel.name
+output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = foundryProject.outputs.chatDeploymentName
 
 @description('Embedding model deployment name for retrieval and memory.')
-output AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT_NAME string = embeddingModel.name
+output AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT_NAME string = foundryProject.outputs.embeddingDeploymentName
 
 @description('Storage account that holds the participant data container.')
 output AZURE_STORAGE_ACCOUNT_NAME string = storage.name

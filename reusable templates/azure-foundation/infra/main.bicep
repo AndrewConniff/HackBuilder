@@ -1,13 +1,13 @@
 targetScope = 'resourceGroup'
 
-@description('The destination azd environment name, not a source scenario name.')
+@description('Destination environment name; azd supplies it, delivery uses the resource group name.')
 @minLength(1)
 @maxLength(64)
-param environmentName string
+param environmentName string = toLower(resourceGroup().name)
 
-@description('Object ID of the signed-in deploying user, resolved by azd.')
+@description('Object ID of the signed-in deploying user.')
 @minLength(1)
-param deployerPrincipalId string
+param deployerPrincipalId string = deployer().objectId
 
 @description('Names of genuinely required external secrets. Empty means no Key Vault; never list Azure service keys.')
 param requiredSecretNames string[] = []
@@ -18,6 +18,32 @@ param includeQueue bool = false
 @description('Basic by default; Standard when many learners push large images.')
 @allowed(['Basic', 'Standard'])
 param registrySku string = 'Basic'
+
+@description('Create the Foundry project, models and connections. Off when learners create them.')
+param includeProject bool = true
+
+@description('Project name beneath the Foundry account.')
+@minLength(2)
+@maxLength(64)
+param projectName string = 'hack'
+
+@description('Add a basic AI Search service and connection only when the scenario retrieves over an index.')
+param includeSearch bool = false
+
+@allowed(['basic', 'standard'])
+param searchSku string = 'basic'
+
+@description('Published app image digest without sha256:. Empty on the first run; the deploy hook supplies it.')
+param imageDigest string = ''
+
+@description('Repository of the published app image in this registry.')
+param imageRepository string = 'hack-app'
+
+@description('Business-facing display name shown by the app.')
+param displayName string = ''
+
+@description('Named agent created by the deploy hook; empty until then.')
+param foundryAgentName string = ''
 
 @description('Azure region to deploy to. Regions listed in blocked-regions.json are refused.')
 @metadata({ azd: { type: 'location' } })
@@ -163,6 +189,7 @@ resource workspace 'Microsoft.OperationalInsights/workspaces@2025-07-01' = {
   }
 }
 
+// The connection string in app settings is enough for telemetry, so no extra publisher role is needed.
 resource insights 'Microsoft.Insights/components@2020-02-02' = {
   name: 'appi-${suffix}'
   location: location
@@ -171,7 +198,6 @@ resource insights 'Microsoft.Insights/components@2020-02-02' = {
   properties: {
     Application_Type: 'web'
     WorkspaceResourceId: workspace.id
-    DisableLocalAuth: true
     RetentionInDays: 30
   }
 }
@@ -250,16 +276,6 @@ resource vault 'Microsoft.KeyVault/vaults@2025-05-01' = if (!empty(requiredSecre
     enabledForDeployment: false
     enabledForDiskEncryption: false
     enabledForTemplateDeployment: false
-  }
-}
-
-resource appTelemetry 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(insights.id, identity.id, '3913510d-42f4-4e42-8a64-420c390055eb')
-  scope: insights
-  properties: {
-    principalId: identity.properties.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')
   }
 }
 
@@ -373,6 +389,56 @@ resource userRegistry 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+module foundryProject 'foundry-project.bicep' = if (includeProject) {
+  name: 'foundry-project'
+  params: {
+    foundryName: foundry.name
+    projectName: projectName
+    location: location
+    environmentName: environmentName
+    storageName: storage.name
+    insightsName: insights.name
+    deployerPrincipalId: deployerPrincipalId
+    appPrincipalId: identity.properties.principalId
+    includeSearch: includeSearch
+    searchSku: searchSku
+  }
+  dependsOn: [
+    dataContainer
+  ]
+}
+
+// The app is added by the deploy hook once its image exists; the first run skips it.
+module viewer 'viewer.bicep' = if (!empty(imageDigest)) {
+  name: 'viewer'
+  params: {
+    environmentName: environmentName
+    region: region
+    imageRepository: imageRepository
+    imageDigest: imageDigest
+    displayName: displayName
+    includeQueue: includeQueue
+    foundryProjectEndpoint: includeProject && !empty(foundryAgentName) ? foundryProject!.outputs.projectEndpoint : ''
+    foundryAgentName: includeProject ? foundryAgentName : ''
+  }
+  dependsOn: [
+    appData
+    appAccounts
+    appKeys
+    appRegistry
+    platformLogs
+  ]
+}
+
+@description('Foundry project endpoint; empty when learners create the project.')
+output APP_FOUNDRY_PROJECT_ENDPOINT string = includeProject ? foundryProject!.outputs.projectEndpoint : ''
+
+@description('Chat model deployment name for agents.')
+output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = includeProject ? foundryProject!.outputs.chatDeploymentName : ''
+
+@description('App URL once the viewer is deployed.')
+output APP_PUBLIC_URL string = !empty(imageDigest) ? viewer!.outputs.APP_PUBLIC_URL : ''
+
 @description('Managed identity resource ID to attach to the chosen app host.')
 output AZURE_MANAGED_IDENTITY_ID string = identity.id
 
@@ -403,7 +469,7 @@ output AZURE_LOG_ANALYTICS_WORKSPACE_CUSTOMER_ID string = workspace.properties.c
 @description('Application Insights resource ID for scoped telemetry verification.')
 output APPLICATIONINSIGHTS_RESOURCE_ID string = insights.id
 
-@description('Non-secret telemetry routing metadata; authentication still requires the managed identity.')
+@description('Telemetry connection string used by app settings.')
 output APPLICATIONINSIGHTS_CONNECTION_STRING string = insights.properties.ConnectionString
 
 @description('Account-state blob consumed by the existing authenticated viewer and initializer.')

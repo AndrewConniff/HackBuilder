@@ -59,11 +59,17 @@ The coach source contains byte-identical resources, media and `Allfiles/`, plus 
 ## Coach fast-track pages
 
 Coach pages `00-`..`03-` are never copies of the learner pages, and learner pages are not changed for them.
-Draft them with `python scripts\coach_fast_track.py <project>`, then complete every placeholder. Each page has,
+Draft them with `python scripts\coach_fast_track.py <project>` (it fills sample prompts with computed answers and
+agent instructions from `hack-spec.json`), then complete every placeholder. Each page has,
 in order: **Build this**, **Sample prompts** (one that proves success, one that should be refused or escalated),
 **Agent instructions** (full copy-paste text for that stage), **Done when** (what must be complete and how to
 check it) and **Fast track** (numbered, exact clicks and values). A badly stuck team can follow Fast track alone
 to finish the challenge, so it must work without other coach notes. No secrets or live endpoints.
+
+Learner pages never carry coach test prompts, expected answers, agent instructions or held-back records.
+Optional `learnerPrompts` (no answers) are the only prompts learners receive; delivery validation rejects leaks.
+When `data\challenge-NN` exists, learner page NN must tell teams to run `data\challenge-NN\Upload-Data.ps1`
+at the point the new data is needed; validation requires it.
 
 The final [Skillable repository](references/skillable-deployment-package.md)
 has separate Challenger Assets, Coach Assets, Challenger Instructions and Coach

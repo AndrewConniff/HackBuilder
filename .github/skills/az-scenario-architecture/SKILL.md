@@ -104,6 +104,9 @@ identities with their initial creation requests; do not assume they appear as pr
    document the complete setup/operator architecture separately from the hack/learner architecture.
    Do not preprovide the full management setup to learners by default or create a hack plan before approval.
    Post-approval composition may turn private access into a bounded challenge without removing coach access.
+1. Decide the data timeline: which data exists at the start and which arrives in challenges 1–3. Record it with
+   `"challenge": N` in `hack-spec.json` ([staged data](../hack-builder-workflow/SKILL.md#data-always-built-delivered-in-stages));
+   the builder generates all of it from the supplied schemas.
 1. Write `02-architecture-assessment.md` using the artifact template.
    Capture selected services and their purposes in the resource recommendations table, as well as alternatives,
    resource-policy compliance and unresolved decisions. Describe relationships in prose rather than drawing diagrams;

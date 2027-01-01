@@ -231,21 +231,18 @@ Actual ACR and clean-host deployment still require authorized verification.
 
 Official guidance reviewed December 30, 2026 UTC recommends the [Microsoft OpenTelemetry distro][telemetry]
 for new ASP.NET Core instrumentation. This app pins the published `Microsoft.OpenTelemetry` 1.2.0 package
-and uses its documented `UseMicrosoftOpenTelemetry` / Azure Monitor credential configuration.
+and uses its documented `UseMicrosoftOpenTelemetry` / Azure Monitor exporter configuration.
 Only this one instrumentation dependency was added; no local .NET restore, build or Docker execution was
 performed for this maintenance. The selected cloud build must restore/build it before runtime acceptance.
 
-Hosted startup requires `APPLICATIONINSIGHTS_CONNECTION_STRING`. This is routing metadata, not an access secret:
-the [shared baseline][foundation] disables Insights local auth, scopes Monitoring Metrics Publisher to the app
-identity and passes the actual provider connection string directly as configuration.
-The exporter explicitly uses that same `ManagedIdentityCredential`; there is no key/local-auth fallback.
-Optional local telemetry uses the existing signed-in Azure CLI identity, not automatic credentials or sign-in.
+Hosted startup requires `APPLICATIONINSIGHTS_CONNECTION_STRING`, passed by the
+[shared baseline][foundation] as an ordinary app setting; no publisher role or Key Vault secret is needed.
 Account initialization does not start the web host or require telemetry configuration.
 Offline telemetry storage is disabled; avoid copying telemetry onto an ephemeral container filesystem.
 Never add body/prompt/account-state logging. Request/dependency telemetry is separate from ACA platform logs.
 
-The [official authentication guidance][telemetry-auth] requires authorized ingestion; successful startup does
-not prove telemetry arrived. After authorized deployment, generate a safe request and verify actual
+Successful startup does not prove telemetry arrived. After authorized deployment, generate a safe request and
+verify actual
 workspace-backed application traces/requests plus the baseline's Dedicated console/system log route.
 If MI ingestion or provider diagnostic readback fails, report it and keep the affected acceptance blocked.
 Never enable local auth/shared keys or accept a null Dedicated readback to manufacture a passing result.
@@ -290,4 +287,3 @@ References:
 [assembly]: ../README.md#assemble-selected-components
 [foundation]: ../azure-foundation/README.md
 [telemetry]: https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable?tabs=aspnetcore
-[telemetry-auth]: https://learn.microsoft.com/azure/azure-monitor/app/azure-ad-authentication?tabs=aspnetcore

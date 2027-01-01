@@ -9,7 +9,8 @@ applyTo: "**/azuredeploy*.json, **/Skillable Deployment Package/**"
 
 Before authoring or changing a Skillable ARM package, read:
 
-- The supplied [41-633 - FBC_ACP v1.json](<../../41-633 - FBC_ACP v1.json>).
+- The [41-633 - FBC_ACP v2.json](<../../41-633 - FBC_ACP v2.json>): the supplied v1 with every `gpt-*` model
+  allowed (December 31, 2026 owner change). v1 remains as the historical supplied file.
 - The [mandatory FBC resource policy][resource-policy] and its linked machine-readable constraints.
 - The [Skillable deployment package contract][delivery-contract].
 - The approved scenario, starter omission matrix and intended Skillable resource-group mapping.
@@ -61,7 +62,7 @@ Read the actual rule on every new authoring task and report missing or changed s
 | Resource branch | Constraints in the supplied ACP |
 | --- | --- |
 | Cognitive Services account | `Microsoft.CognitiveServices/accounts`, `AIServices`, `S0`, non-`global` location |
-| Model deployment | `GlobalStandard`; exact model-name/capacity pairs below |
+| Model deployment | `GlobalStandard`; any `gpt-*` model, or `text-embedding-3-small` |
 | Foundry project | `Microsoft.CognitiveServices/accounts/projects` in a permitted group |
 | App Service plan | `B1` or `P0v4`, capacity at most 1; `FC1`, capacity absent or at most 1 |
 | Web/Function site | `Microsoft.Web/sites`, non-`global` location |
@@ -80,20 +81,11 @@ Do not impose a blanket non-`global` rule on branches that do not contain that c
 in particular, preserve supported Communication Services metadata locations.
 The region is chosen at deployment and must not be blocked for the template.
 
-The ACP permits these model names with the following `sku.capacity` ceilings:
+The ACP permits any `gpt-*` model without a capacity ceiling, and `text-embedding-3-small` up to 10 capacity
+units. Never name a chat model in a template: load the hack's pinned `default-model.json`
+(`python scripts\default_model.py`).
 
-| Model name | Maximum ACP capacity |
-| --- | --- |
-| `gpt-5.1` | 100 |
-| `gpt-5` | 100 |
-| `gpt-5-mini` | 50 |
-| `gpt-5.4-mini` | 50 |
-| `text-embedding-3-small` | 10 |
-| `gpt-4.1-mini` | 50 |
-
-These are capacity units, not TPM. They do not approve model versions, reserve quota or establish regional availability.
-Apply FBC's exact-version, SKU, verified capacity-to-TPM conversion and TPM limits as well.
-Do not infer that a model allowed by only one policy is usable.
+Capacity values are units, not TPM. They do not reserve quota or establish regional availability.
 
 The ACP's final group-scoped type list separately names supporting and child resources.
 Check every exact type against that list and FBC policy, including identities, connections, capability hosts,
@@ -109,10 +101,7 @@ and is not authorization to ship policy administration or unrestricted role assi
 
 - The ACP permits `B1` and `P0v4` plans and generic sites; FBC denies dedicated web apps and those plans.
   Only FBC-compliant FC1 function apps are candidates, with the remaining Functions constraints preserved.
-- The ACP lists `gpt-5.1` and `gpt-5.4-mini`; they are not additions to the FBC model allowlist.
-  Conversely, the supplied ACP does not list `gpt-4.1`.
-- The ACP's 100-unit ceiling for some models does not override FBC's 50,000-TPM maximum
-  or its unresolved exact-version and conversion requirements.
+- The ACP allows `gpt-oss`, but FBC does not allow Managed Compute, so it still can't deploy.
 - A non-`global` location is not permission to use any Azure region.
   Take a `region` parameter and refuse the template's blocked regions.
 - Broad ACP parent allowances do not replace FBC's tighter settings: storage SKU/count/TLS,

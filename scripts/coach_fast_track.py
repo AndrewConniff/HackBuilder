@@ -9,10 +9,13 @@ then run scripts\\skillable_delivery.py build.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
 
+import hack_spec
+import seed_data
 import skillable_delivery as delivery
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,14 +31,47 @@ def items(section: str, pattern: str) -> list[str]:
     return [match[1].strip() for match in re.finditer(pattern, section, re.MULTILINE)]
 
 
-def draft(name: str, learner: str) -> str:
+def sample_prompts(results: list[dict], number: int) -> str:
+    """Coach-only prompts with the answers computed from the seed data."""
+    lines = []
+    for result in results:
+        if result.get("challenge") != number:
+            continue
+        expected = ", ".join(result.get("expect", [])) or (
+            "says the record was not found" if result.get("expectAny") else "see the Done when checklist")
+        if result.get("expectAll"):
+            expected += f" ({', '.join(result['expectAll'])} in the coach environment, which has all data)"
+        lines += [result["prompt"], f"  -> Expected: {expected}"]
+    return "\n".join(lines)
+
+
+def load_step(number: int) -> str:
+    return (f"1. Load the challenge {number} data: `.\\data\\challenge-{number:02d}\\Upload-Data.ps1 "
+            "-ResourceGroup <your resource group>` (the coach environment already has it).")
+
+
+def draft(name: str, learner: str, spec: dict | None = None, results: list[dict] | None = None,
+          later: set[int] = frozenset()) -> str:
     """The coach template, pre-filled with everything the learner page already states."""
     bodies = delivery.section_bodies(learner)
     page = TEMPLATE.read_text(encoding="utf-8")
+    number = int(name[:2])
+    if number in later:
+        page = page.replace("## Fast track\n\n", f"## Fast track\n\n{load_step(number)}\n")
+    prompts = sample_prompts(results or [], number)
+    if prompts:
+        page = page.replace("<PROMPT_THAT_SHOWS_THE_CHALLENGE_WORKS>\n<PROMPT_THAT_SHOULD_BE_REFUSED_OR_ESCALATED>",
+                            prompts)
+        page = page.replace("## Agent instructions",
+                            "Check every prompt at once: `python deploy\\answer_check.py --endpoint <endpoint> "
+                            f"--challenge {number}`.\n\n## Agent instructions")
+    instructions = (spec or {}).get("agent", {}).get("instructions")
+    if instructions and number > 0:
+        page = page.replace("<COMPLETE_AGENT_INSTRUCTIONS_FOR_THIS_STAGE>", instructions)
     title = first(r"^# .*?— *(.+?)[ \t]*$", learner, "<CHALLENGE_TITLE>")
     for token, value in {
         "<CHALLENGE_TITLE>": title,
-        "<ZERO_BASED_NUMBER>": str(int(name[:2])),
+        "<ZERO_BASED_NUMBER>": str(number),
         "<MODULE_TITLE>": first(r'^ +module: *"?(.*?)"?[ \t]*$', learner, "<MODULE_TITLE>"),
         "<MINUTES>": first(r'^ +duration: *"?(\d+) minutes', learner, "<MINUTES>"),
     }.items():
@@ -61,7 +97,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("project")
     args = parser.parse_args()
-    packages = ROOT / "generated-scenarios" / args.project / "packages"
+    scenario = ROOT / "generated-scenarios" / args.project
+    packages = scenario / "packages"
+    spec = hack_spec.load(scenario) if (scenario / hack_spec.SPEC_FILE).is_file() else None
+    expected = scenario / seed_data.EXPECTED_FILE
+    results = json.loads(expected.read_text(encoding="utf-8")) if expected.is_file() else []
+    later = {number for number, _ in hack_spec.challenge_folders(scenario)}
     created = kept = 0
     for name in delivery.EXPECTED_CHALLENGE_FILES:
         learner_pages = list((packages / "hack" / "Instructions").glob(f"*/{name}"))
@@ -74,7 +115,7 @@ def main() -> int:
             kept += 1
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(draft(name, learner), encoding="utf-8")
+        target.write_text(draft(name, learner, spec, results, later), encoding="utf-8")
         created += 1
         print(f"  drafted {target.relative_to(packages)}")
     print(f"Coach fast track: {created} drafted, {kept} authored pages kept.")

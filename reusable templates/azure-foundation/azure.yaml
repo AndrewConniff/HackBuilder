@@ -5,3 +5,13 @@ infra:
   provider: bicep
   path: infra
 services: {}
+# Uploads data, creates the agent, builds the app image and publishes the app after provisioning.
+# This is the builder's full solution, so every challenge's data is loaded.
+hooks:
+  postprovision:
+    windows:
+      shell: pwsh
+      run: python deploy/deploy_hack.py --all-challenges
+    posix:
+      shell: sh
+      run: python3 deploy/deploy_hack.py --all-challenges

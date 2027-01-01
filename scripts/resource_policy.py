@@ -573,7 +573,9 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
                             check_fields(options, document, {"autoscaleSettings.maxThroughput": {"min": 1, "max": cap}})
                 if resource_type == "microsoft.cognitiveservices/accounts/deployments":
                     names = field_values(resource, "properties.model.name", document)
-                    for name in values(names[0], document):
+                    pinned = region_data.pinned_model(names[0], document)
+                    choices = ([pinned["default"], *pinned.get("regions", {}).values()] if pinned else None)
+                    for name in [item.get("name") for item in choices] if choices else values(names[0], document):
                         check_model_name(name, policy)
                     field_values(resource, "sku.capacity", document)
                 if resource_type in {"microsoft.app/containerapps", "microsoft.app/jobs"}:

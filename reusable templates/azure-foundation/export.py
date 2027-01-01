@@ -12,23 +12,30 @@ import subprocess
 import sys
 from pathlib import Path
 
-PHASES = {"foundation": "main.bicep", "viewer": "viewer.bicep", "coach": "coach.bicep", "agents": "agents.bicep"}
+PHASES = {
+    "foundation": "main.bicep",
+    "viewer": "viewer.bicep",
+    "agents": "agents.bicep",
+    "coach": "coach.bicep",
+    "coach-agents": "coach-agents.bicep",
+}
 AUDIENCES = ("reference", "learner", "coach")
 
 
-def select_audience(template: dict, audience: str, phase: str) -> dict:
+def select_audience(template: dict, audience: str, phase: str, *, include_project: bool = True) -> dict:
     """Derive delivery tags and learner boundaries without maintaining a second infrastructure template."""
     if audience not in AUDIENCES or phase not in PHASES:
         raise ValueError("Select an explicit supported audience and phase.")
-    if audience == "learner" and phase == "coach":
-        raise ValueError("The learner support baseline must not complete coach projects/models/exercises.")
+    if audience == "learner" and phase.startswith("coach"):
+        raise ValueError("The coach template is the full solution and is never delivered to learners.")
     result = copy.deepcopy(template)
     if result.get("$schema") != "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#":
         raise ValueError("Only a self-contained resource-group-scoped compiled template is supported.")
-    variables = result.get("variables", {})
 
-    def visit(value: object) -> None:
+    def visit(value: object, variables: dict) -> None:
         if isinstance(value, dict):
+            if "$schema" in value and "resources" in value:
+                variables = value.get("variables", {})
             if "tags" in value and audience != "reference":
                 tags = value["tags"]
                 if isinstance(tags, str):
@@ -45,16 +52,21 @@ def select_audience(template: dict, audience: str, phase: str) -> dict:
             if "templateLink" in value:
                 raise ValueError("Delivery exports must be self-contained, not externally linked templates.")
             for child in value.values():
-                visit(child)
+                visit(child, variables)
         elif isinstance(value, list):
             for child in value:
-                visit(child)
+                visit(child, variables)
 
-    visit(result)
+    visit(result, result.get("variables", {}))
     if audience == "learner" and phase == "viewer":
         for name in ("foundryProjectEndpoint", "foundryAgentName"):
             result["parameters"][name]["defaultValue"] = ""
             result["parameters"][name]["allowedValues"] = [""]
+    # Learners build their own agent, so a learner foundation can never receive a finished one.
+    if audience == "learner" and "foundryAgentName" in result.get("parameters", {}) and phase == "foundation":
+        result["parameters"]["foundryAgentName"].update(defaultValue="", allowedValues=[""])
+    if "includeProject" in result.get("parameters", {}):
+        result["parameters"]["includeProject"]["defaultValue"] = include_project
     if audience != "reference":
         result.setdefault("metadata", {}).pop("_generator", None)
     result.setdefault("metadata", {})["fbcAudience"] = audience
@@ -62,7 +74,9 @@ def select_audience(template: dict, audience: str, phase: str) -> dict:
     return result
 
 
-def export_template(audience: str, phase: str, output: Path, policy_checker: Path) -> None:
+def export_template(
+    audience: str, phase: str, output: Path, policy_checker: Path, *, include_project: bool = True
+) -> None:
     """Compile and validate locally; never query Azure, capture parameter values or execute a deployment."""
     if output.exists():
         raise FileExistsError(f"Existing output is never replaced: {output}")
@@ -70,8 +84,8 @@ def export_template(audience: str, phase: str, output: Path, policy_checker: Pat
         raise NotADirectoryError(f"Create the output directory first: {output.parent}")
     if not policy_checker.is_file():
         raise FileNotFoundError(f"Canonical resource_policy.py is required: {policy_checker}")
-    if phase not in PHASES or audience not in AUDIENCES or (audience == "learner" and phase == "coach"):
-        raise ValueError("Select a supported phase/audience; coach infrastructure is not learner support.")
+    if phase not in PHASES or audience not in AUDIENCES or (audience == "learner" and phase.startswith("coach")):
+        raise ValueError("Select a supported phase/audience; the coach template is never learner support.")
     compiler = shutil.which("bicep")
     if not compiler:
         candidate = Path.home() / ".azure" / "bin" / ("bicep.exe" if os.name == "nt" else "bicep")
@@ -85,7 +99,7 @@ def export_template(audience: str, phase: str, output: Path, policy_checker: Pat
         capture_output=True,
         check=True,
     )
-    template = select_audience(json.loads(built.stdout), audience, phase)
+    template = select_audience(json.loads(built.stdout), audience, phase, include_project=include_project)
     with output.open("x", encoding="utf-8") as writer:
         json.dump(template, writer, indent=2)
         writer.write("\n")
@@ -107,8 +121,15 @@ def main() -> int:
     parser.add_argument("--phase", required=True, choices=PHASES)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--policy-checker", required=True, type=Path)
+    parser.add_argument("--learners-create-project", action="store_true", help="Leave the Foundry project to learners.")
     args = parser.parse_args()
-    export_template(args.audience, args.phase, args.output, args.policy_checker)
+    export_template(
+        args.audience,
+        args.phase,
+        args.output,
+        args.policy_checker,
+        include_project=not args.learners_create_project,
+    )
     print(f"Schema-compiled and policy-prepared only: {args.output}")
     return 0
 

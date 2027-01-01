@@ -137,7 +137,7 @@ SERVICE_IDS = [
     "signalr", "web-pubsub", "bing-grounding", "playwright",
 ]
 DEFAULT_MODEL_DEPLOYMENTS = [
-    {"name": "gpt-5-mini", "version": "2025-08-07", "sku": "GlobalStandard", "capacity": 10},
+    {"name": "newest full GPT (scripts/default_model.py)", "sku": "GlobalStandard", "capacity": 50},
     {"name": "text-embedding-3-small", "version": "1", "sku": "GlobalStandard", "capacity": 10},
 ]
 
