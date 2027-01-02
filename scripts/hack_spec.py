@@ -315,11 +315,46 @@ def leak_problems(scenario: Path, learner_folders: list[Path]) -> list[str]:
     return problems
 
 
+PICTURE_SLOTS = ("hero", "story", "signin", "agent")
+IMAGE_TAG = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+
+
+def picture_problems(scenario: Path) -> list[str]:
+    """Every page with a heading needs a marked picture slot, and only library pictures or icons may appear."""
+    web = scenario / "src" / "FbcHackApp.Web"
+    pages = web / "Pages"
+    if not pages.is_dir():
+        return []
+    problems = []
+    for path in sorted(pages.rglob("*.cshtml")):
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+        name = path.relative_to(pages).as_posix()
+        if path.name.startswith("_") or not re.search(r"(?m)^@page\b", text) or "<h1" not in text.lower():
+            continue
+        slots = re.findall(r'data-picture-slot="(\w+)"', text)
+        if not slots:
+            problems.append(f"{name} has no picture slot; add an image marked data-picture-slot "
+                            f"({', '.join(PICTURE_SLOTS)}) that uses ~/images/scenario/<slot>.webp.")
+        for tag in IMAGE_TAG.findall(text):
+            slot = re.search(r'data-picture-slot="(\w+)"', tag)
+            source = re.search(r'src="([^"]*)"', tag)
+            source = source.group(1) if source else ""
+            if slot and (slot.group(1) not in PICTURE_SLOTS or source != f"~/images/scenario/{slot.group(1)}.webp"):
+                problems.append(f"{name}: slot {slot.group(1)} must use ~/images/scenario/<{'|'.join(PICTURE_SLOTS)}>.webp.")
+            elif not slot and not source.startswith(("~/images/scenario/", "~/lib/fluentui/icons/")):
+                problems.append(f"{name}: picture {source or tag[:40]} is not from the industry library or an approved photo.")
+    for slot in PICTURE_SLOTS:
+        if not (web / "wwwroot" / "images" / "scenario" / f"{slot}.webp").is_file():
+            problems.append(f"Picture file {slot}.webp is missing; run apply_images.py or restore the generic set.")
+    return problems
+
+
 def check(scenario: Path) -> list[str]:
     if not (scenario / SPEC_FILE).is_file():
         return [f"{SPEC_FILE} is missing; run scripts\\hack_spec.py draft {scenario.name}."]
     spec = load(scenario)
     problems = shape_problems(spec, scenario)
+    problems += picture_problems(scenario)
     changed = custom_files(scenario)
     if changed and not str(spec.get("customAppReason", "")).strip():
         problems.append(f"The shared app was changed ({', '.join(changed[:3])}); record customAppReason "

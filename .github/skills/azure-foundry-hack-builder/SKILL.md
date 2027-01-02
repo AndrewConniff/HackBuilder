@@ -16,6 +16,8 @@ description: >
 
 # FBC Builder — Foundry hack authoring
 
+Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)). Take the four-page challenge outline from the sheet's `challenges` and the story from `story`. Do not repeat the lookup.
+
 Turn any input (a scenario, an industry, a customer ask, a product theme) into a
 complete set of Azure AI Foundry hack challenges. **Every hack this skill
 produces is an Azure AI Foundry agent-building hack that fits in 3 hours.**

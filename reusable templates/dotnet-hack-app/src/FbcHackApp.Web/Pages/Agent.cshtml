@@ -8,7 +8,7 @@
     <fluent-badge appearance="tint" color="brand">Synthetic data</fluent-badge>
 </div>
 <div class="card picture-card">
-    <img src="~/images/scenario/agent.webp" width="640" height="360" alt="" asp-append-version="true" />
+    <img data-picture-slot="agent" src="~/images/scenario/agent.webp" width="640" height="360" alt="" asp-append-version="true" />
     <p>Ask a question about the scenario records. Review the answer before making a decision.</p>
 </div>
 @if (!Model.IsConfigured)

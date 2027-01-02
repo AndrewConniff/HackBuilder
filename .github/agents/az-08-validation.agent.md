@@ -17,6 +17,8 @@ Apply the [reusable support/creation contract](
 ../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 Do not delegate, invoke another agent, launch CLI workers, open the portal or update shared workflow/progress.
 
+Read the scenario's saved [build sheet](../skills/hack-builder-workflow/references/delegation-contract.md#build-sheet) (`build-sheet.json`) first and work from it; do not repeat the lookup or search the web for what it or its pattern pages hold.
+
 Apply [phase persistence and repair](
 ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair).
 Repair owned validation/demo/evidence tooling and rerun actual acceptance until it passes.

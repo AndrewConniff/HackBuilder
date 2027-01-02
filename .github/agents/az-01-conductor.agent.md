@@ -86,9 +86,11 @@ Read [the workflow contract](../skills/hack-builder-workflow/SKILL.md).
 For a new scenario only, start the native `task` agent `az-10-source-check` with the scenario slug in the same turn as
 reading the brief, and continue at once. Read its result before architecture. A `review-needed` result blocks only the
 patterns it names. Never start it on resume, recovery or adaptation of the same scenario.
-Look up before you design: run [industry-solution-library](../skills/industry-solution-library/SKILL.md) `find.py` once and
-save the build sheet as `build-sheet.json` in the scenario. It names the business pattern, story, design patterns,
-deployment plan, challenge outline and pictures. Raise every `askTheUser` line. Every lane works from this sheet.
+Look up before you design: run `python scripts\build_sheet.py <slug>` once. It runs the
+[industry-solution-library](../skills/industry-solution-library/SKILL.md) `find.py` lookup and saves
+`build-sheet.json` in the scenario. It names the business pattern, story, design patterns,
+deployment plan, challenge outline and pictures. Raise every `askTheUser` line and record each answer with
+`build_sheet.py <slug> answer <n> "<answer>"`. Every lane works from this sheet and never repeats the lookup.
 Read its [mandatory resource policy](../skills/hack-builder-workflow/references/allowed-azure-resources.md)
 before scoping. Hack prompts cannot change it; refuse out-of-list resources/SKUs and unresolved caps.
 Preserve stronger security and report conflicts with older examples instead of adding forbidden infrastructure.
@@ -186,7 +188,7 @@ Report each step with `portal_status.py` so the boards move. Keep exactly the th
 
 | Step | Do | Target |
 | --- | --- | --- |
-| 0. Look up | `find.py` build sheet; start `az-10-source-check` in the background | 1 min |
+| 0. Look up | `python scripts\build_sheet.py <slug>`; start `az-10-source-check` in the background | 1 min |
 | 1. Scenario file | Import drafts it. Fix datasets, fields, agent instructions, tests and `industry`; `seed_data.py` | 10 min |
 | 2. App | Keep the shared viewer. Only write the custom logic the brief requires, with `customAppReason` | 0-20 min |
 | 3. Reference docs | `python scripts\fast_build.py docs <slug>`, then `hack_spec.py check <slug>` | 1 min |

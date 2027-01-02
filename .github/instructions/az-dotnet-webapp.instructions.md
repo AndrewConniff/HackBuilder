@@ -25,6 +25,8 @@ contract fit. Apply the application skill's
 ../skills/az-webapp-development/SKILL.md#template-adaptation-and-quality-check-contract).
 Adapt HTML/Razor, text, images/alt text, JavaScript and CSS to the supplied data, units and workflow;
 do not ship the template's generic table as a completed scenario.
+Pictures come only from the industry library through marked slots; see
+[industry imagery](../skills/az-webapp-development/SKILL.md#industry-imagery). Every page with a heading keeps one.
 Follow that contract's plain-language writing guidance and add accessible tooltips explaining features and
 unfamiliar controls or data. Keep essential instructions and errors visible rather than tooltip-only.
 Read JSON using `System.Text.Json` and display only role-authorized records;

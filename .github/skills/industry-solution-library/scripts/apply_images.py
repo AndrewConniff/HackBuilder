@@ -43,10 +43,15 @@ def story_lines(sheet: dict) -> list[str]:
             f"What good looks like: {story['measure']}.", story["decision"]]
 
 
-def apply(scenario: Path, text: str = "", industry: str | None = None, pattern: str | None = None) -> dict:
+def apply(scenario: Path, text: str = "", industry: str | None = None, pattern: str | None = None,
+          sheet: dict | None = None) -> dict:
+    """Fill the slots from a saved build sheet when one is given or saved; otherwise look the brief up."""
     if not (scenario / WEB).is_dir():
         raise ValueError(f"No web app in {scenario}. Agent-only hacks have no pictures.")
-    sheet = find.build_sheet(text, industry, pattern)
+    saved = scenario / "build-sheet.json"
+    if sheet is None and not (text or industry or pattern) and saved.is_file():
+        sheet = json.loads(saved.read_text(encoding="utf-8"))
+    sheet = sheet or find.build_sheet(text, industry, pattern)
     target = scenario / FOLDER
     target.mkdir(parents=True, exist_ok=True)
     used = {}

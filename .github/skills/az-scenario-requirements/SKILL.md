@@ -9,6 +9,8 @@ description: >
 
 # Scenario story and requirements
 
+Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)). Take the story (situation, data to make, who decides, what good looks like), the business pattern and the questions to ask from the sheet's `story` and `askTheUser`. Do not repeat the lookup.
+
 Apply the [reusable support and creation contract](
 ../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 Reuse the common Storage JSON/CSV, authenticated viewer, monitoring and managed-identity support baseline.

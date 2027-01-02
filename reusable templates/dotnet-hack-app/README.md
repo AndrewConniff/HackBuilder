@@ -14,6 +14,8 @@ No scenario data, credentials, approvals, deployment state or claimed runtime su
 - Self-hosted Fluent UI theme/components, responsive navigation, cards, status badges and accessible help.
 - An authenticated real Foundry agent action using a selected dataset, filtered rows or one record.
 - A runtime-packaging Dockerfile for an ACR quick build, without a local SDK, Node.js or Docker engine.
+- Four marked picture slots (`data-picture-slot`: hero, story, signin, agent), filled by `build_starter.py` from the
+  industry library; the generic business set ships in `wwwroot/images/scenario` as the default.
 - Managed-identity-authenticated Application Insights telemetry, using actual non-secret routing metadata.
 - Focused local tests. No credential journals, deployment coordinator, image scanner or retry-receipt framework.
 

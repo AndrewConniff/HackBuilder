@@ -20,6 +20,7 @@ DEPLOY = SCRIPTS.parent / "reusable templates" / "azure-foundation" / "deploy"
 sys.path.insert(0, str(DEPLOY))
 
 import answer_check
+import build_sheet
 import build_starter
 import coach_fast_track
 import deploy_hack
@@ -94,6 +95,60 @@ class SeedAndLeakTests(TemporaryScenario):
         scenario = scenario_folder(self.root)
         (scenario / "src" / "FbcHackApp.Web" / "Pages" / "Extra.cshtml").write_text("@page", encoding="utf-8")
         self.assertIn("customAppReason", " ".join(hack_spec.check(scenario)))
+
+
+class LookupAndPictureTests(TemporaryScenario):
+    LIBRARY = SCRIPTS.parent / ".github" / "skills" / "industry-solution-library"
+
+    def start(self, brief: str, industry: str | None = None) -> Path:
+        scenario = self.root / "lookup-hack"
+        (scenario / "input").mkdir(parents=True)
+        (scenario / "input" / "brief.md").write_text(brief, encoding="utf-8")
+        request = {"hackType": "fbc", "prompt": brief, **({"industry": industry} if industry else {})}
+        build_starter.build(scenario, "app", False, request, resolve_model=False)
+        return scenario
+
+    def picture(self, scenario: Path, slot: str) -> bytes:
+        return (scenario / "src" / "FbcHackApp.Web" / "wwwroot" / "images" / "scenario" / f"{slot}.webp").read_bytes()
+
+    def test_the_lookup_is_saved_once_and_every_agent_reads_the_same_sheet(self):
+        scenario = self.start("A hotel chain loses time with room repairs")
+        first = json.loads((scenario / "build-sheet.json").read_text(encoding="utf-8"))
+        self.assertEqual("Hospitality & Travel", first["business"]["industry"])
+        with patch.object(build_sheet.find, "build_sheet", side_effect=AssertionError("looked up again")):
+            self.assertEqual(first, build_sheet.ensure(scenario, brief="A hotel chain loses time with room repairs"))
+        build_sheet.save(scenario, {**first, "answers": {"1": "yes"}})
+        self.assertEqual({"1": "yes"}, build_sheet.ensure(scenario, brief="A hotel chain loses time with room repairs")["answers"])
+        changed = build_sheet.ensure(scenario, brief="A city permit office answers questions about permits")
+        self.assertNotEqual(first["business"]["industry"], changed["business"]["industry"])
+        self.assertEqual({}, changed["answers"])
+
+    def test_pictures_follow_the_industry_and_the_generic_set_is_the_default(self):
+        hotel = self.start("A hotel chain loses time with room repairs")
+        hero = json.loads((self.LIBRARY / "assets" / "images.json").read_text(encoding="utf-8"))["images"]
+        sheet = json.loads((hotel / "build-sheet.json").read_text(encoding="utf-8"))
+        signin = (self.LIBRARY / hero[sheet["pictures"]["signin"]]["card"]).read_bytes()
+        self.assertEqual(signin, self.picture(hotel, "signin"))
+        self.assertIn("industry-hospitality-travel", sheet["pictures"]["signin"])
+        shutil.rmtree(hotel)
+        plain = self.start("Help staff answer questions from a folder of documents")
+        generic = (self.LIBRARY / hero["generic-business"]["hero"]).read_bytes()
+        self.assertEqual(generic, self.picture(plain, "hero"))
+        self.assertTrue(json.loads((plain / "build-sheet.json").read_text(encoding="utf-8"))["business"]["isDefault"])
+
+    def test_every_page_with_a_heading_needs_a_marked_picture_from_the_library(self):
+        scenario = self.start("A city permit office answers questions about permits")
+        self.assertEqual([], hack_spec.picture_problems(scenario))
+        pages = scenario / "src" / "FbcHackApp.Web" / "Pages"
+        (pages / "Extra.cshtml").write_text("@page\n<h1>Extra</h1>", encoding="utf-8")
+        self.assertIn("Extra.cshtml has no picture slot", " ".join(hack_spec.picture_problems(scenario)))
+        (pages / "Extra.cshtml").write_text(
+            '@page\n<h1>Extra</h1><img src="https://example.com/photo.jpg" alt="">', encoding="utf-8")
+        self.assertIn("not from the industry library", " ".join(hack_spec.picture_problems(scenario)))
+        (pages / "Extra.cshtml").write_text(
+            '@page\n<h1>Extra</h1><img data-picture-slot="story" src="~/images/scenario/story.webp" alt="">',
+            encoding="utf-8")
+        self.assertEqual([], hack_spec.picture_problems(scenario))
 
 
 class DeployScriptTests(TemporaryScenario):

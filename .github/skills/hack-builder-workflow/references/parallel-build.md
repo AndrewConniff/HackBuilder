@@ -20,8 +20,10 @@ Lane 2 does not wait for Azure. Lane 3 waits only for a successful compile, not 
 
 ## Look up, do not search
 
-Every lane starts from the build sheet (`industry-solution-library/scripts/find.py`) and the deployment plan
-(`foundry-agent-patterns/scripts/plan.py`). Search the web only for a point that no page covers, and record the link.
+Every lane starts from the saved build sheet (`python scripts\build_sheet.py <slug>`, which runs
+`industry-solution-library/scripts/find.py` once) and the deployment plan inside it
+(`foundry-agent-patterns/scripts/plan.py`). Search the web only for a point that no page covers, and record the link with
+`build_sheet.py <slug> link`.
 
 ## The draft record
 

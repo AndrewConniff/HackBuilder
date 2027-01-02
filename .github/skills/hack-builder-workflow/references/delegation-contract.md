@@ -152,6 +152,20 @@ code/infra changes return to their owners. Composition owns package/content/buil
 Publication retries stay within the exact approved destination and never force-push or bypass branch protection.
 Required acceptance, ownership, approval fingerprints and tool permissions remain unchanged by persistence.
 
+## Build sheet
+
+At the start of each new scenario the conductor runs `python scripts\build_sheet.py <slug>` once. It saves
+`build-sheet.json` in the scenario: business type and industry, `askTheUser`, story, challenge outline, design patterns,
+deployment plan (from `plan.py`) and pictures. Every lane reads that file. No lane repeats the lookup, and no lane
+edits it; the conductor refreshes it only when the brief, industry or business pattern changes
+(`build_sheet.py <slug> --force`).
+
+- Raise every line in `askTheUser` with the user, and record the answer with `build_sheet.py <slug> answer <n> "<answer>"`.
+- Take design patterns, resources, the template and settings from the sheet and its pattern pages. Check them against the
+  allowed-resource policy. Do not invent steps a page already holds.
+- Search Microsoft Learn only for a point that no page covers, then save the link with
+  `build_sheet.py <slug> link <url> --about "<the point>"`.
+- A resume, recovery or adaptation reads the saved sheet; it never starts a new lookup.
 ## Tracking and task results
 
 From the repository root, the conductor uses:

@@ -13,6 +13,8 @@ metadata:
 
 # Webapp Development Skill
 
+Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)). Take the pictures from the sheet's `pictures`; `build_starter.py` already applied them. Do not repeat the lookup.
+
 Patterns and templates for scaffolding .NET C# sample web applications
 with industry-specific data for Azure demo scenarios. When the architecture
 designates the policy-permitted backend, the app uses that service.
@@ -947,20 +949,25 @@ public class DetailsModel : PageModel
 
 ### Industry imagery
 
-Once the scenario's industry and activity are known, search the web for a small number of relevant,
-professional images using generic industry/activity terms. Never send imported records, private briefs,
-fictional-person/company identifiers or secrets to an external search service.
-Prefer supplied assets with clear reuse rights. For web assets, inspect the original source's explicit
-download/reuse license; a search thumbnail, attribution alone or a publicly accessible URL is not permission.
-Check any model/property restrictions for the intended use.
-Download only permitted, optimized JPEG/PNG/WebP assets into the app's local image folder, with meaningful
-alt text (empty alt for genuinely decorative imagery), explicit dimensions and responsive sizing.
-Do not hotlink, add external runtime image dependencies or embed remote tracking.
-Record each source URL, license URL/name, author/required attribution and local filename in the scenario's
-existing application summary or a small image-source manifest; retain required credits/notices in the app.
-If no suitable permitted image is available, state that in the summary and keep a clean no-image layout.
-Do not invent an image, silently copy an unlicensed one or add another routine approval stage.
+Pictures come from the [industry-solution-library](../industry-solution-library/SKILL.md), not from a web search.
+`build_starter.py` fills four marked slots from the saved `build-sheet.json`, by industry. Without an industry it
+uses the generic business set, so a page never has an empty picture.
 
+| Slot marker | File | Where |
+| --- | --- | --- |
+| `data-picture-slot="hero"` | `images/scenario/hero.webp` | Top of the workspace page |
+| `data-picture-slot="story"` | `images/scenario/story.webp` | Story section (and the coach page) |
+| `data-picture-slot="signin"` | `images/scenario/signin.webp` | Sign-in page |
+| `data-picture-slot="agent"` | `images/scenario/agent.webp` | Agent page |
+
+- Every new page design that has a heading must include an image marked with one of these slots, using exactly that
+  file. Copy the markup from the shared pages; `hack_spec.py check` fails a page without one.
+- Use only library pictures, or photos approved with `add_photo.py`. Never use Microsoft 365 stock images, pictures from
+  customer stories, or images from a web search.
+- Pictures are decoration: keep the alternative text empty, give them width and height, and keep the neutral background
+  so a missing file never breaks the page. Change them with
+  `python .github/skills/industry-solution-library/scripts/apply_images.py generated-scenarios/<slug>`.
+- Keep the licence file `LICENSE-fluentui-emoji.txt` in the images folder.
 ## 9. Homepage
 
 Make the primary workflow easy to find. Add a dashboard or counts only when they help that workflow:
