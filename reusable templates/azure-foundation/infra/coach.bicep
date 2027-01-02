@@ -42,6 +42,25 @@ param displayName string = ''
 @description('The finished agent created by the deploy script.')
 param foundryAgentName string = ''
 
+@description('Pattern access switches: agentPublisher, projectModelAccess, searchModelAccess, foundrySearchAccess, traceAccess.')
+param patternAccess string[] = []
+
+param includeAgentState bool = false
+
+@description('P14: Event Grid topic and a Flex Consumption Function. The coach runs the full solution, so this is allowed here.')
+param includeEventFunction bool = false
+
+param createEventSubscription bool = false
+
+param agentVersion string = ''
+
+param includeGithubIdentity bool = false
+
+param githubRepository string = ''
+
+param githubBranch string = 'main'
+
+param githubMonitoringAccess bool = false
 @description('Azure region to deploy to. Regions listed in blocked-regions.json are refused.')
 @metadata({ azd: { type: 'location' } })
 param region string
@@ -65,6 +84,15 @@ module solution 'main.bicep' = {
     imageRepository: imageRepository
     displayName: displayName
     foundryAgentName: foundryAgentName
+    patternAccess: patternAccess
+    includeAgentState: includeAgentState
+    includeEventFunction: includeEventFunction
+    createEventSubscription: createEventSubscription
+    agentVersion: agentVersion
+    includeGithubIdentity: includeGithubIdentity
+    githubRepository: githubRepository
+    githubBranch: githubBranch
+    githubMonitoringAccess: githubMonitoringAccess
     region: location
   }
 }
@@ -73,6 +101,9 @@ output APP_FOUNDRY_PROJECT_ENDPOINT string = solution.outputs.APP_FOUNDRY_PROJEC
 output AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME string = solution.outputs.AZURE_FOUNDRY_MODEL_DEPLOYMENT_NAME
 output APP_PUBLIC_URL string = solution.outputs.APP_PUBLIC_URL
 output AZURE_STORAGE_ACCOUNT_NAME string = solution.outputs.AZURE_STORAGE_ACCOUNT_NAME
+output AZURE_AGENT_STATE_CONTAINER string = solution.outputs.AZURE_AGENT_STATE_CONTAINER
+output AZURE_FUNCTION_APP_NAME string = solution.outputs.AZURE_FUNCTION_APP_NAME
+output AZURE_GITHUB_CLIENT_ID string = solution.outputs.AZURE_GITHUB_CLIENT_ID
 output AZURE_CONTAINER_REGISTRY_NAME string = solution.outputs.AZURE_CONTAINER_REGISTRY_NAME
 output AZURE_CONTAINER_APPS_ENVIRONMENT_ID string = solution.outputs.AZURE_CONTAINER_APPS_ENVIRONMENT_ID
 output APP_ACCOUNTS_BLOB_URI string = solution.outputs.APP_ACCOUNTS_BLOB_URI

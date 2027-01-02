@@ -40,8 +40,8 @@
  },
  "modules": {
   "access": {
-   "file": "reusable templates/pattern-deployments/modules/pattern-access.bicep",
-   "status": "to-create",
+   "file": "reusable templates/azure-foundation/infra/modules/pattern-access.bicep",
+   "status": "ready",
    "purpose": "Role assignments that the base does not have yet. Roles only, no new service.",
    "resourceTypes": [
     "Microsoft.Authorization/roleAssignments"
@@ -50,6 +50,7 @@
     "agentPublisher",
     "projectModelAccess",
     "searchModelAccess",
+    "foundrySearchAccess",
     "traceAccess"
    ],
    "roles": {
@@ -60,20 +61,22 @@
      "Project identity: Foundry User on the Foundry resource"
     ],
     "searchModelAccess": [
-     "Search identity: access to the embedding model on the Foundry resource, with the role that page K2 or K3 names",
-     "Deploying person: Search Service Contributor and Search Index Data Reader on Search",
-     "K2 only. Foundry account identity: Search Service Contributor and Search Index Data Contributor on Search"
+     "Search identity: Cognitive Services User on the Foundry resource, for the embedding model",
+     "Deploying person: Search Service Contributor and Search Index Data Reader on Search"
     ],
     "traceAccess": [
      "Project identity: Reader and Monitoring Reader on Application Insights",
      "Deploying person: Monitoring Reader on Application Insights"
+    ],
+    "foundrySearchAccess": [
+     "Foundry account identity: Search Service Contributor and Search Index Data Contributor on Search"
     ]
    },
    "check": "Run the page's failure test: remove one role, see a clear error, and put it back."
   },
   "state": {
-   "file": "reusable templates/pattern-deployments/modules/agent-state.bicep",
-   "status": "to-create",
+   "file": "reusable templates/azure-foundation/infra/modules/agent-state.bicep",
+   "status": "ready",
    "purpose": "One private Blob container, agent-state, for work that agents share or must do only once.",
    "resourceTypes": [
     "Microsoft.Storage/storageAccounts/blobServices/containers",
@@ -88,8 +91,8 @@
    "check": "Write, read and delete one test file as that identity."
   },
   "event-function": {
-   "file": "reusable templates/pattern-deployments/modules/event-function.bicep",
-   "status": "to-create",
+   "file": "reusable templates/azure-foundation/infra/modules/event-function.bicep",
+   "status": "ready",
    "purpose": "Starts an agent when a file arrives.",
    "resourceTypes": [
     "Microsoft.EventGrid/systemTopics",
@@ -102,14 +105,19 @@
    "roles": {
     "always": [
      "Function identity: Foundry User on the project",
-     "Function identity: Storage Blob Data Contributor on the account"
+     "Function identity: Storage Blob Data Owner on the account for the function host, without the coach-protected and challenge-heldback containers"
     ]
    },
-   "check": "Plan FC1 (Flex Consumption) only. Create the event subscription after the function code is deployed. One file gives one result, also when the event is sent twice."
+   "check": "Plan FC1 (Flex Consumption) only. Create the event subscription after the function code is deployed. One file gives one result, also when the event is sent twice.",
+   "audiences": [
+    "reference",
+    "coach"
+   ],
+   "note": "Functions are learner-built resources in the resource policy, so learner templates refuse this module."
   },
   "github-identity": {
-   "file": "reusable templates/pattern-deployments/modules/github-identity.bicep",
-   "status": "to-create",
+   "file": "reusable templates/azure-foundation/infra/modules/github-identity.bicep",
+   "status": "ready",
    "purpose": "Lets a GitHub workflow test and publish an agent without a stored secret.",
    "resourceTypes": [
     "Microsoft.ManagedIdentity/userAssignedIdentities",
@@ -128,7 +136,8 @@
      "GitHub identity: Monitoring Reader on Application Insights"
     ]
    },
-   "check": "Run the workflow once by hand. It must sign in, and it must not publish without a person."
+   "check": "Run the workflow once by hand. It must sign in, and it must not publish without a person.",
+   "note": "Needs the repository as owner/name at deployment: githubRepository. The module refuses an empty value."
   },
   "cosmos-state": {
    "file": "reusable templates/pattern-deployments/modules/cosmos-state.bicep",
@@ -181,7 +190,13 @@
    "modules": {},
    "page": "references/orchestration/P01-single-agent.md",
    "starter": "assets/starters/p01_single_agent.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P02": {
    "title": "Sequential pipeline",
@@ -195,7 +210,13 @@
    },
    "page": "references/orchestration/P02-sequential.md",
    "starter": "assets/starters/p02_sequential.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P03": {
    "title": "Concurrent review (fan-out and fan-in)",
@@ -209,7 +230,13 @@
    },
    "page": "references/orchestration/P03-concurrent.md",
    "starter": "assets/starters/p03_concurrent.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P04": {
    "title": "Routing and triage",
@@ -223,7 +250,13 @@
    },
    "page": "references/orchestration/P04-routing.md",
    "starter": "assets/starters/p04_routing.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P05": {
    "title": "Handoff",
@@ -237,7 +270,13 @@
    },
    "page": "references/orchestration/P05-handoff.md",
    "starter": "assets/starters/p05_handoff.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P06": {
    "title": "Moderated group chat",
@@ -251,7 +290,13 @@
    },
    "page": "references/orchestration/P06-group-chat.md",
    "starter": "assets/starters/p06_group_chat.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P07": {
    "title": "Magentic (managed open-ended work)",
@@ -265,7 +310,13 @@
    },
    "page": "references/orchestration/P07-magentic.md",
    "starter": "assets/starters/p07_magentic.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P08": {
    "title": "Supervisor with specialists",
@@ -279,7 +330,13 @@
    },
    "page": "references/orchestration/P08-supervisor.md",
    "starter": "assets/starters/p08_supervisor.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P09": {
    "title": "Orchestrator and workers",
@@ -293,7 +350,13 @@
    },
    "page": "references/orchestration/P09-orchestrator-workers.md",
    "starter": "assets/starters/p09_orchestrator_workers.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P10": {
    "title": "Planner and executor",
@@ -307,7 +370,13 @@
    },
    "page": "references/orchestration/P10-planner-executor.md",
    "starter": "assets/starters/p10_planner_executor.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P11": {
    "title": "Deterministic loop",
@@ -321,7 +390,13 @@
    },
    "page": "references/orchestration/P11-deterministic-loop.md",
    "starter": "assets/starters/p11_deterministic_loop.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P12": {
    "title": "Evaluator and optimizer",
@@ -335,7 +410,13 @@
    },
    "page": "references/orchestration/P12-evaluator-optimizer.md",
    "starter": "assets/starters/p12_evaluator_optimizer.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P13": {
    "title": "Mixture of agents",
@@ -349,7 +430,13 @@
    },
    "page": "references/orchestration/P13-mixture-of-agents.md",
    "starter": "assets/starters/p13_mixture_of_agents.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P14": {
    "title": "Event-driven agent",
@@ -361,7 +448,12 @@
    },
    "page": "references/orchestration/P14-event-driven.md",
    "starter": "assets/starters/p14_event_function/",
-   "status": "needs-module"
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "coach"
+   ]
   },
   "P15": {
    "title": "Blackboard (shared case file)",
@@ -376,7 +468,13 @@
    },
    "page": "references/orchestration/P15-blackboard.md",
    "starter": "assets/starters/p15_blackboard.py",
-   "status": "needs-module"
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P16": {
    "title": "Swarm",
@@ -390,7 +488,13 @@
    },
    "page": "references/orchestration/P16-swarm.md",
    "starter": "assets/starters/p16_swarm.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P17": {
    "title": "Human in the loop",
@@ -404,7 +508,13 @@
    },
    "page": "references/orchestration/P17-human-approval.md",
    "starter": "assets/starters/p17_human_approval.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "P18": {
    "title": "Adaptive hybrid",
@@ -418,7 +528,13 @@
    },
    "page": "references/orchestration/P18-hybrid.md",
    "starter": "assets/starters/p18_hybrid.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "K1": {
    "title": "Knowledge from uploaded files",
@@ -428,7 +544,13 @@
    "modules": {},
    "page": "references/knowledge/K1-uploaded-files.md",
    "starter": "assets/starters/k1_uploaded_files.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "K2": {
    "title": "RAG with Azure Storage and an Azure AI Search index",
@@ -439,12 +561,19 @@
    },
    "modules": {
     "access": [
-     "searchModelAccess"
+     "searchModelAccess",
+     "foundrySearchAccess"
     ]
    },
    "page": "references/knowledge/K2-blob-search-index.md",
    "starter": "assets/starters/k2_search_index.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "K3": {
    "title": "RAG with Azure Storage and a knowledge base (agentic retrieval)",
@@ -460,7 +589,13 @@
    },
    "page": "references/knowledge/K3-blob-knowledge-base.md",
    "starter": "assets/starters/k3_knowledge_base.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "K4": {
    "title": "Keep the knowledge current",
@@ -476,7 +611,13 @@
    },
    "page": "references/knowledge/K4-refresh-and-delete.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "K5": {
    "title": "Show people only what they may see",
@@ -492,7 +633,13 @@
    },
    "page": "references/knowledge/K5-document-access.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "M1": {
    "title": "Conversation memory",
@@ -502,7 +649,13 @@
    "modules": {},
    "page": "references/memory/M1-conversation.md",
    "starter": "assets/starters/m1_conversation.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "M2": {
    "title": "Long-term memory for each user (preview)",
@@ -516,7 +669,13 @@
    },
    "page": "references/memory/M2-user-memory.md",
    "starter": "assets/starters/m2_user_memory.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "M3": {
    "title": "Memory for a hosted agent (preview)",
@@ -531,7 +690,13 @@
    },
    "page": "references/memory/M3-hosted-agent-memory.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "T1": {
    "title": "See what the agent did, in the portal",
@@ -541,7 +706,13 @@
    "modules": {},
    "page": "references/tracing/T1-portal-traces.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "T2": {
    "title": "Trace your own code and workflows",
@@ -551,7 +722,13 @@
    "modules": {},
    "page": "references/tracing/T2-code-traces.md",
    "starter": "assets/starters/t2_code_tracing.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "T3": {
    "title": "Ask questions about agent behavior",
@@ -561,7 +738,13 @@
    "modules": {},
    "page": "references/tracing/T3-behavior-queries.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "E1": {
    "title": "Test saved chat histories",
@@ -571,7 +754,13 @@
    "modules": {},
    "page": "references/testing/E1-chat-history.md",
    "starter": "assets/starters/e1_chat_history.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "E2": {
    "title": "Test real conversations after release",
@@ -586,7 +775,13 @@
    },
    "page": "references/testing/E2-deployed-conversations.md",
    "starter": "assets/starters/e1_chat_history.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "E3": {
    "title": "Test with simulated users",
@@ -596,7 +791,13 @@
    "modules": {},
    "page": "references/testing/E3-simulated-users.md",
    "starter": "assets/starters/e3_simulate.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "E4": {
    "title": "Turn real runs into test cases",
@@ -610,7 +811,13 @@
    },
    "page": "references/testing/E4-traces-to-tests.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "E5": {
    "title": "Release gate: replay chat histories against a new version",
@@ -622,7 +829,13 @@
    },
    "page": "references/testing/E5-release-gate.md",
    "starter": "assets/starters/e5_replay.py",
-   "status": "needs-module"
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "L1": {
    "title": "Capture feedback on answers",
@@ -632,7 +845,13 @@
    "modules": {},
    "page": "references/feedback/L1-capture.md",
    "starter": "assets/starters/l1_feedback.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "L2": {
    "title": "Find repeated problems",
@@ -647,7 +866,13 @@
    },
    "page": "references/feedback/L2-find-issues.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "L3": {
    "title": "Let Foundry draft and test a fix",
@@ -657,7 +882,13 @@
    "modules": {},
    "page": "references/feedback/L3-draft-fix.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "L4": {
    "title": "Update the agent from feedback, with review",
@@ -672,7 +903,13 @@
    },
    "page": "references/feedback/L4-reviewed-auto-update.md",
    "starter": "assets/starters/l4_release.py",
-   "status": "needs-module"
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "B1": {
    "title": "Project, model and roles",
@@ -686,7 +923,13 @@
    },
    "page": "references/foundation/B1-project-and-roles.md",
    "starter": null,
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "B2": {
    "title": "Build an agent in the portal",
@@ -696,7 +939,13 @@
    "modules": {},
    "page": "references/foundation/B2-portal-agent.md",
    "starter": "assets/starters/p01_single_agent.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "B3": {
    "title": "Host a multi-agent pattern in Foundry",
@@ -710,7 +959,13 @@
    },
    "page": "references/foundation/B3-hosted-agent.md",
    "starter": "assets/starters/host.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "B4": {
    "title": "Pin the version that people use",
@@ -720,7 +975,13 @@
    "modules": {},
    "page": "references/foundation/B4-pin-versions.md",
    "starter": "assets/starters/l4_release.py",
-   "status": "roles-only"
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   }
  },
  "combinations": {
@@ -731,7 +992,13 @@
     "K1",
     "M1"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C1.json"
+   "parameterFile": "reusable templates/pattern-deployments/C1.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C2": {
    "name": "Policy and case assistant",
@@ -741,7 +1008,13 @@
     "K4",
     "L1"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C2.json"
+   "parameterFile": "reusable templates/pattern-deployments/C2.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C3": {
    "name": "Case desk",
@@ -751,7 +1024,13 @@
     "K2",
     "P17"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C3.json"
+   "parameterFile": "reusable templates/pattern-deployments/C3.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C4": {
    "name": "Document pipeline",
@@ -761,7 +1040,12 @@
     "P11",
     "P17"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C4.json"
+   "parameterFile": "reusable templates/pattern-deployments/C4.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "coach"
+   ]
   },
   "C5": {
    "name": "Evidence review",
@@ -770,7 +1054,13 @@
     "P12",
     "P15"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C5.json"
+   "parameterFile": "reusable templates/pattern-deployments/C5.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C6": {
    "name": "Batch check",
@@ -778,7 +1068,13 @@
     "P09",
     "P11"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C6.json"
+   "parameterFile": "reusable templates/pattern-deployments/C6.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C7": {
    "name": "Planned work",
@@ -787,7 +1083,13 @@
     "P17",
     "K3"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C7.json"
+   "parameterFile": "reusable templates/pattern-deployments/C7.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C8": {
    "name": "Personal assistant",
@@ -797,7 +1099,13 @@
     "M1",
     "M2"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C8.json"
+   "parameterFile": "reusable templates/pattern-deployments/C8.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   },
   "C9": {
    "name": "Improving agent",
@@ -808,7 +1116,18 @@
     "L2",
     "L4"
    ],
-   "parameterFile": "reusable templates/pattern-deployments/C9.json"
+   "parameterFile": "reusable templates/pattern-deployments/C9.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
   }
+ },
+ "templateEvidence": {
+  "compiler": "Bicep CLI version 0.49.2 (b34271ac51)",
+  "policyFingerprint": "0a038a26b73dd6e885a014fa895ed373a10cfdb909c646cf5c7f4e12de669d92",
+  "note": "ready means compiled and allowed by the policy above. proven means a real deployment also passed the page's test."
  }
 }

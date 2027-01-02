@@ -22,9 +22,10 @@ Add `.github/skills/foundry-agent-patterns/sources/reports/` to `.gitignore`. Co
 
 ## Deployment templates
 
-`references/deployment-index.json` maps every pattern and combination to its template. The existing base covers most of
-them. Four small modules are described there and marked `to-create`, because they must be compiled and checked in
-HackBuilder first.
+`references/deployment-index.json` maps every pattern and combination to its template and its parameter file in
+`reusable templates/pattern-deployments/`. The four modules are written in `reusable templates/azure-foundation/infra/modules/`
+and marked `ready` after `python scripts/pattern_templates.py check --mark-ready` compiled every file and passed the
+resource policy. `ready` is not `proven`: proven needs a real deployment that passed the page's test.
 
 ## The manifest
 

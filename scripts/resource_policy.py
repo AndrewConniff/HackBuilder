@@ -468,6 +468,12 @@ def _validate_template(template: dict, policy: dict, *, author_validation: bool,
             if parent_type and "." not in resource_type.split("/")[0]:
                 resource_type = f"{parent_type}/{resource_type}"
             resource_type = resource_type.lower()
+            # A module that only points at a resource the base already declares (to scope a role assignment) creates
+            # nothing. The declaring template is checked in full, so this reference is not judged as a new resource.
+            if resource.get("existing") is True and not set(resource) - {
+                "type", "apiVersion", "name", "existing", "condition", "scope", "dependsOn"
+            }:
+                continue
             if not reference_validation and not author_validation and "tags" in resource:
                 for tags in values(resource["tags"], document):
                     if not isinstance(tags, dict) or any(

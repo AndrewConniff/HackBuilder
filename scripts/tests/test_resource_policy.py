@@ -83,6 +83,14 @@ class ResourcePolicyTests(unittest.TestCase):
         override.start()
         self.addCleanup(override.stop)
 
+    def test_a_reference_to_an_existing_resource_creates_nothing_but_any_real_declaration_is_still_checked(self) -> None:
+        pointer = {"type": "Microsoft.Storage/storageAccounts", "apiVersion": "2025-06-01", "name": "st", "existing": True}
+        policy.validate_template({"resources": [pointer]})
+        with self.assertRaisesRegex(ValueError, "identity|Identity"):
+            policy.validate_template({"resources": [{**pointer, "sku": {"name": "Standard_LRS"}}]})
+        with self.assertRaisesRegex(ValueError, "not allowed"):
+            policy.validate_template({"resources": [{**pointer, "type": "Microsoft.Network/virtualNetworks", "existing": False}]})
+
     def test_managed_identity_is_explicit_and_user_assigned_identity_is_attached(self) -> None:
         resource = storage()
         template = {"resources": [resource]}

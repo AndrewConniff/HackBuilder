@@ -251,3 +251,6 @@ output projectEndpoint string = createProject ? project!.properties.endpoints['A
 output projectId string = createProject ? project.id : ''
 output chatDeploymentName string = chatModel.name
 output embeddingDeploymentName string = embeddingModel.name
+output projectPrincipalId string = createProject ? project!.identity.principalId : ''
+output searchName string = includeSearch ? search.name : ''
+output searchPrincipalId string = includeSearch ? search!.identity.principalId : ''

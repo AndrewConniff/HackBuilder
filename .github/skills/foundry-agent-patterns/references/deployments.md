@@ -1,6 +1,6 @@
 # Deployment templates by pattern
 
-`deployment-index.json` holds this map for scripts. Use `python scripts/plan.py <IDs>` to merge several patterns into one plan.
+`deployment-index.json` holds this map for scripts. Use `python scripts/plan.py <IDs>` to merge several patterns into one plan. Every pattern and combination has a parameter file in `reusable templates/pattern-deployments/`; `python scripts/pattern_templates.py apply <slug>` sets a scenario's switches from its build sheet.
 
 38 of the 42 pages need no new Azure resource: the existing base, its switches and the roles in `pattern-access.bicep` are enough. The other 4 (P14, P15, E5, L4) need one small module each.
 
@@ -13,14 +13,14 @@
 
 | Module | Status | What it adds |
 | --- | --- | --- |
-| `pattern-access.bicep` | to-create | Role assignments that the base does not have yet. Roles only, no new service. |
-| `agent-state.bicep` | to-create | One private Blob container, agent-state, for work that agents share or must do only once. |
-| `event-function.bicep` | to-create | Starts an agent when a file arrives. |
-| `github-identity.bicep` | to-create | Lets a GitHub workflow test and publish an agent without a stored secret. |
+| `pattern-access.bicep` | ready | Role assignments that the base does not have yet. Roles only, no new service. |
+| `agent-state.bicep` | ready | One private Blob container, agent-state, for work that agents share or must do only once. |
+| `event-function.bicep` | ready | Starts an agent when a file arrives. Coach and reference only: Functions are learner-built. |
+| `github-identity.bicep` | ready | Lets a GitHub workflow test and publish an agent without a stored secret. |
 | `cosmos-state.bicep` | optional | Optional. Only when many agents write to the same record in the same second. |
 | `model-gateway.bicep` | optional | Optional. Only when limits or costs per team are the topic of the hack. |
 
-Each module goes to `reusable templates/pattern-deployments/modules/`. Its resource types, roles and check are in the index.
+The four ready modules are in `reusable templates/azure-foundation/infra/modules/`, so they travel with the base when a scenario is assembled. `ready` means compiled and allowed by the resource policy; it is not `proven`. The two optional modules are not written; add them to the index when a scenario needs one. Its resource types, roles and check are in the index.
 
 ## Patterns
 

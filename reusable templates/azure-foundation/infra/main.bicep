@@ -45,6 +45,32 @@ param displayName string = ''
 @description('Named agent created by the deploy hook; empty until then.')
 param foundryAgentName string = ''
 
+@description('Pattern access switches: agentPublisher, projectModelAccess, searchModelAccess, foundrySearchAccess, traceAccess.')
+param patternAccess string[] = []
+
+@description('Private agent-state container for work that agents share or must do only once (P15, P14).')
+param includeAgentState bool = false
+
+@description('P14: Event Grid topic and a Flex Consumption Function. Coach and reference only; learner exports refuse it.')
+param includeEventFunction bool = false
+
+@description('Second run only: start the agent from Blob events, after the function code is deployed.')
+param createEventSubscription bool = false
+
+@description('Pinned version of the agent the Function calls.')
+param agentVersion string = ''
+
+@description('E5 and L4: a GitHub sign-in identity with no stored secret.')
+param includeGithubIdentity bool = false
+
+@description('owner/name of the repository that may sign in. Required with includeGithubIdentity.')
+param githubRepository string = ''
+
+param githubBranch string = 'main'
+
+@description('L4: the GitHub identity may also read Application Insights.')
+param githubMonitoringAccess bool = false
+
 @description('Azure region to deploy to. Regions listed in blocked-regions.json are refused.')
 @metadata({ azd: { type: 'location' } })
 param region string
@@ -412,6 +438,40 @@ module foundryProject 'foundry-project.bicep' = {
 }
 
 // The app is added by the deploy hook once its image exists; the first run skips it.
+module patterns 'modules/patterns.bicep' = {
+  name: 'patterns'
+  params: {
+    location: location
+    suffix: suffix
+    foundryName: foundry.name
+    foundryPrincipalId: foundry.identity.principalId
+    projectName: projectName
+    createProject: includeProject
+    projectPrincipalId: foundryProject.outputs.projectPrincipalId
+    projectEndpoint: foundryProject.outputs.projectEndpoint
+    storageName: storage.name
+    insightsName: insights.name
+    deployerPrincipalId: deployerPrincipalId
+    runnerPrincipalId: identity.properties.principalId
+    runnerPrincipalType: 'ServicePrincipal'
+    includeSearch: includeSearch
+    searchName: foundryProject.outputs.searchName
+    searchPrincipalId: foundryProject.outputs.searchPrincipalId
+    patternAccess: patternAccess
+    includeAgentState: includeAgentState
+    includeEventFunction: includeEventFunction
+    createEventSubscription: createEventSubscription
+    agentName: foundryAgentName
+    agentVersion: agentVersion
+    includeGithubIdentity: includeGithubIdentity
+    githubRepository: githubRepository
+    githubBranch: githubBranch
+    githubMonitoringAccess: githubMonitoringAccess
+    environmentName: environmentName
+  }
+}
+
+// The app is added by the deploy hook once its image exists; the first run skips it.
 module viewer 'viewer.bicep' = if (!empty(imageDigest)) {
   name: 'viewer'
   params: {
@@ -498,3 +558,12 @@ output AZURE_FOUNDRY_ACCOUNT_PRINCIPAL_ID string = foundry.identity.principalId
 
 @description('Actual vault URI only when genuine secrets were requested; no secret values are outputs.')
 output AZURE_KEY_VAULT_URI string = !empty(requiredSecretNames) ? vault!.properties.vaultUri : ''
+
+@description('Container for shared agent state; empty unless a pattern needs it.')
+output AZURE_AGENT_STATE_CONTAINER string = patterns.outputs.AZURE_AGENT_STATE_CONTAINER
+
+@description('Function app for the event-driven pattern; empty unless P14 is used.')
+output AZURE_FUNCTION_APP_NAME string = patterns.outputs.AZURE_FUNCTION_APP_NAME
+
+@description('Client ID for GitHub workflows; empty unless E5 or L4 is used. Not a secret.')
+output AZURE_GITHUB_CLIENT_ID string = patterns.outputs.AZURE_GITHUB_CLIENT_ID

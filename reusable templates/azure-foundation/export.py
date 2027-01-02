@@ -63,8 +63,13 @@ def select_audience(template: dict, audience: str, phase: str, *, include_projec
             result["parameters"][name]["defaultValue"] = ""
             result["parameters"][name]["allowedValues"] = [""]
     # Learners build their own agent, so a learner foundation can never receive a finished one.
-    if audience == "learner" and "foundryAgentName" in result.get("parameters", {}) and phase == "foundation":
+    if audience == "learner" and "foundryAgentName" in result.get("parameters", {}) and phase in ("foundation", "agents"):
         result["parameters"]["foundryAgentName"].update(defaultValue="", allowedValues=[""])
+    # Functions are learner-built resources (resource policy row 24), so a learner template never pre-deploys one.
+    if audience == "learner":
+        for name in ("includeEventFunction", "createEventSubscription"):
+            if name in result.get("parameters", {}):
+                result["parameters"][name].update(defaultValue=False, allowedValues=[False])
     if "includeProject" in result.get("parameters", {}):
         result["parameters"]["includeProject"]["defaultValue"] = include_project
     if audience != "reference":

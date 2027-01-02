@@ -463,7 +463,8 @@ class Deployment(unittest.TestCase):
         result = planner.plan(["C4", "K2"])
         self.assertEqual(result["settings"], {"includeSearch": True})
         self.assertEqual(result["patterns"][-3:], ["B1", "T1", "B4"])
-        self.assertIn("event-function", result["toCreate"])
+        self.assertIn("event-function", {item["name"] for item in result["modules"]})
+        self.assertEqual([], result["toCreate"])
         self.assertEqual(len(result["patterns"]), len(set(result["patterns"])))
         with self.assertRaises(ValueError):
             planner.plan(["P99"])
