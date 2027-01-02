@@ -18,9 +18,8 @@ each is recorded with its source and approver in `data/photos.json`. This must a
   shows a footer saying the pictures are AI-generated. The file is removed when no AI picture is left, for example after
   every slot was replaced with an approved real photo (`add_photo.py`).
 - `package_skillable.py` and the drafts add an "About the pictures" section to the repository README and the instruction
-  READMEs, and `LICENSE-NOTES.md` carries the source, the approver and the CELA reminder.
-- Never remove the declaration while an AI picture is in use. Confirm with CELA that AI-generated pictures may be
-  published before a public upload.
+  READMEs, and `LICENSE-NOTES.md` carries the source and the approver.
+- Never remove the declaration while an AI picture is in use.
 
 ## Slots in the web app
 

@@ -975,8 +975,7 @@ uses the generic business set, so a page never has an empty picture.
   slot shows, `photos.py find "<words>"` finds another, and `photos.py use <photo> <slot> <scenario>` places it
   (see the [industry library](../industry-solution-library/SKILL.md#photos)). The photos are AI-generated: the app footer
   and `AI-GENERATED.txt` declare it, and the declaration stays while an AI picture is used
-  ([rules](../industry-solution-library/references/pictures.md#ai-generated-pictures)). Confirm with CELA that they may be
-  published before a public upload.
+  ([rules](../industry-solution-library/references/pictures.md#ai-generated-pictures)).
 ## 9. Homepage
 
 Make the primary workflow easy to find. Add a dashboard or counts only when they help that workflow:

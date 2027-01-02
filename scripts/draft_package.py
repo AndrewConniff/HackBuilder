@@ -136,8 +136,7 @@ def repository_files(draft: Path, spec: dict, manifest: dict) -> dict[str, str]:
     if photos_file.is_file():
         photos = json.loads(photos_file.read_text(encoding="utf-8"))
         notice = (f"The pictures in the app are {photos['source']} (photo index {photos['version']}), approved by "
-                  f"{photos.get('approvedBy') or 'nobody yet'}. They show no real people, companies or brands. "
-                  "Confirm with CELA that AI-generated pictures may be published before the repository is uploaded.")
+                  f"{photos.get('approvedBy') or 'nobody yet'}. They show no real people, companies or brands.")
     else:
         notice = licence.read_text(encoding="utf-8") if licence.is_file() else "No third-party artwork in this draft."
     return {
