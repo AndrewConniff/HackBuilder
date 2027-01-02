@@ -50,8 +50,9 @@ class Element {
   close() { this.open = false; }
 }
 
-async function portal({ saved = null, dark = false, storageError = null, items = [], files = [],
-  patterns = catalogPatterns, backendVersion = 46, review = { available: false },
+async function portal({ saved = null, dark = false, storageError = null, sessionError = null,
+  sessionData = new Map(), items = [], files = [],
+  patterns = catalogPatterns, backendVersion = 51, review = { available: false },
   deploymentSummary = { available: false },
   suitability = { available: false }, fileText = "",
   systemReady = true, systemFailure = false, identityFailure = false, handoffFailure = false,
@@ -59,11 +60,20 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   messageStatus = "dispatched", messageWait = null, messageHttpStatus = null, workflowDecision = {},
   recommendations = { matches: [], errors: [] },
   recommendationWait = null, recommendationFailure = false, sourcePreview = null, sourceFailure = false,
-  saveFailure = null, fileReadFailure = false, filePreviewFailure = false, importFailure = null,
+  saveFailure = null, fileReadFailure = false, filePreviewFailure = false, importFailure = null, importWarnings = [],
   testPreviewWait = null, testSavedPublication = null,
   savedView = null, testPublicationPending = false,
   scenarioLoad = {}, catalogFailure = false, catalogWait = null,
-  testStatusWait = null, testPublicationFailure = false,
+  testStatusWait = null, testPublicationFailure = false, connectionFailure = null, refreshAck = true,
+  azdAccount = "user@example.test", azureTenant = "tenant-one", azdTenant = "tenant-one", omitTenant = false,
+  diagnosticFailure = false, diagnosticResult = {
+    tool: { status: "available", detail: "CLI is available on the portal PATH." },
+    network: [
+      { endpoint: "Sign-in", url: "https://login.example.test/", status: "failed", detail: "DNS lookup failed." },
+      { endpoint: "Management", url: "https://management.example.test/", status: "responded", detail: "HTTP 400." },
+    ],
+    authentication: { status: "not_verified", detail: "The authentication check did not complete." },
+  },
   testPublicationStatus = { status: "handed_off", summary: "Waiting for a report." },
   clipboardFailure = false, testPreviewResult = {
     previewId: "a".repeat(32), eligible: true, files: ["README.md"], resources: [],
@@ -104,7 +114,8 @@ async function portal({ saved = null, dark = false, storageError = null, items =
   const warnings = [];
   const copied = [];
   const intervals = [];
-  const location = { hash };
+  const eventStreams = [];
+  const location = { hash, reloads: 0, reload() { this.reloads++; } };
   let systemReport = null;
   let systemIdentity = null;
   const findElement = (id) => {
@@ -130,6 +141,11 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       setItem(key, value) { if (storageError) throw storageError; storage.set(key, value); },
       removeItem(key) { if (storageError) throw storageError; storage.delete(key); },
     },
+    sessionStorage: {
+      getItem(key) { if (sessionError) throw sessionError; return sessionData.get(key) ?? null; },
+      setItem(key, value) { if (sessionError) throw sessionError; sessionData.set(key, value); },
+      removeItem(key) { if (sessionError) throw sessionError; sessionData.delete(key); },
+    },
     console: { warn: (...args) => warnings.push(args) },
     Option: function (name, value) { this.textContent = name; this.value = value; },
     FileReader: class {
@@ -138,6 +154,10 @@ async function portal({ saved = null, dark = false, storageError = null, items =
         this.result = `data:application/octet-stream;base64,${file.content}`;
         this.onload();
       }
+    },
+    EventSource: class {
+      constructor(url) { this.url = url; this.listeners = {}; eventStreams.push(this); }
+      addEventListener(name, handler) { this.listeners[name] = handler; }
     },
     URL,
     navigator: { clipboard: { writeText: async (value) => {
@@ -153,12 +173,34 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
       const data = options.body ? JSON.parse(options.body) : {};
+      if (url === "/api/portal-tab/acknowledge") {
+        return { ok: true, json: async () => ({ accepted: refreshAck }) };
+      }
       if (url.startsWith("/api/file?") && filePreviewFailure) {
         return { ok: false, status: 404 };
       }
       if (url === "/api/catalog") {
         if (catalogWait) await catalogWait;
         if (catalogFailure) return { ok: false, json: async () => ({ error: "Catalog unavailable." }) };
+      }
+      if (url === "/api/connections/check") {
+        if (connectionFailure === data.service) {
+          return { ok: false, status: 400, json: async () => ({ error: "CLI unavailable." }) };
+        }
+        return { ok: true, json: async () => data.service === "azure"
+          ? { account: "user@example.test", subscription: "Test subscription",
+            ...(omitTenant ? {} : { tenantId: azureTenant }) }
+          : data.service === "azd" ? { account: azdAccount, ...(omitTenant ? {} : { tenantId: azdTenant }) }
+            : { account: "test-user" } };
+      }
+      if (url === "/api/connections/chat") {
+        return { ok: true, json: async () => ({ message: "Sign-in request sent to VS Code. Check again." }) };
+      }
+      if (url === "/api/connections/diagnose") {
+        if (diagnosticFailure) {
+          return { ok: false, status: 500, json: async () => ({ error: "Diagnostics unavailable." }) };
+        }
+        return { ok: true, json: async () => diagnosticResult };
       }
       if (url === "/api/scenarios" && options.method !== "POST") {
         if (scenarioLoad.wait) await scenarioLoad.wait;
@@ -192,7 +234,7 @@ async function portal({ saved = null, dark = false, storageError = null, items =
       if (url === "/api/import") {
         if (importFailure) return { ok: false, status: 409, json: async () => importFailure };
         return { ok: true, json: async () => ({
-          projectSlug: "import-test", intakeMode: data.reuseSource ? "scope" : "build",
+          projectSlug: "import-test", intakeMode: data.reuseSource ? "scope" : "build", intakeWarnings: importWarnings,
         }) };
       }
       if (url === "/api/adapt" || (url === "/api/scenarios" && options.method === "POST")) {
@@ -301,9 +343,13 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     const input = group.find((entry) => entry.checked);
     if (input.listeners.change) input.listeners.change();
   };
-  return { get: findElement, storage, listeners, system, requests, warnings, copied, intervals, change, theme, choose, refresh,
+  return { get: findElement, storage, listeners, system, requests, warnings, copied, intervals, eventStreams,
+    change, theme, choose, refresh,
     preview, render,
     navigate, location, checkChoice, inputs, sendMessage,
+    connectionAction: (service, action) => vm.runInContext(
+      `connectionAction(${JSON.stringify(service)}, ${JSON.stringify(action)})`, context),
+    diagnoseConnection: (service) => vm.runInContext(`diagnoseConnection(${JSON.stringify(service)})`, context),
     setNow: (value) => vm.runInContext(`Date.now = () => ${value}`, context),
     approveSuitability: () => vm.runInContext("approveSuitability()", context),
     approveWorkflow: (kind) => vm.runInContext(
@@ -320,6 +366,214 @@ async function portal({ saved = null, dark = false, storageError = null, items =
     compare: () => vm.runInContext("compareBriefMatches()", context),
     selectedSource: () => vm.runInContext("reuseSource", context) };
 }
+
+test("Existing tab requests confirmation before discarding drafts on refresh", async () => {
+  const ui = await portal({ backendVersion: 53 });
+  assert.equal(ui.eventStreams.length, 1);
+  assert.equal(ui.eventStreams[0].url, "/api/portal-tab/events");
+  await ui.eventStreams[0].listeners["refresh-request"]({ data: "request-id" });
+  assert.equal(ui.get("portal-refresh-request").hidden, false);
+  assert.equal(ui.location.reloads, 0);
+  ui.get("portal-refresh-dismiss").listeners.click();
+  assert.equal(ui.get("portal-refresh-request").hidden, true);
+  await ui.eventStreams[0].listeners["refresh-request"]({ data: "another-request" });
+  ui.get("portal-refresh-confirm").listeners.click();
+  assert.equal(ui.location.reloads, 1);
+  assert.match(html, /Refreshing this page discards unsaved drafts/);
+
+  const expired = await portal({ backendVersion: 53, refreshAck: false });
+  await expired.eventStreams[0].listeners["refresh-request"]({ data: "expired" });
+  assert.equal(expired.get("portal-refresh-request").hidden, true);
+  assert.equal(expired.location.reloads, 0);
+});
+
+test("Connection checks and sign-in chats are independently requested", async () => {
+  const summary = html.match(/<details class="connections" open>\s*<summary>([\s\S]*?)<\/summary>/);
+  assert.ok(summary, "Connection statuses must remain visible in the collapsible summary");
+  for (const service of ["azure", "azd", "github"]) {
+    assert.match(summary[1], new RegExp(`id="connection-${service}-indicator"[\\s\\S]*?data-state="unknown" role="img" aria-label="[^"]+">\\?`));
+  }
+  const ui = await portal();
+  assert.equal(ui.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await ui.connectionAction("azure", "check");
+  assert.match(ui.get("connection-azure-status").textContent, /user@example\.test.*Test subscription/);
+  assert.equal(ui.get("connection-azure-indicator").dataset.state, "connected");
+  assert.equal(ui.get("connection-azure-indicator").textContent, "✓");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: last connection check passed");
+  await ui.connectionAction("github", "check");
+  assert.match(ui.get("connection-github-status").textContent, /test-user/);
+  assert.equal(ui.get("connection-github-indicator").dataset.state, "connected");
+  await ui.connectionAction("azure", "chat");
+  assert.match(ui.get("connection-azure-status").textContent, /Check again/);
+  assert.equal(ui.get("connection-azure-indicator").dataset.state, "unknown");
+  assert.equal(ui.get("connection-azure-indicator").textContent, "?");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: not checked");
+  const requests = ui.requests.filter((entry) => entry.url.startsWith("/api/connections/"));
+  assert.deepEqual(requests.map((entry) => [entry.url, JSON.parse(entry.options.body).service]), [
+    ["/api/connections/check", "azure"], ["/api/connections/check", "github"],
+    ["/api/connections/chat", "azure"],
+  ]);
+  const old = await portal({ backendVersion: 50 });
+  assert.equal(old.get("connection-github-chat").disabled, true);
+  assert.match(old.get("connection-support").textContent, /Restart/);
+});
+
+test("On-demand diagnostics show separate results, persist per tab and are invalidated by sign-in", async () => {
+  const sessionData = new Map();
+  const ui = await portal({ backendVersion: 55, sessionData });
+  assert.equal(ui.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  for (const service of ["azure", "azd", "github"]) {
+    assert.equal(ui.get(`connection-${service}-diagnose`).disabled, false);
+    await ui.diagnoseConnection(service);
+    const text = ui.get(`connection-${service}-diagnostics`).textContent;
+    assert.match(text, /Tool \(available\)/);
+    assert.match(text, /Network - Sign-in.*failed.*DNS lookup failed/);
+    assert.match(text, /Network - Management.*responded.*HTTP 400/);
+    assert.match(text, /Authentication \(not verified\)/);
+    assert.notEqual(ui.get(`connection-${service}-indicator`).dataset.state, "connected");
+  }
+  assert.deepEqual(ui.requests.filter((entry) => entry.url === "/api/connections/diagnose")
+    .map((entry) => JSON.parse(entry.options.body).service), ["azure", "azd", "github"]);
+  const reloaded = await portal({ backendVersion: 55, sessionData });
+  assert.match(reloaded.get("connection-azd-diagnostics").textContent, /Last diagnosis.*results may have changed/);
+  assert.equal(reloaded.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await reloaded.connectionAction("azure", "chat");
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-azure"), false);
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-azd"), false);
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-github"), true);
+  assert.match(reloaded.get("connection-azd-diagnostics").textContent, /Diagnose again/);
+});
+
+test("Diagnostics failures are explicit and older backends do not offer diagnostics", async () => {
+  const old = await portal({ backendVersion: 54 });
+  assert.equal(old.get("connection-azure-diagnose").disabled, true);
+  assert.match(old.get("connection-support").textContent, /Restart.*diagnostics/);
+  await old.diagnoseConnection("azure");
+  assert.equal(old.requests.some((entry) => entry.url === "/api/connections/diagnose"), false);
+
+  const sessionData = new Map();
+  const ui = await portal({ backendVersion: 55, sessionData, diagnosticFailure: true });
+  sessionData.set("fbcbuilder-connection-diagnostic-github", "{}");
+  await ui.diagnoseConnection("github");
+  assert.match(ui.get("connection-github-diagnostics").textContent, /Diagnostics could not complete/);
+  assert.equal(ui.get("connection-github-diagnose").disabled, false);
+  assert.equal(sessionData.has("fbcbuilder-connection-diagnostic-github"), false);
+
+  const invalid = await portal({ backendVersion: 55, diagnosticResult: {}, sessionData });
+  await invalid.diagnoseConnection("github");
+  assert.match(invalid.get("connection-github-diagnostics").textContent, /response was incomplete/);
+});
+
+test("Azure and azd account checks warn about mismatches and invalidate stale comparisons", async () => {
+  const sessionData = new Map();
+  const ui = await portal({ backendVersion: 54, azdAccount: "other@example.test", sessionData });
+  assert.equal(ui.get("connection-azd-check").disabled, false);
+  assert.equal(ui.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await ui.connectionAction("azure", "check");
+  await ui.connectionAction("azd", "check");
+  assert.match(ui.get("connection-azd-status").textContent, /other@example\.test/);
+  assert.equal(ui.get("connection-azd-indicator").dataset.state, "connected");
+  assert.equal(ui.get("connection-account-warning").hidden, false);
+  assert.match(ui.get("connection-account-match").textContent, /Warning:.*account names differ/);
+  assert.match(ui.get("connection-azd-status").textContent, /tenant: tenant-one/);
+  const reloaded = await portal({ backendVersion: 54, sessionData });
+  assert.equal(reloaded.get("connection-account-warning").hidden, false);
+  await reloaded.connectionAction("azure", "chat");
+  assert.equal(reloaded.get("connection-account-warning").hidden, true);
+  assert.equal(reloaded.get("connection-azd-indicator").dataset.state, "unknown");
+  assert.equal(sessionData.has("fbcbuilder-connection-azure"), false);
+  assert.equal(sessionData.has("fbcbuilder-connection-azd"), false);
+
+  const matching = await portal({ backendVersion: 54, azdAccount: "USER@example.test" });
+  await matching.connectionAction("azure", "check");
+  await matching.connectionAction("azd", "check");
+  assert.equal(matching.get("connection-account-warning").hidden, true);
+  assert.match(matching.get("connection-account-match").textContent, /accounts and observed tenants match/);
+  await matching.connectionAction("azd", "chat");
+  assert.equal(matching.get("connection-azure-indicator").dataset.state, "connected");
+  assert.match(matching.get("connection-account-match").textContent, /Check Azure and azd/);
+
+  const unsupported = await portal({ backendVersion: 53, omitTenant: true });
+  assert.equal(unsupported.get("connection-azd-check").disabled, true);
+  assert.match(unsupported.get("connection-support").textContent, /Restart.*azd/);
+  await unsupported.connectionAction("azure", "check");
+  assert.equal(unsupported.get("connection-azure-indicator").dataset.state, "connected");
+});
+
+test("Different tenants are warned about independently of matching account names", async () => {
+  const ui = await portal({ backendVersion: 54, azureTenant: "tenant-one", azdTenant: "tenant-two" });
+  await ui.connectionAction("azure", "check");
+  await ui.connectionAction("azd", "check");
+  assert.equal(ui.get("connection-account-warning").hidden, false);
+  assert.match(ui.get("connection-account-match").textContent, /Warning:.*tenants differ/);
+  assert.match(ui.get("connection-azure-status").textContent, /tenant: tenant-one/);
+  assert.match(ui.get("connection-azd-status").textContent, /tenant: tenant-two/);
+  const missing = await portal({ backendVersion: 54, omitTenant: true });
+  await missing.connectionAction("azd", "check");
+  assert.equal(missing.get("connection-azd-indicator").dataset.state, "failed");
+  assert.match(missing.get("connection-azd-status").textContent, /valid account and tenant/);
+  const olderResult = new Map([["fbcbuilder-connection-azure", JSON.stringify({
+    state: "connected", checkedAt: new Date().toISOString(), account: "user@example.test",
+    subscription: "Test subscription",
+  })]]);
+  const restored = await portal({ backendVersion: 54, sessionData: olderResult });
+  assert.notEqual(restored.get("connection-azure-indicator").dataset.state, "connected");
+  assert.match(restored.get("connection-azure-status").textContent, /invalid; check again/);
+});
+
+test("A failed azd check does not claim account compatibility", async () => {
+  const ui = await portal({ backendVersion: 54, connectionFailure: "azd" });
+  await ui.connectionAction("azure", "check");
+  await ui.connectionAction("azd", "check");
+  assert.equal(ui.get("connection-azd-indicator").dataset.state, "failed");
+  assert.equal(ui.get("connection-account-warning").hidden, true);
+  assert.match(ui.get("connection-account-match").textContent, /Check Azure and azd/);
+});
+
+test("A failed connection check remains visible without changing the other account", async () => {
+  const ui = await portal({ connectionFailure: "azure" });
+  await ui.connectionAction("github", "check");
+  await ui.connectionAction("azure", "check");
+  assert.match(ui.get("connection-azure-status").textContent, /Connection check failed: CLI unavailable/);
+  assert.equal(ui.get("connection-azure-indicator").dataset.state, "failed");
+  assert.equal(ui.get("connection-azure-indicator").textContent, "!");
+  assert.equal(ui.get("connection-azure-indicator")["aria-label"], "Azure: last connection check failed");
+  assert.match(ui.get("connection-github-status").textContent, /test-user/);
+  assert.equal(ui.get("connection-github-indicator").dataset.state, "connected");
+});
+
+test("Connection observations survive reload only in the same tab and are invalidated by sign-in", async () => {
+  const sessionData = new Map();
+  const first = await portal({ sessionData, connectionFailure: "github" });
+  await first.connectionAction("azure", "check");
+  await first.connectionAction("github", "check");
+  const saved = JSON.parse(sessionData.get("fbcbuilder-connection-azure"));
+  assert.equal(saved.account, "user@example.test");
+  assert.equal(saved.subscription, "Test subscription");
+  assert.ok(saved.checkedAt);
+  assert.deepEqual(Object.keys(JSON.parse(sessionData.get("fbcbuilder-connection-github"))).sort(),
+    ["checkedAt", "state"]);
+  const reloaded = await portal({ sessionData });
+  assert.equal(reloaded.get("connection-azure-indicator").dataset.state, "connected");
+  assert.match(reloaded.get("connection-azure-status").textContent, /Last checked.*may have changed/);
+  assert.equal(reloaded.get("connection-github-indicator").dataset.state, "failed");
+  assert.match(reloaded.get("connection-github-status").textContent, /Last connection check failed/);
+  assert.equal(reloaded.requests.some((entry) => entry.url.startsWith("/api/connections/")), false);
+  await reloaded.connectionAction("azure", "chat");
+  assert.equal(sessionData.has("fbcbuilder-connection-azure"), false);
+  const otherTab = await portal();
+  assert.notEqual(otherTab.get("connection-azure-indicator").dataset.state, "connected");
+});
+
+test("Invalid or unavailable tab storage is reported without inventing a connection", async () => {
+  const invalid = await portal({ sessionData: new Map([["fbcbuilder-connection-azure", "{"]]) });
+  assert.match(invalid.get("connection-azure-status").textContent, /invalid; check again/);
+  assert.notEqual(invalid.get("connection-azure-indicator").dataset.state, "connected");
+  const blocked = await portal({ sessionError: { name: "SecurityError" } });
+  await blocked.connectionAction("github", "check");
+  assert.equal(blocked.get("connection-github-indicator").dataset.state, "connected");
+  assert.match(blocked.get("connection-support").textContent, /cannot be saved/);
+});
 
 test("Scenario loading is visible throughout startup and does not interrupt later polling", async () => {
   assert.match(html, /id="scenarios-loading"[^>]*role="status"/);
@@ -668,21 +922,39 @@ test("A failed Skillable handoff cannot be overwritten by an older status poll",
 test("ZIP import sends the selected file and explicitly hands off the imported project", async () => {
   const ui = await portal();
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-name").value, "import-test");
+  assert.equal(ui.get("import-identifier").textContent, "Identifier: import-test");
   await ui.importInputs();
   const imported = ui.requests.find((entry) => entry.url === "/api/import");
-  assert.deepEqual(JSON.parse(imported.options.body), { kind: "zip", name: "import-test.zip", content: "YWJj" });
+  assert.deepEqual(JSON.parse(imported.options.body), {
+    kind: "zip", name: "import-test.zip", projectSlug: "import-test", content: "YWJj",
+  });
   const handoff = ui.requests.find((entry) => entry.url === "/api/handoff");
   assert.deepEqual(JSON.parse(handoff.options.body), { projectSlug: "import-test", phase: "scenario" });
 });
 
+test("An import with metadata issues shows the warning without preventing handoff", async () => {
+  const ui = await portal({ importWarnings: ["Review invalid intake metadata."] });
+  ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
+  await ui.importInputs();
+  assert.match(ui.get("error").textContent, /Imported with metadata needing review.*Review invalid/);
+  assert.equal(ui.get("error").hidden, false);
+  assert.equal(ui.requests.filter((entry) => entry.url === "/api/handoff").length, 1);
+});
+
 test("Import errors stay in Create and orphan cleanup requires a separate confirmation", async () => {
   const section = html.split('<section id="view-create"')[1].split('<section id="view-build"')[0];
-  assert.match(section, /id="import-error"/);
+  const form = section.split('<form id="import-form">')[1].split("</form>")[0];
+  assert.match(form, /id="import-submit"[\s\S]*id="import-error"[\s\S]*id="import-status"/);
+  assert.match(form, /id="import-orphan-review"/);
   const ui = await portal({ hash: "#create", importFailure: {
     error: "Unlinked workspace exists.",
     orphanWorkspace: { projectSlug: "import-test", path: "C:\\azd-projects\\import-test", identity: "1:2:3" },
   } });
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 3, content: "YWJj" }];
+  ui.get("import-zip").listeners.change();
   ui.get("import-form").listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
   assert.match(ui.get("import-error").textContent, /Unlinked workspace/);
@@ -718,6 +990,7 @@ test("ZIP and folder imports accept files larger than the former 25 MiB limit", 
     const file = { name: kind === "zip" ? "import-test.zip" : "data.csv",
       webkitRelativePath: "import-test/data.csv", size: 25 * 1024 * 1024 + 1, content: "YWJj" };
     ui.get(`import-${kind}`).files = [file];
+    ui.get("import-name").value = "import-test";
     await ui.importInputs();
     assert.equal(ui.requests.filter((entry) => entry.url === "/api/import").length, 1);
   }
@@ -728,6 +1001,7 @@ test("Folder imports still reject more than 1000 files", async () => {
   ui.get("import-folder").files = Array.from({ length: 1001 }, () => ({
     name: "file.txt", webkitRelativePath: "import-test/file.txt", size: 0, content: "",
   }));
+  ui.get("import-name").value = "import-test";
   await assert.rejects(ui.importInputs(), /1000-file limit/);
   assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
 });
@@ -735,9 +1009,21 @@ test("Folder imports still reject more than 1000 files", async () => {
 test("A file read failure clears the in-progress import status", async () => {
   const ui = await portal({ fileReadFailure: true });
   ui.get("import-zip").files = [{ name: "import-test.zip", size: 1 }];
+  ui.get("import-name").value = "import-test";
   await assert.rejects(ui.importInputs(), /Cannot read import-test.zip/);
   assert.match(ui.get("import-status").textContent, /could not be confirmed/);
   assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
+});
+
+test("The banner names the hack type, project and current stage", async () => {
+  const item = { ...scenario("running"), hackType: { id: "fbc", name: "FBC - AI Apps (Azure)" } };
+  item.progress.stage = "bicep";
+  const ui = await portal({ items: [item] });
+  assert.equal(ui.get("banner-project").textContent, "No project selected");
+  await ui.choose();
+  assert.equal(ui.get("banner-type").textContent, "FBC - AI Apps (Azure)");
+  assert.equal(ui.get("banner-project").textContent, "Test scenario");
+  assert.equal(ui.get("banner-stage").textContent, "Azure infrastructure - Running");
 });
 
 test("Folder import retains relative paths and requires a reviewed reuse source", async () => {
@@ -746,20 +1032,74 @@ test("Folder import retains relative paths and requires a reviewed reuse source"
     name: "01-requirements.md", webkitRelativePath: "import-test/demo-deploy-intake/01-requirements.md",
     size: 3, content: "YWJj",
   }];
+  ui.get("import-folder").listeners.change();
   ui.get("import-source").value = "source";
   await assert.rejects(ui.importInputs(), /Review the selected source/);
   assert.equal(ui.requests.filter((entry) => entry.url === "/api/import").length, 0);
   ui.get("import-source").value = "";
   await ui.importInputs();
   assert.deepEqual(JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body), {
-    kind: "folder", name: "import-test", files: [{
+    kind: "folder", name: "import-test", projectSlug: "import-test", files: [{
       path: "import-test/demo-deploy-intake/01-requirements.md", content: "YWJj",
     }],
   });
 });
 
+test("Scenario names produce a visible identifier independently of the selected input name", async () => {
+  const ui = await portal();
+  ui.get("import-folder").files = [{
+    name: "01-requirements.md", webkitRelativePath: "Output Folder/demo-deploy-intake/01-requirements.md",
+    size: 3, content: "YWJj",
+  }];
+  ui.get("import-folder").listeners.change();
+  assert.equal(ui.get("import-name").value, "");
+  await assert.rejects(ui.importInputs(), /Enter a scenario name/);
+  ui.get("import-name").value = "Retail  Assistant";
+  ui.get("import-name").listeners.input();
+  assert.equal(ui.get("import-identifier").textContent, "Identifier: retail-assistant");
+  await ui.importInputs();
+  const payload = JSON.parse(ui.requests.find((entry) => entry.url === "/api/import").options.body);
+  assert.equal(payload.name, "Output Folder");
+  assert.equal(payload.projectSlug, "retail-assistant");
+  assert.equal(payload.files[0].path, "Output Folder/demo-deploy-intake/01-requirements.md");
+});
+
+test("Invalid and overlong scenario identifiers are rejected before import", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "Output.zip", size: 3, content: "YWJj" }];
+  for (const name of ["bad/name", "bad--name", "a".repeat(41)]) {
+    ui.get("import-name").value = name;
+    ui.get("import-name").listeners.input();
+    assert.match(ui.get("import-identifier").textContent, /Invalid identifier/);
+    await assert.rejects(ui.importInputs(), /valid identifier/);
+  }
+  assert.equal(ui.requests.some((entry) => entry.url === "/api/import"), false);
+});
+
+test("Selecting a different input preserves a manually entered scenario name", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "first.zip" }];
+  ui.get("import-zip").listeners.change();
+  ui.get("import-name").value = "My Scenario";
+  ui.get("import-name").listeners.input();
+  ui.get("import-zip").files = [{ name: "second.zip" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-name").value, "My Scenario");
+  assert.equal(ui.get("import-identifier").textContent, "Identifier: my-scenario");
+});
+
+test("Replacing an automatically named input with an invalid name clears the old name", async () => {
+  const ui = await portal();
+  ui.get("import-zip").files = [{ name: "first.zip" }];
+  ui.get("import-zip").listeners.change();
+  ui.get("import-zip").files = [{ name: "Another Input.zip" }];
+  ui.get("import-zip").listeners.change();
+  assert.equal(ui.get("import-name").value, "");
+  assert.match(ui.get("import-identifier").textContent, /enter a scenario name/i);
+});
+
 test("Older portal backends cannot accept a new import", async () => {
-  const ui = await portal({ backendVersion: 25 });
+  const ui = await portal({ backendVersion: 49 });
   assert.equal(ui.get("import-submit").disabled, true);
   await assert.rejects(ui.importInputs(), /Restart the portal runtime/);
 });
@@ -1503,7 +1843,7 @@ test("Implementation milestones surface incomplete design without changing repor
   await ui.choose();
   for (const card of ui.get("stage-history").children.slice(2)) {
     assert.equal(card.children[2].textContent, "Running");
-    assert.match(card.children.at(-1).textContent, /Architecture and diagrams must be completed/);
+    assert.match(card.children.at(-1).textContent, /Architecture must be completed before implementation/);
   }
   item.stages[0].status = "completed";
   item.stages[1].status = "completed";
@@ -1513,6 +1853,22 @@ test("Implementation milestones surface incomplete design without changing repor
     assert.equal(card.children.at(-1).textContent, "Implementation reported");
   }
   assert.equal(ui.requests.some((request) => request.url === "/api/conversation/send"), false);
+});
+
+test("Before you begin includes sign-in, permission and model guidance alongside the existing reminder", () => {
+  const before = html.match(/<details class="help-details"><summary>Before you begin<\/summary>([\s\S]*?)<\/details>/);
+  const reminder = html.match(/<details id="editor-permissions"[\s\S]*?<\/details>/);
+  assert.ok(before);
+  assert.ok(reminder);
+  assert.match(before[1], /sign in to <strong>Azure<\/strong>, <strong>azd<\/strong> and\s+<strong>GitHub<\/strong>/);
+  assert.match(before[1], /<strong>high-performing model<\/strong>/);
+  for (const section of [before[1], reminder[0]]) {
+    assert.match(section, /Manual approvals|manual permissions/i);
+    assert.match(section, /Allow all/);
+    assert.match(section, /destructive actions/);
+    assert.match(section, /not required/);
+    assert.match(section, /high-performing model/);
+  }
 });
 
 test("The VS Code permission reminder follows the selected workflow without dispatching work", async () => {
@@ -3130,7 +3486,7 @@ test("Deployment review highlights incomplete preparation without repeating comp
   await ui.choose();
   assert.equal(ui.get("deployment-preparation-attention").hidden, false);
   assert.deepEqual(ui.get("deployment-preparation-outcomes").children.map((entry) => entry.textContent),
-    ["Application: failed - Build failed", "Local validation: not reported"]);
+    ["Application: failed - Build failed", "Creation review: not reported"]);
   assert.equal(ui.get("prepare-readiness-action").hidden, true);
   assert.equal(ui.get("deployment-approval-action").hidden, true);
   assert.match(ui.get("next-action").textContent, /all required checks passed/);
@@ -3388,6 +3744,26 @@ function elementText(element) {
   return typeof element === "string" ? element
     : [element.textContent, ...(element.children || []).map(elementText)].join(" ");
 }
+
+test("Readiness lists missing mandatory checks and each blocker's owner and action", async () => {
+  const item = multiAgentScenario();
+  item.workflow.readiness = {
+    deployment: { ready: true, missing: [] },
+    completion: { ready: false, missing: ["live-validation"] },
+    blockers: [{ check: "bicep", owner: "operator", userAction: "az bicep install",
+      evidence: "No <b>compiler</b>" }],
+  };
+  const ui = await portal({ items: [item] });
+  ui.navigate("build");
+  await ui.choose();
+  const host = ui.get("workflow-readiness");
+  assert.equal(host.hidden, false);
+  assert.equal(host.children[0].textContent, "Ready to deploy: Yes");
+  assert.equal(host.children[1].textContent,
+    "Reference complete: No - missing or failed: Test the deployed scenario");
+  assert.equal(host.children[2].children[0].textContent,
+    "Azure infrastructure - owner: operator. Action: az bicep install Evidence: No <b>compiler</b>");
+});
 
 test("A newer architecture restart removes old completion badges and invalidates completed dependents", async () => {
   const item = multiAgentScenario();
@@ -3947,7 +4323,7 @@ test("Deployment experience has one status, one latest update and a clear revali
   assert.match(ui.get("workflow-latest").textContent, /Waiting for the Azure operation result/);
   assert.match(ui.get("workflow-chat-update").textContent, /Latest observed action.*Updating the solution/);
   assert.match(ui.get("workflow-next").textContent, /Work is continuing.*repair or revalidate.*fresh review/);
-  assert.match(elementText(ui.get("workflow-issues")), /Azure infrastructure.*needs revalidation.*Local validation/);
+  assert.match(elementText(ui.get("workflow-issues")), /Azure infrastructure.*needs revalidation.*Creation review/);
   const stage = ui.get("workflow-tasks").children.find(task => task.dataset.taskId === "deployment");
   assert.equal(stage.children[0].children[1].textContent, "In progress");
   assert.match(stage.children[0].children[2].textContent, /Last reported milestone/);
@@ -4443,7 +4819,7 @@ test("Deployment failure waits for a repaired review and a new explicit retry ap
   await ui.refresh();
   assert.equal(ui.get("workflow-approve-deployment").textContent, "Deployment needs repair");
   assert.equal(ui.get("workflow-approve-deployment").disabled, true);
-  assert.match(elementText(ui.get("workflow-tasks")), /repair and revalidate it/);
+  assert.match(elementText(ui.get("workflow-tasks")), /Unchanged approved scope needs no new approval/);
   item.workflow.reviews[0] = { ...item.workflow.reviews[0],
     status: "waiting_for_user", fingerprint: "c".repeat(64), details: {
       ...item.workflow.reviews[0].details, retry: { failure: "Image publication failed.",

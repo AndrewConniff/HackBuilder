@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import re
 import shutil
 import subprocess
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -133,7 +136,7 @@ def validate_regional_readiness(scenario: Path, project: dict, scope: dict, serv
     return [f"Subscription regional readiness verified for {len(checks)} resource/SKU checks."]
 
 
-def command(root: Path, arguments: list[str]) -> str:
+def command(root: Path, arguments: list[str], *, sensitive: bool = False) -> str:
     environment = execution_environment(root)
     executable = shutil.which(arguments[0], path=environment.get("PATH", ""))
     if executable is None:
@@ -146,8 +149,39 @@ def command(root: Path, arguments: list[str]) -> str:
     except (OSError, subprocess.TimeoutExpired) as error:
         raise ValueError(f"{arguments[0]} identity check could not complete: {error}") from error
     if result.returncode:
+        if sensitive:
+            raise ValueError(
+                f"{arguments[0]} identity check failed (exit {result.returncode}); "
+                "output was withheld because it may contain a token."
+            )
         raise ValueError(f"{arguments[0]} identity check failed: {(result.stderr or result.stdout)[-1200:]}")
     return result.stdout.strip()
+
+
+def azd_account(root: Path) -> str:
+    status = command(root, ["azd", "auth", "login", "--check-status", "--no-prompt"])
+    match = re.search(r"Logged in to Azure as ([^\r\n]+)", status)
+    if not match or not match[1].strip():
+        raise ValueError("azd did not identify its signed-in account; verify azd auth login outside the worker.")
+    return match[1].strip()
+
+
+def azd_tenant(root: Path) -> str:
+    output = command(root, [
+        "azd", "auth", "token", "--output", "json", "--scope",
+        "https://management.azure.com/.default", "--no-prompt",
+    ], sensitive=True)
+    try:
+        token = json.loads(output)["token"]
+        if not isinstance(token, str):
+            raise ValueError("Invalid token")
+        parts = token.split(".")
+        if len(parts) != 3:
+            raise ValueError("Invalid token")
+        payload = base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4))
+        return str(uuid.UUID(json.loads(payload)["tid"]))
+    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+        raise ValueError("azd did not return readable tenant metadata; no token was retained.") from None
 
 
 def identity(root: Path) -> dict:
@@ -163,17 +197,14 @@ def identity(root: Path) -> dict:
         token_metadata.get("subscription") != account.get("subscriptionId")
     ):
         raise ValueError("Azure CLI token metadata does not match its current account context.")
-    status = command(root, ["azd", "auth", "login", "--check-status", "--no-prompt"])
-    match = re.search(r"Logged in to Azure as ([^\r\n]+)", status)
-    if not match:
-        raise ValueError("azd did not identify its signed-in account; verify azd auth login outside the worker.")
-    if match[1].strip().casefold() != str(account.get("account", "")).casefold():
+    azd_user = azd_account(root)
+    if azd_user.casefold() != str(account.get("account", "")).casefold():
         raise ValueError("Azure CLI and azd account names differ. Align them explicitly before preparation.")
     return {
         "scope": account,
         "authentication": {
             "azureCli": "Signed in; usable token metadata verified (token never retained)",
-            "azd": f"Signed in as {match[1].strip()}",
+            "azd": f"Signed in as {azd_user}",
             "compatibility": "Account names match; azd target-tenant access still requires authorized preflight",
         },
     }

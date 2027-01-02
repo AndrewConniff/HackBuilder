@@ -1,0 +1,12 @@
+// L4: negative votes with a comment for one agent. l4_feedback_draft.py replaces {{agent}}.
+customEvents
+| where name == "gen_ai.evaluation.result"
+| extend d = customDimensions
+| where tostring(d["microsoft.gen_ai.human_evaluation.source"]) in ("end_user", "builder")
+| where todouble(d["gen_ai.evaluation.score.value"]) == 0.0
+| where tostring(d["gen_ai.agent.name"]) == "{{agent}}"
+| extend response_id = tostring(d["gen_ai.response.id"]), comment = tostring(d["gen_ai.evaluation.explanation"])
+| where isnotempty(comment) and isnotempty(response_id)
+| summarize arg_max(timestamp, comment) by response_id
+| project response_id, comment, timestamp
+| order by timestamp desc

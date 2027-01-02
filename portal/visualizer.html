@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FBC Builder</title>
+  <link rel="icon" href="/favicon.ico?v=1" type="image/x-icon">
   <link rel="stylesheet" href="/visualizer.css">
   <script src="/markdown.js" defer></script>
   <script src="/visualizer.js" defer></script>
 </head>
 <body>
   <header>
-    <div><h1>FBC Builder <span class="brand-label">Scenario studio</span></h1></div>
+    <div class="brand">
+      <img src="/logo.png" alt="" width="48" height="48">
+      <h1>FBC Builder <span class="brand-label">Scenario studio</span></h1>
+    </div>
     <label class="appearance">Appearance
       <select id="theme" aria-describedby="theme-notice">
         <option value="system">System</option>
@@ -19,6 +23,13 @@
       </select>
     </label>
   </header>
+  <div id="hack-banner" class="hack-banner" role="status" aria-label="Current hack">
+    <dl>
+      <div><dt>Hack type</dt><dd id="banner-type">FBC - AI Apps (Azure)</dd></div>
+      <div><dt>Project</dt><dd id="banner-project">No project selected</dd></div>
+      <div><dt>Stage</dt><dd id="banner-stage">Not started</dd></div>
+    </dl>
+  </div>
   <div class="workspace">
   <nav class="workflow-nav" aria-label="Workflow">
     <a id="nav-flow" href="#flow" aria-label="Overview">
@@ -43,6 +54,72 @@
   <main>
     <p id="theme-notice" class="muted" role="status" hidden></p>
     <p id="error" role="alert" hidden></p>
+    <section id="portal-refresh-request" class="editor-notice" aria-labelledby="portal-refresh-title"
+      aria-live="polite" hidden>
+      <h2 id="portal-refresh-title">Refresh this portal tab?</h2>
+      <p>The portal was opened again. Refreshing this page discards unsaved drafts.</p>
+      <div class="actions">
+        <button id="portal-refresh-confirm" type="button">Refresh page</button>
+        <button id="portal-refresh-dismiss" type="button" class="secondary">Keep current page</button>
+      </div>
+    </section>
+    <details class="connections" open>
+      <summary>Connections
+        <span class="connection-summary-status">Azure <span id="connection-azure-indicator"
+          class="connection-indicator" data-state="unknown" role="img" aria-label="Azure: not checked">?</span></span>
+        <span class="connection-summary-status">azd <span id="connection-azd-indicator"
+          class="connection-indicator" data-state="unknown" role="img" aria-label="azd: not checked">?</span></span>
+        <span class="connection-summary-status">GitHub <span id="connection-github-indicator"
+          class="connection-indicator" data-state="unknown" role="img" aria-label="GitHub: not checked">?</span></span>
+        <span id="connection-account-warning" class="connection-account-warning" role="status" hidden>
+          Last checked Azure and azd accounts or tenants differ
+        </span>
+      </summary>
+      <p class="muted">Check the local CLI accounts before starting. These observations do not prove an agent
+        session has access, authorize deployment or change your sign-in. Results are remembered in this tab
+        until it closes and may become outdated; recheck after changing accounts. The azd tenant is an unverified
+        claim from its default token in this portal's context; a scenario can target a different tenant.
+        Matching accounts and tenants do not establish deployment permissions.</p>
+      <p class="muted">Diagnose separately checks CLI availability, HTTPS responses from named public-cloud endpoints,
+        and the existing authentication context. HTTPS uses Python's proxy settings without proxy credentials and may
+        use different certificates than the CLI. An authenticated proxy may reject this probe. A response may come from
+        an intermediary and does not prove access or deployment permissions.
+        Azure sovereign clouds and scenario-specific endpoints are not tested.</p>
+      <div class="connection-list">
+        <div>
+          <strong>Azure</strong>
+          <div class="actions">
+            <button id="connection-azure-check" type="button" class="secondary" disabled>Check Azure</button>
+            <button id="connection-azure-diagnose" type="button" class="secondary" disabled>Diagnose Azure</button>
+            <button id="connection-azure-chat" type="button" class="secondary" disabled>Connect Azure in VS Code</button>
+          </div>
+          <p id="connection-azure-status" role="status">Not checked.</p>
+          <p id="connection-azure-diagnostics" class="connection-diagnostics" role="status">Diagnostics not run.</p>
+        </div>
+        <div>
+          <strong>azd</strong>
+          <div class="actions">
+            <button id="connection-azd-check" type="button" class="secondary" disabled>Check azd</button>
+            <button id="connection-azd-diagnose" type="button" class="secondary" disabled>Diagnose azd</button>
+            <button id="connection-azd-chat" type="button" class="secondary" disabled>Connect azd in VS Code</button>
+          </div>
+          <p id="connection-azd-status" role="status">Not checked.</p>
+          <p id="connection-azd-diagnostics" class="connection-diagnostics" role="status">Diagnostics not run.</p>
+        </div>
+        <div>
+          <strong>GitHub</strong>
+          <div class="actions">
+            <button id="connection-github-check" type="button" class="secondary" disabled>Check GitHub</button>
+            <button id="connection-github-diagnose" type="button" class="secondary" disabled>Diagnose GitHub</button>
+            <button id="connection-github-chat" type="button" class="secondary" disabled>Connect GitHub in VS Code</button>
+          </div>
+          <p id="connection-github-status" role="status">Not checked.</p>
+          <p id="connection-github-diagnostics" class="connection-diagnostics" role="status">Diagnostics not run.</p>
+        </div>
+      </div>
+      <p id="connection-account-match" role="status">Check Azure and azd to compare their accounts and tenants.</p>
+      <p id="connection-support" class="muted" role="status"></p>
+    </details>
     <div id="project-switch" class="project-switch" hidden>
       <label>Working scenario
         <select id="active-project" disabled><option value="">Choose a scenario</option></select>
@@ -74,6 +151,7 @@
         level under your organization's policy. <strong>Allow all</strong> can permit destructive actions
         without ordinary confirmation and is not required. Tool permissions do not authorize Azure deployment
         or scenario approval.</p>
+      <p>For a consistent run, consider using one high-performing model throughout; available models change over time.</p>
       <button id="permissions-open-chat" type="button" class="secondary">Open chat to review permissions</button>
       <a href="https://code.visualstudio.com/docs/agents/run/approvals" target="_blank" rel="noopener noreferrer">
         VS Code permission guidance</a>
@@ -157,12 +235,13 @@
       <p>Check shared tools and existing Azure sign-in. Checks are read-only and never change your setup.</p>
       <details id="system-details">
         <summary>Check tools and existing Azure sign-in</summary>
-        <p>The shared checklist covers all catalog services, local container builds, Azure Functions Core Tools
-          and k6 load testing. Scenario-specific packages and deployment checks remain with the scenario agent.</p>
+        <p>The shared checklist covers minimum builder/deployment tools. It does not probe Docker, .NET,
+          diagrams, Functions or k6. The scenario agent checks only the additional tools its selected path needs.
+          Full diagnostics are optional through the command-line prerequisite profiles.</p>
         <p>Checks never install or update software, start Docker, sign you in or change Azure defaults.
           Ready requires both tools and Azure authentication to pass.</p>
-        <label><input id="system-consent" type="checkbox">Allow read-only local diagnostics, package-feed HTTPS
-          checks and existing CLI sign-in verification. No installation or Azure resource operations.</label>
+        <label><input id="system-consent" type="checkbox">Allow read-only selected-tool diagnostics
+          and existing CLI sign-in verification. No installation or Azure resource operations.</label>
         <div class="actions">
           <button id="system-check" type="button" disabled>Check prerequisites</button>
           <button id="system-identity" type="button" class="secondary" disabled>Check Azure sign-in</button>
@@ -180,8 +259,7 @@
               Stop this workspace's portal from a PowerShell terminal at the repository root:
               <pre><code>python scripts\start_portal.py --stop</code></pre>
               If it cannot verify and stop the portal, resolve the reported error before continuing.</li>
-            <li>Review vendor terms and preview the complete System toolchain installation, including contributor
-              tools, without making changes:
+            <li>Review vendor terms and preview the minimum System tool installation without making changes:
               <pre><code>.\system-tools\Install-SystemTools.ps1 -Install -WhatIf</code></pre></li>
             <li>Only if you explicitly accept the package and source agreements, run:
               <pre><code>.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose</code></pre>
@@ -206,8 +284,16 @@
     <section id="view-create" class="panel" aria-labelledby="intake-title">
       <h2 id="intake-title" tabindex="-1">Create a scenario</h2>
       <p>Import your requirements and sample data to start in VS Code.</p>
-      <p id="import-error" role="alert" hidden></p>
-      <button id="import-orphan-review" type="button" class="secondary" hidden>Review unlinked workspace</button>
+      <details class="help-details"><summary>Before you begin</summary>
+        <p>For a smoother workflow, sign in to <strong>Azure</strong>, <strong>azd</strong> and
+          <strong>GitHub</strong> before starting. Use the connection checks above to review the local CLI accounts
+          and compare the Azure and azd accounts and tenants.</p>
+        <p>Choose VS Code tool permissions according to your organization's policy. Manual approvals may pause
+          the agent; <strong>Allow all</strong> can permit destructive actions without ordinary confirmation
+          and is not required. Tool permissions do not authorize deployment or scenario approval.</p>
+        <p>For a consistent run, consider using one <strong>high-performing model</strong> throughout;
+          available models change over time.</p>
+      </details>
       <section class="flow-overview" aria-labelledby="flow-title">
         <div><p class="flow-eyebrow">The big picture</p><h3 id="flow-title">From scenario to hack</h3>
           <p>Approve the working reference before creating the hack.</p></div>
@@ -227,14 +313,34 @@
       </section>
       <form id="import-form">
         <div class="import-heading"><h3 id="import-heading" tabindex="-1">Choose an input pack</h3></div>
+        <label>Type of hack
+          <select id="hack-type" aria-describedby="hack-type-help">
+            <option value="">From input pack (FBC if not stated)</option>
+          </select>
+        </label>
+        <p id="hack-type-help" class="muted">Only FBC and M365 Copilot hacks build today.</p>
+        <fieldset id="m365-options" hidden aria-describedby="m365-options-help">
+          <legend>M365 options</legend>
+          <label><input id="m365-option-agents" type="checkbox" value="agents"> Use agents</label>
+          <label><input id="m365-option-cowork" type="checkbox" value="cowork"> Use Copilot Cowork</label>
+          <p id="m365-options-help" class="muted">Off unless selected or the brief asks. Otherwise challenges use
+            Copilot Chat and Microsoft 365 apps.</p>
+        </fieldset>
+        <label>Scenario name
+          <input id="import-name" type="text" required autocomplete="off"
+            aria-describedby="import-identifier import-name-help">
+        </label>
+        <p id="import-identifier" role="status">Identifier: enter a scenario name.</p>
+        <p id="import-name-help" class="muted">Use letters, numbers, spaces and single hyphens.
+          The identifier is lowercase, with spaces changed to hyphens, and may be up to 40 characters.</p>
         <label>Choose a ZIP archive
           <input id="import-zip" type="file" accept=".zip,application/zip">
         </label>
         <label>Or choose an input folder
           <input id="import-folder" type="file" webkitdirectory multiple>
         </label>
-        <p class="muted">The folder or ZIP name becomes the project slug. It must contain
-          demo-deploy-intake/01-requirements.md. Maximum 1,000 files.</p>
+        <p class="muted">The folder or ZIP may have any name. Include at least one Markdown (.md) file;
+          supporting data files can have any name or folder. Maximum 1,000 files.</p>
         <details class="help-details"><summary>Adapt an existing scenario (optional)</summary>
           <label>Existing scenario
             <select id="import-source"><option value="">Build fresh</option></select>
@@ -244,6 +350,8 @@
         </details>
         <p id="import-source-status" role="status"></p>
         <div class="actions"><button id="import-submit" type="submit">Import and open scenario chat</button></div>
+        <p id="import-error" role="alert" hidden></p>
+        <button id="import-orphan-review" type="button" class="secondary" hidden>Review unlinked workspace</button>
         <p id="import-status" role="status"></p>
       </form>
     </section>
@@ -276,6 +384,7 @@
             <div id="workflow-observed-list"></div>
           </details>
           <p id="workflow-error" role="alert" hidden></p>
+          <section id="workflow-readiness" class="readiness" aria-label="Evidence and readiness" hidden></section>
           <details id="workflow-task-board" open>
             <summary>Stages and status</summary>
             <ul id="workflow-tasks" class="workflow-tasks"></ul>

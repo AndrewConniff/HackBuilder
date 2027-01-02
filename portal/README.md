@@ -11,11 +11,14 @@ Genuine missing requirements, actual permissions and resource-policy conflicts s
 After actual suitability approval, the conductor automatically composes in the same orchestrator conversation.
 The portal displays progress and relays explicit review-bound user decisions; it never executes tasks or cloud commands.
 
-New scenarios start by importing a folder or ZIP containing
-`demo-deploy-intake/01-requirements.md` and synthetic sample data. The folder or ZIP name is the project slug.
+New scenarios start by importing a folder or ZIP containing at least one Markdown file and any
+supporting files. Names and folders need not follow a fixed layout. Enter a scenario name;
+the portal displays its lowercase, hyphenated project identifier before import.
+An already valid folder or ZIP name pre-fills the name; other input names can be used unchanged.
 Business units are optional; missing, null or empty `businessUnits` remain unspecified.
 Supplied labels are preserved and do not have to match the historical catalog.
 An optional reviewed source can guide adaptation, but the uploaded requirements define the target.
+The requirements specialist reviews the original files together and resolves material gaps or conflicts.
 The source remains read-only; deployment state, credentials and approvals are never inherited.
 Imports have a 1,000-file limit but no fixed size limit; large inputs require sufficient browser and server memory.
 Import trusted files only: expanding a large ZIP can exhaust available memory or disk space.
@@ -325,22 +328,38 @@ Reported limitations remain visible in their original summaries.
 
 ## System checks before scenarios
 
-The **System prerequisites** panel restores the shared toolchain checklist before scenario work.
+The **System prerequisites** panel shows the minimum shared builder/deployment checklist.
+The workspace-wide **Connections** panel separately checks the local Azure CLI account and subscription,
+azd account and active GitHub CLI account, only when requested. It warns if the last checked Azure CLI and
+azd accounts or tenants differ. The azd tenant is an unverified claim from its default management token in
+the portal's context; a scenario can target a different tenant. The portal does not store or send tokens to the browser.
+Matching accounts and tenants do not establish deployment permissions.
+Its connection buttons open separate VS Code agent chats
+to guide sign-in; the portal does not perform login. Check again afterward. The last result and check time
+are saved in the current browser tab until it closes; they can become stale. The indicators do not establish
+agent-session access or deployment authorization.
+Each **Diagnose** button separately reports CLI availability, HTTPS responses and authentication.
+Azure probes use the public-cloud sign-in and management endpoints; GitHub probes use its website and API.
+These probes do not cover sovereign clouds or scenario-specific endpoints. Python uses its configured proxy
+settings without proxy credentials, so an authenticated proxy may reject the probe. A response can come from an
+intermediary; CLI tools may use different proxies or certificates. A failed authentication/identity check can
+also have network or configuration causes. **Check** provides the existing CLI error details. Diagnostics are
+remembered per tab until closure and are cleared for affected services when sign-in is opened.
 Authorize read-only diagnostics, then select **Check prerequisites**.
-One fixed profile covers every catalog service, local container builds, Functions Core Tools and k6 load testing.
-The existing checker verifies versions, Python dependencies, PNG rendering, package-feed HTTPS and the Docker
-Linux engine. Results include timestamps, affected stages and remedies.
-System and standalone diagnostics select the same FBC Builder Python environment. The checklist verifies the
-Checkov CLI as well as package metadata; use that environment's PATH for the scenario's actual scan.
+The default `builder` profile checks Python, Git, PowerShell, Azure CLI/Bicep and azd.
+SDKs, Python authoring packages, Graphviz, Docker, local Functions and load tools belong to selected work profiles,
+not every deployment machine. Results include timestamps, affected stages and remedies.
+System and standalone diagnostics select the same existing FBC Builder Python environment.
+Selected validation checks verify Checkov execution; use that environment's PATH for the actual scan.
 Changing scenario or intake selections never changes or reruns this shared profile.
-Earlier narrower reports display **Not checked** until the full workspace profile has been checked.
+Older profile-version reports display **Not checked** until the current minimum profile has been checked.
 Reports persist across portal restarts; there is no timed renewal or repeated per-stage whole-machine audit.
 
 **Check Azure sign-in** separately verifies the existing Azure CLI context and matching azd sign-in.
 It saves only identity metadata, never an access token. Tenant/subscription IDs come from those tools,
 not user-entry fields. Scenario handoffs reuse these observations and revalidate when necessary.
 Missing sign-in or conflicting targets require an explicit resolution; no interactive login or default change is automatic.
-System reports **Ready** only when the complete toolchain and the Azure CLI/azd authentication checks both pass.
+System reports **Ready** only when the minimum toolchain and Azure CLI/azd authentication checks both pass.
 
 Checks never install/update tools, start Docker, query Azure resources, register providers or deploy.
 The portal does not automatically block requirements/design or resume scenarios based on a machine report.
@@ -376,6 +395,8 @@ On Windows, a newly started portal opens a console titled **FBC Builder - Browse
 Keep that window open while using the browser app; closing it stops the portal. You can minimize it.
 The console shows a static runtime notice; diagnostic output continues to go to the portal's `server.log`.
 Opening the launcher again reuses the existing healthy runtime rather than opening another runtime console.
+It asks an existing portal tab to refresh, with confirmation because reloading discards unsaved drafts.
+The browser may leave that tab in the background. If no tab responds, the launcher opens a new one.
 Use `Stop-FBCBuilder.cmd` or `Restart-FBCBuilder.cmd` to stop or restart the verified portal for this workspace.
 They do not stop scenario chats or change Azure resources. Finish in-flight portal requests first.
 If the recorded process, listener or user cannot be verified, the command reports the issue without stopping it.
@@ -385,6 +406,8 @@ history. The portal conversation also recognizes `delete the selected scenario` 
 The user must stop active scenario work, acknowledge that and type the exact slug. Standard adjacent
 `azd-projects` junctions are supported; unrecognized redirects are rejected. Azure resources and editor
 chat history are not deleted, so any deployed resources may continue incurring charges.
+On Windows, confirmed scenario deletion can clear read-only attributes on regular entries before removing them.
+Other permission failures are reported; read-only recovery does not follow redirected entries.
 
 The first handoff opens the scenario chat. The shared working-scenario selector has one **Open scenario chat** action,
 available across Build & validate, Create hack and System, including while work is running or approved.

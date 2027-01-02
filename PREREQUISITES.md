@@ -1,12 +1,13 @@
 # FBC Builder prerequisites
 
-Prepare this machine before starting scenario work in VS Code. The portal itself uses Python's standard library,
-but reference generation also needs the SDKs, native diagram tooling and Python packages below.
-The setup covers the shipped baseline, not every package a future scenario might introduce.
+Install only what this machine will do. The portal uses Python's standard library.
+Source authoring, diagrams and IaC compilation may run in a separate prepared environment.
+The deployment workstation does not need every author's SDK, package or local emulator.
 
 ## Agent-owned scenario execution
 
-The user prepares tools, Azure CLI/azd authentication and the Docker Linux engine once.
+The user prepares tools and Azure CLI/azd authentication. A Docker Linux engine is needed only for a
+Docker-based local image build.
 The canonical scenario agent uses its existing skills to check prerequisites before the work needing them.
 The portal does not require a Chromium launch, temporary .NET build, sign-in or timed receipt before
 every scenario run. Requirements and local design do not require cloud access.
@@ -19,15 +20,19 @@ The former Backend readiness/setup/retry controls belong to the historical runne
 
 The agent owns scheduling, Bicep/application builds and validation in one context until an actual approval
 boundary or blocker. Python displays reported status and hands off to the actual agent, without repeating those builds
-or creating a subprocess per stage. Scenario-specific packages, container behavior and real Azure/Foundry
-acceptance still require actual scenario validation; a baseline diagnostic cannot prove them.
+or creating a subprocess per stage. Real cloud build and Azure/Foundry acceptance require execution evidence;
+a baseline diagnostic cannot prove them.
+Apply the [reusable support and creation contract][creation].
+The conductor owns one schema/architecture/policy-and-wiring **Creation review**, retaining stage key
+`local-validation` and file `local-validation.json`. No separate local validation specialist, local scenario tests,
+SDK, Docker or Checkov are required. Build once on the authorized cloud path or reuse a reviewed unchanged image,
+then verify deployed behavior and every new destination. Existing local test tools remain optional maintenance tools.
 
-## Workspace-wide System checklist and service-aware validation
+## Purpose-based profiles and service-aware validation
 
-The portal **System** page lists the end-to-end toolchain before it has been checked.
+The portal **System** page lists the minimum shared builder/deployment tools before they have been checked.
 Unchecked items are **Not checked**, never assumed ready. Authorize read-only diagnostics and select
-**Check prerequisites** to verify versions, Python dependencies, a real PNG, NuGet metadata HTTPS/TLS
-and any required running engine.
+**Check prerequisites** to verify Python, Git, PowerShell, Azure CLI/Bicep and azd.
 Green checked indicators mean the check passed at the displayed time, not merely that a file exists.
 Failures show the command result, affected stages and a corrective action.
 Select **Set up missing prerequisites on Windows** for the explicit manual or opt-in installer route,
@@ -40,41 +45,56 @@ Keep dependent operations blocked until their own required validation succeeds.
 For **Docker installed, engine unavailable**, start Docker Desktop's Linux engine and wait until it is ready;
 do not reinstall Docker merely because its named pipe is unavailable. The audit never starts Docker for you.
 
-System uses one fixed workspace-wide profile: all catalog services, local container builds, Functions Core Tools
-and k6 load testing. It has no scenario, service or build-mode selector.
+System uses the workspace-wide `builder` profile. It has no scenario, service or build-mode selector.
 Changing the working scenario or intake never changes this profile or triggers another audit.
-System reports **Ready** only after both the complete toolchain and Azure CLI/azd authentication checks pass.
-Earlier narrower reports are not presented as workspace-wide readiness.
-This prepares shared capabilities once; the scenario agent still applies only the dependencies its design needs.
-The conditional matrix below describes scenario validation, not additional System setup choices.
+System reports **Ready** only after both that minimum toolchain and Azure CLI/azd authentication checks pass.
+Reports from older profile versions are not reinterpreted as current readiness.
+The agent checks only the selected purpose and current stage. A remote build is an explicit design choice,
+not an automatic response to a Docker, permission or network failure.
+
+| `--profile` / installer `-Profile` | Execution environment and required capabilities |
+| --- | --- |
+| `builder` (System/default) | Python, Git and deployment tools; editor/Copilot for interactive authoring |
+| `deployment` | Python, Azure CLI/Bicep, azd, PowerShell; SDK/Docker only for explicitly selected packaging |
+| `authoring` | Stage-specific diagrams, Bicep validation and local application tools |
+| `validation` | Optional maintenance diagnostics: Azure CLI/Bicep and isolated Python Checkov |
+| `diagrams` | Isolated Python diagram packages, Graphviz and a real PNG render |
+| `m365` | Isolated Python with openpyxl/cryptography and Node.js |
+| `publication` | Python, Git and GitHub CLI |
+| `full` | Explicit optional all-tools diagnostics, including local Docker, Functions, k6 and feed HTTPS |
+
+Install selected profiles explicitly; ordinary deployment does not install all `requirements.txt` packages.
+The existing requirements file supplies pinned/minimum constraints for the selected Python packages.
+VS Code/Copilot and its bridge are interactive-builder tools, not Azure deployment prerequisites.
+Git is needed for cloning/publication, not deployment from an already supplied source archive.
+Historical service IDs in the diagnostic matrix below are compatibility labels, not design permission.
+Map incoming requirements to the canonical resource policy before choosing services.
 
 | Service or build choice | Additional local requirement beyond the shared baseline |
 | --- | --- |
-| Foundry | .NET 10 application; actual package restore/build verifies SDK dependencies |
+| Foundry | Supported .NET app; restore/build dependencies belong on the authorized cloud build host |
 | Cosmos DB, AI Search, Storage, SQL | Application packages; no mandatory local database/search emulator |
 | App Service | Default .NET publish/zip path; Docker only for a chosen container build |
-| Container Apps | Default local image build: Docker CLI and a responsive **Linux** engine |
+| Container Apps | Authorized cloud image build or reviewed unchanged image; no default local Docker gate |
 | Functions | Application packages; Core Tools 4+ only for an explicit local Functions host |
 | Key Vault, managed identity | Application packages; live identity/RBAC verification remains separate |
 | Virtual Network, API Management | Shared infrastructure tools; live connectivity/gateway checks remain separate |
 | Service Bus, Monitor | Application packages; live messaging/telemetry tests remain separate |
-| Explicit remote image build | No local Docker gate; separate authorization is still required for Azure builds |
+| Authorized cloud image build | No local SDK/Docker gate; reviewed source upload/build before rollout |
+| Explicit .NET SDK image build | .NET SDK archive publishing; no Docker gate or container runtime required |
 
-The shared checklist includes Python, the FBC Builder environment, all packages in `requirements.txt`, dependency consistency,
-Git, PowerShell 7+, .NET 10 SDK, Graphviz, Azure CLI, azd and Azure CLI Bicep.
-VS Code with GitHub Copilot and the `code` launcher handles agent conversations;
-the retired portal runner's Copilot CLI and Python Playwright/Chromium dependencies are not required.
-Node.js/GitHub CLI are included by default in the complete automated system-tools profile.
-The raw checker/portal retain their narrower runtime profile; contributor checks are an additional setup check.
+Only profiles that need Python packages require a virtual environment and package-consistency checks.
+The retired runner's Copilot CLI and Python Playwright/Chromium are not baseline requirements.
+Node.js/GitHub CLI are selected by purpose, `-IncludeContributorTools`, or explicit `full` setup.
 
 | Stage | Tool gate |
 | --- | --- |
 | Requirements and architecture | No tooling gate; collect all future setup issues together |
 | Diagrams | Python environment/packages, Graphviz and a real PNG render |
-| Bicep | Azure CLI/Bicep and Python Checkov dependencies |
-| Application scaffolding | .NET 10 SDK |
-| Local validation | Build tools, NuGet HTTPS/TLS, plus Docker/Functions tools when the build path needs them |
-| Deployment | CLI/azd/PowerShell, plus Docker for local image packaging; cloud consent remains separate |
+| Bicep | Azure CLI/Bicep compilation and Python standard-library policy checker |
+| Application creation | Source/configuration assessment; no local SDK or scenario-test gate |
+| Creation review (`local-validation`) | Conductor schema/architecture/policy-and-wiring pass |
+| Deployment | CLI/azd/PowerShell, authorized cloud build or reviewed image; cloud consent remains separate |
 
 Run a selected-service audit outside a worker:
 
@@ -85,13 +105,16 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not select the Python environment.' }
     --services foundry container-apps cosmos-db service-bus --json
 ```
 
-The System panel records a shared full-toolchain audit and reuses matching observations across scenarios.
+The System panel records a minimum shared audit and reuses matching observations across scenarios.
 Recheck after relevant tool/environment changes, not after changing scenario selections or on a timer.
 For a focused stage result, use the same standalone diagnostic:
 
 ```powershell
 python scripts\check_prerequisites.py --services foundry --stage requirements --json
 python scripts\check_prerequisites.py --services foundry --stage local-validation --json
+python scripts\check_prerequisites.py --profile deployment --services foundry container-apps --build-mode remote --json
+python scripts\check_prerequisites.py --profile diagrams --json
+python scripts\check_prerequisites.py --profile full --json
 ```
 
 The checker selects the same FBC Builder environment and child PATH as System, even if the `python` used to
@@ -114,13 +137,15 @@ if ((Split-Path $checkov.Source) -ne "$environmentPath\Scripts") {
 & $checkov.Source --version
 ```
 
-Changing this terminal's PATH does not change machine defaults. Run the required actual security scan separately;
+Changing this terminal's PATH does not change machine defaults. If explicitly using optional Checkov maintenance,
+run its actual scan separately;
 the version check is not scan evidence. The checker does not alter the VS Code agent's terminal PATH.
 
 The checker prints observations; it does not issue worker receipts, leases or execution permission.
-Early-stage commands can succeed while reporting future failures. Resolve required dependencies
+Early-stage commands check only their selected stage, without probing future toolchains. Resolve dependencies
 before the affected operation; there is no additional portal-stage gate.
-Use `--build-mode local` or `--build-mode remote` only for the confirmed architecture.
+Use `--build-mode local`, `--build-mode remote` or `--build-mode sdk` only for the confirmed architecture.
+The `sdk` mode checks .NET instead of Docker; separately verify the actual archive and registry publishing path.
 Use `--local-functions` only for an explicit local Functions host.
 These switches describe checks, not authorization or a change to deployment configuration.
 
@@ -128,12 +153,32 @@ Unknown design-specific dependencies still require explicit checks. Actual NuGet
 generated Dockerfiles, host restrictions, sign-in, Azure target/region/model capacity and runtime acceptance
 cannot be proven by this local tool inventory. No audit installs software, grants permission or repairs a failed host.
 
+## Portable per-scenario deployment contract
+
+Record this contract in the existing architecture and deployment review/summary, not a second approval framework:
+
+- Actual operating system/shell, selected services/build mode, tools and exact commands for each execution host.
+- Deployment minimum: Python 3.10+, PowerShell 7+, Azure CLI/Bicep and azd; Git only for cloning.
+- Separate authoring/diagram/validation/build dependencies and their selected profile commands.
+- Required approved package feeds, container base-image sources, outbound HTTPS and normal certificate trust.
+- Existing signed-in identities, exact target, scoped provisioning/RBAC and ACR build/publish operations when selected.
+- Credential-free source inputs, exclusions, template/image version, cloud build, initialization and azd ordering.
+- Which checks run before approval, during the authorized build, and after Azure deployment.
+- Source-version evidence reused unchanged, remaining unknowns, bounded timeouts and the failure/retry owner.
+
+Use the shared profile resolver and curated scenario manifest's existing service list.
+Do not invent a parallel dependency database. Generated deployment instructions must list the actual commands and
+dependencies needed on a new supported host; do not assume the builder's installed SDKs or user-level feed settings.
+For cloud .NET builds, reuse the [app build definition][remote-recipe] under the [creation contract][creation].
+Do not import optional template-maintenance test suites as mandatory scenario or rollout gates.
+This is a supported recipe, not independently observed clean-machine or Azure deployment proof.
+
 ## Package-feed HTTPS and TLS connectivity
 
-Installing the .NET SDK is not sufficient: the actual portal worker account must be able to reach
+Installing the .NET SDK is not sufficient: the selected build environment must be able to reach
 the application's configured NuGet feeds and required package metadata/download endpoints over
 organization-approved HTTPS. Host proxy configuration, certificate trust and outbound access must
-work for that worker, not just for an interactive browser or a different terminal account.
+work for that build identity, not just an interactive browser or a different terminal account.
 
 This environment requires **MicrosoftPackageFeedProxy**, not direct NuGet.org. Repository
 [`NuGet.Config`](./NuGet.Config) clears inherited package sources and enables only the approved proxy.
@@ -159,7 +204,7 @@ For an explicit local restore, pass `--configfile C:\HackBuilder\NuGet.Config` t
 Container or remote builds need the same approved source configured inside their build environment;
 the host's user-level configuration is not automatically copied into an image.
 
-The checklist fetches the proxy's NuGet v3 service index, discovers its HTTPS `PackageBaseAddress/3.0.0`
+The optional `full` diagnostic fetches the proxy's NuGet v3 index and its HTTPS `PackageBaseAddress/3.0.0`
 resource, then validates Azure.Identity version metadata there. The advertised package endpoint can use
 a different hostname; approved outbound access must cover it too. There is no direct NuGet.org fallback.
 This does not prove all feeds, package downloads or restore. Follow it with the generated application's
@@ -175,7 +220,7 @@ Keep the blocker active until the actual endpoint and required restore/build che
 The automated checklist runs this probe through PowerShell 7 with a 30-second timeout per request,
 a 75-second process timeout and normal certificate validation.
 Its separate **NuGet package metadata HTTPS/TLS** result
-gates local validation, not requirements, architecture or application scaffolding. Missing PowerShell,
+belongs to explicit full diagnostics, not ordinary local validation. Missing PowerShell,
 TLS/network errors or malformed metadata fail the check with a setup action; a green SDK indicator
 alone is not a package-feed connectivity result. A System-page audit runs as the server account;
 scenario validation still needs actual restore/build under its execution identity.
@@ -183,9 +228,16 @@ The approved proxy is the baseline probe; a successful probe does not prove a wo
 For historical direct-NuGet failures, use the approved proxy audit and verify the
 effective restore sources before retrying. Historical failures remain unchanged.
 
+Do not repeat a metadata probe after a successful actual restore/build with unchanged inputs and environment.
+Capture stdout separately from stderr: CLI notices on stderr do not make valid JSON stdout invalid.
+
+[remote-recipe]: reusable%20templates/dotnet-hack-app/README.md#cloud-image-build
+[creation]: .github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract
+
 ## Scenario-specific runtime tools
 
-Inventory additional SDK and test-tool requirements before implementation and probe them separately.
+Optional builder-maintenance tools are not scenario gates. Inventory additional dependencies for a selected
+maintenance operation and probe them separately.
 A missing optional browser or load-test tool must not block unrelated application authoring.
 Actual required tool execution, restore/build and browser/load validation still need evidence.
 PowerShell checks must not assign results to automatic/read-only variables such as `$HOME`, `$PID`
@@ -209,7 +261,7 @@ actual failure before requesting additional access; genuine unknown paths/URLs s
 For a design that explicitly uses k6, record `"validationTools": ["k6"]` in the scenario manifest.
 The scenario agent checks k6 when that design needs it; standalone audits can use
 `python scripts\check_prerequisites.py --services foundry --load-tests --json`.
-Missing k6 gates local validation, not application authoring. It is not required for other scenarios.
+Missing k6 blocks only that explicitly selected load-check operation, not Creation review or application authoring.
 An operator can install it outside workers with
 `winget install --id GrafanaLabs.k6 --exact --source winget`.
 The portal resolves an existing standard `Program Files\k6\k6.exe` installation on its child PATH,
@@ -239,7 +291,7 @@ There is no additional portal approval queue. Reuse matching saved identity and 
 
 Use the [HOWTO's manual inventory and official download links](
 FBC-Builder-HOWTO.md#manual-tool-inventory-and-official-downloads) if automated setup is not permitted.
-Otherwise run the [full System-profile installer](system-tools/README.md) from the repository root.
+Otherwise run the [selected-profile installer](system-tools/README.md) from the repository root.
 The default is read-only diagnostics. Explicit Check mode is also available:
 
 ```powershell
@@ -256,12 +308,14 @@ Download and install missing tools online with explicit `-Install`
 after finishing work and closing the portal:
 
 ```powershell
-.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
+.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose
 ```
 
 This entry point reuses [`scripts/Install-Prerequisites.ps1`](scripts/Install-Prerequisites.ps1),
-selecting the complete System profile plus Node.js/GitHub CLI and a VS Code 1.143+ launcher check.
-Every native tool is included by default. Use `-SkipVSCode` for a separately managed editor.
+selecting minimum builder/deployment tools and a VS Code 1.143+ launcher check.
+Use `-Profile deployment` without editor tools, or select authoring/validation/diagrams/M365/publication as needed.
+Only explicit `-Profile full` includes every optional native tool.
+Use `-SkipVSCode` for a separately managed editor.
 Install Microsoft App Installer through your approved software channel first if WinGet is unavailable.
 Native tools download through WinGet, Bicep through `az bicep install`, and Python dependencies through pip.
 WinGet selects available releases; existing compatible tools are not forcibly reinstalled or downgraded.
@@ -285,8 +339,8 @@ For intentionally narrower core checks, the underlying entry point remains avail
 .\scripts\Install-Prerequisites.ps1 -Install -WhatIf -IncludeContributorTools
 ```
 
-Its default profile omits Docker, Functions and k6; it is not proof of full System readiness.
-Use `-SystemProfile` for parity, `-IncludeVSCode` for the extra editor check,
+Its default profile is also `builder`, omitting Docker, Functions, k6 and authoring packages.
+`-SystemProfile` remains a compatibility alias. Use `-IncludeVSCode` for the extra editor check,
 or `-IncludeDocker` for a Docker-only addition.
 
 Open a fresh terminal after installation, rerun check-only, then double-click
@@ -326,22 +380,22 @@ It does not relaunch itself elevated, reboot, enable WSL/Hyper-V or start Docker
 Docker licensing requires separate explicit `-AcceptDockerLicense` consent before installing a missing Docker Desktop.
 Docker Desktop is unsupported on Windows Server.
 
-The authoritative Python dependency list is [`requirements.txt`](requirements.txt):
+The authoring/validation Python dependency list is [`requirements.txt`](requirements.txt):
 `diagrams`, `matplotlib`, `pillow` and `checkov`, including their minimum versions.
-Setup installs it into repository `.venv`, not system Python. Windows OneDrive/SharePoint clones
+Setup installs only selected packages into repository `.venv`, not system Python. Windows OneDrive/SharePoint clones
 instead use `%LOCALAPPDATA%\FBCBuilder\.venv` to keep dependencies outside sync.
 No npm project/install task is required for the portal.
 Generated applications restore their own NuGet packages; scenario-specific dependencies remain explicit local work.
 Use `az bicep build --file ...` and `az bicep lint --file ...`; a separate bare `bicep` command is not required.
 
-The checker verifies:
+According to the selected profile/stage, the checker verifies:
 
 - Executables on this process's PATH and successful version probes.
 - A stable **10.x SDK** from `dotnet --list-sdks`; a runtime alone, SDK 9 or SDK 11 does not satisfy it.
 - FBC Builder environment, package minimum versions and `pip check`.
 - A real diagrams/Graphviz render to a temporary PNG, opened and verified with Pillow; temporary output is removed.
-- With the full System profile, a responsive Docker Linux engine, Functions Core Tools 4+ and k6.
-- With the complete system-tools entry point (or raw contributor option), Node.js 22+ and GitHub CLI.
+- With explicit `full` diagnostics, a responsive Docker Linux engine, Functions Core Tools 4+ and k6.
+- With the relevant purpose or contributor option, Node.js 22+ and GitHub CLI.
 
 For JSON output or direct Python checks:
 

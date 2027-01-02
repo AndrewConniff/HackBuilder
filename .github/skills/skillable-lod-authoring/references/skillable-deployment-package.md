@@ -38,9 +38,11 @@ provides the complete sanitized solution. Do not copy deployment state.
 
 The user explicitly accepted public coach materials. **Everything in this
 repository is publicly accessible**, including the coach solution and guide.
-Skillable may present the appropriate folder to each audience, but this does not
-make the other folder private. Never publish credentials, keys, real endpoints,
-tenant/subscription IDs, customer data or private operational evidence.
+The repository is always public because Skillable must read it; learners are
+never given its URL. Skillable may present the appropriate folder to each
+audience, but this does not make the other folder private. Never publish
+credentials, keys, real endpoints, tenant/subscription IDs, customer data or
+private operational evidence.
 
 ## Challenger and coach instructions
 
@@ -72,9 +74,11 @@ templates or `Deploy.ps1`; follow the [deployment method](
 ../../hack-builder-workflow/SKILL.md#reference-deployment-method).
 
 Copy [the deployment wrapper][wrapper] as each audience's `Deploy.ps1`.
-It requires an explicit `-SubscriptionId` and `-ResourceGroup`, with no defaults,
+It requires an explicit `-SubscriptionId`, `-ResourceGroup` and `-Region`, with no defaults,
 uses that subscription on every Azure CLI call, checks the ACP's permitted group
 names and runs the adjacent `Initialize.ps1` after a successful deployment.
+The ARM template declares a string `region` parameter with the blocked-regions guard. `skillable_delivery.py build`
+writes that template's unsupported regions into the script, which refuses them before calling Azure.
 It does not sign in, change the default subscription or create resource groups.
 Any static `azuredeploy.parameters.json` must contain no secure values.
 Supply every ARM parameter without a default in that file; a template needing a
@@ -123,13 +127,20 @@ their sources. It will not overwrite a changed instruction folder; reconcile it
 explicitly and rebuild. The validator checks the required layout, manifests,
 wrapper, template scope and resource policy. It cannot prove an initializer
 actually publishes applications, retrieves keys safely, populates data or works
-in Skillable. Test each audience's scripts, failure paths and complete inventory
-locally with mocks. Separately authorized live acceptance uses the corresponding Bicep/azd package,
+in Skillable. Inspect each audience's scripts, explicit failure handling, complete inventory and
+publish sanitization statically, without mandatory local mock/unit/integration/client/UI tests.
+Reuse unchanged component/template/image evidence under the [creation contract][creation].
+Separately authorized live acceptance uses the corresponding Bicep/azd package,
 not the exported ARM template or wrapper; it does not prove a Skillable import or wrapper execution.
-Record actual test commands and results.
+Record actual compile/package commands and results; do not fabricate local app/test/lint receipts.
 Use `skillable-arm-learner`, `skillable-arm-reference` and `skillable-delivery`
 as the existing receipt check names for challenger ARM, coach ARM and repository
 validation respectively.
+The eight required package check names are `coach-bicep-build`, `participant-bicep-build`,
+`package-boundaries`, `skillable`, `release-archives`, `skillable-arm-learner`,
+`skillable-arm-reference` and `skillable-delivery`.
+
+[creation]: ../../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract
 
 After successful local checks, record the packages:
 
@@ -155,10 +166,12 @@ package and report it as unpublished.
 If the user chooses to proceed, check `gh auth status`. If authentication is
 missing, guide the user through `gh auth login` and verify the resulting account;
 never request passwords or tokens in chat. Report missing tools or authentication
-failures rather than claiming success. Confirm the intended GitHub account.
-Ask whether to **create a new public repository** (recommended) or **reuse an
-existing public repository**, and obtain the exact owner, repository name and
-destination branch. Never guess.
+failures rather than claiming success. Confirm the intended GitHub account. **The repository is always public, never
+private and never a proposal to choose:** Skillable reads the files from
+GitHub, and learners are never given the repository URL. Ask whether to
+**create a new public repository** (recommended) or **reuse an existing public
+repository**, and obtain the exact owner, repository name and destination
+branch. Never guess and never offer a private option.
 
 Present the selected account, repository, branch, public visibility and package
 scope, then explicitly ask the user to confirm repository creation if applicable

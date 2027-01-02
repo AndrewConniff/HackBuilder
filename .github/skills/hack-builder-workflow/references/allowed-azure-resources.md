@@ -4,8 +4,9 @@
 
 This is the mandatory resource policy for **all** FBC reference scenarios, adaptations,
 learner starters, coach solutions, Skillable packages and event deployments.
-The source is the supplied November 10, 2026 workbook, with the owner's explicit
-November 24, 2026 maintenance decisions below. It is not a scenario preference.
+The source is the FBC workbook `FBC Azure Resources for Skillable.xlsx` (Policy Types, SKU Rules and Model Rules
+through December 2026), synced by `scripts\sync_resource_policy.py`, with the owner decisions below.
+It is not a scenario preference.
 
 The [machine-readable constraints][constraints] are used by the local ARM checker.
 This document also governs ownership, authentication, synthetic data and operational behavior
@@ -37,17 +38,24 @@ that a static resource/SKU check cannot prove.
 
 | Topic | Binding interpretation |
 | --- | --- |
-| Additions 17-25 | All nine explicitly approved, within the workbook's listed limits. |
+| Workbook sync (Dec 31, 2026) | Types, SKUs and model families come from the workbook; its newer SKU Rules override older rows. |
+| Search S1 and Registry Standard | Allowed (owner decision, December 31, 2026); templates default to Basic. |
+| Free AI Search | Denied (owner decision, December 31, 2026). |
+| Tenant and subscription setup | The workbook is what sets them up: assume its licences, settings, SKUs and models are available. |
+| Policy Types "Decide" | Stay denied (SaaS, Marketplace terms, connection gateways, integration accounts, private networking). |
+| Kind rule | All resource kinds are allowed (owner decision, December 9, 2026). |
 | Analysis Services (6) | Denied; omit from hacks. |
 | Service Fabric (7) | Denied; use Container Apps where suitable. |
 | Prompt flow / ML workspaces (14) | Denied; use Agent Framework workflows where suitable. |
 | Service Bus (5) | Basic and Standard allowed; select within scenario requirements. |
 | Agent setup (13) | Basic default; standard only if security review requires data in the lab subscription. |
-| Approved region | `westus3`, authorized through explicit central-policy maintenance; one common workload region per hack. |
-| Exact model version | `gpt-5-mini` / `2025-08-07`; GlobalStandard; 1,000 TPM per capacity unit (verified below). |
+| Region | Dec 31, 2026 maintenance: any region except those blocked for the hack's resources; one region per hack. |
+| Models | GPT, text-embedding, embed-v, Cohere-Embed and MAI names; pay-per-token SKUs; any quota capacity. |
+| Starter default | Smallest set that runs the scenario: the allowed list is a ceiling, not a shopping list. |
+| Identity | Managed identity on every resource that supports it. |
+| Key Vault fallback | Only when keyless wiring would take too long; record the reason and keep the key in Key Vault. |
 | Email domains (22) | Azure-managed only; the custom-domain suggestion does not override the deny rule. |
 | GitHub plan (25) | Free only; the Team upgrade suggestion does not approve Team. |
-| Authentication | Individual service entries override the workbook's general keys/identity statement. |
 | Publication | Human-reviewed instruction changes; publication still requires explicit task authorization. |
 | Key Vault teardown | Disposable-lab settings do not grant permission to purge any vault. |
 | Synthetic identities | Explicit December 22, 2026 policy maintenance permits intake-supplied fictional identities. |
@@ -55,109 +63,90 @@ that a static resource/SKU check cannot prove.
 | Container Apps diagnostics | Dec 27, 2026: one environment setting to the scenario Log Analytics workspace. |
 | Reference group creation | One reviewed group in a bounded subscription-scoped reference wrapper; never Skillable. |
 | Reference validation tags | Dec 27, 2026: `SecurityControl: Ignore` on the test reference group and taggable resources; never delivery ARM. |
+| Learner access | May be administered separately by the target environment; builder-managed assignments remain restricted below. |
 
-The owner-approved region/model pairing is listed in Microsoft's
-[Global Standard availability table](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard).
-Documented availability is not proof of live subscription quota. This maintenance does not
-approve any excluded resource type, source security relaxation or Skillable ACP change.
+Default model deployments: the newest full GPT (Sol tier or untiered release) that Foundry agents can use,
+per region, capacity 50 (about 50,000 TPM), and `text-embedding-3-small`, capacity 10, both GlobalStandard.
+`python scripts\default_model.py` picks it from Azure's live catalog and `build_starter.py` pins it in the hack's
+`infra\default-model.json`; never name a chat model in instructions or templates. The workbook sets up the
+subscription, so assume these are available and report any real deployment error instead of checking quota.
 
-Read-only Azure subscription metadata verified the exact model/version in `westus3` on
-November 25, 2026 (UTC). Its AIServices model catalog entry exposes the GlobalStandard SKU,
-usage name `OpenAI.GlobalStandard.gpt-5-mini`, and rate-limit counts of 1 request and
-1,000 tokens per 60 seconds per capacity unit. The matching regional usage entry explicitly
-labels its unit "One Thousand Tokens Per Minute - gpt-5-mini - GlobalStandard".
-The central `modelCapacityTpm` entry therefore records 1,000 TPM per unit for this approved SKU.
-Capacity 10 means 10,000 TPM; capacity 50 reaches the unchanged 50,000 TPM limit.
-This conversion does not reserve capacity, prove application behavior or authorize deployment.
-Check live target quota separately; other model/version conversions remain unverified.
+Regions: hacks run worldwide. `python scripts\regions.py` derives each hack's blocked list from live Azure
+availability ([region-map.json](../assets/region-map.json)); templates and `Deploy.ps1` refuse those regions.
+Static Web Apps is offered in only a few regions, so adding it blocks all others.
 
-These remaining inputs are unresolved:
+### Updating the list from the workbook
 
-- **Additional regions:** no regions besides `westus3` are approved. Resolve additions through
-  explicit policy maintenance, not a hack prompt. Global service metadata locations do not
-  authorize a workload region.
-- **Remaining exact model versions:** `gpt-4.1-mini`, `gpt-4.1`, `gpt-5` and
-  `text-embedding-3-small` still have no approved versions. Do not invent versions or treat
-  current availability as approval. Resolve additions through a policy edit; use `GlobalStandard`, at most
-  50,000 TPM per deployment. Approximately 10,000 TPM is the minimum planning configuration,
-  not a reservation or proof of quota.
-- **Other model TPM conversions:** verify authoritative model/SKU rate-limit metadata before
-  recording any additional `modelCapacityTpm` entry. Do not infer it from source capacity or
-  assume every model has the same conversion. Unrecorded conversions remain blocked.
-- **Cosmos autoscale cap:** the workbook says at least 3,000 RU/s per project for standard
-  agent setup, but supplies no numeric maximum account-throughput limit. That is not a
-  3,000 RU/s upper cap. Provisioned autoscale stays blocked until a policy edit sets the cap
-  and reconciles current service requirements. Single-region serverless remains permitted.
+An explicit request to maintain this policy runs the sync script, reviews the diff, then applies it:
 
-Continue independent local preparation while these are unresolved. Do not claim a deployable
-or policy-compliant complete hack when a required configuration remains blocked.
+```powershell
+python scripts\sync_resource_policy.py "<path to FBC Azure Resources for Skillable.xlsx>"
+python scripts\sync_resource_policy.py "<path to FBC Azure Resources for Skillable.xlsx>" --write
+```
+
+The script applies the owner exclusions and security constraints over the workbook. Update this document
+and run `test_resource_policy.py` after writing. Never run it to make a hack pass.
 
 ## Resource and SKU register
 
-Every row retains its workbook number. Non-Azure plans are still governed even though Azure Policy
-cannot enforce their subscription tier.
+Rows 1-25 keep their workbook numbers. The allowed list is a ceiling; starters deploy only what the scenario runs.
+Non-Azure plans are still governed even though Azure Policy cannot enforce their subscription tier.
 
 | No. | Service and permitted configuration | Deployment owner |
 | --- | --- | --- |
-| 1 | Blob: one StorageV2 account, Standard_LRS, Hot; TLS 1.2 minimum. | Starter |
-| 2 | Storage Queues: reuse the same account as Blob; no second account/SKU. | Starter |
-| 3 | Event Grid: Basic custom/system topics and event subscriptions only; no namespaces or domains. | Starter |
-| 4 | Container Apps: Consumption only; 0.25 vCPU/0.5 GiB or 0.5 vCPU/1 GiB; maximum 3 replicas. | Starter |
-| 5 | Service Bus: Basic queues, or Standard for topics/subscriptions; no Premium. | Starter |
-| 6 | Analysis Services: denied by owner decision (workbook had conditional D1). | None |
-| 7 | Service Fabric: denied by owner decision (workbook had conditional Basic/3 nodes). | None |
-| 8 | Cosmos DB: NoSQL, single region, serverless; provisioned autoscale pending a numeric cap. | Starter |
-| 9 | AI Search: basic or standard (S1), exactly 1 replica and 1 partition. | Starter or learners |
-| 10 | Key Vault: standard, RBAC, 7-day soft delete, purge protection off for disposable labs only. | Starter |
-| 11 | Foundry: AIServices/S0, direct child projects/connections; approved regions only. | Starter/learners |
-| 12 | Models: approved names AND exact versions, GlobalStandard, maximum 50,000 TPM each. | Starter or learners |
+| 1 | Storage: Standard_LRS only, one account, TLS 1.2 minimum. Blob is the default scenario data source. | Starter |
+| 2 | Storage Queues (only when events are needed): reuse the Blob account. Tables and file shares: same account. | Starter |
+| 3 | Event Grid: Basic/Premium topics, system/partner topics, namespaces (1-20 units); no domains. | Starter |
+| 4 | Container Apps: Consumption by default (D4-D32, E4-E32, Flexible allowed); 0.25 or 0.5 vCPU, max 3 replicas. | Starter |
+| 5 | Service Bus: Basic queues, or Standard for topics/subscriptions/rules; no Premium. | Starter |
+| 6 | Analysis Services: denied by owner decision. | None |
+| 7 | Service Fabric: denied by owner decision. | None |
+| 8 | Cosmos DB: NoSQL, one region, serverless or provisioned up to 4,000 RU/s total; no multi-region writes. | Starter |
+| 9 | AI Search: basic or standard (S1), 1 replica and 1 partition; basic default, S1 past 15 indexes. | Starter/learners |
+| 10 | Key Vault: standard, RBAC, 7-day soft delete, purge protection off for disposable labs only; secrets allowed. | Starter |
+| 11 | Foundry and AI services: F0, S0, S or S1 (all kinds), projects, connections, RAI policies. | Starter/learners |
+| 12 | Models: gpt-, text-embedding-, embed-v-, Cohere-Embed-, MAI- on GlobalStandard, DataZoneStandard or Standard. | Starter/learners |
 | 13 | Agent Service: account/project capability hosts; basic default, conditional standard. | Learners/starter |
 | 14 | Prompt flow / Machine Learning workspaces and compute: denied by owner decision. | None |
-| 15 | Automation: Basic cloud runbooks/schedules/webhooks; no hybrid workers. | Starter or learners |
+| 15 | Automation: Free or Basic; runbooks, schedules, webhooks; no hybrid workers. | Starter/learners |
 | 16 | Azure DevOps: Basic free only; prefer GitHub; no Azure billing account. | No automatic setup |
 | 17 | User-assigned managed identity and federated identity credentials; no SKU. | Starter |
 | 18 | Constrained role assignments: only service roles below; no unrestricted delegation. | Lab profile |
-| 19 | Registry: Basic/Standard; no Premium; admin off unless an approved key path is used. | Starter |
-| 20 | Log Analytics: PerGB2018, 30 days, explicit daily cap at most 5 GB (minimum plan: 1 GB). | Starter |
-| 21 | Application Insights: workspace-based only, no classic components. | Starter |
+| 19 | Registry: Basic default or Standard (heavy image pushes); admin off unless an approved key path is used. | Starter |
+| 20 | Log Analytics: PerGB2018, 30 days; template daily cap 1 GB; no commitment tiers. | Starter |
+| 21 | Application Insights: workspace-based only; workbooks and alert rules allowed. | Starter |
 | 22 | Communication Services Email: pay-as-you-go, Azure-managed domains only. | Starter |
-| 23 | Logic Apps: Consumption workflows only; no Standard workflow apps or integration accounts. | Learners |
-| 24 | Functions: FC1 Flex Consumption, 512 or 2,048 MB; no Premium/Dedicated plans or web apps. | Learners |
-| 25 | GitHub Free with Actions; OIDC to the managed identity; no stored Azure secrets. | Learners or instructors |
+| 23 | Logic Apps: Consumption workflows and API connections; Standard only on a WS1 plan; no integration accounts. | Learners |
+| 24 | Functions: FC1 Flex, 512 or 2,048 MB; web apps on F1, D1 or B1; no Elastic Premium or Standard+ plans. | Learners |
+| 25 | GitHub Free with Actions; OIDC to the managed identity; no stored Azure secrets. | Learners/instructors |
+| New | API Management Consumption, Developer or BasicV2 (BasicV2 when MCP servers are exposed). | Learners |
+| New | Azure Bot F0/S1 (single tenant or user-assigned MSI); SignalR and Web PubSub Free or Standard_S1. | Learners |
+| New | Static Web Apps Free/Standard; Bing grounding; Playwright workspaces; session pools. | Learners |
 
-The starter deploys the Foundry account; learners create projects.
-Learners use basic Agent Service setup; the starter handles standard setup when its review condition is met.
+The starter deploys the Foundry account; learners create projects. For agent-only hacks the
+[agents foundation](../../../../reusable%20templates/azure-foundation/README.md#agent-only-hacks)
+also creates the project, models and connections. Learners use basic Agent Service setup; the starter handles
+standard setup when its review condition is met.
 
 For Container Apps, scale to zero normally; one minimum replica is recommended only during live sessions.
-Keep jobs on Consumption and bound their execution scale as well; do not use jobs to bypass container limits.
-No Dedicated workload profiles or GPUs.
+Keep jobs bounded; do not use jobs to bypass container limits. No GPU or confidential-computing profiles.
 
-AI Search excludes Free, S2, S3, L1, L2 and Serverless. Cosmos DB excludes additional regions,
-multi-region writes and APIs other than NoSQL. Key Vault excludes Premium and Managed HSM.
-Foundry excludes other Cognitive Services kinds and SKUs. Provisioned model throughput
-and other model deployment SKUs are denied.
+AI Search excludes Free, S2 and higher, storage-optimized and serverless tiers. Cosmos DB excludes additional regions,
+multi-region writes, unlimited throughput and APIs other than NoSQL. Key Vault excludes Premium and Managed HSM.
+Provisioned (PTU), batch and developer model deployments are denied, as are o-series, model-router,
+computer-use, Phi/Microsoft-, whisper, tts, sora and other publishers' models. Every `gpt-*` name is allowed;
+gpt-oss still can't deploy because it needs Managed Compute.
 
 Standard Agent Service, when its security-review condition is satisfied, may use only the
-Storage, Cosmos DB and Search configurations in this register; it cannot resolve the pending
-Cosmos cap by assumption. Record the review and the required in-subscription storage decision.
+Storage, Cosmos DB and Search configurations in this register.
 
 ## Resource types
 
 The exact allowed ARM type names and field constraints are in [the JSON policy][constraints].
-Parent permission never implies permission for every child type. In particular:
-
-- Storage: account, blob service/containers and queue service/queues only.
-- Event Grid: topics, system topics and event subscriptions.
-- Container Apps: managed environments, container apps and jobs.
-- Service Bus: namespaces, queues, topics and topic subscriptions.
-- Cosmos DB: database accounts, SQL databases/containers and SQL data-role assignments.
-- Foundry: AIServices accounts, direct projects/connections, deployments and capability hosts.
-- Automation: accounts, runbooks, schedules and webhooks, not hybrid workers.
-- Identity: user-assigned identities/federated credentials and constrained Azure role assignments.
-- Monitoring: Log Analytics workspaces and workspace-based Application Insights, the bounded Container Apps
-  diagnostic setting below, and the narrowly bounded provider-managed default alert footprint; not arbitrary alerts.
-- Email: communication services, email services and Azure-managed email domains.
-- Logic/Functions: Consumption workflows, FC1 serverfarms and function apps only.
+Parent permission never implies permission for every child type. Types that services create themselves
+(deployment records, Smart Detection action group and alert, web publishing-credential policies) are listed
+as `providerCreatedTypes` for Azure Policy; builder templates never declare the alert or action group.
+Excluded types and their reasons are listed as `excludedTypes`.
 
 Unlisted supporting resources require a deliberate policy edit, even if they are cheap or
 normally generated automatically. A pre-existing Skillable resource group is deployment scope,
@@ -168,7 +157,7 @@ not permission to create another group or other out-of-list infrastructure.
 For an azd/Bicep reference only, the owner explicitly authorized a subscription-scoped template
 to declare one reviewed `Microsoft.Resources/resourceGroups` resource and deploy one inline
 resource-group-scoped workload module into that same group. Its resource group and workload must
-use the approved region; its module must depend on the group and use incremental mode. This also
+use the chosen region; its module must depend on the group and use incremental mode. This also
 supports retries into the same group; it does not authorize assuming all changes are nondestructive.
 The reference group must include the literal tag `SecurityControl: Ignore`; other literal tags may be
 included to preserve its reviewed existing tags. Conditions and other extra properties remain disallowed.
@@ -225,6 +214,11 @@ Container Apps platform-log route. Allow `Microsoft.Insights/diagnosticSettings`
   Do not emit credentials, protected fixtures or sensitive account data into console logs.
   After authorized deployment, verify the actual setting, destination, categories and arriving system/console logs.
   Static validation does not prove resource ownership, ingestion, effective permissions or runtime success.
+  The Dedicated requirement applies to the submitted template, not an exact provider readback contract.
+  A null selector with the correct route, workspace and enabled categories is a pending observation:
+  continue independent deployment and verify actual console ingestion after the app runs.
+  Diagnostic changes can take up to 90 minutes; system logs depend on a natural platform event.
+  Do not normalize null to Dedicated or mark unobserved ingestion passed. Repair actual routing errors in IaC.
 
 This maintenance permits local policy-compliant authoring and validation, not Azure writes, deployment,
 additional permissions, scenario suitability, event rollout or publication. Other diagnostics remain denied.
@@ -286,6 +280,23 @@ against the reviewed target. Do not use generated or assumed records as live evi
 [monitor-roles]: https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/monitor
 
 ## Identity, data and operations
+
+Every resource that supports a managed identity declares one in the initial resource request, and the
+machine-readable rules enforce it (only Free Static Web Apps, which cannot hold one, is exempt).
+Workloads use that identity by default. When a specific keyless connection would take materially longer to build
+(for example a connector or tool that only accepts keys, or a manual multi-step grant), store the key in Key Vault,
+reference it from the app or connection, and record the reason in the requirements record. Never commit it.
+Preserve schema-supported identity types and attach actual user-assigned identities where selected.
+Use scoped grants separately; enabling an identity grants no data access by itself.
+Key Vault vaults, Application Insights components and Email Services do not expose an assignable identity
+in the reviewed schemas; workload access still uses managed identity. Do not invent identity properties on
+these resources or ordinary child/extension resources.
+Reconcile all architecture-required declarations, roles, settings and dependencies during Creation review.
+Provider-created IDs and the explicitly permitted monitoring footprint are documented outputs/behaviors,
+not permission to assume missing projects, agents, diagnostics, grants or support resources appear by default.
+Apply the workflow's [delayed-observation exceptions](../SKILL.md#deployment-completion-and-delayed-observations):
+successful provisioning can coexist with pending observations without blocking unrelated deployment.
+No exception authorizes a denied operation, missing required dependency or weaker security.
 
 ### Separately approved author-validation networking
 
@@ -357,6 +368,20 @@ Administrator rights limited to the listed necessary roles. This does not approv
 Owner, User Access Administrator, arbitrary role definitions or grant scopes.
 Keep workload, learner and deploying-user permissions separate. If the deployment-user access
 contract cannot be satisfied within lab-profile permissions, report that conflict rather than broaden rights.
+
+Learner permissions may instead be administered by the target environment through its separate
+access process. The service-role list above constrains assignments made by FBC Builder; it does
+not prescribe the externally managed learner roles. External management does not authorize the
+builder to create or alter those grants, bypass tenant controls, or change the allowed resource
+types, SKUs, caps or ownership. Record the responsible access owner and required learner operations
+without treating the stated arrangement as evidence that access exists. Verify effective access
+before learners need it; missing or unverified access blocks the affected learner operation or
+event acceptance, not independent reference preparation. Builder-managed workload and
+deployment-user assignments remain subject to the restrictions above.
+
+The machine-readable learner-access entry describes this ownership boundary. The ARM checker
+does not inspect external assignments or establish effective access; review roles, scopes and
+initialization scripts separately.
 
 Include content safety, tracing and monitoring in every challenge. Use the approved Foundry
 capabilities plus Application Insights and Log Analytics, not an unlisted separate AI account.

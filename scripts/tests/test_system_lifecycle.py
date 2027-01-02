@@ -42,9 +42,10 @@ class SystemLifecycleTests(unittest.TestCase):
             for name in ("catalog.json", "visualizer.html", "visualizer.js", "visualizer.css", "markdown.js"):
                 shutil.copyfile(ROOT / "portal" / name, root / "portal" / name)
             shutil.copyfile(ROOT / "microsoft_industry_verticals.csv", root / "microsoft_industry_verticals.csv")
-            policy = Path(".github") / "skills" / "hack-builder-workflow" / "assets" / "allowed-azure-resources.json"
-            (root / policy).parent.mkdir(parents=True)
-            shutil.copyfile(ROOT / policy, root / policy)
+            assets = Path(".github") / "skills" / "hack-builder-workflow" / "assets"
+            (root / assets).mkdir(parents=True)
+            for name in ("allowed-azure-resources.json", "hack-types.json"):
+                shutil.copyfile(ROOT / assets / name, root / assets / name)
             with socket.socket() as reservation:
                 reservation.bind(("127.0.0.1", 0))
                 port = reservation.getsockname()[1]

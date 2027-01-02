@@ -38,7 +38,8 @@ The Local-only `agents` allowlist is not used or claimed as Copilot security.
 | `az-06-application` | src/tests/data and application scripts; shared wiring proposal | A |
 | `az-07-deployment` | Exact-scope preparation or authorized azd deployment | A; requested C |
 | `az-08-validation` | Local/live acceptance, demo and evidence | A; requested C |
-| `HackCreator Agent` | Approved reference to starter/content/coach/validation, serial tasks | B |
+| `HackCreator Agent` | Approved reference to starter/content/coach/validation, serial tasks; drafts only before approval | B |
+| `az-10-source-check` | Background check that the official Foundry sources behind the pattern library are current | A, new scenarios only |
 | `m365-challenge-builder` | Independent Copilot-first M365 experience with Skillable and CIE output | Separate M365 path |
 
 The [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md)
@@ -124,6 +125,8 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | `az-scenario-demonstration` | Business walkthrough, evidence and recovery runbook |
 | `az-scenario-contribution` | Explicitly requested publication and registry PR via gh CLI |
 | `az-multi-team-deployment` | Post-approval manifest planning and explicitly requested event rollout |
+| `foundry-agent-patterns` | 42 pattern pages, starters, the pattern-to-template map and the source check |
+| `industry-solution-library` | Business types, business patterns, customer stories, workloads and the picture sets; `find.py` makes the build sheet |
 
 Former public skill names `azd-demo-builder`, `webapp-development`,
 `azure-deploy` and `azure-validate` now match their existing canonical directory
@@ -193,6 +196,11 @@ The portal summarizes the queue and identifies unresolved prerequisites, includi
 Interrupted stops and the host's second stop are never blocked by this continuation check.
 The hook cannot guarantee continued execution or that the agent follows the reminder; approval and pause
 boundaries always take precedence. Existing dated session observations are not proof that the updated hook ran.
+
+Reconciliation reminders leave a blocked or failed downstream report visible without repeatedly requesting
+another reconciliation while an upstream prerequisite is reported running as its repair. Existing reminders
+for that dependent report are retired; user-decision reminders and the bounded continuation check remain intact.
+This changes reminder selection only, not reports, approvals, task execution or evidence requirements.
 
 On 2026-12-27, the Proseware session ended normally after reporting unfinished Bicep and application work as
 `handed_off`; the stop hook emitted no reminder because that status was excluded from its continuation predicate.

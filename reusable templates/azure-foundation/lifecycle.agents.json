@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "inputs": ["participant-data"],
+  "steps": [
+    {"id": "provision-agent-foundation", "owner": "az-07-deployment", "needs": [],
+     "produces": ["data-container", "foundry-project", "model-deployments", "tracing", "role-assignments"]},
+    {"id": "upload-data", "owner": "az-07-deployment",
+     "needs": ["participant-data", "data-container", "role-assignments"], "produces": ["scenario-blobs"]},
+    {"id": "create-agent", "owner": "az-07-deployment",
+     "needs": ["foundry-project", "model-deployments", "scenario-blobs"], "produces": ["agent-name"]},
+    {"id": "live-check", "owner": "az-08-validation", "needs": ["agent-name", "tracing"],
+     "produces": ["live-evidence"]}
+  ],
+  "settings": {}
+}

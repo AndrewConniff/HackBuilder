@@ -1,0 +1,7 @@
+{
+  "title": "Public development sample",
+  "records": [
+    { "area": "Assembly", "planned": 120, "actual": 112, "reviewRequired": true },
+    { "area": "Packing", "planned": 80, "actual": 84, "reviewRequired": false }
+  ]
+}

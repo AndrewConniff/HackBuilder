@@ -39,7 +39,7 @@ Every entry must provide:
 | Generation | Creation method, source inputs, dependencies, and reproducibility |
 | Installation | Idempotent upload, import, seed, or install method and `azd` hook |
 | Identity | Managed identity or `DefaultAzureCredential` flow and minimum RBAC |
-| Local validation | Schema, count, checksum, parser, rendering, and safety checks |
+| Local validation | Static schema/content/inventory/safety review; no local scenario-test gate |
 | Azure validation | Loaded count, representative query, negative test, and rerun check |
 | Acceptance | Observable pass conditions used by the application or challenge |
 | Ownership | Responsible role and creation priority or milestone |

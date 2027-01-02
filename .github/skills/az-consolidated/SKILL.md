@@ -17,6 +17,10 @@ architecture diagrams, artifact templates, and demo guide generation.
 For FBC Builder sequencing, approval and deployment scope, use
 [the workflow contract](../hack-builder-workflow/SKILL.md). This skill supplies
 technical patterns, not an alternative orchestrator.
+Apply its [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse the common Storage JSON/CSV, authenticated viewer, workspace monitoring and identity/RBAC foundation;
+Key Vault is optional for genuine secrets, not non-secret settings.
 
 The [mandatory allowed-resource policy](../hack-builder-workflow/references/allowed-azure-resources.md)
 overrides the resource/SKU examples and defaults below. Examples are not an allowlist.
@@ -143,18 +147,15 @@ secrets, scopes, approvals, packages or runtime success.
 
 ### Region Selection
 
-The mandatory resource policy permits `westus3` only. Do not present region selection
-as an architecture choice. For local-only work, record provisional region/model evidence
-in `generated-scenarios/{project}/00-region-availability.json`; leave unknown subscription
-fields and `selectedRegion` null until validated.
+Any region is allowed unless the design's resources or models are unavailable there. Do not present region
+selection as an architecture choice; ask at test deployment and follow the workflow's
+[subscription regional readiness](../hack-builder-workflow/SKILL.md#subscription-regional-readiness).
+For local-only work, record provisional model evidence in
+`generated-scenarios/{project}/00-region-availability.json`; leave `selectedRegion` null until the user chooses.
 
 Before authorized deployment preparation, confirm the user's target account,
 subscription and tenant (honoring a local default-account instruction if present).
-Query Azure only within explicit permission and replace provisional assumptions with live evidence.
-
-Validate the approved region against the complete resource set, including exact model,
-version, deployment type, SKU, subscription quota and live capacity. Report policy or
-availability conflicts instead of silently choosing another region.
+Query Azure only within explicit permission.
 
 All downstream procedures must consume this evidence unchanged. Documentation
 examples and historical regional availability are not deployment proof.
@@ -653,31 +654,25 @@ checkboxes, alert callouts and meaningful architecture/service images.
 
 ## 6. Demo Guide Patterns
 
-> [!CAUTION]
-> **MANDATORY — Playwright Screenshots Are Required**
->
-> Every demo guide MUST include Playwright-captured screenshots of the deployed
-> Azure resources. This is a required deliverable, not a nice-to-have.
-> Screenshots MUST be stored in `generated-scenarios/{project}/demoguide/images/`.
+Use representative deployed-workflow evidence with exact observed results.
+Both architecture/runtime diagrams remain final deliverables; screenshots of every Azure blade are not required.
+If screenshots help explain a real result, store sanitized captures in
+`generated-scenarios/{project}/demoguide/images/`.
 
 ### Screenshot Requirements
 
 | Screenshot                               | Source                                   | Required  |
 | ---------------------------------------- | ---------------------------------------- | --------- |
-| Resource group overview                  | Azure Portal → Resource Group → Overview | Yes       |
-| Key resource detail (per major resource) | Azure Portal → Resource → Overview       | Yes       |
-| Network topology (if VNet present)       | Azure Portal → VNet → Diagram            | If VNet   |
-| Demo step result (per step)              | Portal view showing expected outcome     | Yes       |
-| Deployed webapp homepage (if webapp)     | Live webapp URL in browser               | If webapp |
+| Representative business result | Deployed app / real agent response | Evidence required; image optional |
+| Identity/data/error result | Authorized deployed path | Exact results required; image optional |
+| Resource detail or topology | Azure Portal | Optional when useful |
 
 ### Screenshot Workflow
 
-1. Use Playwright MCP `browser_take_screenshot` to capture each required screenshot
+1. Use available Playwright tools to capture useful representative workflow results.
 2. Store in `generated-scenarios/{project}/demoguide/images/` with descriptive filenames
 3. Reference in demo guide using: `<img src="demoguide/images/{filename}.png" alt="{desc}" style="width:70%;" />`
-4. If Playwright unavailable: insert `TODO: capture screenshot` placeholders **and report to user**
-
-{context will be added later}
+4. If unavailable, record a labeled text/command-evidence fallback and its limitation, never fake runtime proof.
 
 ### Quality Standards
 
@@ -718,15 +713,13 @@ For full details, see `.github/skills/az-webapp-development/SKILL.md`.
 
 ### Data Strategy
 
-The webapp's data storage depends on the architecture:
+Default to Storage JSON/CSV through managed identity and the shared authenticated viewer.
+An additional backend requires a real requirement and policy fit; examples do not grant permission:
 
 | Designated Workflow Backend     | Data Strategy              | Fallback   |
 | ------------------------------- | -------------------------- | ---------- |
-| Storage Account (Table Storage) | `Azure.Data.Tables` SDK    | —          |
-| SQL Database                    | `Microsoft.Data.SqlClient` | —          |
-| Cosmos DB                       | `Microsoft.Azure.Cosmos`   | —          |
-| Redis Cache                     | Redis caching SDK          | —          |
-| **No data service**             | —                          | Local JSON |
+| Storage Blob JSON/CSV | Managed-identity Blob SDK | No anonymous/key fallback |
+| Required permitted additional backend | Supported SDK | Explicit design/policy review |
 
 > Use the backend designated for the workflow; do not substitute local JSON for a required Azure
 > backend or select a service merely because the architecture uses it for another purpose.

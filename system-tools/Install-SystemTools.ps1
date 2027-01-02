@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Checks the complete FBC Builder toolchain or downloads and installs missing tools online.
+    Checks selected FBC Builder tools or downloads and installs missing tools online.
 .DESCRIPTION
     Checks by default. Explicit -Install uses WinGet, pip and Azure CLI Bicep installation.
     Never uses repository-cached installers, signs in, auto-elevates, enables WSL or starts Docker.
@@ -13,7 +13,9 @@
 .PARAMETER AcceptDockerLicense
     Separately accepts Docker Desktop terms for a new installation.
 .PARAMETER IncludeContributorTools
-    Compatibility switch; Node.js and GitHub CLI are always included.
+    Also includes Node.js and GitHub CLI; not needed by deployment-only machines.
+.PARAMETER Profile
+    Uses minimum builder/deployment tools by default. Select full only for optional complete diagnostics.
 .PARAMETER SkipVSCode
     Omits VS Code when managed separately.
 .PARAMETER ReportPath
@@ -36,6 +38,8 @@ param(
     [switch]$AcceptPackageAgreements,
     [switch]$AcceptDockerLicense,
     [switch]$IncludeContributorTools,
+    [ValidateSet('builder', 'deployment', 'authoring', 'validation', 'diagrams', 'm365', 'publication', 'full')]
+    [string]$Profile = 'builder',
     [switch]$SkipVSCode,
     [string]$ReportPath,
     [ValidateNotNullOrEmpty()][string]$PythonExecutable = 'python'
@@ -53,8 +57,8 @@ if ($installRequested -and -not $ReportPath) {
     $ReportPath = Join-Path $PSScriptRoot ("reports\setup-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 }
 $options = @{
-    SystemProfile = $true; IncludeVSCode = -not $SkipVSCode
-    IncludeContributorTools = $true; PythonExecutable = $PythonExecutable
+    Profile = $Profile; IncludeVSCode = -not $SkipVSCode -and $Profile -in @('builder', 'full')
+    IncludeContributorTools = [bool]$IncludeContributorTools; PythonExecutable = $PythonExecutable
     ReportPath = $ReportPath; Verbose = [bool]$PSBoundParameters['Verbose']
     WhatIf = [bool]$WhatIfPreference
 }

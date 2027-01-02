@@ -1,6 +1,6 @@
 # FBC Builder system tools
 
-Use this Windows PowerShell 5.1+ entry point to check the complete toolchain and explicitly
+Use this Windows PowerShell 5.1+ entry point to check a selected tool profile and explicitly
 download/install missing tools online. No third-party installers are shipped with the repository,
 and setup no longer reads or prepares a `system-tools\cache` directory.
 The portal's System diagnostics remain read-only and never run this installer.
@@ -20,13 +20,16 @@ Run from the repository root after reviewing vendor terms:
 .\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -Verbose
 
 # Separately authorize a new Docker installation after preparing WSL and reviewing its terms.
-.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
+.\system-tools\Install-SystemTools.ps1 -Profile full -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
 ```
 
-The full profile includes Python, Git, PowerShell, .NET 10 SDK, Graphviz, Azure CLI,
-Azure CLI Bicep, azd, Docker Desktop, Functions Core Tools, k6, VS Code, Node.js/npm and GitHub CLI.
+The default `builder` profile includes Python, Git, PowerShell, Azure CLI/Bicep, azd and VS Code.
+Select `-Profile deployment` for deployment tools without the editor/authoring stack.
+Use `authoring`, `validation`, `diagrams`, `m365` or `publication` for other specific work.
+The explicit `full` profile includes the SDK, diagram tools, Docker, Functions Core Tools, k6, Node.js and GitHub CLI.
+See the [profile matrix](../PREREQUISITES.md#purpose-based-profiles-and-service-aware-validation).
 `-Mode Install` is equivalent to `-Install`.
-`-IncludeContributorTools` remains accepted for compatibility; Node.js and GitHub CLI are always included.
+`-IncludeContributorTools` explicitly adds Node.js and GitHub CLI.
 Use `-SkipVSCode` for a separately managed editor.
 
 Native tools are downloaded through **WinGet** using exact package IDs from the community `winget` source.
@@ -36,7 +39,8 @@ WinGet selects available releases for the host; setup no longer pins a native in
 Bicep is downloaded with `az bicep install`.
 Python dependencies are installed into repository `.venv` for ordinary clones, or
 `%LOCALAPPDATA%\FBCBuilder\.venv` for detected Windows OneDrive/SharePoint clones, from
-[`requirements.txt`](../requirements.txt) using pip.
+[`requirements.txt`](../requirements.txt) using pip, only when selected by the profile.
+Minimum builder/deployment setup does not create an unused Python environment or install all authoring packages.
 Package updates through that environment keep CA bundles local; do not upload or archive it for SharePoint.
 Internet access is required; offline/download-only modes and cache parameters have been removed.
 For managed or unsupported hosts, use the [manual inventory and official downloads](

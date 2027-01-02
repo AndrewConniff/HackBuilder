@@ -93,7 +93,7 @@ filename when one artifact represents a document collection.
    secrets, real endpoints, tenant IDs, or subscription IDs.
 1. Place each file at every listed repository destination.
 1. Copy learner-safe `Allfiles/` payloads to the private coach documentation
-   root byte for byte.
+   root byte for byte, and complete the coach fast-track pages.
 1. Update each artifact status to `packaged` only after every destination exists.
 1. Create and review `release-enrichment` artifacts before the public release
    when their challenge pages reference them.
@@ -150,8 +150,9 @@ Before deployment handoff:
 - [ ] Every `deployment-critical` artifact has status `packaged`.
 - [ ] Every listed destination for a packaged artifact exists.
 - [ ] Load scripts are idempotent and fail on schema or count mismatches.
-- [ ] Coach and participant Bicep build and lint checks pass.
-- [ ] Application and focused integration tests pass locally.
+- [ ] Coach and participant Bicep compilation and resource-policy checks pass.
+- [ ] Static omissions, inventory, wiring and publish sanitization are reviewed; no local scenario-test gates.
+- [ ] Required package checks have actual passing command evidence under the composition contract.
 
 During and after separately requested event deployment:
 

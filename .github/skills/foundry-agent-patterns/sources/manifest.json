@@ -1,0 +1,1178 @@
+{
+  "schemaVersion": 1,
+  "libraryVersion": "1.1.0",
+  "lastCheckedUtc": null,
+  "lastScenario": null,
+  "sources": {
+    "fnd-create-project": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-rbac": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-deploy-model": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-sdk": {
+      "reviewedUpdatedAt": "2026-10-19T22:12:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-regions": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-limits": {
+      "reviewedUpdatedAt": "2026-12-27T18:09:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-whats-new": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-guardrails": {
+      "reviewedUpdatedAt": "2026-12-12T18:07:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-overview": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-prompt-quickstart": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-runtime": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-hosted-concept": {
+      "reviewedUpdatedAt": "2026-12-31T18:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-hosted-quickstart": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-hosted-deploy": {
+      "reviewedUpdatedAt": "2026-12-17T18:10:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-configure": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-visual-workflow": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-hitl": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-foundry-skill": {
+      "reviewedUpdatedAt": "2026-12-12T18:07:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "agt-vscode": {
+      "reviewedUpdatedAt": "2026-12-12T01:05:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-best-practice": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-function-calling": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-mcp": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-skills": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-toolbox": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-a2a": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-a2a-enable": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "rtn-concept": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "rtn-how": {
+      "reviewedUpdatedAt": "2026-12-11T23:13:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-workflows": {
+      "reviewedUpdatedAt": "2026-08-25T18:41:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-edges": {
+      "reviewedUpdatedAt": "2026-11-01T13:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-executors": {
+      "reviewedUpdatedAt": "2026-10-28T22:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-state": {
+      "reviewedUpdatedAt": "2026-09-24T11:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-checkpoints": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-hitl": {
+      "reviewedUpdatedAt": "2026-08-25T18:41:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-orchestrations": {
+      "reviewedUpdatedAt": "2026-08-25T18:41:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-sequential": {
+      "reviewedUpdatedAt": "2026-10-28T22:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-concurrent": {
+      "reviewedUpdatedAt": "2026-10-28T22:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-handoff": {
+      "reviewedUpdatedAt": "2026-10-15T11:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-group-chat": {
+      "reviewedUpdatedAt": "2026-10-28T22:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-magentic": {
+      "reviewedUpdatedAt": "2026-10-06T13:17:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-looping": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-agents-as-tools": {
+      "reviewedUpdatedAt": "2026-09-21T17:09:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-tools": {
+      "reviewedUpdatedAt": "2026-11-17T19:54:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-background": {
+      "reviewedUpdatedAt": "2026-08-31T17:21:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-tool-approval": {
+      "reviewedUpdatedAt": "2026-12-04T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-structured-output": {
+      "reviewedUpdatedAt": "2026-11-03T23:07:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-agent-executor": {
+      "reviewedUpdatedAt": "2026-10-28T22:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-as-agents": {
+      "reviewedUpdatedAt": "2026-11-01T13:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-hosting": {
+      "reviewedUpdatedAt": "2027-01-01T18:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-observability": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-workflow-observability": {
+      "reviewedUpdatedAt": "2026-11-10T23:12:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-session": {
+      "reviewedUpdatedAt": "2026-10-28T22:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-foundry-context": {
+      "reviewedUpdatedAt": "2026-12-02T23:13:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "arc-agent-patterns": {
+      "reviewedUpdatedAt": "2026-12-09T06:05:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "arc-agents-scale": {
+      "reviewedUpdatedAt": "2026-12-08T06:03:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "arc-multi-agent": {
+      "reviewedUpdatedAt": "2026-07-14T23:05:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evt-managed-identity": {
+      "reviewedUpdatedAt": "2026-08-27T17:12:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evt-function-trigger": {
+      "reviewedUpdatedAt": "2026-09-18T05:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evt-blob-function": {
+      "reviewedUpdatedAt": "2026-11-09T23:13:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evt-dead-letter": {
+      "reviewedUpdatedAt": "2026-12-30T18:12:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evt-training": {
+      "reviewedUpdatedAt": "2026-10-28T17:12:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "st-cosmos-concurrency": {
+      "reviewedUpdatedAt": "2026-04-27T13:06:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-file-search": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-vector-stores": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-ai-search-tool": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-iq-concept": {
+      "reviewedUpdatedAt": "2026-11-17T19:54:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-iq-connect": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-rag-overview": {
+      "reviewedUpdatedAt": "2026-12-11T18:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-agentic-overview": {
+      "reviewedUpdatedAt": "2026-11-24T04:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-create-kb": {
+      "reviewedUpdatedAt": "2026-12-27T05:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-blob-source": {
+      "reviewedUpdatedAt": "2026-11-24T04:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-portal-agentic": {
+      "reviewedUpdatedAt": "2026-12-27T05:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-portal-import": {
+      "reviewedUpdatedAt": "2026-12-27T05:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-blob-indexer": {
+      "reviewedUpdatedAt": "2026-11-26T06:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-changed-deleted": {
+      "reviewedUpdatedAt": "2026-11-19T04:03:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-search-rbac": {
+      "reviewedUpdatedAt": "2026-12-05T05:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "kb-doc-access": {
+      "reviewedUpdatedAt": "2026-12-17T01:05:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "sto-upload-portal": {
+      "reviewedUpdatedAt": "2026-11-24T18:15:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "sto-upload-python": {
+      "reviewedUpdatedAt": "2026-11-24T18:15:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "mem-concept": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "mem-how": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "mem-hosted": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trc-concept": {
+      "reviewedUpdatedAt": "2026-11-24T15:07:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trc-setup": {
+      "reviewedUpdatedAt": "2026-12-17T01:05:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trc-frameworks": {
+      "reviewedUpdatedAt": "2026-12-17T18:10:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trc-client": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trc-dashboard": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trc-appinsights": {
+      "reviewedUpdatedAt": "2026-12-11T23:12:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-agent": {
+      "reviewedUpdatedAt": "2026-12-18T23:14:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-conversations": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-deployed": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-simulate": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-synthetic": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-traces-dataset": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-results": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-continuous": {
+      "reviewedUpdatedAt": "2026-12-22T05:04:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-agent-evaluators": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-rag-evaluators": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-rubric": {
+      "reviewedUpdatedAt": "2026-11-17T19:54:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-github-action": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-log": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-annotate": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-insights": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-optimizer": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-optimize-prompt": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-optimize-hosted": {
+      "reviewedUpdatedAt": "2026-12-17T18:10:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-optimize-skills": {
+      "reviewedUpdatedAt": "2026-11-11T23:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-optimize-insights": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "trn-agents-path": {
+      "reviewedUpdatedAt": "2026-12-09T23:39:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "gh-foundry-skill": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "gh-af-workflow-samples": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "gh-hosted-samples": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "gh-agent-evals": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "agt-harness": {
+      "reviewedUpdatedAt": "2026-12-18T18:11:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "tool-toolbox-quickstart": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "evl-datasets": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "sto-concurrency": {
+      "reviewedUpdatedAt": "2026-11-24T18:15:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "af-foundry-agents": {
+      "reviewedUpdatedAt": "2026-12-15T23:09:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "gh-pages-moa": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "web-skills-navigator": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "agt-portal-quickstart": {
+      "reviewedUpdatedAt": "2026-12-02T23:13:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": "2026-12-02T23:13:00Z",
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-setup": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": "2026-12-16T01:08:00Z",
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fnd-env-setup": {
+      "reviewedUpdatedAt": "2026-12-16T01:08:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": "2026-12-16T01:08:00Z",
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "fbk-custom-events": {
+      "reviewedUpdatedAt": "2026-10-09T22:14:00Z",
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": "2026-10-09T22:14:00Z",
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "sto-blob-client": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "Steps written from this version."
+    },
+    "gh-feedback-sample": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "gh-multiturn-eval-sample": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "web-gh-environments": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "web-gh-actions-settings": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    },
+    "trc-cli-query": {
+      "reviewedUpdatedAt": null,
+      "reviewedOn": "2027-01-01",
+      "sectionHashes": {},
+      "lastSeenUpdatedAt": null,
+      "lastCheckedUtc": null,
+      "status": "baseline",
+      "note": "No reviewed date recorded. The first check records one."
+    }
+  }
+}

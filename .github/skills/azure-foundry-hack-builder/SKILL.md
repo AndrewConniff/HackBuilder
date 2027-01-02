@@ -16,6 +16,12 @@ description: >
 
 # FBC Builder — Foundry hack authoring
 
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the four-page challenge outline from the sheet's `challenges` and the story from `story`.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
+
 Turn any input (a scenario, an industry, a customer ask, a product theme) into a
 complete set of Azure AI Foundry hack challenges. **Every hack this skill
 produces is an Azure AI Foundry agent-building hack that fits in 3 hours.**
@@ -24,9 +30,11 @@ produces is an Azure AI Foundry agent-building hack that fits in 3 hours.**
 
 For a new prompt, first follow
 [the workflow contract](../hack-builder-workflow/SKILL.md) through deployed
-scenario review. Do not write challenges, a package plan or `nextsteps.MD` yet.
+scenario review. Before approval write drafts only, in `packages-draft`, as the
+[parallel build](../hack-builder-workflow/references/parallel-build.md) describes: no package plan, no `nextsteps.MD`,
+nothing validated and nothing uploaded.
 Before any hack authoring, run `scripts/hack_workflow.py check-approval` for
-the scenario. Missing or stale approval blocks authoring, even for direct use.
+the scenario. Missing or stale approval blocks authoring, even for direct use; drafts stay drafts.
 This skill owns content rules, not orchestration or deployment.
 
 The hack composition agent executes this skill in its bounded conductor subagent task or manual compatibility context,
@@ -35,6 +43,10 @@ Follow the [delegation contract](../hack-builder-workflow/references/delegation-
 Do not invoke nested implementation/deployment agents or write shared workflow/progress.
 Return stage results to the conductor, which automatically starts composition only after actual suitability approval.
 No routine challenge/starter approval is required. Do not alter the approved reference.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse common support/template/image versions; no mandatory local app, unit, integration, client or UI test gates.
+Retain static omissions/inventory/publish sanitization and actual authorized rollout acceptance.
 
 Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
 alongside the Foundry-specific portal and SDK paths, templates and approval rules below.
@@ -53,11 +65,14 @@ deliverables that share one design:
    including its Foundry resources and every supporting Azure resource.
 - A **participant project** with the confirmed scenario-specific minimum resources,
    access, required support apps and test data. Follow policy ownership, including the starter-provided Foundry
-   account and learner-created projects. Leave the explicitly assigned agent exercises incomplete.
+   account and the project and starter agent that `learnerStarts` selects (default: a project and a bare agent, see the
+   [workflow](../hack-builder-workflow/SKILL.md#what-a-learner-starts-with)). Leave the explicitly assigned agent
+   exercises incomplete.
 - A **hacker file set** that is safe for a public GitHub repository and teaches
    participants to build the omitted Foundry solution.
-- A **coach guide** that explains the complete solution and deployment process
-   and includes exact copies of the challenger pages plus a Finale
+- A **coach guide** that explains the complete solution and deployment process,
+   gives a fast-track page per challenge (what to build, sample prompts, agent
+   instructions, what must be complete and emergency steps) plus a Finale
    page containing team completion checks and coach notes for every page.
 - A scenario-level **supporting-artifact plan** named `nextsteps.MD` that
    specifies every synthetic dataset, source document, media file, contract,
@@ -228,7 +243,11 @@ generated-scenarios/<project>/
   unsure, write `[verify model availability]` rather than guessing.
 - **No credentials, no tenant details, no customer data** in any generated
   content. Prefer Managed Identity / `DefaultAzureCredential` / Key Vault in
-  every code sample.
+  every code sample. The one required exception to "nothing to sign in with" is the
+  app sign-in: keep an explicit sign-in step (address, username, where the deployed
+  lab shows that deployment's password) in the learner and coach instructions,
+  never the password itself. The repository is always public and learners are never
+  given its URL.
 - **Every challenge is independently gradable** — a team that fails Challenge 2
   can still attempt Challenge 3 with a documented fallback.
 - **Build an MVP before extensions** — Challenge 1 must produce a useful
@@ -266,7 +285,7 @@ generated-scenarios/<project>/
 - [ ] Hacker file set contains no coach answers, secrets, environment state,
    tenant details, subscription IDs, deployed endpoints, or local paths
 - [ ] Coach guide documents the complete solution and deployment process
-- [ ] Coach guide challenge files exactly match the canonical hacker files
+- [ ] Coach challenge pages are fast tracks built from the hacker pages, not copies
 - [ ] Both documentation roots contain the required Skillable/Jekyll root files
 - [ ] Challenge pages use valid `lab` frontmatter beneath the selected industry
    folder in `Instructions`

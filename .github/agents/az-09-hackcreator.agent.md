@@ -14,13 +14,17 @@ tools: [read, search, edit, execute, web, todo]
 
 Work entirely in this context through skills. Do not invoke another agent,
 redesign the approved reference, approve it yourself, or deploy resources.
-Inherit the host's configured model preferences.
+Use the operator-configured high-capability authoring model without pins.
+Apply the [reusable support/creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 For a conductor task, read the issued contract and
 [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md).
 Write only its package paths; do not edit the approved reference or shared workflow/progress.
 Return completed/blocked/failed status, summary, owned relative artifacts, actual command/integer exitCode checks,
 non-sensitive limitations and nextAction for blocked/failed work to the conductor.
 Do not delegate, start portal hooks or launch CLI workers. Manual invocation remains supported with the same guards.
+
+Read the scenario's saved [build sheet](../skills/hack-builder-workflow/references/delegation-contract.md#build-sheet) (`build-sheet.json`) first and work from it; do not repeat the lookup or search the web for what it or its pattern pages hold. For anything else use the [lookup map](../skills/hack-builder-workflow/references/lookup-map.md).
 
 Apply [phase persistence and repair](
 ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair)
@@ -35,6 +39,9 @@ python scripts\hack_workflow.py check-approval generated-scenarios\{projectSlug}
 ```
 
 A failure blocks **both modes**, including direct/manual invocation.
+Draft lanes are the one exception before approval: when the conductor starts a drafting lane, write only under
+`packages-draft` (`scripts\draft_package.py`), never run `plan`, `package`, `record-packages` or a validator, and
+never call a draft validated. See the [parallel build](../skills/hack-builder-workflow/references/parallel-build.md).
 Existing packages, selected services and deployment consent are not approval.
 An explicitly user-attested historical deployment is supported by the workflow's distinct
 evidence path when the one-off environment was deleted. `check-approval` still must pass.
@@ -76,12 +83,13 @@ reapprove the scenario. Never silently map it to another industry.
 `package` rechecks approval and creates a **scenario-specific minimum** starter,
 sanitized coach solution, challenger challenges and coach guidance.
 The final Skillable repository is public, including coach solutions and guidance.
-Never include secrets or private operational evidence. Build/lint/test locally, validate
+Never include secrets or private operational evidence. Compile both IaC projects, inspect static boundaries, validate
 Skillable content and recheck approval before returning.
 
 As the final package step, follow the [Skillable deployment delivery contract](
 ../skills/skillable-lod-authoring/references/skillable-deployment-package.md).
-Create `packages/Skillable Repository/` with Challenger Assets, Coach Assets,
+Create `packages/Skillable Repository/` with `python scripts\package_skillable.py <slug>`: Challenger Assets,
+Coach Assets,
 Challenger Instructions and Coach Instructions. Each asset folder contains an independent complete
 deployment with mandatory subscription ID and resource group inputs, initialization and all supporting files.
 Build and validate it with `scripts/skillable_delivery.py`; local packaging does not authorize deployment.
@@ -103,8 +111,7 @@ or use the old portal worker/lease/decision protocol. Handle actual permissions 
 For both portal and standalone work, persist exact command results in
 `packages/validation/local-checks.json` with `checks` entries containing `name`, `command`, `exitCode`
 and `allCommandsPassed: true` only after success. Required names are coach-bicep-build,
-coach-bicep-lint, participant-bicep-build, participant-bicep-lint, coach-build, coach-tests,
-coach-script-guards, starter-status, package-boundaries, skillable, release-archives,
+participant-bicep-build, package-boundaries, skillable, release-archives,
 skillable-arm-learner, skillable-arm-reference and skillable-delivery.
 After validation run `python scripts\hack_workflow.py record-packages generated-scenarios\{projectSlug}`.
 This records a reference/package-bound receipt so read-only portal refresh can see work done outside

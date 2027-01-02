@@ -37,6 +37,7 @@
 
 # Binary files
 *.png binary
+*.webp binary
 *.jpg binary
 *.jpeg binary
 *.gif binary
@@ -67,6 +68,7 @@ docker-compose*.yml text eol=lf
 .github/** text eol=lf
 .github/**/*.png binary
 .github/**/*.ico binary
+.github/**/*.webp binary
 azure-pipelines*.yml text eol=lf
 
 # Git hooks (husky)

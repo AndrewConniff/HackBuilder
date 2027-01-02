@@ -17,11 +17,13 @@ Web Application Summary Contents
 | **Framework**    | `{selected supported .NET target}` (ASP.NET Core Razor Pages) |
 | **Language**     | C#                                 |
 | **Source Path**  | `src/{ProjectName}.Web/`           |
-| **Data Storage** | `{approved workflow backend}`      |
+| **Data Storage** | `{JSON/CSV/tabular files in private Azure Blob containers}` |
 | **Auth**         | Local accounts and server-assigned roles; Azure managed identity |
 
 Describe the smallest complete business workflow and its required app components. Do not copy
 example entities or pages that the confirmed scope does not need.
+Reuse the canonical data viewer, identity and monitoring support; describe only necessary
+scenario-specific changes. Keep any incompatible storage or application requirement explicit.
 
 ## Business Industry Context
 
@@ -83,14 +85,17 @@ services:
 
 ## Build Validation
 
-| Check                   | Status        |
-| ----------------------- | ------------- |
-| `dotnet build`          | Passed / Failed |
-| Seed data files present | Passed / Failed |
-| Dockerfile present      | Passed / Failed / N/A |
-| azure.yaml wired        | Passed / Failed |
-| Unit/persona workflow and data coverage | Passed / Failed |
+| Item | Status and evidence |
+| ---- | ------------------- |
+| Baseline provenance and scenario changes | {source/version and changed components} |
+| Source/data/configuration creation review | {reviewed evidence or explicit gap} |
+| Application image | {pending cloud build, actual successful cloud build, or reused immutable image evidence} |
+| Deployed viewer, identity, data and telemetry | {pending until deployment, then actual observations} |
+| Deployed Foundry workflow and negative case | {pending until deployment, then actual observations} |
 
-Record the selected SDK/runtime and package versions, exact restore/build/test commands,
-test counts, requirement coverage, missing fixtures and remaining gaps. Identify local doubles
-and keep live managed-identity, Foundry and deployed workflow checks pending until actually verified.
+Record the selected SDK/runtime and package versions without requiring a local SDK, Docker engine,
+application build or mocked scenario tests. Prepare the real cloud build or reuse an approved immutable
+image; capture its actual result before rolling out the viewer. Consume Storage, monitoring and Foundry
+outputs as ordinary nonsecret configuration; keep genuine keys in Key Vault and prefer managed identity.
+Do not treat source review or a successful image build as proof of deployed paths, effective access,
+agent invocation or business outcomes. Record those observations only after deployment.

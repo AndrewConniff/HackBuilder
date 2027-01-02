@@ -1,0 +1,8 @@
+{
+  "subscription": "<reviewed-subscription>",
+  "resourceGroup": "<deployed-resource-group>",
+  "storageAccount": "<deployed-account>",
+  "container": "scenario-data",
+  "blob": "scenario-data.json",
+  "protectedUrl": "https://<deployed-app>/<protected-data-route>"
+}

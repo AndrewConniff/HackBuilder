@@ -25,6 +25,8 @@ Read the
 [workflow contract](../hack-builder-workflow/SKILL.md) and
 [preserved deployment detail](./references/historical-deployment.md) as needed.
 Historical personas, tool declarations and handoffs are inactive.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 
 Deployment consent does not override the [mandatory resource policy](
 ../hack-builder-workflow/references/allowed-azure-resources.md).
@@ -49,6 +51,20 @@ for the conductor's deployment scope review.
 Preparation-only tasks perform no cloud writes; deployment tasks require the current review-bound deployment decision.
 Honor existing explicit local-only or otherwise restricted instructions.
 Do not execute Azure operations outside recorded scope/permission.
+Include source upload, registry/image, permissions, cloud build/rollout ordering and cost in this same review.
+After actual approval, build once on that path or reuse a reviewed unchanged image, without per-command approvals.
+Use `scripts\remote_container_build.py` to prepare or execute the recorded build; `--execute` checks existing approval.
+Keep its passed, current-source evidence under `remoteBuild` in `deployment-result.json`.
+Do not roll out after a failed/unverified build or unreviewed image. A plan/assessment is not build success.
+Local scenario test suites are not gates; verify real behavior after deployment.
+Apply the workflow's [delayed-observation exceptions](
+../hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+After successful provisioning, logging/telemetry propagation does not block independent authorized rollout.
+Return sourced, evidence-backed `deferredChecks` and relay the helper's `userMessages` in chat, including the
+expected wait and manual validation. Do not redeploy unchanged settings just to force a readback or table.
+Access/readiness waits stop only their real consumers; failed producers, denials and security errors are not waived.
+The registry build operation needs actual authorization beyond merely having registry push access.
+List initialization-host dependencies separately; remote compilation does not move local hooks automatically.
 Apply [authorization continuity and consolidated review](
 ../hack-builder-workflow/SKILL.md#authorization-continuity-and-consolidated-review).
 Reuse actual matching grants; a later read-only grant is not itself a revocation.
@@ -68,13 +84,16 @@ Continue evidence-based in-scope diagnosis, repair and retries until deployment 
 routine approval. Bound individual waits/backoff, not the number of useful repairs; never repeat an unchanged
 failure indefinitely or bypass denials. A correctable failure is not itself a reason to end the task.
 For a returned failure, preserve the actual azd error and partial-resource observations, and provide a concrete
-repair proposal. The conductor delegates code/infra repairs to their owners and reruns affected local validation.
-Only after repair and current local validation, prepare a fresh deployment review with `details.retry` containing
-the failure, repair and validation summary, plus complete current targets, resources, cost, operations and limitations.
-The conductor posts that review to the portal and waits for its new fingerprint-bound user approval before
-starting the repaired deployment. A prior approval or delivered message must not approve the fresh review.
+repair proposal. The conductor delegates owner repairs and performs Creation review of affected changes.
+A failed/blocked return alone does not revoke unchanged fingerprint-bound authority: reuse current same-scope
+consent. Changed scope/security/cost/targets, infrastructure or explicit review artifacts require a fresh affected
+review. If explicit `details.retry` is supplied, that new review requires exact current consent; never infer it.
 If repair is still blocked by permissions, policy or capacity, report the blocker; do not offer a success-shaped
 retry review. Scope expansion always needs its explicit current review and real host/Azure permissions.
+
+After repairing a platform failure that another scenario could hit, add it to
+[known-issues.json](../hack-builder-workflow/assets/known-issues.json) with its evidence, then run
+`python scripts\known_issues.py --write-doc`, so the next design avoids it.
 
 Apply [sample application accounts and Azure resource access](
 ../hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).

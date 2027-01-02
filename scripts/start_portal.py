@@ -203,6 +203,25 @@ def ensure_portal() -> dict:
     raise RuntimeError(f"Portal did not become ready in 10 seconds. Inspect {STATE / 'server.log'}.")
 
 
+def request_existing_tab(config: dict) -> bool:
+    client = http.client.HTTPConnection("127.0.0.1", config["port"], timeout=16)
+    try:
+        client.request("POST", "/api/portal-tab/request-refresh", body="{}",
+                       headers={"Content-Type": "application/json"})
+        response = client.getresponse()
+        body = response.read()
+        if response.status != 200:
+            raise RuntimeError(f"Portal tab request failed (HTTP {response.status}); no new tab was opened.")
+        result = json.loads(body)
+        if not isinstance(result, dict) or type(result.get("delivered")) is not bool:
+            raise ValueError("Invalid portal tab response; no new tab was opened.")
+        return result["delivered"]
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as error:
+        raise RuntimeError("Could not confirm the existing portal tab; no new tab was opened.") from error
+    finally:
+        client.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -229,12 +248,15 @@ def main() -> int:
             print(notice, file=sys.stderr)
         config = ensure_portal()
         url = f"http://127.0.0.1:{config['port']}/#create"
-        if not webbrowser.open(url):
+        reused = request_existing_tab(config)
+        if not reused and not webbrowser.open(url):
             raise RuntimeError(
                 "Portal is ready, but the browser could not be opened. Retry python scripts\\start_portal.py."
             )
         if args.hook:
             print("{}")
+        elif reused:
+            print(f"Portal ready at {url}. A refresh request was sent to an existing tab.")
         else:
             print(f"Portal ready at {url} and opened in your browser.")
         return 0

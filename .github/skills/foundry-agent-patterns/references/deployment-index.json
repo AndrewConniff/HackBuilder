@@ -1,0 +1,1133 @@
+{
+ "schemaVersion": 1,
+ "note": "status says what must still be created. roles-only means no new Azure resource: the base, its switches and role assignments are enough. Resource types and limits come from the allowed-resource policy, which always wins.",
+ "bases": {
+  "app": {
+   "template": "reusable templates/azure-foundation/infra/main.bicep",
+   "assemble": "python scripts/build_starter.py <slug>",
+   "use": "The hack has the shared web app. This is the default.",
+   "gives": [
+    "Storage",
+    "Foundry account, project, chat model and embedding model",
+    "Container Apps and registry",
+    "Application Insights and Log Analytics",
+    "managed identity"
+   ]
+  },
+  "agents": {
+   "template": "reusable templates/azure-foundation/infra/agents.bicep",
+   "assemble": "python scripts/build_starter.py <slug> --mode agents",
+   "use": "Learners build agents only. No web app.",
+   "gives": [
+    "Storage",
+    "Foundry account, project, chat model and embedding model",
+    "Application Insights and Log Analytics"
+   ]
+  }
+ },
+ "settings": {
+  "includeSearch": "AI Search Basic, its project connection and the first access roles",
+  "includeQueue": "One Storage queue for events (app base only)"
+ },
+ "runsAs": {
+  "portal-agent": "A prompt agent in Foundry. The deploy step or the portal creates it.",
+  "hosted-agent": "Python starter code that runs in Foundry as a hosted agent (page B3).",
+  "function": "A Function that an event starts.",
+  "search-index": "An index or knowledge base that the setup step fills.",
+  "settings-only": "No own resource. Settings on what the base already has.",
+  "test-run": "A test that someone starts. Nothing stays running.",
+  "workflow": "A GitHub Actions workflow."
+ },
+ "modules": {
+  "access": {
+   "file": "reusable templates/azure-foundation/infra/modules/pattern-access.bicep",
+   "status": "ready",
+   "purpose": "Role assignments that the base does not have yet. Roles only, no new service.",
+   "resourceTypes": [
+    "Microsoft.Authorization/roleAssignments"
+   ],
+   "switches": [
+    "agentPublisher",
+    "projectModelAccess",
+    "searchModelAccess",
+    "foundrySearchAccess",
+    "traceAccess"
+   ],
+   "roles": {
+    "agentPublisher": [
+     "Deploying person: Foundry Project Manager on the project, to publish a hosted agent"
+    ],
+    "projectModelAccess": [
+     "Project identity: Foundry User on the Foundry resource"
+    ],
+    "searchModelAccess": [
+     "Search identity: Cognitive Services User on the Foundry resource, for the embedding model",
+     "Deploying person: Search Service Contributor and Search Index Data Reader on Search"
+    ],
+    "traceAccess": [
+     "Project identity: Reader and Monitoring Reader on Application Insights",
+     "Deploying person: Monitoring Reader on Application Insights"
+    ],
+    "foundrySearchAccess": [
+     "Foundry account identity: Search Service Contributor and Search Index Data Contributor on Search"
+    ]
+   },
+   "check": "Run the page's failure test: remove one role, see a clear error, and put it back."
+  },
+  "state": {
+   "file": "reusable templates/azure-foundation/infra/modules/agent-state.bicep",
+   "status": "ready",
+   "purpose": "One private Blob container, agent-state, for work that agents share or must do only once.",
+   "resourceTypes": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers",
+    "Microsoft.Authorization/roleAssignments"
+   ],
+   "switches": [],
+   "roles": {
+    "always": [
+     "The identity that runs the agent code: Storage Blob Data Contributor on this container only"
+    ]
+   },
+   "check": "Write, read and delete one test file as that identity."
+  },
+  "event-function": {
+   "file": "reusable templates/azure-foundation/infra/modules/event-function.bicep",
+   "status": "ready",
+   "purpose": "Starts an agent when a file arrives.",
+   "resourceTypes": [
+    "Microsoft.EventGrid/systemTopics",
+    "Microsoft.EventGrid/systemTopics/eventSubscriptions",
+    "Microsoft.Web/serverfarms",
+    "Microsoft.Web/sites",
+    "Microsoft.Authorization/roleAssignments"
+   ],
+   "switches": [],
+   "roles": {
+    "always": [
+     "Function identity: Foundry User on the project",
+     "Function identity: Storage Blob Data Owner on the account for the function host, without the coach-protected and challenge-heldback containers"
+    ]
+   },
+   "check": "Plan FC1 (Flex Consumption) only. Create the event subscription after the function code is deployed. One file gives one result, also when the event is sent twice.",
+   "audiences": [
+    "reference",
+    "coach"
+   ],
+   "note": "Functions are learner-built resources in the resource policy, so learner templates refuse this module."
+  },
+  "github-identity": {
+   "file": "reusable templates/azure-foundation/infra/modules/github-identity.bicep",
+   "status": "ready",
+   "purpose": "Lets a GitHub workflow test and publish an agent without a stored secret.",
+   "resourceTypes": [
+    "Microsoft.ManagedIdentity/userAssignedIdentities",
+    "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+    "Microsoft.Authorization/roleAssignments"
+   ],
+   "switches": [
+    "repository",
+    "branch"
+   ],
+   "roles": {
+    "always": [
+     "GitHub identity: Foundry User on the project"
+    ],
+    "L4": [
+     "GitHub identity: Monitoring Reader on Application Insights"
+    ]
+   },
+   "check": "Run the workflow once by hand. It must sign in, and it must not publish without a person.",
+   "note": "Needs the repository as owner/name at deployment: githubRepository. The module refuses an empty value."
+  },
+  "cosmos-state": {
+   "file": "reusable templates/pattern-deployments/modules/cosmos-state.bicep",
+   "status": "optional",
+   "purpose": "Optional. Only when many agents write to the same record in the same second.",
+   "resourceTypes": [
+    "Microsoft.DocumentDB/databaseAccounts",
+    "Microsoft.DocumentDB/databaseAccounts/sqlDatabases",
+    "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+    "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments"
+   ],
+   "switches": [],
+   "roles": {
+    "always": [
+     "App identity: Cosmos DB data contributor on this database only"
+    ]
+   },
+   "check": "One region, 4,000 RU/s at most, keys turned off."
+  },
+  "model-gateway": {
+   "file": "reusable templates/pattern-deployments/modules/model-gateway.bicep",
+   "status": "optional",
+   "purpose": "Optional. Only when limits or costs per team are the topic of the hack.",
+   "resourceTypes": [
+    "Microsoft.ApiManagement/service",
+    "Microsoft.ApiManagement/service/apis",
+    "Microsoft.ApiManagement/service/backends",
+    "Microsoft.Authorization/roleAssignments"
+   ],
+   "switches": [],
+   "roles": {
+    "always": [
+     "Gateway identity: Foundry User on the Foundry resource"
+    ]
+   },
+   "check": "Consumption, Developer or BasicV2 only. Developer can take more than 30 minutes, so create it before the event."
+  }
+ },
+ "alwaysInclude": [
+  "B1",
+  "T1",
+  "B4"
+ ],
+ "patterns": {
+  "P01": {
+   "title": "Single-agent tool loop",
+   "parameterFile": "reusable templates/pattern-deployments/P01.json",
+   "runsAs": "portal-agent",
+   "settings": {},
+   "modules": {},
+   "page": "references/orchestration/P01-single-agent.md",
+   "starter": "assets/starters/p01_single_agent.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P02": {
+   "title": "Sequential pipeline",
+   "parameterFile": "reusable templates/pattern-deployments/P02.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P02-sequential.md",
+   "starter": "assets/starters/p02_sequential.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P03": {
+   "title": "Concurrent review (fan-out and fan-in)",
+   "parameterFile": "reusable templates/pattern-deployments/P03.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P03-concurrent.md",
+   "starter": "assets/starters/p03_concurrent.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P04": {
+   "title": "Routing and triage",
+   "parameterFile": "reusable templates/pattern-deployments/P04.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P04-routing.md",
+   "starter": "assets/starters/p04_routing.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P05": {
+   "title": "Handoff",
+   "parameterFile": "reusable templates/pattern-deployments/P05.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P05-handoff.md",
+   "starter": "assets/starters/p05_handoff.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P06": {
+   "title": "Moderated group chat",
+   "parameterFile": "reusable templates/pattern-deployments/P06.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P06-group-chat.md",
+   "starter": "assets/starters/p06_group_chat.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P07": {
+   "title": "Magentic (managed open-ended work)",
+   "parameterFile": "reusable templates/pattern-deployments/P07.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P07-magentic.md",
+   "starter": "assets/starters/p07_magentic.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P08": {
+   "title": "Supervisor with specialists",
+   "parameterFile": "reusable templates/pattern-deployments/P08.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P08-supervisor.md",
+   "starter": "assets/starters/p08_supervisor.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P09": {
+   "title": "Orchestrator and workers",
+   "parameterFile": "reusable templates/pattern-deployments/P09.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P09-orchestrator-workers.md",
+   "starter": "assets/starters/p09_orchestrator_workers.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P10": {
+   "title": "Planner and executor",
+   "parameterFile": "reusable templates/pattern-deployments/P10.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P10-planner-executor.md",
+   "starter": "assets/starters/p10_planner_executor.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P11": {
+   "title": "Deterministic loop",
+   "parameterFile": "reusable templates/pattern-deployments/P11.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P11-deterministic-loop.md",
+   "starter": "assets/starters/p11_deterministic_loop.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P12": {
+   "title": "Evaluator and optimizer",
+   "parameterFile": "reusable templates/pattern-deployments/P12.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P12-evaluator-optimizer.md",
+   "starter": "assets/starters/p12_evaluator_optimizer.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P13": {
+   "title": "Mixture of agents",
+   "parameterFile": "reusable templates/pattern-deployments/P13.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P13-mixture-of-agents.md",
+   "starter": "assets/starters/p13_mixture_of_agents.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P14": {
+   "title": "Event-driven agent",
+   "parameterFile": "reusable templates/pattern-deployments/P14.json",
+   "runsAs": "function",
+   "settings": {},
+   "modules": {
+    "event-function": []
+   },
+   "page": "references/orchestration/P14-event-driven.md",
+   "starter": "assets/starters/p14_event_function/",
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "coach"
+   ]
+  },
+  "P15": {
+   "title": "Blackboard (shared case file)",
+   "parameterFile": "reusable templates/pattern-deployments/P15.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ],
+    "state": []
+   },
+   "page": "references/orchestration/P15-blackboard.md",
+   "starter": "assets/starters/p15_blackboard.py",
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P16": {
+   "title": "Swarm",
+   "parameterFile": "reusable templates/pattern-deployments/P16.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P16-swarm.md",
+   "starter": "assets/starters/p16_swarm.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P17": {
+   "title": "Human in the loop",
+   "parameterFile": "reusable templates/pattern-deployments/P17.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P17-human-approval.md",
+   "starter": "assets/starters/p17_human_approval.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "P18": {
+   "title": "Adaptive hybrid",
+   "parameterFile": "reusable templates/pattern-deployments/P18.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/orchestration/P18-hybrid.md",
+   "starter": "assets/starters/p18_hybrid.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "K1": {
+   "title": "Knowledge from uploaded files",
+   "parameterFile": "reusable templates/pattern-deployments/K1.json",
+   "runsAs": "portal-agent",
+   "settings": {},
+   "modules": {},
+   "page": "references/knowledge/K1-uploaded-files.md",
+   "starter": "assets/starters/k1_uploaded_files.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "K2": {
+   "title": "RAG with Azure Storage and an Azure AI Search index",
+   "parameterFile": "reusable templates/pattern-deployments/K2.json",
+   "runsAs": "search-index",
+   "settings": {
+    "includeSearch": true
+   },
+   "modules": {
+    "access": [
+     "searchModelAccess",
+     "foundrySearchAccess"
+    ]
+   },
+   "page": "references/knowledge/K2-blob-search-index.md",
+   "starter": "assets/starters/k2_search_index.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "K3": {
+   "title": "RAG with Azure Storage and a knowledge base (agentic retrieval)",
+   "parameterFile": "reusable templates/pattern-deployments/K3.json",
+   "runsAs": "search-index",
+   "settings": {
+    "includeSearch": true
+   },
+   "modules": {
+    "access": [
+     "searchModelAccess"
+    ]
+   },
+   "page": "references/knowledge/K3-blob-knowledge-base.md",
+   "starter": "assets/starters/k3_knowledge_base.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "K4": {
+   "title": "Keep the knowledge current",
+   "parameterFile": "reusable templates/pattern-deployments/K4.json",
+   "runsAs": "search-index",
+   "settings": {
+    "includeSearch": true
+   },
+   "modules": {
+    "access": [
+     "searchModelAccess"
+    ]
+   },
+   "page": "references/knowledge/K4-refresh-and-delete.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "K5": {
+   "title": "Show people only what they may see",
+   "parameterFile": "reusable templates/pattern-deployments/K5.json",
+   "runsAs": "search-index",
+   "settings": {
+    "includeSearch": true
+   },
+   "modules": {
+    "access": [
+     "searchModelAccess"
+    ]
+   },
+   "page": "references/knowledge/K5-document-access.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "M1": {
+   "title": "Conversation memory",
+   "parameterFile": "reusable templates/pattern-deployments/M1.json",
+   "runsAs": "portal-agent",
+   "settings": {},
+   "modules": {},
+   "page": "references/memory/M1-conversation.md",
+   "starter": "assets/starters/m1_conversation.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "M2": {
+   "title": "Long-term memory for each user (preview)",
+   "parameterFile": "reusable templates/pattern-deployments/M2.json",
+   "runsAs": "portal-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "projectModelAccess"
+    ]
+   },
+   "page": "references/memory/M2-user-memory.md",
+   "starter": "assets/starters/m2_user_memory.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "M3": {
+   "title": "Memory for a hosted agent (preview)",
+   "parameterFile": "reusable templates/pattern-deployments/M3.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher",
+     "projectModelAccess"
+    ]
+   },
+   "page": "references/memory/M3-hosted-agent-memory.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "T1": {
+   "title": "See what the agent did, in the portal",
+   "parameterFile": "reusable templates/pattern-deployments/T1.json",
+   "runsAs": "settings-only",
+   "settings": {},
+   "modules": {},
+   "page": "references/tracing/T1-portal-traces.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "T2": {
+   "title": "Trace your own code and workflows",
+   "parameterFile": "reusable templates/pattern-deployments/T2.json",
+   "runsAs": "settings-only",
+   "settings": {},
+   "modules": {},
+   "page": "references/tracing/T2-code-traces.md",
+   "starter": "assets/starters/t2_code_tracing.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "T3": {
+   "title": "Ask questions about agent behavior",
+   "parameterFile": "reusable templates/pattern-deployments/T3.json",
+   "runsAs": "settings-only",
+   "settings": {},
+   "modules": {},
+   "page": "references/tracing/T3-behavior-queries.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "E1": {
+   "title": "Test saved chat histories",
+   "parameterFile": "reusable templates/pattern-deployments/E1.json",
+   "runsAs": "test-run",
+   "settings": {},
+   "modules": {},
+   "page": "references/testing/E1-chat-history.md",
+   "starter": "assets/starters/e1_chat_history.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "E2": {
+   "title": "Test real conversations after release",
+   "parameterFile": "reusable templates/pattern-deployments/E2.json",
+   "runsAs": "test-run",
+   "settings": {},
+   "modules": {
+    "access": [
+     "projectModelAccess",
+     "traceAccess"
+    ]
+   },
+   "page": "references/testing/E2-deployed-conversations.md",
+   "starter": "assets/starters/e1_chat_history.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "E3": {
+   "title": "Test with simulated users",
+   "parameterFile": "reusable templates/pattern-deployments/E3.json",
+   "runsAs": "test-run",
+   "settings": {},
+   "modules": {},
+   "page": "references/testing/E3-simulated-users.md",
+   "starter": "assets/starters/e3_simulate.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "E4": {
+   "title": "Turn real runs into test cases",
+   "parameterFile": "reusable templates/pattern-deployments/E4.json",
+   "runsAs": "test-run",
+   "settings": {},
+   "modules": {
+    "access": [
+     "traceAccess"
+    ]
+   },
+   "page": "references/testing/E4-traces-to-tests.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "E5": {
+   "title": "Release gate: replay chat histories against a new version",
+   "parameterFile": "reusable templates/pattern-deployments/E5.json",
+   "runsAs": "workflow",
+   "settings": {},
+   "modules": {
+    "github-identity": []
+   },
+   "page": "references/testing/E5-release-gate.md",
+   "starter": "assets/starters/e5_replay.py",
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "L1": {
+   "title": "Capture feedback on answers",
+   "parameterFile": "reusable templates/pattern-deployments/L1.json",
+   "runsAs": "settings-only",
+   "settings": {},
+   "modules": {},
+   "page": "references/feedback/L1-capture.md",
+   "starter": "assets/starters/l1_feedback.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "L2": {
+   "title": "Find repeated problems",
+   "parameterFile": "reusable templates/pattern-deployments/L2.json",
+   "runsAs": "test-run",
+   "settings": {},
+   "modules": {
+    "access": [
+     "projectModelAccess",
+     "traceAccess"
+    ]
+   },
+   "page": "references/feedback/L2-find-issues.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "L3": {
+   "title": "Let Foundry draft and test a fix",
+   "parameterFile": "reusable templates/pattern-deployments/L3.json",
+   "runsAs": "test-run",
+   "settings": {},
+   "modules": {},
+   "page": "references/feedback/L3-draft-fix.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "L4": {
+   "title": "Update the agent from feedback, with review",
+   "parameterFile": "reusable templates/pattern-deployments/L4.json",
+   "runsAs": "workflow",
+   "settings": {},
+   "modules": {
+    "access": [
+     "traceAccess"
+    ],
+    "github-identity": []
+   },
+   "page": "references/feedback/L4-reviewed-auto-update.md",
+   "starter": "assets/starters/l4_release.py",
+   "status": "ready",
+   "needs": "needs-module",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "B1": {
+   "title": "Project, model and roles",
+   "parameterFile": "reusable templates/pattern-deployments/B1.json",
+   "runsAs": "settings-only",
+   "settings": {},
+   "modules": {
+    "access": [
+     "projectModelAccess"
+    ]
+   },
+   "page": "references/foundation/B1-project-and-roles.md",
+   "starter": null,
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "B2": {
+   "title": "Build an agent in the portal",
+   "parameterFile": "reusable templates/pattern-deployments/B2.json",
+   "runsAs": "portal-agent",
+   "settings": {},
+   "modules": {},
+   "page": "references/foundation/B2-portal-agent.md",
+   "starter": "assets/starters/p01_single_agent.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "B3": {
+   "title": "Host a multi-agent pattern in Foundry",
+   "parameterFile": "reusable templates/pattern-deployments/B3.json",
+   "runsAs": "hosted-agent",
+   "settings": {},
+   "modules": {
+    "access": [
+     "agentPublisher"
+    ]
+   },
+   "page": "references/foundation/B3-hosted-agent.md",
+   "starter": "assets/starters/host.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "B4": {
+   "title": "Pin the version that people use",
+   "parameterFile": "reusable templates/pattern-deployments/B4.json",
+   "runsAs": "settings-only",
+   "settings": {},
+   "modules": {},
+   "page": "references/foundation/B4-pin-versions.md",
+   "starter": "assets/starters/l4_release.py",
+   "status": "ready",
+   "needs": "roles-only",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  }
+ },
+ "combinations": {
+  "C1": {
+   "name": "Grounded assistant",
+   "patterns": [
+    "P01",
+    "K1",
+    "M1"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C1.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C2": {
+   "name": "Policy and case assistant",
+   "patterns": [
+    "P01",
+    "K2",
+    "K4",
+    "L1"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C2.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C3": {
+   "name": "Case desk",
+   "patterns": [
+    "P04",
+    "P08",
+    "K2",
+    "P17"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C3.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C4": {
+   "name": "Document pipeline",
+   "patterns": [
+    "P14",
+    "P02",
+    "P11",
+    "P17"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C4.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "coach"
+   ]
+  },
+  "C5": {
+   "name": "Evidence review",
+   "patterns": [
+    "P03",
+    "P12",
+    "P15"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C5.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C6": {
+   "name": "Batch check",
+   "patterns": [
+    "P09",
+    "P11"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C6.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C7": {
+   "name": "Planned work",
+   "patterns": [
+    "P10",
+    "P17",
+    "K3"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C7.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C8": {
+   "name": "Personal assistant",
+   "patterns": [
+    "P01",
+    "K2",
+    "M1",
+    "M2"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C8.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  },
+  "C9": {
+   "name": "Improving agent",
+   "patterns": [
+    "E1",
+    "E5",
+    "L1",
+    "L2",
+    "L4"
+   ],
+   "parameterFile": "reusable templates/pattern-deployments/C9.json",
+   "status": "ready",
+   "audiences": [
+    "reference",
+    "learner",
+    "coach"
+   ]
+  }
+ },
+ "templateEvidence": {
+  "compiler": "Bicep CLI version 0.49.2 (b34271ac51)",
+  "policyFingerprint": "0a038a26b73dd6e885a014fa895ed373a10cfdb909c646cf5c7f4e12de669d92",
+  "note": "ready means compiled and allowed by the policy above. proven means a real deployment also passed the page's test."
+ }
+}

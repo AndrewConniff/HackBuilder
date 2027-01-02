@@ -43,6 +43,29 @@ class ApprovalTests(unittest.TestCase):
     def write_evidence(self) -> None:
         (self.root / "scenario-validation.json").write_text(json.dumps(self.evidence), encoding="utf-8")
 
+    def test_only_noncritical_observations_can_remain_pending_at_suitability(self) -> None:
+        pending = {
+            "name": "consoleLogs", "kind": "platform-logs", "status": "pending",
+            "resource": "fixture-environment", "evidence": "Fixture observation; not an actual deployment.",
+            "expectedWait": "Up to 90 minutes", "retryAfterUtc": "2026-12-30T18:00:00Z",
+            "manualValidation": "Query a fresh console marker.", "owner": "az-08-validation",
+            "source": "https://learn.microsoft.com/azure/container-apps/migrate-logs-azure-monitor",
+        }
+        self.evidence["deferredChecks"] = [pending]
+        self.write_evidence()
+        workflow.validate_reference(self.root)
+        self.evidence["checks"]["consoleLogs"] = True
+        self.write_evidence()
+        with self.assertRaisesRegex(ValueError, "must not also be reported"):
+            workflow.validate_reference(self.root)
+        del self.evidence["checks"]["consoleLogs"]
+        for kind in ("rbac-propagation", "identity-replication", "service-readiness",
+                     "grounding-indexing", "dns-propagation"):
+            pending["kind"] = kind
+            self.write_evidence()
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "dependent acceptance"):
+                workflow.validate_reference(self.root)
+
     def approve(self) -> None:
         workflow.snapshot(self.root)
         workflow.record_decision(self.root, "Yes, this working scenario is usable for the hack.", "approved")
@@ -591,16 +614,15 @@ class CustomizationTests(unittest.TestCase):
         agent = (ROOT / ".github" / "agents" / "az-01-conductor.agent.md").read_text(encoding="utf-8")
         self.assertIn("an inactive global interpreter is not evidence", agent)
 
-    def test_private_management_access_is_designed_and_consumed_across_phases(self) -> None:
+    def test_private_management_access_stays_policy_scoped_across_phases(self) -> None:
         skills = ROOT / ".github" / "skills"
         contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
         for requirement in (
             "### Private-workload management access",
-            "public-IP allowlist does not route to a private endpoint",
-            "not automatic network connectivity for the local Copilot worker",
-            "Route metadata alone is not acceptance evidence",
-            "ongoing VM/disk/Bastion/VPN",
-            "absent management path is a design gap",
+            "Do not add management VMs, Bastion, VPNs or other unlisted infrastructure",
+            "report the sourced policy conflict before implementation",
+            "never a learner/coach delivery workaround",
+            "Network reachability does not grant data permissions",
         ):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, contract)
@@ -623,22 +645,21 @@ class CustomizationTests(unittest.TestCase):
         self.assertIn("not a missing Docker/SDK prerequisite", skill)
         self.assertIn("--platform=$BUILDPLATFORM", instructions)
 
-    def test_private_management_requires_human_access_not_only_automation(self) -> None:
+    def test_private_data_does_not_require_local_network_recreation(self) -> None:
         skills = ROOT / ".github" / "skills"
         contract = (skills / "hack-builder-workflow" / "SKILL.md").read_text(encoding="utf-8")
         section = contract.split("### Private-workload management access\n", 1)[1].split("\n### ", 1)[0]
         for requirement in (
-            "human administration is required",
-            "Default to a management VM without a public IP",
-            "equivalent browser/CLI access",
-            "a VM accessible only through Run Command is not a complete human administration path",
-            "browser running inside the private network",
-            "deploying user's own Azure credentials",
-            "Missing or unverified human administration blocks reference completion",
-            "expected outside-network denial never excuses a backend agent-call 403",
+            "Private Blob containers and authenticated data access are not private-network isolation",
+            "actual human administration and automation paths",
+            "preserve separate user and workload identities",
+            "actual execution host after authorized deployment",
+            "Do not reproduce Azure networking, Blob/Key Vault infrastructure or cloud privacy checks locally",
+            "Mark cloud checks deferred, not passed",
         ):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, section)
+        self.assertNotIn("Default to a management VM", section)
         for relative in (
             "az-azure-validate/SKILL.md",
             "az-azure-diagrams/SKILL.md",
@@ -656,11 +677,11 @@ class CustomizationTests(unittest.TestCase):
         text = (skill / "az-azure-validate/SKILL.md").read_text(encoding="utf-8")
         section = text.split("### Private management access acceptance\n", 1)[1].split("\n### ", 1)[0]
         for requirement in (
-            "operator can actually enter the management VM",
-            "browser reaches the private Foundry data-plane",
-            "own Azure credentials, not the VM managed identity",
+            "not an invented management VM/Bastion topology",
+            "operator's documented browser/CLI path",
+            "own Azure credentials, not the workload managed identity",
             "real backend agent calls succeed",
-            "negative case, not a successful private test",
+            "negative case, not a successful allowed-path test",
             "host, principal, endpoint/operation, timestamp, result",
         ):
             with self.subTest(requirement=requirement):
@@ -916,7 +937,8 @@ class CustomizationTests(unittest.TestCase):
             "az-08-validation": ("az-azure-validate", "az-scenario-demonstration"),
         }
         self.assertEqual(
-            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "m365-challenge-builder.agent.md",
+            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "az-10-source-check.agent.md",
+             "m365-challenge-builder.agent.md",
              *(f"{name}.agent.md" for name in specialists)},
             {path.name for path in agents.glob("*.agent.md")},
         )
@@ -1151,9 +1173,10 @@ class CustomizationTests(unittest.TestCase):
         for requirement in (
             "Bicep owns `infra\\`, `azure.yaml`", "Application owns `src\\`",
             "Application returns an `azure.yaml`", "Validation owns demo/evidence",
-            "after architecture and diagrams complete, with disjoint files",
+            "after architecture completes, with disjoint files",
             "The conductor alone calls", "not filesystem sandboxes or authenticated proof",
-            "Successful completion requires nonempty successful checks",
+            'evidence-backed `assessments` with `name`, `status: "passed"` and `summary`',
+            "Do not fabricate shell commands for those assessments",
             "Parent/input fingerprints are held and checked by the helper", "reopen only the affected component",
             "Exactly three normal approval gates", "No routine brief, architecture, challenge or starter approval",
             "Composition requires `hack_workflow.check_approval`", "publication requires `current_packages`",

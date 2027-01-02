@@ -1,0 +1,4843 @@
+{
+ "schemaVersion": 1,
+ "default": "generic-business",
+ "sizes": {
+  "hero": [
+   1600,
+   480
+  ],
+  "card": [
+   640,
+   360
+  ]
+ },
+ "source": "Microsoft Fluent Emoji, https://github.com/microsoft/fluentui-emoji",
+ "licence": "MIT, see assets/LICENSE-fluentui-emoji.txt",
+ "alt": "",
+ "images": {
+  "generic-business": {
+   "name": "Generic business",
+   "group": "generic",
+   "hero": "assets/images/generic-business-hero.webp",
+   "card": "assets/images/generic-business-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "office-building",
+    "briefcase",
+    "bar-chart"
+   ]
+  },
+  "team-small-business": {
+   "name": "Small business",
+   "group": "generic",
+   "hero": "assets/images/team-small-business-hero.webp",
+   "card": "assets/images/team-small-business-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "convenience-store",
+    "laptop",
+    "handshake"
+   ]
+  },
+  "team-customer-service-team": {
+   "name": "Customer service team",
+   "group": "generic",
+   "hero": "assets/images/team-customer-service-team-hero.webp",
+   "card": "assets/images/team-customer-service-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "headphone",
+    "left-speech-bubble",
+    "telephone-receiver"
+   ]
+  },
+  "team-sales-team": {
+   "name": "Sales team",
+   "group": "generic",
+   "hero": "assets/images/team-sales-team-hero.webp",
+   "card": "assets/images/team-sales-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "handshake",
+    "chart-increasing",
+    "calendar"
+   ]
+  },
+  "team-marketing-team": {
+   "name": "Marketing team",
+   "group": "generic",
+   "hero": "assets/images/team-marketing-team-hero.webp",
+   "card": "assets/images/team-marketing-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "megaphone",
+    "light-bulb",
+    "artist-palette"
+   ]
+  },
+  "team-finance-team": {
+   "name": "Finance team",
+   "group": "generic",
+   "hero": "assets/images/team-finance-team-hero.webp",
+   "card": "assets/images/team-finance-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "money-bag",
+    "receipt",
+    "bar-chart"
+   ]
+  },
+  "team-hr-team": {
+   "name": "HR team",
+   "group": "generic",
+   "hero": "assets/images/team-hr-team-hero.webp",
+   "card": "assets/images/team-hr-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "identification-card",
+    "calendar",
+    "handshake"
+   ]
+  },
+  "team-it-team": {
+   "name": "IT team",
+   "group": "generic",
+   "hero": "assets/images/team-it-team-hero.webp",
+   "card": "assets/images/team-it-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "desktop-computer",
+    "gear",
+    "locked-with-key"
+   ]
+  },
+  "team-operations-team": {
+   "name": "Operations team",
+   "group": "generic",
+   "hero": "assets/images/team-operations-team-hero.webp",
+   "card": "assets/images/team-operations-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "gear",
+    "clipboard",
+    "bar-chart"
+   ]
+  },
+  "team-legal-and-compliance-team": {
+   "name": "Legal and compliance team",
+   "group": "generic",
+   "hero": "assets/images/team-legal-and-compliance-team-hero.webp",
+   "card": "assets/images/team-legal-and-compliance-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "balance-scale",
+    "clipboard",
+    "shield"
+   ]
+  },
+  "team-procurement-team": {
+   "name": "Procurement team",
+   "group": "generic",
+   "hero": "assets/images/team-procurement-team-hero.webp",
+   "card": "assets/images/team-procurement-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "magnifying-glass-tilted-left",
+    "handshake"
+   ]
+  },
+  "team-executive-team": {
+   "name": "Executive team",
+   "group": "generic",
+   "hero": "assets/images/team-executive-team-hero.webp",
+   "card": "assets/images/team-executive-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "chart-increasing",
+    "compass"
+   ]
+  },
+  "team-project-team": {
+   "name": "Project team",
+   "group": "generic",
+   "hero": "assets/images/team-project-team-hero.webp",
+   "card": "assets/images/team-project-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pushpin",
+    "calendar",
+    "clipboard"
+   ]
+  },
+  "team-facilities-team": {
+   "name": "Facilities team",
+   "group": "generic",
+   "hero": "assets/images/team-facilities-team-hero.webp",
+   "card": "assets/images/team-facilities-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "office-building",
+    "elevator",
+    "wrench"
+   ]
+  },
+  "team-research-and-development-team": {
+   "name": "Research and development team",
+   "group": "generic",
+   "hero": "assets/images/team-research-and-development-team-hero.webp",
+   "card": "assets/images/team-research-and-development-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "light-bulb",
+    "test-tube",
+    "puzzle-piece"
+   ]
+  },
+  "industry-financial-services": {
+   "name": "Financial Services",
+   "group": "industry",
+   "hero": "assets/images/industry-financial-services-hero.webp",
+   "card": "assets/images/industry-financial-services-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bank",
+    "money-bag",
+    "chart-increasing"
+   ]
+  },
+  "industry-healthcare-life-sciences": {
+   "name": "Healthcare / Life Sciences",
+   "group": "industry",
+   "hero": "assets/images/industry-healthcare-life-sciences-hero.webp",
+   "card": "assets/images/industry-healthcare-life-sciences-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hospital",
+    "stethoscope",
+    "dna"
+   ]
+  },
+  "industry-manufacturing-mobility": {
+   "name": "Manufacturing & Mobility",
+   "group": "industry",
+   "hero": "assets/images/industry-manufacturing-mobility-hero.webp",
+   "card": "assets/images/industry-manufacturing-mobility-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "factory",
+    "gear",
+    "mechanical-arm"
+   ]
+  },
+  "industry-retail-consumer-goods": {
+   "name": "Retail & Consumer Goods",
+   "group": "industry",
+   "hero": "assets/images/industry-retail-consumer-goods-hero.webp",
+   "card": "assets/images/industry-retail-consumer-goods-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "shopping-cart",
+    "shopping-bags",
+    "label"
+   ]
+  },
+  "industry-media-communications": {
+   "name": "Media & Communications",
+   "group": "industry",
+   "hero": "assets/images/industry-media-communications-hero.webp",
+   "card": "assets/images/industry-media-communications-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "satellite-antenna",
+    "television",
+    "clapper-board"
+   ]
+  },
+  "industry-energy-resources": {
+   "name": "Energy & Resources",
+   "group": "industry",
+   "hero": "assets/images/industry-energy-resources-hero.webp",
+   "card": "assets/images/industry-energy-resources-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "high-voltage",
+    "oil-drum",
+    "sun"
+   ]
+  },
+  "industry-government": {
+   "name": "Government",
+   "group": "industry",
+   "hero": "assets/images/industry-government-hero.webp",
+   "card": "assets/images/industry-government-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "classical-building",
+    "balance-scale",
+    "identification-card"
+   ]
+  },
+  "industry-education": {
+   "name": "Education",
+   "group": "industry",
+   "hero": "assets/images/industry-education-hero.webp",
+   "card": "assets/images/industry-education-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "graduation-cap",
+    "books",
+    "school"
+   ]
+  },
+  "industry-professional-business-services": {
+   "name": "Professional & Business Services",
+   "group": "industry",
+   "hero": "assets/images/industry-professional-business-services-hero.webp",
+   "card": "assets/images/industry-professional-business-services-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "clipboard",
+    "bar-chart"
+   ]
+  },
+  "industry-hospitality-travel": {
+   "name": "Hospitality & Travel",
+   "group": "industry",
+   "hero": "assets/images/industry-hospitality-travel-hero.webp",
+   "card": "assets/images/industry-hospitality-travel-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "airplane",
+    "hotel",
+    "luggage"
+   ]
+  },
+  "industry-nonprofit": {
+   "name": "Nonprofit",
+   "group": "industry",
+   "hero": "assets/images/industry-nonprofit-hero.webp",
+   "card": "assets/images/industry-nonprofit-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "globe-with-meridians",
+    "heart-with-ribbon",
+    "seedling"
+   ]
+  },
+  "sector-banking": {
+   "name": "Banking",
+   "group": "sector",
+   "hero": "assets/images/sector-banking-hero.webp",
+   "card": "assets/images/sector-banking-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bank",
+    "credit-card",
+    "locked-with-key"
+   ]
+  },
+  "sector-capital-markets": {
+   "name": "Capital Markets",
+   "group": "sector",
+   "hero": "assets/images/sector-capital-markets-hero.webp",
+   "card": "assets/images/sector-capital-markets-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "chart-increasing",
+    "money-bag",
+    "laptop"
+   ]
+  },
+  "sector-insurance": {
+   "name": "Insurance",
+   "group": "sector",
+   "hero": "assets/images/sector-insurance-hero.webp",
+   "card": "assets/images/sector-insurance-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "umbrella",
+    "clipboard",
+    "house-with-garden"
+   ]
+  },
+  "sector-health-provider": {
+   "name": "Health Provider",
+   "group": "sector",
+   "hero": "assets/images/sector-health-provider-hero.webp",
+   "card": "assets/images/sector-health-provider-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hospital",
+    "stethoscope",
+    "calendar"
+   ]
+  },
+  "sector-health-payor": {
+   "name": "Health Payor",
+   "group": "sector",
+   "hero": "assets/images/sector-health-payor-hero.webp",
+   "card": "assets/images/sector-health-payor-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "medical-symbol",
+    "clipboard",
+    "identification-card"
+   ]
+  },
+  "sector-pharma-life-sciences": {
+   "name": "Pharma & Life Sciences",
+   "group": "sector",
+   "hero": "assets/images/sector-pharma-life-sciences-hero.webp",
+   "card": "assets/images/sector-pharma-life-sciences-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pill",
+    "microscope",
+    "dna"
+   ]
+  },
+  "sector-discrete-manufacturing": {
+   "name": "Discrete Manufacturing",
+   "group": "sector",
+   "hero": "assets/images/sector-discrete-manufacturing-hero.webp",
+   "card": "assets/images/sector-discrete-manufacturing-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "mechanical-arm",
+    "gear",
+    "wrench"
+   ]
+  },
+  "sector-process-manufacturing": {
+   "name": "Process Manufacturing",
+   "group": "sector",
+   "hero": "assets/images/sector-process-manufacturing-hero.webp",
+   "card": "assets/images/sector-process-manufacturing-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "factory",
+    "thermometer",
+    "package"
+   ]
+  },
+  "sector-automotive": {
+   "name": "Automotive",
+   "group": "sector",
+   "hero": "assets/images/sector-automotive-hero.webp",
+   "card": "assets/images/sector-automotive-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "wrench",
+    "gear"
+   ]
+  },
+  "sector-aerospace": {
+   "name": "Aerospace",
+   "group": "sector",
+   "hero": "assets/images/sector-aerospace-hero.webp",
+   "card": "assets/images/sector-aerospace-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "rocket",
+    "satellite",
+    "wrench"
+   ]
+  },
+  "sector-retail": {
+   "name": "Retail",
+   "group": "sector",
+   "hero": "assets/images/sector-retail-hero.webp",
+   "card": "assets/images/sector-retail-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "shopping-cart",
+    "shopping-bags",
+    "credit-card"
+   ]
+  },
+  "sector-consumer-goods": {
+   "name": "Consumer Goods",
+   "group": "sector",
+   "hero": "assets/images/sector-consumer-goods-hero.webp",
+   "card": "assets/images/sector-consumer-goods-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "lotion-bottle",
+    "label",
+    "package"
+   ]
+  },
+  "sector-distribution": {
+   "name": "Distribution",
+   "group": "sector",
+   "hero": "assets/images/sector-distribution-hero.webp",
+   "card": "assets/images/sector-distribution-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "delivery-truck",
+    "clipboard"
+   ]
+  },
+  "sector-telecommunications": {
+   "name": "Telecommunications",
+   "group": "sector",
+   "hero": "assets/images/sector-telecommunications-hero.webp",
+   "card": "assets/images/sector-telecommunications-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "satellite-antenna",
+    "mobile-phone",
+    "globe-with-meridians"
+   ]
+  },
+  "sector-media-entertainment": {
+   "name": "Media & Entertainment",
+   "group": "sector",
+   "hero": "assets/images/sector-media-entertainment-hero.webp",
+   "card": "assets/images/sector-media-entertainment-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "clapper-board",
+    "television",
+    "microphone"
+   ]
+  },
+  "sector-gaming": {
+   "name": "Gaming",
+   "group": "sector",
+   "hero": "assets/images/sector-gaming-hero.webp",
+   "card": "assets/images/sector-gaming-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "video-game",
+    "joystick",
+    "alien-monster"
+   ]
+  },
+  "sector-power-utilities": {
+   "name": "Power & Utilities",
+   "group": "sector",
+   "hero": "assets/images/sector-power-utilities-hero.webp",
+   "card": "assets/images/sector-power-utilities-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "high-voltage",
+    "electric-plug",
+    "light-bulb"
+   ]
+  },
+  "sector-oil-gas": {
+   "name": "Oil & Gas",
+   "group": "sector",
+   "hero": "assets/images/sector-oil-gas-hero.webp",
+   "card": "assets/images/sector-oil-gas-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "oil-drum",
+    "fuel-pump",
+    "wrench"
+   ]
+  },
+  "sector-mining": {
+   "name": "Mining",
+   "group": "sector",
+   "hero": "assets/images/sector-mining-hero.webp",
+   "card": "assets/images/sector-mining-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pick",
+    "rescue-workers-helmet",
+    "delivery-truck"
+   ]
+  },
+  "sector-chemicals": {
+   "name": "Chemicals",
+   "group": "sector",
+   "hero": "assets/images/sector-chemicals-hero.webp",
+   "card": "assets/images/sector-chemicals-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "alembic",
+    "test-tube",
+    "factory"
+   ]
+  },
+  "sector-national-federal": {
+   "name": "National / Federal",
+   "group": "sector",
+   "hero": "assets/images/sector-national-federal-hero.webp",
+   "card": "assets/images/sector-national-federal-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "classical-building",
+    "passport-control",
+    "clipboard"
+   ]
+  },
+  "sector-state-local": {
+   "name": "State & Local",
+   "group": "sector",
+   "hero": "assets/images/sector-state-local-hero.webp",
+   "card": "assets/images/sector-state-local-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "cityscape",
+    "classical-building",
+    "mobile-phone"
+   ]
+  },
+  "sector-defense-intelligence": {
+   "name": "Defense & Intelligence",
+   "group": "sector",
+   "hero": "assets/images/sector-defense-intelligence-hero.webp",
+   "card": "assets/images/sector-defense-intelligence-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "shield",
+    "satellite",
+    "compass"
+   ]
+  },
+  "sector-public-safety": {
+   "name": "Public Safety",
+   "group": "sector",
+   "hero": "assets/images/sector-public-safety-hero.webp",
+   "card": "assets/images/sector-public-safety-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "fire-engine",
+    "ambulance",
+    "rescue-workers-helmet"
+   ]
+  },
+  "sector-k-12": {
+   "name": "K-12",
+   "group": "sector",
+   "hero": "assets/images/sector-k-12-hero.webp",
+   "card": "assets/images/sector-k-12-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "school",
+    "backpack",
+    "pencil"
+   ]
+  },
+  "sector-higher-education": {
+   "name": "Higher Education",
+   "group": "sector",
+   "hero": "assets/images/sector-higher-education-hero.webp",
+   "card": "assets/images/sector-higher-education-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "graduation-cap",
+    "books",
+    "laptop"
+   ]
+  },
+  "sector-research": {
+   "name": "Research",
+   "group": "sector",
+   "hero": "assets/images/sector-research-hero.webp",
+   "card": "assets/images/sector-research-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "microscope",
+    "telescope",
+    "test-tube"
+   ]
+  },
+  "sector-consulting": {
+   "name": "Consulting",
+   "group": "sector",
+   "hero": "assets/images/sector-consulting-hero.webp",
+   "card": "assets/images/sector-consulting-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "bar-chart",
+    "light-bulb"
+   ]
+  },
+  "sector-legal": {
+   "name": "Legal",
+   "group": "sector",
+   "hero": "assets/images/sector-legal-hero.webp",
+   "card": "assets/images/sector-legal-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "balance-scale",
+    "scroll",
+    "briefcase"
+   ]
+  },
+  "sector-accounting": {
+   "name": "Accounting",
+   "group": "sector",
+   "hero": "assets/images/sector-accounting-hero.webp",
+   "card": "assets/images/sector-accounting-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "abacus",
+    "receipt",
+    "bar-chart"
+   ]
+  },
+  "sector-it-services": {
+   "name": "IT Services",
+   "group": "sector",
+   "hero": "assets/images/sector-it-services-hero.webp",
+   "card": "assets/images/sector-it-services-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "desktop-computer",
+    "gear",
+    "locked-with-key"
+   ]
+  },
+  "sector-hotels": {
+   "name": "Hotels",
+   "group": "sector",
+   "hero": "assets/images/sector-hotels-hero.webp",
+   "card": "assets/images/sector-hotels-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hotel",
+    "bellhop-bell",
+    "bed"
+   ]
+  },
+  "sector-airlines": {
+   "name": "Airlines",
+   "group": "sector",
+   "hero": "assets/images/sector-airlines-hero.webp",
+   "card": "assets/images/sector-airlines-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "airplane-departure",
+    "luggage",
+    "passport-control"
+   ]
+  },
+  "sector-travel-transportation": {
+   "name": "Travel & Transportation",
+   "group": "sector",
+   "hero": "assets/images/sector-travel-transportation-hero.webp",
+   "card": "assets/images/sector-travel-transportation-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "high-speed-train",
+    "bus",
+    "world-map"
+   ]
+  },
+  "sector-nonprofit-ngo": {
+   "name": "Nonprofit / NGO",
+   "group": "sector",
+   "hero": "assets/images/sector-nonprofit-ngo-hero.webp",
+   "card": "assets/images/sector-nonprofit-ngo-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "globe-with-meridians",
+    "heart-with-ribbon",
+    "seedling"
+   ]
+  },
+  "type-retail-bank": {
+   "name": "Retail bank",
+   "group": "business-type",
+   "hero": "assets/images/type-retail-bank-hero.webp",
+   "card": "assets/images/type-retail-bank-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bank",
+    "credit-card",
+    "key"
+   ]
+  },
+  "type-credit-union": {
+   "name": "Credit union",
+   "group": "business-type",
+   "hero": "assets/images/type-credit-union-hero.webp",
+   "card": "assets/images/type-credit-union-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bank",
+    "coin",
+    "handshake"
+   ]
+  },
+  "type-mortgage-lender": {
+   "name": "Mortgage lender",
+   "group": "business-type",
+   "hero": "assets/images/type-mortgage-lender-hero.webp",
+   "card": "assets/images/type-mortgage-lender-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "house-with-garden",
+    "key",
+    "scroll"
+   ]
+  },
+  "type-payments-company": {
+   "name": "Payments company",
+   "group": "business-type",
+   "hero": "assets/images/type-payments-company-hero.webp",
+   "card": "assets/images/type-payments-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "credit-card",
+    "mobile-phone",
+    "locked-with-key"
+   ]
+  },
+  "type-microfinance-lender": {
+   "name": "Microfinance lender",
+   "group": "business-type",
+   "hero": "assets/images/type-microfinance-lender-hero.webp",
+   "card": "assets/images/type-microfinance-lender-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "coin",
+    "seedling",
+    "clipboard"
+   ]
+  },
+  "type-asset-manager": {
+   "name": "Asset manager",
+   "group": "business-type",
+   "hero": "assets/images/type-asset-manager-hero.webp",
+   "card": "assets/images/type-asset-manager-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "chart-increasing",
+    "briefcase",
+    "laptop"
+   ]
+  },
+  "type-stock-broker": {
+   "name": "Stock broker",
+   "group": "business-type",
+   "hero": "assets/images/type-stock-broker-hero.webp",
+   "card": "assets/images/type-stock-broker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "chart-increasing",
+    "bell",
+    "desktop-computer"
+   ]
+  },
+  "type-private-equity-firm": {
+   "name": "Private equity firm",
+   "group": "business-type",
+   "hero": "assets/images/type-private-equity-firm-hero.webp",
+   "card": "assets/images/type-private-equity-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "magnifying-glass-tilted-right",
+    "chart-increasing"
+   ]
+  },
+  "type-financial-advice-firm": {
+   "name": "Financial advice firm",
+   "group": "business-type",
+   "hero": "assets/images/type-financial-advice-firm-hero.webp",
+   "card": "assets/images/type-financial-advice-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "money-bag",
+    "calendar",
+    "clipboard"
+   ]
+  },
+  "type-property-insurer": {
+   "name": "Property insurer",
+   "group": "business-type",
+   "hero": "assets/images/type-property-insurer-hero.webp",
+   "card": "assets/images/type-property-insurer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "umbrella",
+    "house-with-garden",
+    "camera"
+   ]
+  },
+  "type-car-insurer": {
+   "name": "Car insurer",
+   "group": "business-type",
+   "hero": "assets/images/type-car-insurer-hero.webp",
+   "card": "assets/images/type-car-insurer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "umbrella",
+    "clipboard"
+   ]
+  },
+  "type-insurance-broker": {
+   "name": "Insurance broker",
+   "group": "business-type",
+   "hero": "assets/images/type-insurance-broker-hero.webp",
+   "card": "assets/images/type-insurance-broker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "umbrella",
+    "briefcase",
+    "handshake"
+   ]
+  },
+  "type-travel-insurer": {
+   "name": "Travel insurer",
+   "group": "business-type",
+   "hero": "assets/images/type-travel-insurer-hero.webp",
+   "card": "assets/images/type-travel-insurer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "umbrella",
+    "airplane",
+    "luggage"
+   ]
+  },
+  "type-hospital": {
+   "name": "Hospital",
+   "group": "business-type",
+   "hero": "assets/images/type-hospital-hero.webp",
+   "card": "assets/images/type-hospital-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hospital",
+    "bed",
+    "stethoscope"
+   ]
+  },
+  "type-doctor-s-office": {
+   "name": "Doctor's office",
+   "group": "business-type",
+   "hero": "assets/images/type-doctor-s-office-hero.webp",
+   "card": "assets/images/type-doctor-s-office-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "stethoscope",
+    "calendar",
+    "clipboard"
+   ]
+  },
+  "type-dental-practice": {
+   "name": "Dental practice",
+   "group": "business-type",
+   "hero": "assets/images/type-dental-practice-hero.webp",
+   "card": "assets/images/type-dental-practice-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "tooth",
+    "toothbrush",
+    "calendar"
+   ]
+  },
+  "type-eye-clinic": {
+   "name": "Eye clinic",
+   "group": "business-type",
+   "hero": "assets/images/type-eye-clinic-hero.webp",
+   "card": "assets/images/type-eye-clinic-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "glasses",
+    "eye",
+    "calendar"
+   ]
+  },
+  "type-physiotherapy-practice": {
+   "name": "Physiotherapy practice",
+   "group": "business-type",
+   "hero": "assets/images/type-physiotherapy-practice-hero.webp",
+   "card": "assets/images/type-physiotherapy-practice-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "mechanical-leg",
+    "calendar",
+    "clipboard"
+   ]
+  },
+  "type-nursing-home": {
+   "name": "Nursing home",
+   "group": "business-type",
+   "hero": "assets/images/type-nursing-home-hero.webp",
+   "card": "assets/images/type-nursing-home-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "house-with-garden",
+    "manual-wheelchair",
+    "heart-with-ribbon"
+   ]
+  },
+  "type-home-care-service": {
+   "name": "Home care service",
+   "group": "business-type",
+   "hero": "assets/images/type-home-care-service-hero.webp",
+   "card": "assets/images/type-home-care-service-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "house",
+    "automobile",
+    "stethoscope"
+   ]
+  },
+  "type-medical-laboratory": {
+   "name": "Medical laboratory",
+   "group": "business-type",
+   "hero": "assets/images/type-medical-laboratory-hero.webp",
+   "card": "assets/images/type-medical-laboratory-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "microscope",
+    "test-tube",
+    "droplet"
+   ]
+  },
+  "type-mental-health-service": {
+   "name": "Mental health service",
+   "group": "business-type",
+   "hero": "assets/images/type-mental-health-service-hero.webp",
+   "card": "assets/images/type-mental-health-service-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "potted-plant",
+    "left-speech-bubble",
+    "calendar"
+   ]
+  },
+  "type-ambulance-service": {
+   "name": "Ambulance service",
+   "group": "business-type",
+   "hero": "assets/images/type-ambulance-service-hero.webp",
+   "card": "assets/images/type-ambulance-service-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ambulance",
+    "medical-symbol",
+    "world-map"
+   ]
+  },
+  "type-pharmacy": {
+   "name": "Pharmacy",
+   "group": "business-type",
+   "hero": "assets/images/type-pharmacy-hero.webp",
+   "card": "assets/images/type-pharmacy-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pill",
+    "clipboard",
+    "shopping-bags"
+   ]
+  },
+  "type-veterinary-clinic": {
+   "name": "Veterinary clinic",
+   "group": "business-type",
+   "hero": "assets/images/type-veterinary-clinic-hero.webp",
+   "card": "assets/images/type-veterinary-clinic-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "paw-prints",
+    "stethoscope",
+    "dog"
+   ]
+  },
+  "type-health-insurer": {
+   "name": "Health insurer",
+   "group": "business-type",
+   "hero": "assets/images/type-health-insurer-hero.webp",
+   "card": "assets/images/type-health-insurer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "medical-symbol",
+    "identification-card",
+    "umbrella"
+   ]
+  },
+  "type-benefits-administrator": {
+   "name": "Benefits administrator",
+   "group": "business-type",
+   "hero": "assets/images/type-benefits-administrator-hero.webp",
+   "card": "assets/images/type-benefits-administrator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "clipboard",
+    "identification-card",
+    "money-bag"
+   ]
+  },
+  "type-drug-maker": {
+   "name": "Drug maker",
+   "group": "business-type",
+   "hero": "assets/images/type-drug-maker-hero.webp",
+   "card": "assets/images/type-drug-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pill",
+    "factory",
+    "microscope"
+   ]
+  },
+  "type-biotech-company": {
+   "name": "Biotech company",
+   "group": "business-type",
+   "hero": "assets/images/type-biotech-company-hero.webp",
+   "card": "assets/images/type-biotech-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "dna",
+    "petri-dish",
+    "microscope"
+   ]
+  },
+  "type-medical-device-maker": {
+   "name": "Medical device maker",
+   "group": "business-type",
+   "hero": "assets/images/type-medical-device-maker-hero.webp",
+   "card": "assets/images/type-medical-device-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "mechanical-leg",
+    "stethoscope",
+    "gear"
+   ]
+  },
+  "type-clinical-research-organization": {
+   "name": "Clinical research organization",
+   "group": "business-type",
+   "hero": "assets/images/type-clinical-research-organization-hero.webp",
+   "card": "assets/images/type-clinical-research-organization-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "clipboard",
+    "test-tube",
+    "calendar"
+   ]
+  },
+  "type-machine-builder": {
+   "name": "Machine builder",
+   "group": "business-type",
+   "hero": "assets/images/type-machine-builder-hero.webp",
+   "card": "assets/images/type-machine-builder-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "gear",
+    "mechanical-arm",
+    "wrench"
+   ]
+  },
+  "type-electronics-maker": {
+   "name": "Electronics maker",
+   "group": "business-type",
+   "hero": "assets/images/type-electronics-maker-hero.webp",
+   "card": "assets/images/type-electronics-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "battery",
+    "magnet"
+   ]
+  },
+  "type-furniture-maker": {
+   "name": "Furniture maker",
+   "group": "business-type",
+   "hero": "assets/images/type-furniture-maker-hero.webp",
+   "card": "assets/images/type-furniture-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "chair",
+    "hammer-and-wrench",
+    "wood"
+   ]
+  },
+  "type-metal-workshop": {
+   "name": "Metal workshop",
+   "group": "business-type",
+   "hero": "assets/images/type-metal-workshop-hero.webp",
+   "card": "assets/images/type-metal-workshop-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "nut-and-bolt",
+    "hammer-and-pick",
+    "gear"
+   ]
+  },
+  "type-tool-maker": {
+   "name": "Tool maker",
+   "group": "business-type",
+   "hero": "assets/images/type-tool-maker-hero.webp",
+   "card": "assets/images/type-tool-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "toolbox",
+    "screwdriver",
+    "hammer"
+   ]
+  },
+  "type-shipyard": {
+   "name": "Shipyard",
+   "group": "business-type",
+   "hero": "assets/images/type-shipyard-hero.webp",
+   "card": "assets/images/type-shipyard-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ship",
+    "anchor",
+    "wrench"
+   ]
+  },
+  "type-3d-printing-service": {
+   "name": "3D printing service",
+   "group": "business-type",
+   "hero": "assets/images/type-3d-printing-service-hero.webp",
+   "card": "assets/images/type-3d-printing-service-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "printer",
+    "gear",
+    "package"
+   ]
+  },
+  "type-food-producer": {
+   "name": "Food producer",
+   "group": "business-type",
+   "hero": "assets/images/type-food-producer-hero.webp",
+   "card": "assets/images/type-food-producer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "canned-food",
+    "factory",
+    "thermometer"
+   ]
+  },
+  "type-brewery": {
+   "name": "Brewery",
+   "group": "business-type",
+   "hero": "assets/images/type-brewery-hero.webp",
+   "card": "assets/images/type-brewery-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "beer-mug",
+    "sheaf-of-rice",
+    "thermometer"
+   ]
+  },
+  "type-winery": {
+   "name": "Winery",
+   "group": "business-type",
+   "hero": "assets/images/type-winery-hero.webp",
+   "card": "assets/images/type-winery-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "wine-glass",
+    "grapes",
+    "calendar"
+   ]
+  },
+  "type-dairy": {
+   "name": "Dairy",
+   "group": "business-type",
+   "hero": "assets/images/type-dairy-hero.webp",
+   "card": "assets/images/type-dairy-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "cheese-wedge",
+    "glass-of-milk",
+    "cow"
+   ]
+  },
+  "type-beverage-company": {
+   "name": "Beverage company",
+   "group": "business-type",
+   "hero": "assets/images/type-beverage-company-hero.webp",
+   "card": "assets/images/type-beverage-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "beverage-box",
+    "factory",
+    "bar-chart"
+   ]
+  },
+  "type-paper-mill": {
+   "name": "Paper mill",
+   "group": "business-type",
+   "hero": "assets/images/type-paper-mill-hero.webp",
+   "card": "assets/images/type-paper-mill-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "roll-of-paper",
+    "package",
+    "factory"
+   ]
+  },
+  "type-steel-mill": {
+   "name": "Steel mill",
+   "group": "business-type",
+   "hero": "assets/images/type-steel-mill-hero.webp",
+   "card": "assets/images/type-steel-mill-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "factory",
+    "fire",
+    "gear"
+   ]
+  },
+  "type-textile-mill": {
+   "name": "Textile mill",
+   "group": "business-type",
+   "hero": "assets/images/type-textile-mill-hero.webp",
+   "card": "assets/images/type-textile-mill-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "thread",
+    "yarn",
+    "t-shirt"
+   ]
+  },
+  "type-car-maker": {
+   "name": "Car maker",
+   "group": "business-type",
+   "hero": "assets/images/type-car-maker-hero.webp",
+   "card": "assets/images/type-car-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "mechanical-arm",
+    "gear"
+   ]
+  },
+  "type-car-dealership": {
+   "name": "Car dealership",
+   "group": "business-type",
+   "hero": "assets/images/type-car-dealership-hero.webp",
+   "card": "assets/images/type-car-dealership-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "key",
+    "handshake"
+   ]
+  },
+  "type-auto-repair-shop": {
+   "name": "Auto repair shop",
+   "group": "business-type",
+   "hero": "assets/images/type-auto-repair-shop-hero.webp",
+   "card": "assets/images/type-auto-repair-shop-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "wrench",
+    "toolbox"
+   ]
+  },
+  "type-auto-parts-supplier": {
+   "name": "Auto parts supplier",
+   "group": "business-type",
+   "hero": "assets/images/type-auto-parts-supplier-hero.webp",
+   "card": "assets/images/type-auto-parts-supplier-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "wheel",
+    "nut-and-bolt",
+    "package"
+   ]
+  },
+  "type-motorcycle-dealer": {
+   "name": "Motorcycle dealer",
+   "group": "business-type",
+   "hero": "assets/images/type-motorcycle-dealer-hero.webp",
+   "card": "assets/images/type-motorcycle-dealer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "motorcycle",
+    "wrench",
+    "key"
+   ]
+  },
+  "type-electric-vehicle-charging-operator": {
+   "name": "Electric vehicle charging operator",
+   "group": "business-type",
+   "hero": "assets/images/type-electric-vehicle-charging-operator-hero.webp",
+   "card": "assets/images/type-electric-vehicle-charging-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "electric-plug",
+    "automobile",
+    "battery"
+   ]
+  },
+  "type-fleet-operator": {
+   "name": "Fleet operator",
+   "group": "business-type",
+   "hero": "assets/images/type-fleet-operator-hero.webp",
+   "card": "assets/images/type-fleet-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "delivery-truck",
+    "wrench",
+    "calendar"
+   ]
+  },
+  "type-aircraft-maintenance-company": {
+   "name": "Aircraft maintenance company",
+   "group": "business-type",
+   "hero": "assets/images/type-aircraft-maintenance-company-hero.webp",
+   "card": "assets/images/type-aircraft-maintenance-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "airplane",
+    "wrench",
+    "toolbox"
+   ]
+  },
+  "type-space-company": {
+   "name": "Space company",
+   "group": "business-type",
+   "hero": "assets/images/type-space-company-hero.webp",
+   "card": "assets/images/type-space-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "rocket",
+    "satellite",
+    "ringed-planet"
+   ]
+  },
+  "type-drone-operator": {
+   "name": "Drone operator",
+   "group": "business-type",
+   "hero": "assets/images/type-drone-operator-hero.webp",
+   "card": "assets/images/type-drone-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "helicopter",
+    "camera",
+    "world-map"
+   ]
+  },
+  "type-supermarket": {
+   "name": "Supermarket",
+   "group": "business-type",
+   "hero": "assets/images/type-supermarket-hero.webp",
+   "card": "assets/images/type-supermarket-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "shopping-cart",
+    "red-apple",
+    "bread"
+   ]
+  },
+  "type-clothing-store": {
+   "name": "Clothing store",
+   "group": "business-type",
+   "hero": "assets/images/type-clothing-store-hero.webp",
+   "card": "assets/images/type-clothing-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "t-shirt",
+    "dress",
+    "shopping-bags"
+   ]
+  },
+  "type-electronics-store": {
+   "name": "Electronics store",
+   "group": "business-type",
+   "hero": "assets/images/type-electronics-store-hero.webp",
+   "card": "assets/images/type-electronics-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "headphone",
+    "shopping-bags"
+   ]
+  },
+  "type-online-shop": {
+   "name": "Online shop",
+   "group": "business-type",
+   "hero": "assets/images/type-online-shop-hero.webp",
+   "card": "assets/images/type-online-shop-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "shopping-cart",
+    "package"
+   ]
+  },
+  "type-furniture-store": {
+   "name": "Furniture store",
+   "group": "business-type",
+   "hero": "assets/images/type-furniture-store-hero.webp",
+   "card": "assets/images/type-furniture-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "couch-and-lamp",
+    "bed",
+    "shopping-cart"
+   ]
+  },
+  "type-hardware-store": {
+   "name": "Hardware store",
+   "group": "business-type",
+   "hero": "assets/images/type-hardware-store-hero.webp",
+   "card": "assets/images/type-hardware-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hammer-and-wrench",
+    "toolbox",
+    "shopping-cart"
+   ]
+  },
+  "type-bookstore": {
+   "name": "Bookstore",
+   "group": "business-type",
+   "hero": "assets/images/type-bookstore-hero.webp",
+   "card": "assets/images/type-bookstore-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "books",
+    "bookmark",
+    "shopping-bags"
+   ]
+  },
+  "type-jewelry-store": {
+   "name": "Jewelry store",
+   "group": "business-type",
+   "hero": "assets/images/type-jewelry-store-hero.webp",
+   "card": "assets/images/type-jewelry-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ring",
+    "gem-stone",
+    "watch"
+   ]
+  },
+  "type-toy-store": {
+   "name": "Toy store",
+   "group": "business-type",
+   "hero": "assets/images/type-toy-store-hero.webp",
+   "card": "assets/images/type-toy-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "teddy-bear",
+    "puzzle-piece",
+    "shopping-bags"
+   ]
+  },
+  "type-sporting-goods-store": {
+   "name": "Sporting goods store",
+   "group": "business-type",
+   "hero": "assets/images/type-sporting-goods-store-hero.webp",
+   "card": "assets/images/type-sporting-goods-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bicycle",
+    "soccer-ball",
+    "running-shoe"
+   ]
+  },
+  "type-flower-shop": {
+   "name": "Flower shop",
+   "group": "business-type",
+   "hero": "assets/images/type-flower-shop-hero.webp",
+   "card": "assets/images/type-flower-shop-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bouquet",
+    "potted-plant",
+    "sunflower"
+   ]
+  },
+  "type-pet-store": {
+   "name": "Pet store",
+   "group": "business-type",
+   "hero": "assets/images/type-pet-store-hero.webp",
+   "card": "assets/images/type-pet-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "dog",
+    "bone",
+    "shopping-bags"
+   ]
+  },
+  "type-convenience-store": {
+   "name": "Convenience store",
+   "group": "business-type",
+   "hero": "assets/images/type-convenience-store-hero.webp",
+   "card": "assets/images/type-convenience-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "convenience-store",
+    "beverage-box",
+    "fuel-pump"
+   ]
+  },
+  "type-department-store": {
+   "name": "Department store",
+   "group": "business-type",
+   "hero": "assets/images/type-department-store-hero.webp",
+   "card": "assets/images/type-department-store-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "department-store",
+    "shopping-bags",
+    "wrapped-gift"
+   ]
+  },
+  "type-gift-shop": {
+   "name": "Gift shop",
+   "group": "business-type",
+   "hero": "assets/images/type-gift-shop-hero.webp",
+   "card": "assets/images/type-gift-shop-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "wrapped-gift",
+    "ribbon",
+    "shopping-bags"
+   ]
+  },
+  "type-restaurant": {
+   "name": "Restaurant",
+   "group": "business-type",
+   "hero": "assets/images/type-restaurant-hero.webp",
+   "card": "assets/images/type-restaurant-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "fork-and-knife-with-plate",
+    "pot-of-food",
+    "calendar"
+   ]
+  },
+  "type-fast-food-chain": {
+   "name": "Fast food chain",
+   "group": "business-type",
+   "hero": "assets/images/type-fast-food-chain-hero.webp",
+   "card": "assets/images/type-fast-food-chain-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hamburger",
+    "french-fries",
+    "cup-with-straw"
+   ]
+  },
+  "type-cafe": {
+   "name": "Cafe",
+   "group": "business-type",
+   "hero": "assets/images/type-cafe-hero.webp",
+   "card": "assets/images/type-cafe-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hot-beverage",
+    "croissant",
+    "cookie"
+   ]
+  },
+  "type-bakery": {
+   "name": "Bakery",
+   "group": "business-type",
+   "hero": "assets/images/type-bakery-hero.webp",
+   "card": "assets/images/type-bakery-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bread",
+    "birthday-cake",
+    "cookie"
+   ]
+  },
+  "type-catering-company": {
+   "name": "Catering company",
+   "group": "business-type",
+   "hero": "assets/images/type-catering-company-hero.webp",
+   "card": "assets/images/type-catering-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pot-of-food",
+    "cooking",
+    "calendar"
+   ]
+  },
+  "type-food-delivery-service": {
+   "name": "Food delivery service",
+   "group": "business-type",
+   "hero": "assets/images/type-food-delivery-service-hero.webp",
+   "card": "assets/images/type-food-delivery-service-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "motor-scooter",
+    "takeout-box",
+    "mobile-phone"
+   ]
+  },
+  "type-cosmetics-brand": {
+   "name": "Cosmetics brand",
+   "group": "business-type",
+   "hero": "assets/images/type-cosmetics-brand-hero.webp",
+   "card": "assets/images/type-cosmetics-brand-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "lipstick",
+    "lotion-bottle",
+    "mirror"
+   ]
+  },
+  "type-household-products-brand": {
+   "name": "Household products brand",
+   "group": "business-type",
+   "hero": "assets/images/type-household-products-brand-hero.webp",
+   "card": "assets/images/type-household-products-brand-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "soap",
+    "sponge",
+    "package"
+   ]
+  },
+  "type-fashion-brand": {
+   "name": "Fashion brand",
+   "group": "business-type",
+   "hero": "assets/images/type-fashion-brand-hero.webp",
+   "card": "assets/images/type-fashion-brand-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "dress",
+    "thread",
+    "handbag"
+   ]
+  },
+  "type-toy-brand": {
+   "name": "Toy brand",
+   "group": "business-type",
+   "hero": "assets/images/type-toy-brand-hero.webp",
+   "card": "assets/images/type-toy-brand-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "teddy-bear",
+    "kite",
+    "package"
+   ]
+  },
+  "type-sports-brand": {
+   "name": "Sports brand",
+   "group": "business-type",
+   "hero": "assets/images/type-sports-brand-hero.webp",
+   "card": "assets/images/type-sports-brand-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "running-shoe",
+    "soccer-ball",
+    "trophy"
+   ]
+  },
+  "type-packaged-snacks-brand": {
+   "name": "Packaged snacks brand",
+   "group": "business-type",
+   "hero": "assets/images/type-packaged-snacks-brand-hero.webp",
+   "card": "assets/images/type-packaged-snacks-brand-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "chocolate-bar",
+    "candy",
+    "package"
+   ]
+  },
+  "type-wholesaler": {
+   "name": "Wholesaler",
+   "group": "business-type",
+   "hero": "assets/images/type-wholesaler-hero.webp",
+   "card": "assets/images/type-wholesaler-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "clipboard",
+    "delivery-truck"
+   ]
+  },
+  "type-warehouse-operator": {
+   "name": "Warehouse operator",
+   "group": "business-type",
+   "hero": "assets/images/type-warehouse-operator-hero.webp",
+   "card": "assets/images/type-warehouse-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "department-store",
+    "pushpin"
+   ]
+  },
+  "type-importer": {
+   "name": "Importer",
+   "group": "business-type",
+   "hero": "assets/images/type-importer-hero.webp",
+   "card": "assets/images/type-importer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ship",
+    "customs",
+    "package"
+   ]
+  },
+  "type-spare-parts-distributor": {
+   "name": "Spare parts distributor",
+   "group": "business-type",
+   "hero": "assets/images/type-spare-parts-distributor-hero.webp",
+   "card": "assets/images/type-spare-parts-distributor-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "nut-and-bolt",
+    "package",
+    "magnifying-glass-tilted-left"
+   ]
+  },
+  "type-medical-supplies-distributor": {
+   "name": "Medical supplies distributor",
+   "group": "business-type",
+   "hero": "assets/images/type-medical-supplies-distributor-hero.webp",
+   "card": "assets/images/type-medical-supplies-distributor-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "adhesive-bandage",
+    "package",
+    "delivery-truck"
+   ]
+  },
+  "type-mobile-network-operator": {
+   "name": "Mobile network operator",
+   "group": "business-type",
+   "hero": "assets/images/type-mobile-network-operator-hero.webp",
+   "card": "assets/images/type-mobile-network-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "mobile-phone",
+    "satellite-antenna",
+    "antenna-bars"
+   ]
+  },
+  "type-internet-provider": {
+   "name": "Internet provider",
+   "group": "business-type",
+   "hero": "assets/images/type-internet-provider-hero.webp",
+   "card": "assets/images/type-internet-provider-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "globe-with-meridians",
+    "house",
+    "electric-plug"
+   ]
+  },
+  "type-call-center-operator": {
+   "name": "Call center operator",
+   "group": "business-type",
+   "hero": "assets/images/type-call-center-operator-hero.webp",
+   "card": "assets/images/type-call-center-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "headphone",
+    "telephone-receiver",
+    "bar-chart"
+   ]
+  },
+  "type-tv-broadcaster": {
+   "name": "TV broadcaster",
+   "group": "business-type",
+   "hero": "assets/images/type-tv-broadcaster-hero.webp",
+   "card": "assets/images/type-tv-broadcaster-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "television",
+    "satellite-antenna",
+    "clapper-board"
+   ]
+  },
+  "type-film-studio": {
+   "name": "Film studio",
+   "group": "business-type",
+   "hero": "assets/images/type-film-studio-hero.webp",
+   "card": "assets/images/type-film-studio-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "movie-camera",
+    "clapper-board",
+    "film-frames"
+   ]
+  },
+  "type-newspaper": {
+   "name": "Newspaper",
+   "group": "business-type",
+   "hero": "assets/images/type-newspaper-hero.webp",
+   "card": "assets/images/type-newspaper-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "newspaper",
+    "pen",
+    "camera"
+   ]
+  },
+  "type-radio-station": {
+   "name": "Radio station",
+   "group": "business-type",
+   "hero": "assets/images/type-radio-station-hero.webp",
+   "card": "assets/images/type-radio-station-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "radio",
+    "microphone",
+    "headphone"
+   ]
+  },
+  "type-music-label": {
+   "name": "Music label",
+   "group": "business-type",
+   "hero": "assets/images/type-music-label-hero.webp",
+   "card": "assets/images/type-music-label-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "musical-notes",
+    "guitar",
+    "optical-disk"
+   ]
+  },
+  "type-concert-venue": {
+   "name": "Concert venue",
+   "group": "business-type",
+   "hero": "assets/images/type-concert-venue-hero.webp",
+   "card": "assets/images/type-concert-venue-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "performing-arts",
+    "ticket",
+    "musical-notes"
+   ]
+  },
+  "type-museum": {
+   "name": "Museum",
+   "group": "business-type",
+   "hero": "assets/images/type-museum-hero.webp",
+   "card": "assets/images/type-museum-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "classical-building",
+    "framed-picture",
+    "artist-palette"
+   ]
+  },
+  "type-sports-club": {
+   "name": "Sports club",
+   "group": "business-type",
+   "hero": "assets/images/type-sports-club-hero.webp",
+   "card": "assets/images/type-sports-club-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "stadium",
+    "soccer-ball",
+    "trophy"
+   ]
+  },
+  "type-advertising-agency": {
+   "name": "Advertising agency",
+   "group": "business-type",
+   "hero": "assets/images/type-advertising-agency-hero.webp",
+   "card": "assets/images/type-advertising-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "megaphone",
+    "artist-palette",
+    "light-bulb"
+   ]
+  },
+  "type-book-publisher": {
+   "name": "Book publisher",
+   "group": "business-type",
+   "hero": "assets/images/type-book-publisher-hero.webp",
+   "card": "assets/images/type-book-publisher-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "open-book",
+    "pen",
+    "printer"
+   ]
+  },
+  "type-theme-park": {
+   "name": "Theme park",
+   "group": "business-type",
+   "hero": "assets/images/type-theme-park-hero.webp",
+   "card": "assets/images/type-theme-park-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ferris-wheel",
+    "roller-coaster",
+    "ticket"
+   ]
+  },
+  "type-game-studio": {
+   "name": "Game studio",
+   "group": "business-type",
+   "hero": "assets/images/type-game-studio-hero.webp",
+   "card": "assets/images/type-game-studio-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "video-game",
+    "alien-monster",
+    "laptop"
+   ]
+  },
+  "type-esports-organizer": {
+   "name": "Esports organizer",
+   "group": "business-type",
+   "hero": "assets/images/type-esports-organizer-hero.webp",
+   "card": "assets/images/type-esports-organizer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "joystick",
+    "trophy",
+    "headphone"
+   ]
+  },
+  "type-electric-utility": {
+   "name": "Electric utility",
+   "group": "business-type",
+   "hero": "assets/images/type-electric-utility-hero.webp",
+   "card": "assets/images/type-electric-utility-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "high-voltage",
+    "electric-plug",
+    "cityscape"
+   ]
+  },
+  "type-water-utility": {
+   "name": "Water utility",
+   "group": "business-type",
+   "hero": "assets/images/type-water-utility-hero.webp",
+   "card": "assets/images/type-water-utility-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "potable-water",
+    "droplet",
+    "wrench"
+   ]
+  },
+  "type-solar-installer": {
+   "name": "Solar installer",
+   "group": "business-type",
+   "hero": "assets/images/type-solar-installer-hero.webp",
+   "card": "assets/images/type-solar-installer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "sun",
+    "house",
+    "high-voltage"
+   ]
+  },
+  "type-wind-farm-operator": {
+   "name": "Wind farm operator",
+   "group": "business-type",
+   "hero": "assets/images/type-wind-farm-operator-hero.webp",
+   "card": "assets/images/type-wind-farm-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "wind-face",
+    "high-voltage",
+    "wrench"
+   ]
+  },
+  "type-waste-management-company": {
+   "name": "Waste management company",
+   "group": "business-type",
+   "hero": "assets/images/type-waste-management-company-hero.webp",
+   "card": "assets/images/type-waste-management-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "recycling-symbol",
+    "wastebasket",
+    "delivery-truck"
+   ]
+  },
+  "type-oil-and-gas-producer": {
+   "name": "Oil and gas producer",
+   "group": "business-type",
+   "hero": "assets/images/type-oil-and-gas-producer-hero.webp",
+   "card": "assets/images/type-oil-and-gas-producer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "oil-drum",
+    "wrench",
+    "rescue-workers-helmet"
+   ]
+  },
+  "type-fuel-distributor": {
+   "name": "Fuel distributor",
+   "group": "business-type",
+   "hero": "assets/images/type-fuel-distributor-hero.webp",
+   "card": "assets/images/type-fuel-distributor-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "fuel-pump",
+    "oil-drum",
+    "delivery-truck"
+   ]
+  },
+  "type-pipeline-operator": {
+   "name": "Pipeline operator",
+   "group": "business-type",
+   "hero": "assets/images/type-pipeline-operator-hero.webp",
+   "card": "assets/images/type-pipeline-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "wrench",
+    "oil-drum",
+    "magnifying-glass-tilted-left"
+   ]
+  },
+  "type-mine-operator": {
+   "name": "Mine operator",
+   "group": "business-type",
+   "hero": "assets/images/type-mine-operator-hero.webp",
+   "card": "assets/images/type-mine-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "pick",
+    "rescue-workers-helmet",
+    "rock"
+   ]
+  },
+  "type-chemical-producer": {
+   "name": "Chemical producer",
+   "group": "business-type",
+   "hero": "assets/images/type-chemical-producer-hero.webp",
+   "card": "assets/images/type-chemical-producer-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "alembic",
+    "test-tube",
+    "warning"
+   ]
+  },
+  "type-plastics-maker": {
+   "name": "Plastics maker",
+   "group": "business-type",
+   "hero": "assets/images/type-plastics-maker-hero.webp",
+   "card": "assets/images/type-plastics-maker-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "lotion-bottle",
+    "factory",
+    "recycling-symbol"
+   ]
+  },
+  "type-farm": {
+   "name": "Farm",
+   "group": "business-type",
+   "hero": "assets/images/type-farm-hero.webp",
+   "card": "assets/images/type-farm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "tractor",
+    "sheaf-of-rice",
+    "sun"
+   ]
+  },
+  "type-livestock-farm": {
+   "name": "Livestock farm",
+   "group": "business-type",
+   "hero": "assets/images/type-livestock-farm-hero.webp",
+   "card": "assets/images/type-livestock-farm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "cow",
+    "sheaf-of-rice",
+    "house"
+   ]
+  },
+  "type-seed-and-crop-protection-company": {
+   "name": "Seed and crop protection company",
+   "group": "business-type",
+   "hero": "assets/images/type-seed-and-crop-protection-company-hero.webp",
+   "card": "assets/images/type-seed-and-crop-protection-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "seedling",
+    "test-tube",
+    "ear-of-corn"
+   ]
+  },
+  "type-forestry-company": {
+   "name": "Forestry company",
+   "group": "business-type",
+   "hero": "assets/images/type-forestry-company-hero.webp",
+   "card": "assets/images/type-forestry-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "evergreen-tree",
+    "wood",
+    "axe"
+   ]
+  },
+  "type-fishery": {
+   "name": "Fishery",
+   "group": "business-type",
+   "hero": "assets/images/type-fishery-hero.webp",
+   "card": "assets/images/type-fishery-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "fish",
+    "motor-boat",
+    "ice"
+   ]
+  },
+  "type-government-ministry": {
+   "name": "Government ministry",
+   "group": "business-type",
+   "hero": "assets/images/type-government-ministry-hero.webp",
+   "card": "assets/images/type-government-ministry-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "classical-building",
+    "scroll",
+    "pen"
+   ]
+  },
+  "type-tax-authority": {
+   "name": "Tax authority",
+   "group": "business-type",
+   "hero": "assets/images/type-tax-authority-hero.webp",
+   "card": "assets/images/type-tax-authority-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "receipt",
+    "classical-building",
+    "abacus"
+   ]
+  },
+  "type-border-and-customs-agency": {
+   "name": "Border and customs agency",
+   "group": "business-type",
+   "hero": "assets/images/type-border-and-customs-agency-hero.webp",
+   "card": "assets/images/type-border-and-customs-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "passport-control",
+    "customs",
+    "luggage"
+   ]
+  },
+  "type-employment-agency-public": {
+   "name": "Employment agency (public)",
+   "group": "business-type",
+   "hero": "assets/images/type-employment-agency-public-hero.webp",
+   "card": "assets/images/type-employment-agency-public-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "clipboard",
+    "handshake"
+   ]
+  },
+  "type-statistics-office": {
+   "name": "Statistics office",
+   "group": "business-type",
+   "hero": "assets/images/type-statistics-office-hero.webp",
+   "card": "assets/images/type-statistics-office-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bar-chart",
+    "world-map",
+    "laptop"
+   ]
+  },
+  "type-city-government": {
+   "name": "City government",
+   "group": "business-type",
+   "hero": "assets/images/type-city-government-hero.webp",
+   "card": "assets/images/type-city-government-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "cityscape",
+    "classical-building",
+    "national-park"
+   ]
+  },
+  "type-building-permit-office": {
+   "name": "Building permit office",
+   "group": "business-type",
+   "hero": "assets/images/type-building-permit-office-hero.webp",
+   "card": "assets/images/type-building-permit-office-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "building-construction",
+    "clipboard",
+    "triangular-ruler"
+   ]
+  },
+  "type-public-library": {
+   "name": "Public library",
+   "group": "business-type",
+   "hero": "assets/images/type-public-library-hero.webp",
+   "card": "assets/images/type-public-library-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "books",
+    "bookmark-tabs",
+    "mobile-phone"
+   ]
+  },
+  "type-public-transit-agency": {
+   "name": "Public transit agency",
+   "group": "business-type",
+   "hero": "assets/images/type-public-transit-agency-hero.webp",
+   "card": "assets/images/type-public-transit-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bus",
+    "metro",
+    "mobile-phone"
+   ]
+  },
+  "type-parks-and-recreation-department": {
+   "name": "Parks and recreation department",
+   "group": "business-type",
+   "hero": "assets/images/type-parks-and-recreation-department-hero.webp",
+   "card": "assets/images/type-parks-and-recreation-department-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "national-park",
+    "deciduous-tree",
+    "calendar"
+   ]
+  },
+  "type-road-authority": {
+   "name": "Road authority",
+   "group": "business-type",
+   "hero": "assets/images/type-road-authority-hero.webp",
+   "card": "assets/images/type-road-authority-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "motorway",
+    "construction",
+    "camera"
+   ]
+  },
+  "type-social-services-office": {
+   "name": "Social services office",
+   "group": "business-type",
+   "hero": "assets/images/type-social-services-office-hero.webp",
+   "card": "assets/images/type-social-services-office-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "handshake",
+    "house",
+    "clipboard"
+   ]
+  },
+  "type-defense-organization": {
+   "name": "Defense organization",
+   "group": "business-type",
+   "hero": "assets/images/type-defense-organization-hero.webp",
+   "card": "assets/images/type-defense-organization-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "shield",
+    "compass",
+    "package"
+   ]
+  },
+  "type-fire-department": {
+   "name": "Fire department",
+   "group": "business-type",
+   "hero": "assets/images/type-fire-department-hero.webp",
+   "card": "assets/images/type-fire-department-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "fire-engine",
+    "fire-extinguisher",
+    "rescue-workers-helmet"
+   ]
+  },
+  "type-police-department": {
+   "name": "Police department",
+   "group": "business-type",
+   "hero": "assets/images/type-police-department-hero.webp",
+   "card": "assets/images/type-police-department-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "police-car",
+    "shield",
+    "clipboard"
+   ]
+  },
+  "type-emergency-operations-center": {
+   "name": "Emergency operations center",
+   "group": "business-type",
+   "hero": "assets/images/type-emergency-operations-center-hero.webp",
+   "card": "assets/images/type-emergency-operations-center-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "police-car-light",
+    "world-map",
+    "telephone-receiver"
+   ]
+  },
+  "type-primary-school": {
+   "name": "Primary school",
+   "group": "business-type",
+   "hero": "assets/images/type-primary-school-hero.webp",
+   "card": "assets/images/type-primary-school-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "school",
+    "crayon",
+    "backpack"
+   ]
+  },
+  "type-high-school": {
+   "name": "High school",
+   "group": "business-type",
+   "hero": "assets/images/type-high-school-hero.webp",
+   "card": "assets/images/type-high-school-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "school",
+    "notebook",
+    "laptop"
+   ]
+  },
+  "type-school-district": {
+   "name": "School district",
+   "group": "business-type",
+   "hero": "assets/images/type-school-district-hero.webp",
+   "card": "assets/images/type-school-district-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "school",
+    "bus",
+    "bar-chart"
+   ]
+  },
+  "type-child-care-center": {
+   "name": "Child care center",
+   "group": "business-type",
+   "hero": "assets/images/type-child-care-center-hero.webp",
+   "card": "assets/images/type-child-care-center-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "teddy-bear",
+    "house",
+    "crayon"
+   ]
+  },
+  "type-university": {
+   "name": "University",
+   "group": "business-type",
+   "hero": "assets/images/type-university-hero.webp",
+   "card": "assets/images/type-university-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "graduation-cap",
+    "classical-building",
+    "books"
+   ]
+  },
+  "type-vocational-school": {
+   "name": "Vocational school",
+   "group": "business-type",
+   "hero": "assets/images/type-vocational-school-hero.webp",
+   "card": "assets/images/type-vocational-school-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "toolbox",
+    "graduation-cap",
+    "notebook"
+   ]
+  },
+  "type-online-learning-provider": {
+   "name": "Online learning provider",
+   "group": "business-type",
+   "hero": "assets/images/type-online-learning-provider-hero.webp",
+   "card": "assets/images/type-online-learning-provider-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "graduation-cap",
+    "light-bulb"
+   ]
+  },
+  "type-language-school": {
+   "name": "Language school",
+   "group": "business-type",
+   "hero": "assets/images/type-language-school-hero.webp",
+   "card": "assets/images/type-language-school-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "left-speech-bubble",
+    "globe-with-meridians",
+    "books"
+   ]
+  },
+  "type-driving-school": {
+   "name": "Driving school",
+   "group": "business-type",
+   "hero": "assets/images/type-driving-school-hero.webp",
+   "card": "assets/images/type-driving-school-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "graduation-cap",
+    "vertical-traffic-light"
+   ]
+  },
+  "type-research-institute": {
+   "name": "Research institute",
+   "group": "business-type",
+   "hero": "assets/images/type-research-institute-hero.webp",
+   "card": "assets/images/type-research-institute-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "microscope",
+    "telescope",
+    "notebook"
+   ]
+  },
+  "type-observatory": {
+   "name": "Observatory",
+   "group": "business-type",
+   "hero": "assets/images/type-observatory-hero.webp",
+   "card": "assets/images/type-observatory-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "telescope",
+    "milky-way",
+    "ringed-planet"
+   ]
+  },
+  "type-management-consultancy": {
+   "name": "Management consultancy",
+   "group": "business-type",
+   "hero": "assets/images/type-management-consultancy-hero.webp",
+   "card": "assets/images/type-management-consultancy-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "bar-chart",
+    "light-bulb"
+   ]
+  },
+  "type-engineering-firm": {
+   "name": "Engineering firm",
+   "group": "business-type",
+   "hero": "assets/images/type-engineering-firm-hero.webp",
+   "card": "assets/images/type-engineering-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "triangular-ruler",
+    "gear",
+    "building-construction"
+   ]
+  },
+  "type-architecture-firm": {
+   "name": "Architecture firm",
+   "group": "business-type",
+   "hero": "assets/images/type-architecture-firm-hero.webp",
+   "card": "assets/images/type-architecture-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "triangular-ruler",
+    "cityscape",
+    "pencil"
+   ]
+  },
+  "type-construction-company": {
+   "name": "Construction company",
+   "group": "business-type",
+   "hero": "assets/images/type-construction-company-hero.webp",
+   "card": "assets/images/type-construction-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "building-construction",
+    "brick",
+    "rescue-workers-helmet"
+   ]
+  },
+  "type-electrician": {
+   "name": "Electrician",
+   "group": "business-type",
+   "hero": "assets/images/type-electrician-hero.webp",
+   "card": "assets/images/type-electrician-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "electric-plug",
+    "light-bulb",
+    "toolbox"
+   ]
+  },
+  "type-plumber": {
+   "name": "Plumber",
+   "group": "business-type",
+   "hero": "assets/images/type-plumber-hero.webp",
+   "card": "assets/images/type-plumber-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "wrench",
+    "droplet",
+    "toolbox"
+   ]
+  },
+  "type-painter-and-decorator": {
+   "name": "Painter and decorator",
+   "group": "business-type",
+   "hero": "assets/images/type-painter-and-decorator-hero.webp",
+   "card": "assets/images/type-painter-and-decorator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "paintbrush",
+    "house",
+    "ladder"
+   ]
+  },
+  "type-landscaping-company": {
+   "name": "Landscaping company",
+   "group": "business-type",
+   "hero": "assets/images/type-landscaping-company-hero.webp",
+   "card": "assets/images/type-landscaping-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "deciduous-tree",
+    "potted-plant",
+    "house-with-garden"
+   ]
+  },
+  "type-real-estate-agency": {
+   "name": "Real estate agency",
+   "group": "business-type",
+   "hero": "assets/images/type-real-estate-agency-hero.webp",
+   "card": "assets/images/type-real-estate-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "house-with-garden",
+    "key",
+    "magnifying-glass-tilted-left"
+   ]
+  },
+  "type-property-manager": {
+   "name": "Property manager",
+   "group": "business-type",
+   "hero": "assets/images/type-property-manager-hero.webp",
+   "card": "assets/images/type-property-manager-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "office-building",
+    "key",
+    "wrench"
+   ]
+  },
+  "type-recruitment-agency": {
+   "name": "Recruitment agency",
+   "group": "business-type",
+   "hero": "assets/images/type-recruitment-agency-hero.webp",
+   "card": "assets/images/type-recruitment-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "handshake",
+    "calendar"
+   ]
+  },
+  "type-cleaning-company": {
+   "name": "Cleaning company",
+   "group": "business-type",
+   "hero": "assets/images/type-cleaning-company-hero.webp",
+   "card": "assets/images/type-cleaning-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "broom",
+    "bucket",
+    "calendar"
+   ]
+  },
+  "type-security-company": {
+   "name": "Security company",
+   "group": "business-type",
+   "hero": "assets/images/type-security-company-hero.webp",
+   "card": "assets/images/type-security-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "locked",
+    "shield",
+    "bell"
+   ]
+  },
+  "type-event-planner": {
+   "name": "Event planner",
+   "group": "business-type",
+   "hero": "assets/images/type-event-planner-hero.webp",
+   "card": "assets/images/type-event-planner-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "party-popper",
+    "calendar",
+    "bouquet"
+   ]
+  },
+  "type-translation-agency": {
+   "name": "Translation agency",
+   "group": "business-type",
+   "hero": "assets/images/type-translation-agency-hero.webp",
+   "card": "assets/images/type-translation-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "left-speech-bubble",
+    "globe-with-meridians",
+    "pen"
+   ]
+  },
+  "type-market-research-firm": {
+   "name": "Market research firm",
+   "group": "business-type",
+   "hero": "assets/images/type-market-research-firm-hero.webp",
+   "card": "assets/images/type-market-research-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bar-chart",
+    "magnifying-glass-tilted-right",
+    "clipboard"
+   ]
+  },
+  "type-photo-studio": {
+   "name": "Photo studio",
+   "group": "business-type",
+   "hero": "assets/images/type-photo-studio-hero.webp",
+   "card": "assets/images/type-photo-studio-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "camera",
+    "film-frames",
+    "framed-picture"
+   ]
+  },
+  "type-hair-salon": {
+   "name": "Hair salon",
+   "group": "business-type",
+   "hero": "assets/images/type-hair-salon-hero.webp",
+   "card": "assets/images/type-hair-salon-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "scissors",
+    "barber-pole",
+    "mirror"
+   ]
+  },
+  "type-gym": {
+   "name": "Gym",
+   "group": "business-type",
+   "hero": "assets/images/type-gym-hero.webp",
+   "card": "assets/images/type-gym-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "trophy",
+    "stopwatch",
+    "running-shoe"
+   ]
+  },
+  "type-law-firm": {
+   "name": "Law firm",
+   "group": "business-type",
+   "hero": "assets/images/type-law-firm-hero.webp",
+   "card": "assets/images/type-law-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "balance-scale",
+    "scroll",
+    "books"
+   ]
+  },
+  "type-notary": {
+   "name": "Notary",
+   "group": "business-type",
+   "hero": "assets/images/type-notary-hero.webp",
+   "card": "assets/images/type-notary-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "scroll",
+    "fountain-pen",
+    "locked-with-key"
+   ]
+  },
+  "type-in-house-legal-team": {
+   "name": "In-house legal team",
+   "group": "business-type",
+   "hero": "assets/images/type-in-house-legal-team-hero.webp",
+   "card": "assets/images/type-in-house-legal-team-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "scroll",
+    "balance-scale"
+   ]
+  },
+  "type-accounting-firm": {
+   "name": "Accounting firm",
+   "group": "business-type",
+   "hero": "assets/images/type-accounting-firm-hero.webp",
+   "card": "assets/images/type-accounting-firm-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "abacus",
+    "ledger",
+    "receipt"
+   ]
+  },
+  "type-tax-adviser": {
+   "name": "Tax adviser",
+   "group": "business-type",
+   "hero": "assets/images/type-tax-adviser-hero.webp",
+   "card": "assets/images/type-tax-adviser-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "receipt",
+    "calendar",
+    "money-bag"
+   ]
+  },
+  "type-payroll-provider": {
+   "name": "Payroll provider",
+   "group": "business-type",
+   "hero": "assets/images/type-payroll-provider-hero.webp",
+   "card": "assets/images/type-payroll-provider-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "money-with-wings",
+    "calendar",
+    "clipboard"
+   ]
+  },
+  "type-it-service-provider": {
+   "name": "IT service provider",
+   "group": "business-type",
+   "hero": "assets/images/type-it-service-provider-hero.webp",
+   "card": "assets/images/type-it-service-provider-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "desktop-computer",
+    "wrench",
+    "headphone"
+   ]
+  },
+  "type-software-company": {
+   "name": "Software company",
+   "group": "business-type",
+   "hero": "assets/images/type-software-company-hero.webp",
+   "card": "assets/images/type-software-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "rocket",
+    "puzzle-piece"
+   ]
+  },
+  "type-cybersecurity-company": {
+   "name": "Cybersecurity company",
+   "group": "business-type",
+   "hero": "assets/images/type-cybersecurity-company-hero.webp",
+   "card": "assets/images/type-cybersecurity-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "shield",
+    "locked-with-key",
+    "desktop-computer"
+   ]
+  },
+  "type-data-center-operator": {
+   "name": "Data center operator",
+   "group": "business-type",
+   "hero": "assets/images/type-data-center-operator-hero.webp",
+   "card": "assets/images/type-data-center-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "desktop-computer",
+    "electric-plug",
+    "thermometer"
+   ]
+  },
+  "type-web-design-agency": {
+   "name": "Web design agency",
+   "group": "business-type",
+   "hero": "assets/images/type-web-design-agency-hero.webp",
+   "card": "assets/images/type-web-design-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "artist-palette",
+    "globe-with-meridians"
+   ]
+  },
+  "type-hotel": {
+   "name": "Hotel",
+   "group": "business-type",
+   "hero": "assets/images/type-hotel-hero.webp",
+   "card": "assets/images/type-hotel-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hotel",
+    "bellhop-bell",
+    "key"
+   ]
+  },
+  "type-vacation-rental-company": {
+   "name": "Vacation rental company",
+   "group": "business-type",
+   "hero": "assets/images/type-vacation-rental-company-hero.webp",
+   "card": "assets/images/type-vacation-rental-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "house",
+    "beach-with-umbrella",
+    "key"
+   ]
+  },
+  "type-campground": {
+   "name": "Campground",
+   "group": "business-type",
+   "hero": "assets/images/type-campground-hero.webp",
+   "card": "assets/images/type-campground-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "camping",
+    "evergreen-tree",
+    "sun"
+   ]
+  },
+  "type-cruise-line": {
+   "name": "Cruise line",
+   "group": "business-type",
+   "hero": "assets/images/type-cruise-line-hero.webp",
+   "card": "assets/images/type-cruise-line-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "passenger-ship",
+    "anchor",
+    "sun"
+   ]
+  },
+  "type-spa-resort": {
+   "name": "Spa resort",
+   "group": "business-type",
+   "hero": "assets/images/type-spa-resort-hero.webp",
+   "card": "assets/images/type-spa-resort-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "hot-springs",
+    "lotus",
+    "lotion-bottle"
+   ]
+  },
+  "type-ski-resort": {
+   "name": "Ski resort",
+   "group": "business-type",
+   "hero": "assets/images/type-ski-resort-hero.webp",
+   "card": "assets/images/type-ski-resort-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "skis",
+    "snow-capped-mountain",
+    "mountain-cableway"
+   ]
+  },
+  "type-airline": {
+   "name": "Airline",
+   "group": "business-type",
+   "hero": "assets/images/type-airline-hero.webp",
+   "card": "assets/images/type-airline-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "airplane",
+    "airplane-departure",
+    "luggage"
+   ]
+  },
+  "type-airport": {
+   "name": "Airport",
+   "group": "business-type",
+   "hero": "assets/images/type-airport-hero.webp",
+   "card": "assets/images/type-airport-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "airplane-arrival",
+    "baggage-claim",
+    "clipboard"
+   ]
+  },
+  "type-travel-agency": {
+   "name": "Travel agency",
+   "group": "business-type",
+   "hero": "assets/images/type-travel-agency-hero.webp",
+   "card": "assets/images/type-travel-agency-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "world-map",
+    "airplane",
+    "beach-with-umbrella"
+   ]
+  },
+  "type-trucking-company": {
+   "name": "Trucking company",
+   "group": "business-type",
+   "hero": "assets/images/type-trucking-company-hero.webp",
+   "card": "assets/images/type-trucking-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "articulated-lorry",
+    "world-map",
+    "package"
+   ]
+  },
+  "type-courier-service": {
+   "name": "Courier service",
+   "group": "business-type",
+   "hero": "assets/images/type-courier-service-hero.webp",
+   "card": "assets/images/type-courier-service-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "delivery-truck",
+    "postbox"
+   ]
+  },
+  "type-railway": {
+   "name": "Railway",
+   "group": "business-type",
+   "hero": "assets/images/type-railway-hero.webp",
+   "card": "assets/images/type-railway-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "locomotive",
+    "railway-track",
+    "high-speed-train"
+   ]
+  },
+  "type-shipping-line": {
+   "name": "Shipping line",
+   "group": "business-type",
+   "hero": "assets/images/type-shipping-line-hero.webp",
+   "card": "assets/images/type-shipping-line-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ship",
+    "anchor",
+    "package"
+   ]
+  },
+  "type-port-operator": {
+   "name": "Port operator",
+   "group": "business-type",
+   "hero": "assets/images/type-port-operator-hero.webp",
+   "card": "assets/images/type-port-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "ship",
+    "anchor",
+    "building-construction"
+   ]
+  },
+  "type-freight-forwarder": {
+   "name": "Freight forwarder",
+   "group": "business-type",
+   "hero": "assets/images/type-freight-forwarder-hero.webp",
+   "card": "assets/images/type-freight-forwarder-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "airplane",
+    "ship"
+   ]
+  },
+  "type-taxi-company": {
+   "name": "Taxi company",
+   "group": "business-type",
+   "hero": "assets/images/type-taxi-company-hero.webp",
+   "card": "assets/images/type-taxi-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "taxi",
+    "mobile-phone",
+    "world-map"
+   ]
+  },
+  "type-car-rental-company": {
+   "name": "Car rental company",
+   "group": "business-type",
+   "hero": "assets/images/type-car-rental-company-hero.webp",
+   "card": "assets/images/type-car-rental-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "automobile",
+    "key",
+    "luggage"
+   ]
+  },
+  "type-moving-company": {
+   "name": "Moving company",
+   "group": "business-type",
+   "hero": "assets/images/type-moving-company-hero.webp",
+   "card": "assets/images/type-moving-company-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "delivery-truck",
+    "package",
+    "house"
+   ]
+  },
+  "type-parking-operator": {
+   "name": "Parking operator",
+   "group": "business-type",
+   "hero": "assets/images/type-parking-operator-hero.webp",
+   "card": "assets/images/type-parking-operator-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "p-button",
+    "automobile",
+    "mobile-phone"
+   ]
+  },
+  "type-charity": {
+   "name": "Charity",
+   "group": "business-type",
+   "hero": "assets/images/type-charity-hero.webp",
+   "card": "assets/images/type-charity-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "heart-with-ribbon",
+    "handshake",
+    "globe-with-meridians"
+   ]
+  },
+  "type-food-bank": {
+   "name": "Food bank",
+   "group": "business-type",
+   "hero": "assets/images/type-food-bank-hero.webp",
+   "card": "assets/images/type-food-bank-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "canned-food",
+    "red-apple",
+    "package"
+   ]
+  },
+  "type-humanitarian-aid-organization": {
+   "name": "Humanitarian aid organization",
+   "group": "business-type",
+   "hero": "assets/images/type-humanitarian-aid-organization-hero.webp",
+   "card": "assets/images/type-humanitarian-aid-organization-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "world-map",
+    "tent",
+    "package"
+   ]
+  },
+  "type-environmental-organization": {
+   "name": "Environmental organization",
+   "group": "business-type",
+   "hero": "assets/images/type-environmental-organization-hero.webp",
+   "card": "assets/images/type-environmental-organization-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "seedling",
+    "globe-showing-europe-africa",
+    "deciduous-tree"
+   ]
+  },
+  "type-animal-shelter": {
+   "name": "Animal shelter",
+   "group": "business-type",
+   "hero": "assets/images/type-animal-shelter-hero.webp",
+   "card": "assets/images/type-animal-shelter-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "dog",
+    "cat",
+    "heart-with-ribbon"
+   ]
+  },
+  "type-housing-charity": {
+   "name": "Housing charity",
+   "group": "business-type",
+   "hero": "assets/images/type-housing-charity-hero.webp",
+   "card": "assets/images/type-housing-charity-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "house",
+    "heart-with-ribbon",
+    "key"
+   ]
+  },
+  "type-volunteer-organization": {
+   "name": "Volunteer organization",
+   "group": "business-type",
+   "hero": "assets/images/type-volunteer-organization-hero.webp",
+   "card": "assets/images/type-volunteer-organization-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "handshake",
+    "calendar",
+    "party-popper"
+   ]
+  },
+  "type-trade-association": {
+   "name": "Trade association",
+   "group": "business-type",
+   "hero": "assets/images/type-trade-association-hero.webp",
+   "card": "assets/images/type-trade-association-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "handshake",
+    "megaphone",
+    "classical-building"
+   ]
+  },
+  "type-religious-community": {
+   "name": "Religious community",
+   "group": "business-type",
+   "hero": "assets/images/type-religious-community-hero.webp",
+   "card": "assets/images/type-religious-community-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "place-of-worship",
+    "calendar",
+    "handshake"
+   ]
+  },
+  "pattern-bp01": {
+   "name": "Customer service desk",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp01-hero.webp",
+   "card": "assets/images/pattern-bp01-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "headphone",
+    "left-speech-bubble",
+    "handshake"
+   ]
+  },
+  "pattern-bp02": {
+   "name": "Policy and procedure assistant",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp02-hero.webp",
+   "card": "assets/images/pattern-bp02-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "open-book",
+    "shield",
+    "clipboard"
+   ]
+  },
+  "pattern-bp03": {
+   "name": "Claims and case triage",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp03-hero.webp",
+   "card": "assets/images/pattern-bp03-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "umbrella",
+    "clipboard",
+    "magnifying-glass-tilted-left"
+   ]
+  },
+  "pattern-bp04": {
+   "name": "Document intake",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp04-hero.webp",
+   "card": "assets/images/pattern-bp04-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "receipt",
+    "scroll",
+    "printer"
+   ]
+  },
+  "pattern-bp05": {
+   "name": "Troubleshooting assistant",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp05-hero.webp",
+   "card": "assets/images/pattern-bp05-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "screwdriver",
+    "warning",
+    "open-book"
+   ]
+  },
+  "pattern-bp06": {
+   "name": "Maintenance and work planning",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp06-hero.webp",
+   "card": "assets/images/pattern-bp06-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "toolbox",
+    "calendar",
+    "gear"
+   ]
+  },
+  "pattern-bp07": {
+   "name": "Order and quote preparation",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp07-hero.webp",
+   "card": "assets/images/pattern-bp07-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "label",
+    "receipt",
+    "handshake"
+   ]
+  },
+  "pattern-bp08": {
+   "name": "Product and service finder",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp08-hero.webp",
+   "card": "assets/images/pattern-bp08-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "magnifying-glass-tilted-right",
+    "shopping-bags",
+    "compass"
+   ]
+  },
+  "pattern-bp09": {
+   "name": "Notes and report drafting",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp09-hero.webp",
+   "card": "assets/images/pattern-bp09-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "notebook",
+    "pen",
+    "light-bulb"
+   ]
+  },
+  "pattern-bp10": {
+   "name": "Expert knowledge search",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp10-hero.webp",
+   "card": "assets/images/pattern-bp10-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "books",
+    "magnifying-glass-tilted-left",
+    "graduation-cap"
+   ]
+  },
+  "pattern-bp11": {
+   "name": "Conversation quality review",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp11-hero.webp",
+   "card": "assets/images/pattern-bp11-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "left-speech-bubble",
+    "bar-chart",
+    "headphone"
+   ]
+  },
+  "pattern-bp12": {
+   "name": "Audit and compliance evidence review",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp12-hero.webp",
+   "card": "assets/images/pattern-bp12-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "balance-scale",
+    "ledger",
+    "magnifying-glass-tilted-left"
+   ]
+  },
+  "pattern-bp13": {
+   "name": "Content production with review",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp13-hero.webp",
+   "card": "assets/images/pattern-bp13-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "fountain-pen",
+    "artist-palette",
+    "newspaper"
+   ]
+  },
+  "pattern-bp14": {
+   "name": "Scheduling and shift filling",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp14-hero.webp",
+   "card": "assets/images/pattern-bp14-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "calendar",
+    "stopwatch",
+    "identification-card"
+   ]
+  },
+  "pattern-bp15": {
+   "name": "Alarm and incident triage",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp15-hero.webp",
+   "card": "assets/images/pattern-bp15-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bell",
+    "warning",
+    "stopwatch"
+   ]
+  },
+  "pattern-bp16": {
+   "name": "Tutor and learning coach",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp16-hero.webp",
+   "card": "assets/images/pattern-bp16-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "graduation-cap",
+    "pencil",
+    "light-bulb"
+   ]
+  },
+  "pattern-bp17": {
+   "name": "Eligibility and application guide",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp17-hero.webp",
+   "card": "assets/images/pattern-bp17-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "clipboard",
+    "identification-card",
+    "classical-building"
+   ]
+  },
+  "pattern-bp18": {
+   "name": "Trip and itinerary planner",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp18-hero.webp",
+   "card": "assets/images/pattern-bp18-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "world-map",
+    "luggage",
+    "compass"
+   ]
+  },
+  "pattern-bp19": {
+   "name": "Contract and document comparison",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp19-hero.webp",
+   "card": "assets/images/pattern-bp19-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "scroll",
+    "balance-scale",
+    "bookmark-tabs"
+   ]
+  },
+  "pattern-bp20": {
+   "name": "Product data enrichment",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp20-hero.webp",
+   "card": "assets/images/pattern-bp20-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "label",
+    "package",
+    "pencil"
+   ]
+  },
+  "pattern-bp21": {
+   "name": "Ask-your-data analyst",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp21-hero.webp",
+   "card": "assets/images/pattern-bp21-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "bar-chart",
+    "chart-increasing",
+    "laptop"
+   ]
+  },
+  "pattern-bp22": {
+   "name": "Supplier search and comparison",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp22-hero.webp",
+   "card": "assets/images/pattern-bp22-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "package",
+    "world-map",
+    "balance-scale"
+   ]
+  },
+  "pattern-bp23": {
+   "name": "Research assistant",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp23-hero.webp",
+   "card": "assets/images/pattern-bp23-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "microscope",
+    "books",
+    "test-tube"
+   ]
+  },
+  "pattern-bp24": {
+   "name": "Sales and proposal preparation",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp24-hero.webp",
+   "card": "assets/images/pattern-bp24-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "briefcase",
+    "handshake",
+    "chart-increasing"
+   ]
+  },
+  "pattern-bp25": {
+   "name": "Quality deviation review",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp25-hero.webp",
+   "card": "assets/images/pattern-bp25-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "petri-dish",
+    "warning",
+    "clipboard"
+   ]
+  },
+  "pattern-bp26": {
+   "name": "Employee help desk",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp26-hero.webp",
+   "card": "assets/images/pattern-bp26-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "laptop",
+    "left-speech-bubble",
+    "key"
+   ]
+  },
+  "pattern-bp27": {
+   "name": "Photo and site inspection",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp27-hero.webp",
+   "card": "assets/images/pattern-bp27-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "camera",
+    "building-construction",
+    "magnifying-glass-tilted-left"
+   ]
+  },
+  "pattern-bp28": {
+   "name": "Handover summary",
+   "group": "business-pattern",
+   "hero": "assets/images/pattern-bp28-hero.webp",
+   "card": "assets/images/pattern-bp28-card.webp",
+   "kind": "artwork",
+   "artwork": [
+    "clipboard",
+    "stopwatch",
+    "handshake"
+   ]
+  },
+  "photo-people-generic-business": {
+   "name": "Four colleagues with laptops at a wooden table in a modern office, one standing, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-generic-business-hero.webp",
+   "card": "assets/images/photo-people-generic-business-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-financial-services": {
+   "name": "Two customers and a financial adviser looking at a tablet at a desk in a bright bank branch, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-financial-services-hero.webp",
+   "card": "assets/images/photo-people-financial-services-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-healthcare-life-sciences": {
+   "name": "A nurse in blue scrubs and a doctor in a white coat walking along a bright hospital corridor, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-healthcare-life-sciences-hero.webp",
+   "card": "assets/images/photo-people-healthcare-life-sciences-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-manufacturing-mobility": {
+   "name": "A technician with a white helmet and a tablet in front of an orange robot arm in a factory, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-manufacturing-mobility-hero.webp",
+   "card": "assets/images/photo-people-manufacturing-mobility-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-retail-consumer-goods": {
+   "name": "A store employee with folded sweaters between racks of plain clothes, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-retail-consumer-goods-hero.webp",
+   "card": "assets/images/photo-people-retail-consumer-goods-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-media-communications": {
+   "name": "An operator with headphones at a mixing desk in a dark TV control room, a camera and a wall of monitors, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-media-communications-hero.webp",
+   "card": "assets/images/photo-people-media-communications-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-energy-resources": {
+   "name": "A field engineer in a yellow safety jacket and white helmet looking at wind turbines and solar panels at sunrise, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-energy-resources-hero.webp",
+   "card": "assets/images/photo-people-energy-resources-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-government": {
+   "name": "Two residents waiting at a stone service counter in a bright city hall, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-government-hero.webp",
+   "card": "assets/images/photo-people-government-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-education": {
+   "name": "Adult students with laptops at wooden tables in a seminar room with bookshelves, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-education-hero.webp",
+   "card": "assets/images/photo-people-education-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-professional-business-services": {
+   "name": "Three consultants in front of a glass wall with blank colored sticky notes, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-professional-business-services-hero.webp",
+   "card": "assets/images/photo-people-professional-business-services-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-hospitality-travel": {
+   "name": "A hotel guest with a suitcase at the wooden reception desk of a warm hotel lobby, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-hospitality-travel-hero.webp",
+   "card": "assets/images/photo-people-hospitality-travel-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-nonprofit": {
+   "name": "Volunteers in aprons packing food into cardboard boxes at a long table, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-nonprofit-hero.webp",
+   "card": "assets/images/photo-people-nonprofit-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-law-library": {
+   "name": "Stack of old law books, an open book, a brass balance scale and a pile of paperwork on a dark wooden desk, bookshelves behind",
+   "group": "photo",
+   "hero": "assets/images/photo-law-library-hero.webp",
+   "card": "assets/images/photo-law-library-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-contracts-desk": {
+   "name": "Plain contract pages with a fountain pen, a round wooden stamp, reading glasses and leather folders on a dark desk",
+   "group": "photo",
+   "hero": "assets/images/photo-contracts-desk-hero.webp",
+   "card": "assets/images/photo-contracts-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-insurance-claims": {
+   "name": "Insurance paperwork and a folder next to a small model house, a small silver model car, a folded black umbrella and a calculator on a desk",
+   "group": "photo",
+   "hero": "assets/images/photo-insurance-claims-hero.webp",
+   "card": "assets/images/photo-insurance-claims-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-accounting-desk": {
+   "name": "Desk calculator, open ledgers with soft blurred columns, a stack of receipts, coins and a pen under a desk lamp",
+   "group": "photo",
+   "hero": "assets/images/photo-accounting-desk-hero.webp",
+   "card": "assets/images/photo-accounting-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-archive-records": {
+   "name": "Long shelves with rows of plain file boxes and folders in a records archive, one open box with papers on a table in front",
+   "group": "photo",
+   "hero": "assets/images/photo-archive-records-hero.webp",
+   "card": "assets/images/photo-archive-records-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bank-vault": {
+   "name": "Large open round steel bank vault door with polished bolts, rows of safe deposit boxes behind",
+   "group": "photo",
+   "hero": "assets/images/photo-bank-vault-hero.webp",
+   "card": "assets/images/photo-bank-vault-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-trading-screens": {
+   "name": "Trading desk with several curved monitors showing soft blurred colored line charts, a keyboard and a notebook, city lights through the window",
+   "group": "photo",
+   "hero": "assets/images/photo-trading-screens-hero.webp",
+   "card": "assets/images/photo-trading-screens-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-payment-terminal": {
+   "name": "Plain black card payment terminal on a wooden shop counter with a blank metal card on it and a small receipt roll",
+   "group": "photo",
+   "hero": "assets/images/photo-payment-terminal-hero.webp",
+   "card": "assets/images/photo-payment-terminal-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-savings-coins": {
+   "name": "Glass jars with coins and small green plants growing from the coins, a calculator and a notebook on a light desk",
+   "group": "photo",
+   "hero": "assets/images/photo-savings-coins-hero.webp",
+   "card": "assets/images/photo-savings-coins-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-house-keys": {
+   "name": "Small wooden model house, a ring of brass keys and plain papers on a table, a bright empty living room behind",
+   "group": "photo",
+   "hero": "assets/images/photo-house-keys-hero.webp",
+   "card": "assets/images/photo-house-keys-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-medical-equipment": {
+   "name": "Stethoscope, blood pressure monitor, clipboard with a blank form and a digital thermometer on a clean white medical desk",
+   "group": "photo",
+   "hero": "assets/images/photo-medical-equipment-hero.webp",
+   "card": "assets/images/photo-medical-equipment-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-hospital-room": {
+   "name": "Empty hospital bed with a patient monitor showing soft blurred curves, an infusion stand and medical devices in a clean room",
+   "group": "photo",
+   "hero": "assets/images/photo-hospital-room-hero.webp",
+   "card": "assets/images/photo-hospital-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-medical-scanner": {
+   "name": "White medical CT scanner with its round opening and an empty patient table in a clean bright room",
+   "group": "photo",
+   "hero": "assets/images/photo-medical-scanner-hero.webp",
+   "card": "assets/images/photo-medical-scanner-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-science-lab": {
+   "name": "White laboratory microscope, a rack of test tubes with blue liquid, a glass flask and a pipette on a steel lab bench",
+   "group": "photo",
+   "hero": "assets/images/photo-science-lab-hero.webp",
+   "card": "assets/images/photo-science-lab-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-medicine-production": {
+   "name": "Pill blister packs and amber glass bottles without labels moving on a clean steel production line in a pharmaceutical plant",
+   "group": "photo",
+   "hero": "assets/images/photo-medicine-production-hero.webp",
+   "card": "assets/images/photo-medicine-production-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-pharmacy-counter": {
+   "name": "Amber medicine bottles without labels, a white mortar and pestle and blister packs on a pharmacy counter, shelves of plain boxes behind",
+   "group": "photo",
+   "hero": "assets/images/photo-pharmacy-counter-hero.webp",
+   "card": "assets/images/photo-pharmacy-counter-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-dental-chair": {
+   "name": "Modern dental chair with lamp and instrument tray in a clean bright dental room",
+   "group": "photo",
+   "hero": "assets/images/photo-dental-chair-hero.webp",
+   "card": "assets/images/photo-dental-chair-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-eye-exam": {
+   "name": "Eye examination device and a row of eyeglass frames on a white counter in an optician's room",
+   "group": "photo",
+   "hero": "assets/images/photo-eye-exam-hero.webp",
+   "card": "assets/images/photo-eye-exam-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-therapy-room": {
+   "name": "Physiotherapy room with a treatment table, exercise balls, resistance bands and small weights",
+   "group": "photo",
+   "hero": "assets/images/photo-therapy-room-hero.webp",
+   "card": "assets/images/photo-therapy-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-quiet-consulting-room": {
+   "name": "Two comfortable empty armchairs, a small table with a notebook and a glass of water, a plant and soft light in a calm room",
+   "group": "photo",
+   "hero": "assets/images/photo-quiet-consulting-room-hero.webp",
+   "card": "assets/images/photo-quiet-consulting-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-pet-care": {
+   "name": "Calm brown dog on a steel examination table next to a stethoscope, a pet carrier and a water bowl in a veterinary room",
+   "group": "photo",
+   "hero": "assets/images/photo-pet-care-hero.webp",
+   "card": "assets/images/photo-pet-care-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-emergency-vehicles": {
+   "name": "Plain white ambulance without lettering with open back doors showing a stretcher and medical equipment in an ambulance bay",
+   "group": "photo",
+   "hero": "assets/images/photo-emergency-vehicles-hero.webp",
+   "card": "assets/images/photo-emergency-vehicles-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-fire-station": {
+   "name": "Red fire engine without lettering in a fire station, with rolled hoses, helmets and protective jackets hanging on a wall",
+   "group": "photo",
+   "hero": "assets/images/photo-fire-station-hero.webp",
+   "card": "assets/images/photo-fire-station-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-control-room": {
+   "name": "Emergency control room with curved desks, radios, phones and a large wall of screens with blurred blue shapes",
+   "group": "photo",
+   "hero": "assets/images/photo-control-room-hero.webp",
+   "card": "assets/images/photo-control-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-server-room": {
+   "name": "Rows of black server racks with small blue and green lights and tidy network cables in a data center",
+   "group": "photo",
+   "hero": "assets/images/photo-server-room-hero.webp",
+   "card": "assets/images/photo-server-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-software-desk": {
+   "name": "Developer desk with two large monitors showing soft blurred colored lines of code, a mechanical keyboard, headphones and a coffee mug",
+   "group": "photo",
+   "hero": "assets/images/photo-software-desk-hero.webp",
+   "card": "assets/images/photo-software-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cybersecurity": {
+   "name": "Network switch with glowing ports and tidy blue cables, a heavy steel padlock lying in front of it",
+   "group": "photo",
+   "hero": "assets/images/photo-cybersecurity-hero.webp",
+   "card": "assets/images/photo-cybersecurity-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-security-cameras": {
+   "name": "Two security cameras on a wall and a door keypad in a modern building entrance at night",
+   "group": "photo",
+   "hero": "assets/images/photo-security-cameras-hero.webp",
+   "card": "assets/images/photo-security-cameras-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-telecom-tower": {
+   "name": "Tall telecommunications tower with antennas and dishes on a hill at dusk, a small equipment cabinet beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-telecom-tower-hero.webp",
+   "card": "assets/images/photo-telecom-tower-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-call-center-desk": {
+   "name": "Headset with microphone resting on a keyboard next to a monitor with soft blurred shapes, a row of empty call center desks behind",
+   "group": "photo",
+   "hero": "assets/images/photo-call-center-desk-hero.webp",
+   "card": "assets/images/photo-call-center-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-tv-studio": {
+   "name": "Two professional studio television cameras on pedestals in a dark TV studio with stage lights and glowing monitors",
+   "group": "photo",
+   "hero": "assets/images/photo-tv-studio-hero.webp",
+   "card": "assets/images/photo-tv-studio-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-film-set": {
+   "name": "Cinema camera on a tripod, a blank clapperboard, a director's chair and film lights on a film set",
+   "group": "photo",
+   "hero": "assets/images/photo-film-set-hero.webp",
+   "card": "assets/images/photo-film-set-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-photo-studio": {
+   "name": "Photo camera on a tripod, two softbox lights and a gray paper backdrop in a photo studio",
+   "group": "photo",
+   "hero": "assets/images/photo-photo-studio-hero.webp",
+   "card": "assets/images/photo-photo-studio-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-radio-studio": {
+   "name": "Large studio microphone on a boom arm, an audio mixing desk with lit buttons and headphones in a radio studio",
+   "group": "photo",
+   "hero": "assets/images/photo-radio-studio-hero.webp",
+   "card": "assets/images/photo-radio-studio-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-printing-press": {
+   "name": "Large newspaper printing press with paper running over steel rollers, stacks of folded paper with soft blurred print in front",
+   "group": "photo",
+   "hero": "assets/images/photo-printing-press-hero.webp",
+   "card": "assets/images/photo-printing-press-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-concert-stage": {
+   "name": "Empty concert stage with an electric guitar on a stand, a drum kit, loudspeakers and colored spotlights",
+   "group": "photo",
+   "hero": "assets/images/photo-concert-stage-hero.webp",
+   "card": "assets/images/photo-concert-stage-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-museum-gallery": {
+   "name": "Quiet museum gallery with a marble bust on a pedestal, framed abstract paintings and spotlights",
+   "group": "photo",
+   "hero": "assets/images/photo-museum-gallery-hero.webp",
+   "card": "assets/images/photo-museum-gallery-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-stadium": {
+   "name": "Empty football stadium at evening with a ball on the green grass and floodlights on",
+   "group": "photo",
+   "hero": "assets/images/photo-stadium-hero.webp",
+   "card": "assets/images/photo-stadium-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-design-desk": {
+   "name": "Color swatches, pencils, a drawing tablet, a camera lens and plain paper sketches on a designer's desk",
+   "group": "photo",
+   "hero": "assets/images/photo-design-desk-hero.webp",
+   "card": "assets/images/photo-design-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-theme-park": {
+   "name": "Ferris wheel and a roller coaster with warm lights at dusk, an empty ticket booth without lettering in front",
+   "group": "photo",
+   "hero": "assets/images/photo-theme-park-hero.webp",
+   "card": "assets/images/photo-theme-park-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-gaming-setup": {
+   "name": "Game controllers, a backlit keyboard, a headset and a large curved monitor with soft blurred colors in a dark room",
+   "group": "photo",
+   "hero": "assets/images/photo-gaming-setup-hero.webp",
+   "card": "assets/images/photo-gaming-setup-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-robot-factory": {
+   "name": "Two orange industrial robot arms at a production line with metal parts in a clean modern factory hall",
+   "group": "photo",
+   "hero": "assets/images/photo-robot-factory-hero.webp",
+   "card": "assets/images/photo-robot-factory-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-metal-workshop": {
+   "name": "Milling machine cutting a steel part, finished metal gears and precision tools on a workbench",
+   "group": "photo",
+   "hero": "assets/images/photo-metal-workshop-hero.webp",
+   "card": "assets/images/photo-metal-workshop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-electronics-production": {
+   "name": "Green circuit boards on an assembly line under a precise soldering robot, trays of small electronic parts beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-electronics-production-hero.webp",
+   "card": "assets/images/photo-electronics-production-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-wood-workshop": {
+   "name": "Half-finished wooden chair, hand planes, chisels and wood shavings on a workbench in a furniture workshop",
+   "group": "photo",
+   "hero": "assets/images/photo-wood-workshop-hero.webp",
+   "card": "assets/images/photo-wood-workshop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-furniture-showroom": {
+   "name": "Modern sofa, a wooden coffee table, a floor lamp and shelves in a furniture showroom",
+   "group": "photo",
+   "hero": "assets/images/photo-furniture-showroom-hero.webp",
+   "card": "assets/images/photo-furniture-showroom-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-printing-3d": {
+   "name": "Large 3D printer building a white honeycomb part, finished printed parts on a table beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-printing-3d-hero.webp",
+   "card": "assets/images/photo-printing-3d-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-shipyard": {
+   "name": "Large ship hull in a dry dock with scaffolding and a tall crane at a shipyard",
+   "group": "photo",
+   "hero": "assets/images/photo-shipyard-hero.webp",
+   "card": "assets/images/photo-shipyard-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bottling-line": {
+   "name": "Plain glass bottles without labels moving along a steel bottling line in a clean food plant",
+   "group": "photo",
+   "hero": "assets/images/photo-bottling-line-hero.webp",
+   "card": "assets/images/photo-bottling-line-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-brewery": {
+   "name": "Shiny copper and steel brewing tanks with pipes in a brewery, a glass of beer on a wooden barrel in front",
+   "group": "photo",
+   "hero": "assets/images/photo-brewery-hero.webp",
+   "card": "assets/images/photo-brewery-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-wine-cellar": {
+   "name": "Oak wine barrels in a stone cellar, a glass of red wine and a bottle without a label on one barrel",
+   "group": "photo",
+   "hero": "assets/images/photo-wine-cellar-hero.webp",
+   "card": "assets/images/photo-wine-cellar-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-steel-mill": {
+   "name": "Glowing orange molten steel pouring in a steel mill, sparks and heavy machinery",
+   "group": "photo",
+   "hero": "assets/images/photo-steel-mill-hero.webp",
+   "card": "assets/images/photo-steel-mill-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-paper-rolls": {
+   "name": "Huge white paper rolls in a paper mill next to a long paper machine",
+   "group": "photo",
+   "hero": "assets/images/photo-paper-rolls-hero.webp",
+   "card": "assets/images/photo-paper-rolls-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-textile-machines": {
+   "name": "Colorful thread spools on an industrial weaving machine, folded fabric rolls beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-textile-machines-hero.webp",
+   "card": "assets/images/photo-textile-machines-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-car-assembly": {
+   "name": "Unpainted car bodies on an assembly line with robot arms in a bright car factory",
+   "group": "photo",
+   "hero": "assets/images/photo-car-assembly-hero.webp",
+   "card": "assets/images/photo-car-assembly-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-auto-repair": {
+   "name": "Car raised on a lift in a repair shop, a red tool cabinet, wrenches and tires in front",
+   "group": "photo",
+   "hero": "assets/images/photo-auto-repair-hero.webp",
+   "card": "assets/images/photo-auto-repair-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-car-showroom": {
+   "name": "Plain silver car without a badge in a modern glass car showroom with polished floor",
+   "group": "photo",
+   "hero": "assets/images/photo-car-showroom-hero.webp",
+   "card": "assets/images/photo-car-showroom-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-motorcycle": {
+   "name": "Plain black motorcycle without a badge in a workshop, a helmet and gloves on a stool beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-motorcycle-hero.webp",
+   "card": "assets/images/photo-motorcycle-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-ev-charging": {
+   "name": "Electric car without a badge plugged into a charging station at dusk, green light on the charger",
+   "group": "photo",
+   "hero": "assets/images/photo-ev-charging-hero.webp",
+   "card": "assets/images/photo-ev-charging-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-aircraft-hangar": {
+   "name": "White passenger airplane without lettering in a maintenance hangar with work platforms and an open engine",
+   "group": "photo",
+   "hero": "assets/images/photo-aircraft-hangar-hero.webp",
+   "card": "assets/images/photo-aircraft-hangar-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-satellite": {
+   "name": "Satellite with gold foil and folded solar panels in a clean assembly room",
+   "group": "photo",
+   "hero": "assets/images/photo-satellite-hero.webp",
+   "card": "assets/images/photo-satellite-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-drone": {
+   "name": "Gray camera drone hovering over green fields, a remote control on a case in front",
+   "group": "photo",
+   "hero": "assets/images/photo-drone-hero.webp",
+   "card": "assets/images/photo-drone-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-supermarket": {
+   "name": "Fresh fruit and vegetables in wooden crates in a supermarket aisle, a small empty shopping cart beside them",
+   "group": "photo",
+   "hero": "assets/images/photo-supermarket-hero.webp",
+   "card": "assets/images/photo-supermarket-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-clothing-store": {
+   "name": "Rows of plain clothes on racks, folded sweaters on a wooden table and a full-length mirror in a clothing store",
+   "group": "photo",
+   "hero": "assets/images/photo-clothing-store-hero.webp",
+   "card": "assets/images/photo-clothing-store-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-online-shop": {
+   "name": "Plain brown parcels, a roll of tape, a handheld scanner and a laptop on a packing table, shelves of boxes behind",
+   "group": "photo",
+   "hero": "assets/images/photo-online-shop-hero.webp",
+   "card": "assets/images/photo-online-shop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-electronics-store": {
+   "name": "Plain headphones, cameras, a laptop and speakers on a bright display table in an electronics store",
+   "group": "photo",
+   "hero": "assets/images/photo-electronics-store-hero.webp",
+   "card": "assets/images/photo-electronics-store-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-trade-tools": {
+   "name": "Open toolbox with wrenches, pliers, copper pipes, electrical cable and a voltage tester on a workbench",
+   "group": "photo",
+   "hero": "assets/images/photo-trade-tools-hero.webp",
+   "card": "assets/images/photo-trade-tools-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-paint-tools": {
+   "name": "Open paint cans with fresh colors, brushes, rollers and a ladder in a half-painted room",
+   "group": "photo",
+   "hero": "assets/images/photo-paint-tools-hero.webp",
+   "card": "assets/images/photo-paint-tools-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bookshelves": {
+   "name": "Tall wooden bookshelves full of books with a rolling ladder, a reading table with an open book and a lamp",
+   "group": "photo",
+   "hero": "assets/images/photo-bookshelves-hero.webp",
+   "card": "assets/images/photo-bookshelves-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-jewelry": {
+   "name": "Diamond ring, a gold necklace and a wristwatch without lettering on dark velvet in a jewelry display",
+   "group": "photo",
+   "hero": "assets/images/photo-jewelry-hero.webp",
+   "card": "assets/images/photo-jewelry-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-toys": {
+   "name": "Wooden building blocks, a teddy bear, a toy train and a stacking ring on a light playroom floor",
+   "group": "photo",
+   "hero": "assets/images/photo-toys-hero.webp",
+   "card": "assets/images/photo-toys-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-sports-gear": {
+   "name": "Running shoes, a basketball, a tennis racket and a water bottle without lettering on a wooden bench in a sports store",
+   "group": "photo",
+   "hero": "assets/images/photo-sports-gear-hero.webp",
+   "card": "assets/images/photo-sports-gear-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-flowers": {
+   "name": "Fresh bouquets in metal buckets, scissors and ribbon on a wooden table in a flower shop",
+   "group": "photo",
+   "hero": "assets/images/photo-flowers-hero.webp",
+   "card": "assets/images/photo-flowers-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-gifts": {
+   "name": "Wrapped gift boxes with ribbons, candles and small ceramic cups on a wooden shop table",
+   "group": "photo",
+   "hero": "assets/images/photo-gifts-hero.webp",
+   "card": "assets/images/photo-gifts-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-restaurant-kitchen": {
+   "name": "Steel restaurant kitchen with copper pans, a cutting board with fresh herbs and two finished plates at the pass",
+   "group": "photo",
+   "hero": "assets/images/photo-restaurant-kitchen-hero.webp",
+   "card": "assets/images/photo-restaurant-kitchen-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-fast-food": {
+   "name": "Fresh burger and fries on a tray next to plain paper delivery bags on a counter, a grill behind",
+   "group": "photo",
+   "hero": "assets/images/photo-fast-food-hero.webp",
+   "card": "assets/images/photo-fast-food-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-coffee-bar": {
+   "name": "Shiny espresso machine, a coffee grinder and two cups of coffee with foam on a wooden cafe counter",
+   "group": "photo",
+   "hero": "assets/images/photo-coffee-bar-hero.webp",
+   "card": "assets/images/photo-coffee-bar-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bakery": {
+   "name": "Fresh loaves of bread, croissants and a flour-dusted board on a wooden bakery counter",
+   "group": "photo",
+   "hero": "assets/images/photo-bakery-hero.webp",
+   "card": "assets/images/photo-bakery-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cosmetics": {
+   "name": "Cosmetic jars, lipstick and glass droppers without labels on a marble surface",
+   "group": "photo",
+   "hero": "assets/images/photo-cosmetics-hero.webp",
+   "card": "assets/images/photo-cosmetics-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cleaning-supplies": {
+   "name": "Cleaning cart with spray bottles without labels, folded cloths, a mop and a bucket on a shiny office floor",
+   "group": "photo",
+   "hero": "assets/images/photo-cleaning-supplies-hero.webp",
+   "card": "assets/images/photo-cleaning-supplies-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-snacks": {
+   "name": "Bowls of potato chips, pretzels, nuts and chocolate pieces next to plain foil bags on a table",
+   "group": "photo",
+   "hero": "assets/images/photo-snacks-hero.webp",
+   "card": "assets/images/photo-snacks-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-warehouse": {
+   "name": "High warehouse shelves with pallets and plain boxes, a yellow forklift in the aisle",
+   "group": "photo",
+   "hero": "assets/images/photo-warehouse-hero.webp",
+   "card": "assets/images/photo-warehouse-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-power-grid": {
+   "name": "Electrical substation with transformers and insulators, high-voltage towers behind it at sunset",
+   "group": "photo",
+   "hero": "assets/images/photo-power-grid-hero.webp",
+   "card": "assets/images/photo-power-grid-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-water-plant": {
+   "name": "Round clarifier tanks and large blue pipes with valves at a water treatment plant",
+   "group": "photo",
+   "hero": "assets/images/photo-water-plant-hero.webp",
+   "card": "assets/images/photo-water-plant-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-solar-panels": {
+   "name": "Solar panels on a house roof with installation tools and a coil of cable, blue sky",
+   "group": "photo",
+   "hero": "assets/images/photo-solar-panels-hero.webp",
+   "card": "assets/images/photo-solar-panels-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-wind-turbines": {
+   "name": "White wind turbines on green hills in early morning light, a service van without lettering on a gravel road",
+   "group": "photo",
+   "hero": "assets/images/photo-wind-turbines-hero.webp",
+   "card": "assets/images/photo-wind-turbines-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-recycling-plant": {
+   "name": "Bales of pressed plastic and paper next to a sorting conveyor in a recycling plant",
+   "group": "photo",
+   "hero": "assets/images/photo-recycling-plant-hero.webp",
+   "card": "assets/images/photo-recycling-plant-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-oil-field": {
+   "name": "Oil pump jack and steel storage tanks on a dry field at sunset",
+   "group": "photo",
+   "hero": "assets/images/photo-oil-field-hero.webp",
+   "card": "assets/images/photo-oil-field-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-pipelines": {
+   "name": "Large steel pipelines with valves and pressure gauges at a fuel terminal, round storage tanks behind",
+   "group": "photo",
+   "hero": "assets/images/photo-pipelines-hero.webp",
+   "card": "assets/images/photo-pipelines-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-mining": {
+   "name": "Huge yellow mining truck loaded with rock in an open pit mine",
+   "group": "photo",
+   "hero": "assets/images/photo-mining-hero.webp",
+   "card": "assets/images/photo-mining-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-chemical-plant": {
+   "name": "Chemical plant with silver pipes, columns and tanks lit at dusk",
+   "group": "photo",
+   "hero": "assets/images/photo-chemical-plant-hero.webp",
+   "card": "assets/images/photo-chemical-plant-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-farm-field": {
+   "name": "Plain dark red tractor in a field at golden hour, rows of young green crops in front",
+   "group": "photo",
+   "hero": "assets/images/photo-farm-field-hero.webp",
+   "card": "assets/images/photo-farm-field-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-livestock": {
+   "name": "Black and white cows eating hay in a clean modern barn, milk cans in front",
+   "group": "photo",
+   "hero": "assets/images/photo-livestock-hero.webp",
+   "card": "assets/images/photo-livestock-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-forestry": {
+   "name": "Stacked tree logs with visible rings at the edge of a pine forest, a forestry machine behind",
+   "group": "photo",
+   "hero": "assets/images/photo-forestry-hero.webp",
+   "card": "assets/images/photo-forestry-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-fishing-boat": {
+   "name": "Small fishing boat with nets and crates in a harbor at sunrise",
+   "group": "photo",
+   "hero": "assets/images/photo-fishing-boat-hero.webp",
+   "card": "assets/images/photo-fishing-boat-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-city-hall": {
+   "name": "City hall with stone columns and wide steps at dusk, modern city buildings behind",
+   "group": "photo",
+   "hero": "assets/images/photo-city-hall-hero.webp",
+   "card": "assets/images/photo-city-hall-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-passport-gates": {
+   "name": "Modern automatic passport control gates with green lights in an airport hall, a plain suitcase beside one gate",
+   "group": "photo",
+   "hero": "assets/images/photo-passport-gates-hero.webp",
+   "card": "assets/images/photo-passport-gates-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-public-bus": {
+   "name": "Plain modern city bus without lettering at a bus stop in a city street in the evening",
+   "group": "photo",
+   "hero": "assets/images/photo-public-bus-hero.webp",
+   "card": "assets/images/photo-public-bus-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-city-park": {
+   "name": "City park with a wooden bench, a path, old trees and flower beds in morning light",
+   "group": "photo",
+   "hero": "assets/images/photo-city-park-hero.webp",
+   "card": "assets/images/photo-city-park-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-road-works": {
+   "name": "Road construction with an orange roller on fresh asphalt, traffic cones and barriers",
+   "group": "photo",
+   "hero": "assets/images/photo-road-works-hero.webp",
+   "card": "assets/images/photo-road-works-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-radar-station": {
+   "name": "Large white radar dome and satellite dishes on a mountain at dusk",
+   "group": "photo",
+   "hero": "assets/images/photo-radar-station-hero.webp",
+   "card": "assets/images/photo-radar-station-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-classroom": {
+   "name": "Empty classroom with wooden desks, a colorful abacus, colored pencils, a red apple and a stack of plain books, a blackboard behind",
+   "group": "photo",
+   "hero": "assets/images/photo-classroom-hero.webp",
+   "card": "assets/images/photo-classroom-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-lecture-hall": {
+   "name": "Empty university lecture hall with curved rows of wooden seats, a graduation cap and books on the front table",
+   "group": "photo",
+   "hero": "assets/images/photo-lecture-hall-hero.webp",
+   "card": "assets/images/photo-lecture-hall-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-online-learning": {
+   "name": "Laptop showing soft blurred shapes, headphones, a notebook and a cup of tea on a desk by a window",
+   "group": "photo",
+   "hero": "assets/images/photo-online-learning-hero.webp",
+   "card": "assets/images/photo-online-learning-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-training-workshop": {
+   "name": "Training workshop with workbenches, vises, safety glasses and practice metal parts",
+   "group": "photo",
+   "hero": "assets/images/photo-training-workshop-hero.webp",
+   "card": "assets/images/photo-training-workshop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-driving-school": {
+   "name": "Plain small white car without a badge between orange traffic cones on a practice area",
+   "group": "photo",
+   "hero": "assets/images/photo-driving-school-hero.webp",
+   "card": "assets/images/photo-driving-school-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-observatory": {
+   "name": "Large telescope in an open observatory dome under a starry sky",
+   "group": "photo",
+   "hero": "assets/images/photo-observatory-hero.webp",
+   "card": "assets/images/photo-observatory-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-meeting-room": {
+   "name": "Empty modern meeting room with a long wooden table, plain notebooks, water glasses and a city view",
+   "group": "photo",
+   "hero": "assets/images/photo-meeting-room-hero.webp",
+   "card": "assets/images/photo-meeting-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-blueprints": {
+   "name": "Rolled and open building plans with soft blurred lines, a white scale model of a building, a ruler and a pencil on a table",
+   "group": "photo",
+   "hero": "assets/images/photo-blueprints-hero.webp",
+   "card": "assets/images/photo-blueprints-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-construction-site": {
+   "name": "Building under construction with a tower crane, steel bars, a white safety helmet and plans on a stack of wood in front",
+   "group": "photo",
+   "hero": "assets/images/photo-construction-site-hero.webp",
+   "card": "assets/images/photo-construction-site-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-hair-salon": {
+   "name": "Hair salon with a leather chair, a round mirror, scissors, combs and a hair dryer on a shelf",
+   "group": "photo",
+   "hero": "assets/images/photo-hair-salon-hero.webp",
+   "card": "assets/images/photo-hair-salon-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-gym": {
+   "name": "Gym with dumbbells on a rack, a bench and treadmills by a large window",
+   "group": "photo",
+   "hero": "assets/images/photo-gym-hero.webp",
+   "card": "assets/images/photo-gym-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-data-charts": {
+   "name": "Large monitor with soft blurred bar and line charts, printed charts and a magnifying glass on a desk",
+   "group": "photo",
+   "hero": "assets/images/photo-data-charts-hero.webp",
+   "card": "assets/images/photo-data-charts-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-project-board": {
+   "name": "White board with blank colored sticky notes in columns, a laptop and markers on a table in front",
+   "group": "photo",
+   "hero": "assets/images/photo-project-board-hero.webp",
+   "card": "assets/images/photo-project-board-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-office-desk": {
+   "name": "Tidy office desk with a closed laptop, a notebook, a pen, a coffee cup and a small plant in a modern office",
+   "group": "photo",
+   "hero": "assets/images/photo-office-desk-hero.webp",
+   "card": "assets/images/photo-office-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-hotel-room": {
+   "name": "Freshly made hotel bed with white pillows, a bedside lamp, a plain key card and a small service bell on a tray",
+   "group": "photo",
+   "hero": "assets/images/photo-hotel-room-hero.webp",
+   "card": "assets/images/photo-hotel-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-campsite": {
+   "name": "Tent with warm light inside, a camping chair, a lantern and a small stove at a lake in the evening",
+   "group": "photo",
+   "hero": "assets/images/photo-campsite-hero.webp",
+   "card": "assets/images/photo-campsite-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cruise-ship": {
+   "name": "White cruise ship without lettering on a calm blue sea at sunset",
+   "group": "photo",
+   "hero": "assets/images/photo-cruise-ship-hero.webp",
+   "card": "assets/images/photo-cruise-ship-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-spa": {
+   "name": "Smooth dark stones, rolled white towels, a candle and an orchid beside a calm indoor pool",
+   "group": "photo",
+   "hero": "assets/images/photo-spa-hero.webp",
+   "card": "assets/images/photo-spa-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-ski-resort": {
+   "name": "Skis and poles in fresh snow, a chairlift and sunny mountain peaks behind",
+   "group": "photo",
+   "hero": "assets/images/photo-ski-resort-hero.webp",
+   "card": "assets/images/photo-ski-resort-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-airplane": {
+   "name": "White passenger airplane without lettering on a runway at sunrise, seen from the front side",
+   "group": "photo",
+   "hero": "assets/images/photo-airplane-hero.webp",
+   "card": "assets/images/photo-airplane-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-airport-terminal": {
+   "name": "Bright empty airport terminal with rows of seats, a plain suitcase and a large window with an airplane behind",
+   "group": "photo",
+   "hero": "assets/images/photo-airport-terminal-hero.webp",
+   "card": "assets/images/photo-airport-terminal-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-travel-gear": {
+   "name": "Packed brown suitcase, a straw hat, a camera, sunglasses and a plain passport cover on a wooden table",
+   "group": "photo",
+   "hero": "assets/images/photo-travel-gear-hero.webp",
+   "card": "assets/images/photo-travel-gear-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-trucks": {
+   "name": "Row of plain white trucks without lettering at loading docks in the early morning",
+   "group": "photo",
+   "hero": "assets/images/photo-trucks-hero.webp",
+   "card": "assets/images/photo-trucks-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-train": {
+   "name": "Modern silver high-speed train without lettering at a station platform",
+   "group": "photo",
+   "hero": "assets/images/photo-train-hero.webp",
+   "card": "assets/images/photo-train-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-container-port": {
+   "name": "Colorful shipping containers without lettering and large cranes at a container port, a cargo ship behind",
+   "group": "photo",
+   "hero": "assets/images/photo-container-port-hero.webp",
+   "card": "assets/images/photo-container-port-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-taxi": {
+   "name": "Plain yellow taxi without lettering on a wet city street at night with soft city lights",
+   "group": "photo",
+   "hero": "assets/images/photo-taxi-hero.webp",
+   "card": "assets/images/photo-taxi-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-parking-garage": {
+   "name": "Modern parking garage with empty marked spaces, a barrier gate and green guide lights",
+   "group": "photo",
+   "hero": "assets/images/photo-parking-garage-hero.webp",
+   "card": "assets/images/photo-parking-garage-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-donation-boxes": {
+   "name": "Open cardboard boxes with folded clothes, canned food without labels, toys and blankets on a long table in a community hall",
+   "group": "photo",
+   "hero": "assets/images/photo-donation-boxes-hero.webp",
+   "card": "assets/images/photo-donation-boxes-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-relief-supplies": {
+   "name": "Plain white relief boxes, water canisters, blankets and a large white tent at a field camp",
+   "group": "photo",
+   "hero": "assets/images/photo-relief-supplies-hero.webp",
+   "card": "assets/images/photo-relief-supplies-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-seedlings": {
+   "name": "Small green seedlings in soil, garden gloves and a watering can at the edge of a young forest",
+   "group": "photo",
+   "hero": "assets/images/photo-seedlings-hero.webp",
+   "card": "assets/images/photo-seedlings-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-quiet-hall": {
+   "name": "Quiet hall with rows of wooden benches, candles and tall windows with soft colored light, without religious symbols",
+   "group": "photo",
+   "hero": "assets/images/photo-quiet-hall-hero.webp",
+   "card": "assets/images/photo-quiet-hall-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  }
+ }
+}

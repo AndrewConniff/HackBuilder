@@ -1,0 +1,61 @@
+# L4: a person starts this after the pull request is merged. It tests again, publishes, checks, and rolls back on failure.
+# GitHub Free supports required reviewers only in public repositories, so the manual start is the approval here.
+# In a public repository or on a plan that supports it, also add an environment with required reviewers.
+name: Publish agent version
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type the agent name to publish the merged candidate
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: agent-publish
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AGENT: ${{ vars.FOUNDRY_AGENT_NAME }}
+      CONFIRM: ${{ inputs.confirm }}
+      FOUNDRY_PROJECT_ENDPOINT: ${{ vars.FOUNDRY_PROJECT_ENDPOINT }}
+      STARTERS: agent/patterns/assets/starters
+    steps:
+      - name: Check the confirmation
+        run: test "$CONFIRM" = "$AGENT" || { echo "The name does not match. Nothing was published."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --pre -r "$STARTERS/requirements.txt"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Test the candidate again
+        id: test
+        run: |
+          number=$(tr -d '[:space:]' < agent/candidate.txt)
+          active=$(python "$STARTERS/l4_release.py" status "$AGENT" | sed -E 's/active=([^ ]+).*/\1/')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "active=$active" >> "$GITHUB_OUTPUT"
+          python "$STARTERS/e5_replay.py" agent/tests/replays.jsonl "$AGENT" "$number" "$active"
+
+      - name: Publish
+        id: publish
+        run: python "$STARTERS/l4_release.py" publish "$AGENT" "${{ steps.test.outputs.number }}" agent/instructions.md
+
+      - name: Check the published version
+        run: python "$STARTERS/e5_replay.py" agent/tests/replays.jsonl "$AGENT" "${{ steps.test.outputs.number }}" "${{ steps.test.outputs.active }}"
+
+      - name: Roll back
+        if: failure() && steps.publish.outcome == 'success'
+        run: python "$STARTERS/l4_release.py" rollback "$AGENT" "${{ steps.test.outputs.active }}"

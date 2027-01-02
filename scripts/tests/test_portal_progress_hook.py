@@ -291,6 +291,43 @@ class PortalProgressHookTests(unittest.TestCase):
         self.assertEqual("block", result["decision"])
         self.assertNotIn("still shows the previous architecture", result["reason"])
 
+    def test_active_upstream_repair_does_not_repeat_dependent_blocker(self) -> None:
+        for state in ("blocked", "failed"):
+            with self.subTest(state=state):
+                self.report(state)
+                self.report("running", "bicep")
+                before = (self.folder / "status.json").read_bytes()
+                self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "prompt"))
+                self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "tool"))
+                result = portal_progress_hook.handle(self.root, self.event, "stop")
+                self.assertEqual("block", result["decision"])
+                self.assertNotIn("still shows the previous deployment", result["reason"])
+                self.assertEqual(before, (self.folder / "status.json").read_bytes())
+                self.report("completed", "bicep")
+                portal_progress_hook.handle(self.root, self.event, "prompt")
+                self.assertIn("deployment", portal_progress_hook.handle(
+                    self.root, self.event, "tool",
+                )["additionalContext"])
+
+    def test_started_upstream_repair_retires_an_existing_dependent_reminder(self) -> None:
+        self.report("blocked")
+        portal_progress_hook.handle(self.root, self.event, "prompt")
+        marker = self.folder / f"progress-followup-{self.session}.json"
+        self.assertTrue(marker.is_file())
+        self.report("running", "bicep")
+        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "tool"))
+        self.assertFalse(marker.exists())
+        self.assertEqual({}, portal_progress_hook.handle(self.root, self.event, "prompt"))
+        self.assertFalse(marker.exists())
+
+    def test_active_upstream_repair_does_not_hide_a_user_decision(self) -> None:
+        self.report("waiting_for_user")
+        self.report("running", "bicep")
+        portal_progress_hook.handle(self.root, self.event, "prompt")
+        result = portal_progress_hook.handle(self.root, self.event, "tool")
+        self.assertIn("waiting_for_user", result["additionalContext"])
+        self.assertIn("do not infer approval or success", result["additionalContext"])
+
     def test_ambiguous_session_is_not_assigned_to_a_scenario(self) -> None:
         other = portal_status.scenario_state(self.root, "other-scenario")
         portal_status.write_json(other / "chat-sessions.json", {

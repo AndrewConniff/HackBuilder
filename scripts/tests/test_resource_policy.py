@@ -18,6 +18,7 @@ import resource_policy as policy
 def storage() -> dict:
     return {
         "type": "Microsoft.Storage/storageAccounts", "location": "eastus",
+        "identity": {"type": "SystemAssigned"},
         "kind": "StorageV2", "sku": {"name": "Standard_LRS"},
         "properties": {"accessTier": "Hot", "minimumTlsVersion": "TLS1_2"},
     }
@@ -26,6 +27,7 @@ def storage() -> dict:
 def app() -> dict:
     return {
         "type": "Microsoft.App/containerApps", "location": "eastus",
+        "identity": {"type": "SystemAssigned"},
         "properties": {"template": {
             "containers": [{"resources": {"cpu": 0.5, "memory": "1Gi"}}],
             "scale": {"minReplicas": 0, "maxReplicas": 3},
@@ -80,6 +82,56 @@ class ResourcePolicyTests(unittest.TestCase):
         override = patch.object(policy, "load_policy", return_value=self.policy)
         override.start()
         self.addCleanup(override.stop)
+
+    def test_a_reference_to_an_existing_resource_creates_nothing_but_any_real_declaration_is_still_checked(self) -> None:
+        pointer = {"type": "Microsoft.Storage/storageAccounts", "apiVersion": "2025-06-01", "name": "st", "existing": True}
+        policy.validate_template({"resources": [pointer]})
+        with self.assertRaisesRegex(ValueError, "identity|Identity"):
+            policy.validate_template({"resources": [{**pointer, "sku": {"name": "Standard_LRS"}}]})
+        with self.assertRaisesRegex(ValueError, "not allowed"):
+            policy.validate_template({"resources": [{**pointer, "type": "Microsoft.Network/virtualNetworks", "existing": False}]})
+
+    def test_managed_identity_is_explicit_and_user_assigned_identity_is_attached(self) -> None:
+        resource = storage()
+        template = {"resources": [resource]}
+        policy.validate_template(template)
+        for identity in (None, {}, {"type": "None"}, {"type": "UserAssigned", "userAssignedIdentities": {}}):
+            with self.subTest(identity=identity):
+                if identity is None:
+                    resource.pop("identity", None)
+                else:
+                    resource["identity"] = identity
+                with self.assertRaisesRegex(ValueError, "identity|Identity"):
+                    policy.validate_template(template)
+        resource["identity"] = {
+            "type": "UserAssigned",
+            "userAssignedIdentities": {"[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', 'app')]": {}},
+        }
+        policy.validate_template(template)
+
+    def test_external_learner_access_does_not_authorize_builder_role_assignments(self) -> None:
+        access = self.policy["learnerAccess"]
+        self.assertTrue(access["externalManagementAllowed"])
+        self.assertTrue(access["verifyEffectiveAccessBeforeLearnerUse"])
+        self.assertFalse(access["externalGrantsAuthorizeBuilderChanges"])
+        self.assertTrue(access["builderAssignmentsRemainRestricted"])
+
+        template = {
+            "metadata": {"fbcPurpose": "author-validation", "notForDelivery": True,
+                         "learnerAccess": "externally-managed"},
+            "resources": [{
+                "type": "Microsoft.Authorization/roleAssignments",
+                "scope": "/subscriptions/fixture/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/test",
+                "properties": {
+                    "roleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/"
+                                        "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+                },
+            }],
+        }
+        with self.assertRaisesRegex(ValueError, "service role"):
+            policy.validate_author_validation_template(template)
+        with self.assertRaisesRegex(ValueError, "not delivery"):
+            policy.validate_template(template)
 
     def test_subscription_reference_accepts_one_group_and_inline_workload_only_in_reference_mode(self) -> None:
         template = subscription_reference()
@@ -326,7 +378,7 @@ class ResourcePolicyTests(unittest.TestCase):
         for resource_type in (
             "Microsoft.Sql/servers", "Microsoft.AnalysisServices/servers",
             "Microsoft.ServiceFabric/managedClusters", "Microsoft.MachineLearningServices/workspaces",
-            "Microsoft.EventGrid/namespaces", "Microsoft.Network/virtualNetworks",
+            "Microsoft.EventGrid/domains", "Microsoft.Network/virtualNetworks",
             "Microsoft.Automation/automationAccounts/hybridRunbookWorkerGroups",
             "Microsoft.Resources/resourceGroups",
         ):
@@ -551,9 +603,10 @@ class ResourcePolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one common approved region"):
             policy.validate_template({"resources": [storage(), second]})
 
-    def test_cosmos_region_and_throughput_rules_do_not_assume_a_3000_ru_cap(self) -> None:
+    def test_cosmos_region_and_throughput_rules_cap_provisioned_capacity(self) -> None:
         resource = {
             "type": "Microsoft.DocumentDB/databaseAccounts", "location": "eastus", "kind": "GlobalDocumentDB",
+            "identity": {"type": "SystemAssigned"},
             "properties": {
                 "locations": [{"locationName": "eastus"}], "capabilities": [{"name": "EnableServerless"}],
             },
@@ -564,74 +617,81 @@ class ResourcePolicyTests(unittest.TestCase):
             policy.validate_template({"resources": [resource]})
         resource["properties"]["locations"].pop()
         del resource["properties"]["capabilities"]
-        with self.assertRaisesRegex(ValueError, "autoscale cap is unresolved"):
+        with self.assertRaisesRegex(ValueError, "totalThroughputLimit"):
             policy.validate_template({"resources": [resource]})
-        with self.assertRaisesRegex(ValueError, "Manual provisioned"):
+        resource["properties"]["capacity"] = {"totalThroughputLimit": 4000}
+        policy.validate_template({"resources": [resource]})
+        for limit in (-1, 4001):
+            resource["properties"]["capacity"]["totalThroughputLimit"] = limit
+            with self.subTest(limit=limit), self.assertRaisesRegex(ValueError, "bounds"):
+                policy.validate_template({"resources": [resource]})
+        with self.assertRaisesRegex(ValueError, "bounds"):
             policy.validate_template({"resources": [{
                 "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases",
-                "properties": {"options": {"throughput": 3000}},
+                "properties": {"options": {"throughput": 5000}},
             }]})
 
-    def test_models_need_an_exact_version_and_never_exceed_capacity_cap(self) -> None:
+    def test_models_are_allowed_by_name_family_on_pay_per_token_deployments_only(self) -> None:
         resource = {
             "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "sku": {"name": "GlobalStandard", "capacity": 50},
-            "properties": {"model": {"name": "gpt-4.1-mini", "version": "fixture-version"}},
+            "sku": {"name": "GlobalStandard", "capacity": 200},
+            "properties": {"model": {"name": "gpt-4.1-mini", "version": "any"}},
         }
-        with self.assertRaisesRegex(ValueError, "not explicitly approved"):
+        for name in ("gpt-4.1-mini", "gpt-oss-120b", "text-embedding-3-large", "MAI-Image-2.5", "Cohere-Embed-V5-Pro"):
+            resource["properties"]["model"]["name"] = name
             policy.validate_template({"resources": [resource]})
-        self.policy["models"]["gpt-4.1-mini"] = ["fixture-version"]
-        with self.assertRaisesRegex(ValueError, "tokens per capacity unit are unresolved"):
-            policy.validate_template({"resources": [resource]})
-        self.policy["modelCapacityTpm"]["gpt-4.1-mini/fixture-version"] = 1000
-        policy.validate_template({"resources": [resource]})
-        for sku in ({"name": "ProvisionedManaged", "capacity": 10}, {"name": "GlobalStandard", "capacity": 51}):
-            with self.subTest(sku=sku):
-                resource["sku"] = sku
-                with self.assertRaisesRegex(ValueError, "allowed values|bounds"):
-                    policy.validate_template({"resources": [resource]})
+        for name in ("o3", "model-router", "Phi-4", "whisper", "claude-sonnet", "Llama-4"):
+            resource["properties"]["model"]["name"] = name
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "not allowed"):
+                policy.validate_template({"resources": [resource]})
+        resource["properties"]["model"]["name"] = "gpt-5-mini"
+        for sku in ("ProvisionedManaged", "GlobalProvisionedManaged", "GlobalBatch", "DeveloperTier"):
+            resource["sku"] = {"name": sku, "capacity": 10}
+            with self.subTest(sku=sku), self.assertRaisesRegex(ValueError, "allowed values"):
+                policy.validate_template({"resources": [resource]})
+
+    def test_workbook_tiers_deny_free_search_and_bound_new_services(self) -> None:
+        for resource_type, sku in (
+            ("Microsoft.Search/searchServices", "free"),
+            ("Microsoft.Search/searchServices", "standard2"), ("Microsoft.ContainerRegistry/registries", "Premium"),
+            ("Microsoft.Web/serverfarms", "S1"), ("Microsoft.SignalRService/signalR", "Premium_P1"),
+        ):
+            with self.subTest(resource_type=resource_type), self.assertRaisesRegex(ValueError, "allowed values"):
+                policy.validate_template({"resources": [{
+                    "type": resource_type, "location": "eastus", "sku": {"name": sku},
+                    "identity": {"type": "SystemAssigned"}, "properties": {"replicaCount": 1, "partitionCount": 1},
+                }]})
 
     def test_monitoring_email_functions_and_service_bus_obey_the_approved_limits(self) -> None:
         resources = [
-            {"type": "Microsoft.ServiceBus/namespaces", "location": "eastus", "sku": {"name": "Standard"}},
+            {"type": "Microsoft.ServiceBus/namespaces", "location": "eastus", "sku": {"name": "Standard"},
+             "identity": {"type": "SystemAssigned"}},
             {"type": "Microsoft.Communication/emailServices/domains", "location": "global",
              "properties": {"domainManagement": "AzureManaged"}},
             {"type": "Microsoft.OperationalInsights/workspaces", "location": "eastus",
+             "identity": {"type": "SystemAssigned"},
              "properties": {"sku": {"name": "PerGB2018"}, "retentionInDays": 30,
-                            "workspaceCapping": {"dailyQuotaGb": 5}}},
+                            "workspaceCapping": {"dailyQuotaGb": 1}}},
             {"type": "Microsoft.Web/sites", "location": "eastus", "kind": "functionapp,linux",
+             "identity": {"type": "SystemAssigned"},
              "properties": {"functionAppConfig": {"scaleAndConcurrency": {"instanceMemoryMB": 2048}}}},
         ]
         policy.validate_template({"resources": resources})
         for index, field, value in (
             (0, "sku", {"name": "Premium"}),
             (1, "properties", {"domainManagement": "CustomerManaged"}),
-            (2, "properties", {"sku": {"name": "PerGB2018"}, "retentionInDays": 30,
-                               "workspaceCapping": {"dailyQuotaGb": 6}}),
-            (3, "kind", "app,linux"),
+            (2, "properties", {"sku": {"name": "CapacityReservation"}, "retentionInDays": 30}),
+            (3, "properties", {"functionAppConfig": {"scaleAndConcurrency": {"instanceMemoryMB": 4096}}}),
         ):
             invalid = copy.deepcopy(resources)
             invalid[index][field] = value
             with self.subTest(index=index), self.assertRaisesRegex(ValueError, "allowed values|bounds"):
                 policy.validate_template({"resources": invalid})
 
-    def test_verified_gpt5_mini_capacity_options_stay_within_50000_tpm(self) -> None:
-        template = {
-            "parameters": {"capacity": {"allowedValues": [10, 50], "defaultValue": 10}},
-            "resources": [{
-                "type": "Microsoft.CognitiveServices/accounts/deployments",
-                "sku": {"name": "GlobalStandard", "capacity": "[parameters('capacity')]"},
-                "properties": {"model": {"name": "gpt-5-mini", "version": "2025-08-07"}},
-            }],
-        }
-        policy.validate_template(template)
-        template["parameters"]["capacity"]["allowedValues"].append(51)
-        with self.assertRaisesRegex(ValueError, "TPM exceeds"):
-            policy.validate_template(template)
-
     def test_consumption_jobs_cannot_bypass_scale_limits_with_concurrent_executions(self) -> None:
         resource = {
             "type": "Microsoft.App/jobs", "location": "eastus",
+            "identity": {"type": "SystemAssigned"},
             "properties": {
                 "template": {"containers": [{"resources": {"cpu": 0.25, "memory": "0.5Gi"}}]},
                 "configuration": {"triggerType": "Event", "eventTriggerConfig": {
@@ -646,7 +706,8 @@ class ResourcePolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside allowed values"):
             policy.validate_template({"resources": [{
                 "type": "Microsoft.App/managedEnvironments", "location": "eastus",
-                "properties": {"workloadProfiles": [{"name": "D4", "workloadProfileType": "D4"}]},
+                "identity": {"type": "SystemAssigned"},
+                "properties": {"workloadProfiles": [{"name": "gpu", "workloadProfileType": "NC24-A100"}]},
             }]})
 
     def test_cli_returns_nonzero_with_an_explicit_policy_blocker(self) -> None:
@@ -733,6 +794,29 @@ class ResourcePolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "span subscriptions"):
             policy.validate_application_insights_inventory(inventory)
 
+    def test_reference_monitoring_inventory_accepts_reference_tags_but_keeps_other_bounds(self) -> None:
+        inventory = self.monitoring_inventory()
+        inventory["resources"][0]["tags"] = {"SecurityControl": "Ignore"}
+        policy.validate_application_insights_inventory(inventory, reference=True)
+        with self.assertRaisesRegex(ValueError, "Delivery templates cannot include reference-only"):
+            policy.validate_application_insights_inventory(inventory)
+        inventory["resources"][2]["properties"]["webhookReceivers"] = [{"serviceUri": "https://example.test"}]
+        with self.assertRaisesRegex(ValueError, "notification channels"):
+            policy.validate_application_insights_inventory(inventory, reference=True)
+
+    def test_monitoring_inventory_preserves_raw_id_and_global_location_case(self) -> None:
+        inventory = self.monitoring_inventory()
+        for resource in inventory["resources"]:
+            resource["id"] = resource["id"].upper()
+            if resource["location"] == "global":
+                resource["location"] = "Global"
+        original = copy.deepcopy(inventory)
+        policy.validate_application_insights_inventory(inventory)
+        self.assertEqual(original, inventory)
+        inventory["resources"][0]["id"] += "-different"
+        with self.assertRaisesRegex(ValueError, "literal matching"):
+            policy.validate_application_insights_inventory(inventory)
+
     def test_monitoring_inventory_rejects_unrelated_detectors_targets_and_custom_notifications(self) -> None:
         for index, path, value, error in (
             (1, ("properties", "detector", "id"), "OtherDetector", "outside allowed"),
@@ -805,6 +889,24 @@ class ResourcePolicyTests(unittest.TestCase):
         self.assertIn("Resource policy blocked:", failed.stderr)
         self.assertNotIn("passed", failed.stdout)
 
+    def test_cli_reference_mode_also_applies_to_the_live_monitoring_inventory(self) -> None:
+        inventory = self.monitoring_inventory()
+        inventory["resources"][0].update(location="westus3", tags={"SecurityControl": "Ignore"})
+        with tempfile.TemporaryDirectory() as temporary:
+            template_path = Path(temporary) / "template.json"
+            inventory_path = Path(temporary) / "inventory.json"
+            template_path.write_text(json.dumps({"resources": [inventory["resources"][0]]}), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            command = [sys.executable, "-B", str(Path(policy.__file__)), str(template_path),
+                       "--application-insights-inventory", str(inventory_path)]
+            reference = subprocess.run([*command, "--reference"], capture_output=True, text=True, check=False)
+            delivery = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(0, reference.returncode, reference.stderr)
+        self.assertIn("inventory: passed for the supplied resource records", reference.stdout)
+        self.assertNotEqual(0, delivery.returncode)
+        self.assertIn("Delivery templates cannot include reference-only", delivery.stderr)
+        self.assertNotIn("passed", delivery.stdout)
+
     def test_notices_flag_placeholder_images_and_shared_key_logging_in_inline_templates(self) -> None:
         container = app()
         container["properties"]["template"]["containers"][0]["image"] = (
@@ -812,6 +914,7 @@ class ResourcePolicyTests(unittest.TestCase):
         )
         environment = {
             "type": "Microsoft.App/managedEnvironments", "location": "eastus",
+            "identity": {"type": "SystemAssigned"},
             "properties": {"appLogsConfiguration": {"logAnalyticsConfiguration": {
                 "customerId": "workspace", "sharedKey": "[listKeys('workspace', '2022-10-01').primarySharedKey]",
             }}},
@@ -841,6 +944,7 @@ class ResourcePolicyTests(unittest.TestCase):
         }]
         environment = {
             "type": "Microsoft.App/managedEnvironments", "location": "westus3",
+            "identity": {"type": "SystemAssigned"},
             "properties": {"appLogsConfiguration": {"logAnalyticsConfiguration": {"sharedKey": "[parameters('key')]"}}},
         }
         with tempfile.TemporaryDirectory() as temporary:
@@ -891,6 +995,7 @@ class ResourcePolicyTests(unittest.TestCase):
     def test_author_jobs_are_manual_bounded_and_do_not_gain_owner(self) -> None:
         job = {
             "type": "Microsoft.App/jobs", "location": "eastus",
+            "identity": {"type": "SystemAssigned"},
             "properties": {
                 "template": {"containers": [{"resources": {"cpu": 0.5, "memory": "1Gi"}}]},
                 "configuration": {"triggerType": "Manual", "replicaTimeout": 600, "replicaRetryLimit": 0,

@@ -39,6 +39,9 @@ let briefDisplayKey = "";
 let systemBusy = false;
 let systemReport = null;
 let systemIdentity = null;
+let azdConnectionsSupported = false;
+let connectionDiagnosticsSupported = false;
+const connectionObservations = new Map();
 let projectSignature = "";
 const boardSignatures = new Map();
 const milestoneSignatures = new Map();
@@ -170,6 +173,21 @@ function initializeAppearance() {
   system.addEventListener("change", () => { if (selector.value === "system") apply(); });
   addEventListener("storage", (event) => {
     if (event.key === key || event.key === null) read();
+  });
+}
+
+function listenForPortalRefresh() {
+  const notice = $("portal-refresh-request");
+  $("portal-refresh-confirm").addEventListener("click", () => location.reload());
+  $("portal-refresh-dismiss").addEventListener("click", () => { notice.hidden = true; });
+  const events = new EventSource("/api/portal-tab/events");
+  events.addEventListener("refresh-request", async (event) => {
+    notice.hidden = false;
+    notice.scrollIntoView({ block: "nearest" });
+    try {
+      const result = await api("/api/portal-tab/acknowledge", { requestId: event.data });
+      if (!result.accepted) notice.hidden = true;
+    } catch (value) { error(value); }
   });
 }
 
@@ -557,7 +575,7 @@ const workflowTitles = { deployment: "Deploy Azure", suitability: "Scenario func
   publication: "Push to GitHub" };
 const workflowTaskTitles = {
   requirements: "Scenario brief", architecture: "Architecture design", diagrams: "Create diagrams",
-  bicep: "Azure infrastructure", application: "Application and sample data", "local-validation": "Local validation",
+  bicep: "Azure infrastructure", application: "Application and sample data", "local-validation": "Creation review",
   deployment: "Azure deployment", "live-validation": "Test the deployed scenario", "hack-content": "Hack challenges",
   "hack-starter": "Learner starter", "hack-coach": "Coach materials", "hack-validation": "Validate hack package",
   publication: "GitHub publication",
@@ -572,7 +590,7 @@ const workflowTaskDescriptions = {
   diagrams: "Creates pictures showing the planned services and how the solution works.",
   bicep: "Prepares the Azure resources needed for the solution.",
   application: "Builds the application and adapts it to the supplied sample data.",
-  "local-validation": "Checks the solution locally before deployment.",
+  "local-validation": "Reviews schema, architecture, policy and deployment wiring; runtime checks follow deployment.",
   deployment: "Deploys the reviewed solution to Azure after your approval.",
   "live-validation": "Tests the deployed solution and its expected behavior.",
   "hack-content": "Creates challenges based on the approved working scenario.",
@@ -752,7 +770,7 @@ function updateWorkflowControls() {
     }
     status.textContent = review.status === "approved"
       ? deploymentFailed
-        ? "The deployment did not complete. The agent must repair and revalidate it, then provide a fresh retry review."
+        ? "The agent must repair the deployment. Unchanged approved scope needs no new approval; changed scope does."
         : "Your approval has been recorded. Follow the stage progress above."
       : review.status === "stale"
       ? "This review is stale. The agent must report the updated scope before approval."
@@ -765,6 +783,30 @@ function updateWorkflowControls() {
       : "Review the details above, then select the confirmation box and approve. "
         + "The portal sends your decision to the agent working on this scenario.";
   }
+}
+// One evidence view: a missing mandatory check overrides any "completed" report above it.
+function renderReadiness(readiness, visible) {
+  const host = $("workflow-readiness");
+  host.hidden = !visible || !readiness;
+  if (host.hidden) return;
+  const labels = workflowTaskTitles;
+  const lines = [["deployment", "Ready to deploy"], ["completion", "Reference complete"]].map(([key, title]) => {
+    const gate = readiness[key] || { ready: false, missing: [] };
+    const line = document.createElement("p");
+    line.dataset.ready = String(gate.ready);
+    line.textContent = gate.ready ? `${title}: Yes`
+      : `${title}: No - missing or failed: ${gate.missing.map((name) => labels[name] || name).join(", ")}`;
+    return line;
+  });
+  const blockers = document.createElement("ul");
+  for (const blocker of readiness.blockers || []) {
+    const item = document.createElement("li");
+    item.textContent = `${labels[blocker.check] || blocker.check} - owner: ${blocker.owner}. `
+      + `Action: ${blocker.userAction} Evidence: ${blocker.evidence}`;
+    blockers.append(item);
+  }
+  blockers.hidden = !(readiness.blockers || []).length;
+  host.replaceChildren(...lines, blockers);
 }
 function renderWorkflow(item) {
   const panel = $("agent-workflow");
@@ -786,6 +828,7 @@ function renderWorkflow(item) {
     + "Approval requests stay inside their related stage; completed work requires a verified result.";
   const workflow = item.workflow;
   const experience = workflowExperience(item, view);
+  renderReadiness(workflow.readiness, view === "build");
   const tasks = experience.stages;
   $("workflow-current-stage").disabled = !tasks.some(task => task.id === experience.current?.id);
   $("workflow-current-stage").dataset.stageId = experience.current?.id || "";
@@ -1435,7 +1478,25 @@ async function deleteScenario() {
     renderConversation();
   }
 }
+const bannerStatuses = {
+  handed_off: "Sent to agent", approved: "Approved", saved: "Saved", in_progress: "In progress", unknown: "Unknown",
+};
+let hackTypes = [];
+function renderBanner() {
+  const item = scenarios.find((entry) => entry.projectSlug === selected);
+  const chosen = hackTypes.find((type) => type.id === $("hack-type").value);
+  $("banner-type").textContent = item?.hackType?.name || (!item && chosen?.name) || "FBC - AI Apps (Azure)";
+  $("banner-project").textContent = item ? item.title || item.projectSlug : "No project selected";
+  const stage = item?.progress?.stage;
+  const status = item?.progress?.status;
+  const label = stage === "review" ? "Working scenario review" : workflowTaskTitles[stage] || stage;
+  const statusLabel = bannerStatuses[status] || workflowTaskStatuses[status] || status;
+  $("banner-stage").textContent = !item ? "Not started"
+    : [label || (status === "saved" ? "Not started" : "Waiting for first report"), statusLabel]
+      .filter(Boolean).join(" - ");
+}
 function drawBoard() {
+  renderBanner();
   const hackItems = scenarios.filter(hackVisible);
   const referenceItems = scenarios.filter((item) => !hackEligible(item) || workflowManaged(item));
   const items = !$("view-hack").hidden ? hackItems
@@ -1800,11 +1861,10 @@ function renderMilestones(stages, listId, countId, item = null) {
       li.append(time);
     }
     if (listId === "stage-history" && ["bicep", "application"].includes(stage.id) && stage.status === "running"
-        && ["architecture", "diagrams"].some((id) =>
-          stages.find((entry) => entry.id === id)?.status !== "completed")) {
+        && stages.find((entry) => entry.id === "architecture")?.status !== "completed") {
       const notice = document.createElement("p");
       notice.className = "milestone-prerequisite";
-      notice.textContent = "Architecture and diagrams must be completed before implementation continues.";
+      notice.textContent = "Architecture must be completed before implementation continues.";
       li.append(notice);
     }
     const currentStage = listId === "stage-history" && item?.progress.stage === stage.id;
@@ -2279,7 +2339,7 @@ async function showDeploymentReview(item, slug, version) {
   reviewContext = null;
   const outcomes = [["requirements", "Scenario description"], ["architecture", "Architecture"],
     ["diagrams", "Architecture and runtime diagrams"], ["bicep", "Bicep"],
-    ["application", "Application"], ["local-validation", "Local validation"]]
+    ["application", "Application"], ["local-validation", "Creation review"]]
     .map(([id, label]) => {
       const step = item.stages?.find((stage) => stage.id === id);
       return step?.status === "completed" ? null
@@ -2694,6 +2754,225 @@ function systemButtons() {
     $(id).disabled = systemBusy || !$("system-consent").checked;
   }
 }
+function saveConnectionObservation(service, observation, kind = "") {
+  try {
+    const key = `fbcbuilder-connection-${kind ? `${kind}-` : ""}${service}`;
+    if (observation === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify(observation));
+  } catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
+  }
+}
+function validConnectionDiagnostics(result) {
+  const detail = (item) => item && typeof item.detail === "string" && item.detail.length <= 1000;
+  return result && detail(result.tool) && ["available", "missing"].includes(result.tool.status)
+    && detail(result.authentication) && ["verified", "not_verified", "not_checked"].includes(result.authentication.status)
+    && Array.isArray(result.network) && result.network.length === 2 && result.network.every((item) =>
+      detail(item) && typeof item.endpoint === "string" && item.endpoint.length <= 300
+      && typeof item.url === "string" && item.url.length <= 300
+      && ["responded", "attention", "failed"].includes(item.status));
+}
+function drawConnectionDiagnostics(service, observation) {
+  const { tool, network, authentication } = observation.result;
+  $(`connection-${service}-diagnostics`).textContent = [
+    `Last diagnosis: ${new Date(observation.checkedAt).toLocaleString()}; results may have changed.`,
+    `Tool (${tool.status}): ${tool.detail}`,
+    ...network.map((item) => `Network - ${item.endpoint} (${item.url}; ${item.status}): ${item.detail}`),
+    `Authentication (${authentication.status.replaceAll("_", " ")}): ${authentication.detail}`,
+  ].join("\n");
+}
+function restoreConnectionDiagnostics(service) {
+  let saved;
+  try { saved = sessionStorage.getItem(`fbcbuilder-connection-diagnostic-${service}`); }
+  catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
+    return;
+  }
+  if (saved === null) return;
+  let observation;
+  try { observation = JSON.parse(saved); }
+  catch (value) {
+    if (!(value instanceof SyntaxError)) throw value;
+  }
+  if (!observation || typeof observation.checkedAt !== "string" || !Number.isFinite(Date.parse(observation.checkedAt))
+      || !validConnectionDiagnostics(observation.result)) {
+    $(`connection-${service}-diagnostics`).textContent = "Saved diagnostics are invalid; diagnose again.";
+    return;
+  }
+  drawConnectionDiagnostics(service, observation);
+}
+function clearConnectionDiagnostics(service) {
+  saveConnectionObservation(service, null, "diagnostic");
+  $(`connection-${service}-diagnostics`).textContent = "Sign-in may change this result. Diagnose again afterward.";
+}
+async function diagnoseConnection(service) {
+  const check = $(`connection-${service}-check`);
+  const chat = $(`connection-${service}-chat`);
+  const diagnose = $(`connection-${service}-diagnose`);
+  const status = $(`connection-${service}-diagnostics`);
+  if (!connectionDiagnosticsSupported || check.disabled || chat.disabled || diagnose.disabled) return;
+  check.disabled = true;
+  chat.disabled = true;
+  diagnose.disabled = true;
+  status.textContent = "Checking the tool, network endpoints and authentication; this may take a moment...";
+  try {
+    saveConnectionObservation(service, null, "diagnostic");
+    const result = await api("/api/connections/diagnose", { service });
+    if (!validConnectionDiagnostics(result)) throw new Error("The diagnostic response was incomplete.");
+    const observation = { checkedAt: new Date().toISOString(), result };
+    drawConnectionDiagnostics(service, observation);
+    saveConnectionObservation(service, observation, "diagnostic");
+  } catch (value) {
+    status.textContent = `Diagnostics could not complete: ${value.message}`;
+  } finally {
+    check.disabled = false;
+    chat.disabled = false;
+    diagnose.disabled = false;
+  }
+}
+function drawConnectionObservation(service, observation) {
+  const label = { azure: "Azure", azd: "azd", github: "GitHub" }[service];
+  const indicator = $(`connection-${service}-indicator`);
+  const passed = observation.state === "connected";
+  indicator.dataset.state = observation.state;
+  indicator.textContent = passed ? "✓" : "!";
+  indicator.setAttribute("aria-label", `${label}: last connection check ${passed ? "passed" : "failed"}`);
+  const checked = new Date(observation.checkedAt).toLocaleString();
+  $(`connection-${service}-status`).textContent = passed
+    ? `${service === "azd" ? label : `${label} CLI`}: ${observation.account}`
+      + `${service === "azure" ? `; subscription: ${observation.subscription}` : ""}`
+      + `${observation.tenantId ? `; tenant: ${observation.tenantId}` : ""}. `
+      + `Last checked ${checked}; the account may have changed.`
+    : `Last connection check failed ${checked}; check again for details.`;
+  connectionObservations.set(service, observation);
+  updateConnectionMatch();
+}
+function updateConnectionMatch() {
+  const azure = connectionObservations.get("azure");
+  const azd = connectionObservations.get("azd");
+  const message = $("connection-account-match");
+  const warning = $("connection-account-warning");
+  const comparable = azure?.state === "connected" && azd?.state === "connected";
+  const accountsDiffer = comparable && azure.account.trim().toLowerCase() !== azd.account.trim().toLowerCase();
+  const tenantsDiffer = comparable && azure.tenantId.trim().toLowerCase() !== azd.tenantId.trim().toLowerCase();
+  const mismatch = accountsDiffer || tenantsDiffer;
+  warning.hidden = !mismatch;
+  message.dataset.state = mismatch ? "mismatch" : comparable ? "match" : "unknown";
+  message.textContent = mismatch
+    ? `Warning: The last checked Azure CLI and azd ${accountsDiffer && tenantsDiffer ? "accounts and tenants"
+      : accountsDiffer ? "account names" : "tenants"} differ. Verify the intended deployment context.`
+    : comparable ? "The last checked Azure CLI and azd accounts and observed tenants match; "
+      + "deployment permissions are not verified."
+      : "Check Azure and azd to compare their accounts and tenants.";
+}
+function restoreConnectionObservation(service) {
+  let saved;
+  try {
+    saved = sessionStorage.getItem(`fbcbuilder-connection-${service}`);
+  } catch (value) {
+    if (!["SecurityError", "QuotaExceededError"].includes(value.name)) throw value;
+    $("connection-support").textContent = "Connection results cannot be saved for this tab; check again after a reload.";
+    return;
+  }
+  if (saved === null) return;
+  let observation;
+  try { observation = JSON.parse(saved); }
+  catch (value) {
+    if (!(value instanceof SyntaxError)) throw value;
+    $(`connection-${service}-status`).textContent = "Saved connection result is invalid; check again.";
+    return;
+  }
+  if (!observation || !["connected", "failed"].includes(observation.state)
+      || typeof observation.checkedAt !== "string" || !Number.isFinite(Date.parse(observation.checkedAt))
+      || (observation.state === "connected" && (typeof observation.account !== "string"
+        || !observation.account.trim() || observation.account.length > 300
+        || (azdConnectionsSupported && ["azure", "azd"].includes(service) && (typeof observation.tenantId !== "string"
+          || !observation.tenantId.trim() || observation.tenantId.length > 300))
+        || (service === "azure" && (typeof observation.subscription !== "string"
+          || !observation.subscription.trim() || observation.subscription.length > 300))))) {
+    $(`connection-${service}-status`).textContent = "Saved connection result is invalid; check again.";
+    return;
+  }
+  drawConnectionObservation(service, observation);
+}
+async function connectionAction(service, action) {
+  const check = $(`connection-${service}-check`);
+  const chat = $(`connection-${service}-chat`);
+  const diagnose = $(`connection-${service}-diagnose`);
+  const status = $(`connection-${service}-status`);
+  const indicator = $(`connection-${service}-indicator`);
+  const label = { azure: "Azure", azd: "azd", github: "GitHub" }[service];
+  if (check.disabled || chat.disabled) return;
+  const resetsAzd = service === "azure" && action === "chat" && azdConnectionsSupported;
+  const azdCheck = $("connection-azd-check");
+  const azdChat = $("connection-azd-chat");
+  const azdDiagnose = $("connection-azd-diagnose");
+  if (resetsAzd && (azdCheck.disabled || azdChat.disabled)) {
+    status.textContent = "Wait for the azd action to finish before opening Azure sign-in.";
+    return;
+  }
+  check.disabled = true;
+  chat.disabled = true;
+  diagnose.disabled = true;
+  indicator.dataset.state = "unknown";
+  indicator.textContent = "?";
+  indicator.setAttribute("aria-label", `${label}: not checked`);
+  status.textContent = action === "check" ? "Checking the local CLI account..." : "Opening VS Code...";
+  try {
+    saveConnectionObservation(service, null);
+    if (action === "chat" && connectionDiagnosticsSupported) clearConnectionDiagnostics(service);
+    connectionObservations.delete(service);
+    updateConnectionMatch();
+    if (resetsAzd) {
+      azdCheck.disabled = true;
+      azdChat.disabled = true;
+      azdDiagnose.disabled = true;
+      saveConnectionObservation("azd", null);
+      if (connectionDiagnosticsSupported) clearConnectionDiagnostics("azd");
+      connectionObservations.delete("azd");
+      updateConnectionMatch();
+      $("connection-azd-indicator").dataset.state = "unknown";
+      $("connection-azd-indicator").textContent = "?";
+      $("connection-azd-indicator").setAttribute("aria-label", "azd: not checked");
+      $("connection-azd-status").textContent = "Azure sign-in may change azd. Check again afterward.";
+    }
+    const result = await api(`/api/connections/${action}`, { service });
+    if (action === "check") {
+      if (typeof result.account !== "string" || !result.account.trim()
+          || (azdConnectionsSupported && ["azure", "azd"].includes(service)
+            && (typeof result.tenantId !== "string" || !result.tenantId.trim()))
+          || (service === "azure" && (typeof result.subscription !== "string" || !result.subscription.trim()))) {
+        throw new Error("The connection check did not return valid account and tenant information.");
+      }
+      const observation = { state: "connected", checkedAt: new Date().toISOString(), account: result.account,
+        ...(typeof result.tenantId === "string" ? { tenantId: result.tenantId } : {}),
+        ...(service === "azure" ? { subscription: result.subscription } : {}) };
+      drawConnectionObservation(service, observation);
+      saveConnectionObservation(service, observation);
+    } else status.textContent = result.message;
+  } catch (value) {
+    if (action === "check") {
+      indicator.dataset.state = "failed";
+      indicator.textContent = "!";
+      indicator.setAttribute("aria-label", `${label}: last connection check failed`);
+      saveConnectionObservation(service, { state: "failed", checkedAt: new Date().toISOString() });
+    }
+    status.textContent = action === "chat"
+      ? `Sign-in chat could not be confirmed: ${value.message} Check VS Code before retrying.`
+      : `Connection check failed: ${value.message}`;
+  } finally {
+    check.disabled = false;
+    chat.disabled = false;
+    diagnose.disabled = !connectionDiagnosticsSupported;
+    if (resetsAzd) {
+      azdCheck.disabled = false;
+      azdChat.disabled = false;
+      azdDiagnose.disabled = !connectionDiagnosticsSupported;
+    }
+  }
+}
 function setSystemStatus(text) {
   $("system-status").textContent = text;
   $("system-nav-status").textContent = text;
@@ -3062,6 +3341,30 @@ async function loadReuseSources() {
     return option;
   }));
 }
+let importNameAutofilled = false;
+
+function importIdentifier() {
+  return $("import-name").value.trim().toLowerCase().replace(/\s+/g, "-");
+}
+function validImportIdentifier(slug) {
+  return slug.length <= 40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+function updateImportIdentifier() {
+  const slug = importIdentifier();
+  $("import-identifier").textContent = !slug ? "Identifier: enter a scenario name."
+    : validImportIdentifier(slug) ? `Identifier: ${slug}`
+      : `Invalid identifier: ${slug}. Use letters, numbers, spaces and single hyphens; maximum 40 characters.`;
+}
+function prefillImportName(name) {
+  if (importNameAutofilled) $("import-name").value = "";
+  if (!$("import-name").value && validImportIdentifier(name)) {
+    $("import-name").value = name;
+    importNameAutofilled = true;
+  } else {
+    importNameAutofilled = false;
+  }
+  updateImportIdentifier();
+}
 function readInputFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -3084,6 +3387,10 @@ async function importInputs() {
     throw new Error("Review the selected source before importing or adapting.");
   }
   if (!zip.length && !folder.length) throw new Error("Choose a ZIP archive or input folder.");
+  const projectSlug = importIdentifier();
+  if (!validImportIdentifier(projectSlug)) {
+    throw new Error("Enter a scenario name that produces a valid identifier of at most 40 characters.");
+  }
   const files = zip.length ? zip : folder;
   if (files.length > 1000) {
     throw new Error("Input exceeds the 1000-file limit.");
@@ -3093,12 +3400,16 @@ async function importInputs() {
   let result;
   try {
     const payload = zip.length
-      ? { kind: "zip", name, content: await readInputFile(zip[0]) }
-      : { kind: "folder", name, files: await Promise.all(folder.map(async (file) => ({
+      ? { kind: "zip", name, projectSlug, content: await readInputFile(zip[0]) }
+      : { kind: "folder", name, projectSlug, files: await Promise.all(folder.map(async (file) => ({
         path: file.webkitRelativePath, content: await readInputFile(file),
       }))) };
     if ($("import-source").value) {
       payload.reuseSource = importSource;
+    }
+    if ($("hack-type").value) payload.hackType = $("hack-type").value;
+    if (payload.hackType === "m365-copilot") {
+      payload.m365Options = ["agents", "cowork"].filter((id) => $(`m365-option-${id}`).checked);
     }
     $("import-status").textContent = "Importing files...";
     result = await api("/api/import", payload);
@@ -3116,6 +3427,9 @@ async function importInputs() {
   await select(result.projectSlug);
   try {
     await handoff(result.intakeMode === "scope" ? "scoping" : "scenario");
+    if (result.intakeWarnings?.length) {
+      error(new Error(`Imported with metadata needing review: ${result.intakeWarnings.join(" ")}`));
+    }
   } catch (value) {
     error(value);
   }
@@ -3255,10 +3569,40 @@ async function compareBriefMatches() {
 async function initialize() {
   const catalog = await api("/api/catalog");
   if (catalog.portalMode !== "visualizer") throw new Error("Restart the old portal to load visualization-only mode.");
+  hackTypes = catalog.hackTypes || [];
+  for (const type of hackTypes) {
+    const option = new Option(type.enabled ? type.name : `${type.name} (not available yet)`, type.id);
+    option.disabled = !type.enabled;
+    $("hack-type").append(option);
+  }
+  $("hack-type").addEventListener("change", () => {
+    $("m365-options").hidden = $("hack-type").value !== "m365-copilot";
+    renderBanner();
+  });
   if (!Number.isInteger(catalog.backendEngineVersion) || catalog.backendEngineVersion < 20) {
     throw new Error("Restart the portal and refresh to enable starting from an existing scenario.");
   }
-  importSupported = catalog.backendEngineVersion >= 26;
+  if (catalog.backendEngineVersion >= 53) listenForPortalRefresh();
+  importSupported = catalog.backendEngineVersion >= 50;
+  const connectionsSupported = catalog.backendEngineVersion >= 51;
+  azdConnectionsSupported = catalog.backendEngineVersion >= 54;
+  connectionDiagnosticsSupported = catalog.backendEngineVersion >= 55;
+  for (const service of ["azure", "azd", "github"]) {
+    const supported = service === "azd" ? azdConnectionsSupported : connectionsSupported;
+    if (supported) restoreConnectionObservation(service);
+    for (const action of ["check", "chat"]) {
+      const button = $(`connection-${service}-${action}`);
+      button.disabled = !supported;
+      button.addEventListener("click", () => { void connectionAction(service, action); });
+    }
+    const diagnose = $(`connection-${service}-diagnose`);
+    diagnose.disabled = !connectionDiagnosticsSupported;
+    if (connectionDiagnosticsSupported) restoreConnectionDiagnostics(service);
+    diagnose.addEventListener("click", () => { void diagnoseConnection(service); });
+  }
+  if (!connectionsSupported) $("connection-support").textContent = "Restart the portal to enable connection checks.";
+  else if (!azdConnectionsSupported) $("connection-support").textContent = "Restart the portal to enable the azd check.";
+  else if (!connectionDiagnosticsSupported) $("connection-support").textContent = "Restart the portal to enable diagnostics.";
   suitabilitySupported = catalog.backendEngineVersion >= 27;
   deleteSupported = catalog.backendEngineVersion >= 28;
   recoverySupported = catalog.backendEngineVersion >= 29;
@@ -3306,6 +3650,10 @@ async function initialize() {
     event.preventDefault();
     void action(importInputs, false, "import-error");
   });
+  $("import-name").addEventListener("input", () => {
+    importNameAutofilled = false;
+    updateImportIdentifier();
+  });
   $("import-orphan-review").addEventListener("click", openOrphanDialog);
   $("orphan-confirmation").addEventListener("input", updateOrphanConfirmation);
   $("orphan-reviewed").addEventListener("change", updateOrphanConfirmation);
@@ -3314,12 +3662,15 @@ async function initialize() {
   $("orphan-cancel").addEventListener("click", () => $("orphan-dialog").close());
   $("import-zip").addEventListener("change", () => {
     if ($("import-zip").files.length) $("import-folder").value = "";
+    const name = $("import-zip").files[0]?.name || "";
+    prefillImportName(name.replace(/\.zip$/i, ""));
     orphanWorkspace = null;
     $("import-orphan-review").hidden = true;
     $("import-error").hidden = true;
   });
   $("import-folder").addEventListener("change", () => {
     if ($("import-folder").files.length) $("import-zip").value = "";
+    prefillImportName($("import-folder").files[0]?.webkitRelativePath.split("/")[0] || "");
     orphanWorkspace = null;
     $("import-orphan-review").hidden = true;
     $("import-error").hidden = true;

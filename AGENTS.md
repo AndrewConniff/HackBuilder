@@ -7,11 +7,14 @@ First prove a complete deployed business scenario. Obtain explicit approval of
 its usability, then derive a minimum learner starter and outcome-led challenges.
 Event rollout and publication are separate user choices.
 
-One user-facing `az-01-conductor` delegates fixed native specialist tasks using existing skills.
+By default `az-01-conductor` runs the [fast build](.github/agents/az-01-conductor.agent.md#fast-build-default)
+itself with no specialist handoffs. On request, one user-facing `az-01-conductor` delegates fixed native specialist
+tasks using existing skills.
 Seven hidden specialists (`az-02-requirements` through `az-08-validation`) own contracted components;
 `HackCreator Agent` composes automatically as a subagent after actual suitability approval,
 with its standalone manual compatibility entry preserved.
 Only conductor has the Copilot-native `task` tool and portal startup/status hooks; no nested agents or model pins.
+Use the operator-configured high-capability authoring model consistently; do not claim host configuration changed.
 `agents` frontmatter allowlists are Local-only, not Copilot security.
 Read the [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md).
 Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.
@@ -22,11 +25,18 @@ Every agent follows [phase persistence and repair](
 diagnose and repair owned failures until acceptance passes. The conductor coordinates cross-owner repairs,
 revalidation and resumption; ordinary technical errors are not routine user decisions.
 Never repeat unchanged failures indefinitely or bypass stops, policy, ownership, permissions or approval guards.
+Apply the workflow's [delayed-observation and explicit-creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+Expected logging/telemetry propagation is pending validation, not a blanket deployment blocker.
+Report wait times and manual checks in chat; continue independent authorized resources.
+Declare supported managed identities and all architecture-required resources/configuration in the initial IaC.
 
 The separate `m365-challenge-builder` handles explicitly requested M365 Copilot experiences.
 One build generates Skillable Markdown and a CIE site, with a separate private coach pack.
 It defaults to Copilot Chat and Microsoft 365 apps; agents, Cowork and other new tools require an
-explicit request, as do preview features. The portal does not yet provide builder or feature selection.
+explicit request, as do preview features. The portal's **Type of hack** field (or the intake pack's
+`targetPlatform`) routes M365 Copilot packs to this builder, with optional agents and Cowork (both off unless
+selected or asked for); other non-FBC types stay blocked until instructions are added.
 
 Read the [workflow contract](.github/skills/hack-builder-workflow/SKILL.md)
 and [customization inventory](AGENTSEXPLAINED.md). Do not use historical
@@ -62,7 +72,7 @@ generated scenarios as authorization to bypass approval.
 
 ## Local portal contract
 
-The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from its name.
+The lightweight LOCAL web portal imports a folder or ZIP and derives the project slug from the scenario name.
 It preserves requirements and sample data in the scenario workspace and opens the actual VS Code
 custom agent with `code chat --mode`, displays agent-written status and serves files/ZIP exports.
 It is visualization/handoff plus explicit read-only System diagnostics and name-confirmed local scenario deletion:
@@ -105,6 +115,11 @@ Never silently map unsupported industries.
 
 ## Business scope and reuse
 
+Consult [Design Patterns](Design%20Patterns/README.md) before designing or rebuilding components.
+Its FBC Foundry and M365 folders link their own applicable restrictions and retain portable, evidence-labelled designs.
+Map incoming requirements to those restrictions first; prefer the smallest fitting design and minimal local checks.
+Only retain sanitized successful designs/Bicep with source-version evidence; never infer success from catalog presence.
+
 Every reference, adaptation and hack must follow the [allowed Azure resource policy](
 .github/skills/hack-builder-workflow/references/allowed-azure-resources.md).
 Hack prompts cannot amend it; policy changes require explicit agentic-solution maintenance.
@@ -119,6 +134,12 @@ for optional business-unit metadata, Generic exclusivity, manifest metadata and 
 Carry supplied business scope through personas, story, application/data, acceptance
 tests and post-approval learner/coach materials. Generic means a typical industry
 workflow without unit targeting, not a selection of every unit.
+
+Apply the [builder-owned data-pack contract](.github/skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+"Supplied data pack" always means FBC Builder supplies it. Preserve actual imported data and author missing
+synthetic files, mappings, history, held-back/protected cases, scoring keys and loaders as solution work.
+Requirements specifies the pack; application authors it. Missing generated fixtures are not a user-upload blocker.
+Label generated provenance and derive real release hashes without claiming original uploads or Azure success.
 
 Catalog discovery reads `generated-scenarios\*\scenario-manifest.json` only.
 Workers maintain curated metadata through `scripts\scenario_catalog.py refresh`
@@ -141,11 +162,25 @@ The M365 delivery tests require `openpyxl`, `cryptography` and Node.js 18+ in th
 See the [M365 setup guidance](.github/skills/copilot-agent-challenge-builder/references/platform-github-copilot.md).
 Use an isolated Python environment rather than changing a shared interpreter.
 
-The conductor follows the fixed requirements -> architecture -> diagrams -> bicep/application ->
-local-validation -> authorized deployment -> live-validation DAG and repairs only affected components.
-Bicep/application may run in parallel only after architecture/diagrams complete, with disjoint writable paths.
+Apply the [reusable support and creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Requirements -> architecture -> bicep/application -> Creation review -> authorized deployment.
+Diagrams follows architecture independently; live-validation depends on deployment and both diagrams.
+The conductor owns Creation review under compatibility key/file `local-validation` / `local-validation.json`,
+not a separate validation subagent or local scenario-test stage.
+Bicep/application may run in parallel after architecture completes, with disjoint writable paths.
 Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts, returning shared wiring proposals.
-Validation owns demo/evidence. Composition stages share files and run serially after actual approval.
+Validation owns demo/evidence. Composition stages share files and run serially after actual approval, except that
+hack-starter and hack-coach have disjoint ownership and may run concurrently.
+Before approval only drafts may be written, in `packages-draft`: `python scripts\draft_package.py start|refresh|status|mark|promote <slug>`
+implements the [parallel build](.github/skills/hack-builder-workflow/references/parallel-build.md). A draft is never
+validated or uploaded, is excluded from the approval fingerprint, and `promote` needs the recorded approval.
+
+Look-ups are local and done once per scenario: `python scripts\build_sheet.py <slug>` saves `build-sheet.json` from the
+industry solution library and the pattern library; every lane reads it, and the
+[lookup map](.github/skills/hack-builder-workflow/references/lookup-map.md) says where to go for everything else. Pattern deployment templates are the parameter
+files in `reusable templates/pattern-deployments` over the existing base; `python scripts\pattern_templates.py check`
+compiles them and runs the resource policy, and `apply <slug>` sets a scenario's switches from its sheet.
 
 For a user-confirmed historical deployment in a deleted, inaccessible one-off environment, follow
 the workflow's `attest-history` path. Preserve null unavailable endpoints/test times and empty checks;
@@ -166,10 +201,18 @@ python -m unittest discover -s scripts\tests -p "test_hack_workflow.py"
 python .github\skills\skillable-lod-authoring\scripts\validate_skillable_package.py --check-skill
 ```
 
-For generated packages, run the Skillable validator with the package path and
-canonical industry slug, plus `az bicep build`, `az bicep lint`, `dotnet build`
-and focused application tests as appropriate. Run real Azure acceptance only
-for the deployment scope authorized by the user.
+Before presenting any deployment review run `python scripts\predeploy_check.py <slug>` (local; add `--azd-preview`
+only once the planned resource group exists). After changing anything under `reusable templates`, run
+`python scripts\template_canary.py --subscription <id> --region <region>` for its plan; with the user's explicit
+authorization add `--confirm-azure-writes` to deploy the unmodified templates once into a throwaway group, check the
+app, and tear it down. Template defects found there cost one canary, not a scenario's approval rounds.
+
+The commands above are builder-maintenance checks, not scenario gates.
+For generated packages, use the Skillable validator and the required command names in the composition contract.
+Retain both audience IaC compilations, static omissions/inventory/publish sanitization and actual package validators;
+no mandatory coach app/unit/client/UI tests or separate lint receipts.
+Build the app once on the authorized cloud path or reuse a reviewed unchanged image.
+Run real Azure acceptance only for the user's authorized scope and verify every rollout destination.
 
 No package manager manifest or artifact-template lint npm task currently ships
 in this repository. Do not claim those commands passed or retry them.

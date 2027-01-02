@@ -30,6 +30,7 @@ The current portal, launcher and instructions use **FBC Builder**; the captured 
 ## In this guide
 
 - [Understand the two-window workflow](#understand-the-two-window-workflow)
+- [Plan for Azure wait times](#plan-for-azure-wait-times)
 - [Clone the repository and choose your starting route](#clone-the-repository-and-choose-your-starting-route)
 - [Prepare your machine and open FBC Builder](#prepare-your-machine-and-open-fbc-builder)
 - [Choose manual or online setup](#choose-manual-or-online-setup)
@@ -48,6 +49,74 @@ The current portal, launcher and instructions use **FBC Builder**; the captured 
 - [Share source and protect local work](#share-source-and-protect-local-work)
 - [Branding, compatibility and further references](#branding-compatibility-and-further-references)
 - [First-run checklist](#first-run-checklist)
+
+## Plan for Azure wait times
+
+Successful provisioning does not mean every Azure portal view, permission cache or telemetry table updates
+immediately. FBC Builder continues independent authorized deployment rather than repeatedly redeploying
+unchanged infrastructure or asking you to repair configuration manually.
+It reports each pending observation, the expected wait, who owns the next check and how you can validate it.
+Pending means **not yet validated**, never passed.
+
+| Process | Expected delay | Deployment exception and timed-hack approach |
+| --- | --- | --- |
+| Container Apps diagnostics | Up to 90 minutes to activate. | Deploy the app; use its output/log stream meanwhile. |
+| Log Analytics/App Insights rows | Pipeline/service-dependent minutes. | Validate fresh records later; not a timed milestone. |
+| System logs | Until a platform event occurs. | Check after a natural event; silence alone is not failure. |
+| Direct Azure RBAC grants | Up to 10 minutes to take effect. | Continue unrelated resources; retry only affected use. |
+| Managed-identity group caches | Around 24 hours; changes can take hours. | Avoid this learner path; use reviewed direct grants. |
+| New principal replication | Variable, not a universal fixed wait. | Set role `principalType`; sequence identity before grants. |
+| Service/model startup | Service/operation-dependent. | Preprovision or overlap work; wait only actual consumers. |
+| Grounding/vector indexing | Data/service-dependent asynchronous work. | Preload support data or allow a timed safe checkpoint. |
+| DNS propagation/caches | Provider/TTL-dependent. | Preconfigure permitted networking; retain private access. |
+
+These are not guarantees or new permissions. See Microsoft's guidance on [Container Apps migration][wait-aca],
+[Azure Monitor ingestion][wait-ingestion], [RBAC and identity caches][wait-rbac], and
+[new-principal role assignments][wait-principal].
+For service startup, indexing or DNS, the builder must record the selected service's current guidance and
+actual producer state rather than assume a generic timeout.
+
+For every selected process, architecture and deployment notes must include the expected wait, affected
+dependencies, source, evidence, next-check time, owner and manual check.
+Exceptions allow independent deployment, not use of an unavailable model, endpoint, image, principal or dataset.
+Wrong configuration, failed provisioning and actual permission/security failures still need repair.
+An expected cache delay does not turn a denied request into a successful request.
+
+For a short hack, prefer preprovisioned support setup, independent parallel tasks and fast direct application
+feedback. Keep required monitoring enabled, but do not require learners to wait for telemetry ingestion to prove
+an agent responded. After approval, learner and coach instructions explain preprovided setup, waits and fallbacks.
+Choose a faster policy-permitted equivalent during design if necessary; never silently change approved scope
+or weaken authentication, private-data protection or audit requirements.
+
+An example output is:
+
+> Logging is configured, but new records may take up to 90 minutes to become queryable.
+> Independent deployment is continuing. After the application runs, validate a fresh marker in
+> `ContainerAppConsoleLogs`; check `ContainerAppSystemLogs` after the next natural platform event.
+> This validation is pending, not passed.
+
+The builder must declare every architecture-required resource, identity, grant, setting and dependency explicitly.
+Managed identity belongs in the initial request wherever the resource schema supports it.
+Some resources, including Key Vault vaults and Application Insights components, accept identity-authenticated
+access but do not expose an identity property themselves. The builder must not add unsupported fields.
+No grant is implied by enabling identity, and no required component is assumed to appear as an undocumented default.
+
+### Foundry parent what-if warning
+
+The reviewed `properties.armFeatures` omission prediction is an unverified warning, not an automatic
+deployment blocker. The builder retains the complete preview, explains the uncertainty and proceeds only within
+the current approved scope. It does not claim that existing flags are preserved or that legal terms were accepted.
+After authorized deployment, it verifies the parent's actual managed identity and direct-child project creation.
+Actual provider errors, denied access, resource deletion and security regressions still require repair.
+Microsoft documents [false deletion predictions][wait-what-if], but also warns that
+[omitted properties can reset][wait-modes]; this exception is not a blanket instruction to ignore what-if.
+
+[wait-aca]: https://learn.microsoft.com/azure/container-apps/migrate-logs-azure-monitor
+[wait-ingestion]: https://learn.microsoft.com/azure/azure-monitor/logs/data-ingestion-time
+[wait-rbac]: https://learn.microsoft.com/azure/role-based-access-control/troubleshooting
+[wait-principal]: https://learn.microsoft.com/azure/role-based-access-control/role-assignments-template
+[wait-what-if]: https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-what-if
+[wait-modes]: https://learn.microsoft.com/azure/azure-resource-manager/templates/deployment-modes
 
 ## Understand the two-window workflow
 
@@ -85,6 +154,24 @@ Genuine missing requirements, actual permissions and central-policy conflicts st
 While waiting for the first agent report, the scenario status card offers **Check VS Code permissions**.
 Manual permissions may pause an action, but the portal cannot detect pending prompts; use the button to inspect
 the existing chat. **Allow all** is optional and can permit destructive actions without ordinary confirmation.
+For a consistent run, consider using one high-performing model throughout; available models change over time.
+
+Before starting, sign in to Azure CLI, azd and GitHub. The **Connections** panel checks each local CLI
+independently and warns when the last checked Azure CLI and azd accounts or tenants differ. The azd tenant is
+an unverified claim from its default management token in the portal's context; a scenario can target another tenant.
+The portal does not store or send tokens to the browser. Each **Connect** button opens a separate VS Code
+agent chat to guide sign-in; complete it there, then check again. Matching accounts and tenants do not prove
+deployment permissions. These observations do not prove an individual agent session has access or authorize
+deployment or publication.
+The last result remains in the current browser tab across refreshes until the tab closes; recheck after switching accounts.
+
+Select **Diagnose** for Azure, azd or GitHub to check its CLI availability, named HTTPS endpoints and
+authentication separately. Azure probes cover public-cloud sign-in and management, not sovereign clouds or
+scenario-specific endpoints. GitHub probes cover the website and API. The Python HTTPS probes use configured
+proxy settings without sending proxy credentials; a proxy that requires authentication can reject them.
+A response may come from an intermediary, and tools can use different proxies or certificates. Authentication
+failures can also involve network or configuration problems; use **Check** for details. Diagnostics do not prove
+deployment permissions. Results are saved in the current tab and can become stale; sign-in clears affected results.
 
 The progress board shows each stage's latest reported status, current-stage update and next stages where reported.
 Expand **Stage details** for its purpose and reported update or next action. The completed scenario
@@ -183,7 +270,7 @@ For a first run:
 
 1. Review the repository, open it in VS Code and make your own Workspace Trust decision.
 1. Follow the setup routes below; use **Check** before deciding what needs installation.
-1. Sign in to Copilot and Azure explicitly, and start Docker's Linux engine.
+1. Sign in to Copilot and Azure explicitly. Docker is optional maintenance tooling, not a normal scenario gate.
 1. Install the local bridge for the full portal experience: reopening chats, confirming briefs and sending messages.
 1. Launch the portal and run both **System** diagnostics.
 1. Create a business brief, optionally refine it, and follow the existing agent conversation.
@@ -212,8 +299,8 @@ Before your first scenario:
 1. Open this repository as the active VS Code workspace and review Workspace Trust.
 1. Sign in to GitHub Copilot and confirm custom agents are available.
 1. Confirm the VS Code `code` launcher is available to the local portal.
-1. Prepare Python and the repository environment, PowerShell, .NET 10, Graphviz, Azure CLI, azd and Bicep.
-1. Prepare the other tools required by the shared System profile, including a running Docker **Linux** engine.
+1. Prepare Python, Git, PowerShell, Azure CLI, azd and Bicep for the minimum shared System profile.
+1. Add SDKs, diagram/validation packages and local Docker only on the host selected to do that work.
 1. Sign in to Azure CLI and azd using the intended account and compatible tenant/subscription context.
 1. For browser-to-existing-chat navigation, brief confirmation and portal messages, install the local
    [Scenario Chat bridge](tools/vscode-chat-bridge/README.md) as documented there.
@@ -237,11 +324,11 @@ The scripts do not bypass execution policy.
 **Setup requires internet access; the repository contains no offline installer bundle.**
 Install Microsoft App Installer through your approved software channel if WinGet is unavailable.
 Native packages come from WinGet, Python dependencies from pip, and Bicep from `az bicep install`.
-Final checks include NuGet HTTPS, and Copilot/Azure sign-in needs connectivity.
+Actual builds need approved feed access, and Copilot/Azure sign-in needs connectivity.
 For an air-gapped machine, use your organization's separately approved complete software/package mirror;
 this repository does not supply or certify one.
 
-Check the full System profile first; this installs nothing:
+Check the minimum System profile first; this installs nothing:
 
 ```powershell
 .\system-tools\Install-SystemTools.ps1 -Mode Check
@@ -270,7 +357,7 @@ review vendor agreements and explicitly select `-Install`:
 ```
 
 The script installs only missing/failed native tools, creates or preserves the selected Python environment,
-installs [`requirements.txt`](requirements.txt), downloads the Azure CLI Bicep component,
+installs only selected Python packages when needed, downloads the selected Azure CLI Bicep component,
 and reruns the complete selected checks.
 WinGet selects available releases; existing compatible versions are preserved rather than forcibly downgraded.
 Readiness checks verify supported versions and behavior, not equality with a pinned installer baseline.
@@ -278,16 +365,16 @@ Timestamped messages distinguish already-ready tools, installation, verification
 `-Verbose` streams command details/output. JSON outcomes go to the ignored `system-tools\reports` folder.
 An installer exit alone never means the toolchain passed.
 
-Docker licensing is a separate choice. If Docker is missing, the preceding command leaves it as a manual action.
+Docker is optional and its licensing is a separate choice. The default profile does not install it.
 After reviewing [Docker's Windows requirements and subscription terms][docker-download],
 prepare working WSL 2.1.5+ and virtualization, then explicitly permit Docker installation:
 
 ```powershell
-.\system-tools\Install-SystemTools.ps1 -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
+.\system-tools\Install-SystemTools.ps1 -Profile full -Install -AcceptPackageAgreements -AcceptDockerLicense -Verbose
 ```
 
 The script does not enable WSL/Hyper-V, restart Windows or start Docker.
-Docker Desktop is unsupported on Windows Server; the Linux engine must actually be running for System readiness.
+Docker Desktop is unsupported on Windows Server; its Linux engine must run only when local Docker builds are selected.
 An installed but stopped/misconfigured Docker engine is reported for manual repair, not reinstalled.
 Some vendor installers require administrator approval or a reboot; setup does not relaunch itself elevated.
 
@@ -297,7 +384,9 @@ Do not force-add downloaded dependencies or redistribute third-party installers 
 Downloads can be large, especially Docker and the .NET SDK; allow several GB of space.
 For a host without supported WinGet packages, use the official manual sources below.
 
-Node.js/npm and GitHub CLI are included by default; no contributor switch is needed.
+Node.js and GitHub CLI are selected by purpose, `-IncludeContributorTools`, or explicit `-Profile full`.
+Use `-Profile deployment` for a deployment-only machine, or `authoring`, `validation`, `diagrams`, `m365`
+and `publication` for other specific work. See the [profile matrix](PREREQUISITES.md).
 Use `-Mode Check` for read-only checks or `-SkipVSCode` if VS Code is managed separately.
 Setup does not install Copilot extensions or sign you in.
 See the [setup reference](system-tools/README.md) for reports and exit codes.
@@ -312,8 +401,8 @@ The installer does not update the portal's saved diagnostic results or grant Azu
 
 You can install everything manually. Prefer your approved software channel or these official sources.
 Select installers for your OS/CPU; automated installation depends on WinGet package availability for your host.
-The **full System profile** requires Docker, Functions Core Tools and k6 even if your first scenario does not use them.
-Narrow scenario checks may require less; a narrower successful report is not a full System pass.
+The default minimum profile does not require Docker, Functions Core Tools, k6, the .NET SDK or Graphviz.
+The inventory below includes optional tools. Install only the profiles selected for this host's work.
 
 | Tool | Official source | Verification / requirement |
 | --- | --- | --- |
@@ -463,7 +552,9 @@ python scripts\start_portal.py
 ```
 
 The launcher starts a local server or reuses a healthy, compatible server for this workspace,
-then opens the Create scenario homepage at its loopback address.
+then opens the Create scenario homepage at its loopback address when no portal tab responds.
+If an existing tab responds, it shows a refresh request instead. Choose whether to refresh:
+reloading discards unsaved drafts. Your browser may not bring that tab to the foreground.
 Saved publication reviews remain available in Skillable Deploy.
 Restored completed reviews are collapsed and show their recorded source; older reviews may not have source details.
 Use the address the launcher opens; do not expose the portal on a public interface.
@@ -480,7 +571,7 @@ To stop or restart the local portal from the repository root, use:
 .\Restart-FBCBuilder.cmd
 ```
 
-Restart stops the verified portal, starts it again and opens the browser.
+Restart stops the verified portal, starts it again and requests a refresh in an existing tab or opens a new one.
 Finish any in-flight portal action first; scenario chats and Azure resources are not stopped or changed.
 The launchers verify the recorded listener, process, workspace and user before stopping it.
 If ownership cannot be established, they report the problem and leave the process running.
@@ -502,10 +593,10 @@ Although **System** is navigation item 4, it is useful before your first build.
 1. Select **Check Azure sign-in** to verify the existing Azure CLI and azd identities.
 1. Resolve gaps outside the diagnostic and recheck after the relevant environment changes.
 
-The shared profile covers all catalog services, local container builds, Functions Core Tools and k6.
+The shared profile covers minimum builder/deployment tools, not local Docker or every authoring dependency.
 It does not change when you select a different scenario or different services.
-**Ready** requires both the complete toolchain check and the Azure sign-in check to pass.
-Earlier or narrower reports are not proof that the full profile passed.
+**Ready** requires both that minimum toolchain check and the Azure sign-in check to pass.
+Earlier profile-version reports are not proof that the current profile passed.
 
 Checks do not install tools, start Docker, sign you in, change Azure defaults,
 query resource readiness, grant RBAC or deploy anything.
@@ -539,9 +630,18 @@ On narrower screens, the left navigation becomes a compact menu.
 
 ## Step 1: import your scenario
 
-On **Create scenario**, browse to either an input folder or a ZIP archive. Its name must be a
-valid lowercase project slug of at most 40 characters. The input must contain
-`demo-deploy-intake/01-requirements.md`; a sibling `request.json` may provide metadata.
+The banner at the top of the portal shows the **hack type**, **project** and **current stage** of the selected
+scenario.
+
+On **Create scenario**, choose the **Type of hack** or leave it on the input pack's declared platform (FBC when
+none). FBC and M365 Copilot build today; the other types are listed but not available yet. M365 Copilot challenges
+use Copilot Chat and Microsoft 365 apps; tick **Use agents** or **Use Copilot Cowork** only when you want them (a
+pack declaring `m365-agents` or `m365-cowork`, or a brief that asks, also counts). The lab tenant setup is assumed
+to be in place. A minimal pack is
+enough: a brief and your data files. Enter a scenario name and review its identifier, then choose an input folder
+or ZIP.
+Include at least one Markdown file and any supporting data; their names and folders are unrestricted.
+The requirements specialist reviews the files and asks about material missing or conflicting information.
 Business units are optional: omit `businessUnits`, use `null` or `[]`, or provide descriptive labels.
 Supplied units shape the scenario, but no unit selection is required.
 The limit is 1,000 files; large inputs require sufficient browser and server memory. Import trusted files only,
@@ -558,6 +658,15 @@ reconfirm them during scoping or architecture. The allowed-resource policy fixes
 and configurations; conflicts or unavailable capacity are reported as blockers.
 The deployment review still includes targets and expected costs.
 
+### Who supplies the data pack?
+
+FBC Builder always supplies a "supplied data pack." You may import existing data, but a synthetic pack
+referenced in your brief is not something you must create or upload yourself.
+The builder preserves your imported records and authors missing scenario-specific JSON/CSV data, mappings,
+history, held-back cases, protected scoring keys and loaders. Generated files are labelled as generated;
+they are not presented as original uploads or evidence that Azure tests passed.
+Genuine unresolved business choices still need your answer, while independent data authoring continues.
+
 ## Reuse an existing scenario without inheriting its deployment
 
 You can build fresh, accept a suggested starting point, or explicitly inspect a known local source.
@@ -567,10 +676,12 @@ All adaptations use a separate new project slug and require fresh target validat
 ### Choose a source during upload
 
 1. Select the input folder or ZIP containing the new target requirements and data.
+1. Enter a scenario name and check the derived identifier. A valid input name is pre-filled.
 1. Choose an available **Existing scenario to adapt** and select **Review selected source**.
 1. Inspect the source brief, then select **Import and open scenario chat**.
 
-The uploaded name and requirements define the target. Source copying retains fingerprint/source-safety checks.
+The chosen scenario identifier and uploaded requirements define the target. Source copying retains
+fingerprint/source-safety checks.
 Complete imported input adds no routine brief approval; legacy scoping-only reuse retains confirmation.
 Source selection is fingerprint-bound and does not inherit credentials, deployment state or approvals.
 
@@ -722,7 +833,7 @@ Each row can show a status, summary and report timestamp.
 | **Architecture and runtime diagrams** | The resource design and business execution flow are rendered. |
 | **Bicep infrastructure** | Infrastructure and azd wiring are implemented and locally checked. |
 | **Application development** | The real reference application, synthetic fixtures and integration are implemented. |
-| **Local validation** | Relevant local builds, tests and infrastructure checks have run. |
+| **Creation review** | Conductor schema/architecture/policy-and-wiring review; key stays `local-validation`. |
 | **Azure deployment** | The authorized reference scope has been deployed. |
 | **Live runtime validation** | Real model, agent and app behavior is verified, including required error cases. |
 | **Scenario suitability approval** | You explicitly approved this working reference for use as the hack. |
@@ -898,8 +1009,24 @@ The agent must obtain any missing scoped write authorization before allowing it.
 Real host, tenant, policy or RBAC denials remain blockers, not something permissive tool settings can bypass.
 
 After authorization, the conductor delegates deployment and live validation and repairs only affected components.
-Bicep/application may run in parallel only after architecture/diagrams complete with disjoint files;
+Bicep/application may run in parallel after architecture completes with disjoint files;
 shared azure.yaml wiring is integrated serially. Reported completion is not proof of actual runtime behavior.
+Both diagrams remain final deliverables before live-validation and suitability review, not implementation gates.
+Apply the [reusable support and creation contract](
+.github/skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract):
+reuse Storage JSON/CSV, the authenticated viewer, workspace monitoring and managed-identity/RBAC support.
+The coach/reference adds Foundry configuration; learners get common support and a Foundry account and build
+their projects/agents. Key Vault is only for genuine secrets; non-secrets use outputs/app settings.
+Creation review is one conductor-owned pass, not local mocked/unit/integration/client/UI scenario tests.
+There is no mandatory local SDK/Docker/Checkov gate. The authorized cloud path builds the app once, or reuses
+a reviewed unchanged image; actual app/data/agent behavior is verified after deployment for every destination.
+When a repaired deployment explicitly reuses a successful image, the current review binds its original approved
+build receipt, run, source, definition and immutable digest. Original timestamps and approval remain unchanged.
+The source-build helper refuses another build under a reuse-only review; this avoids an accidental billable retry.
+The current review decision and actual image/artifact checks still apply before dependent setup continues.
+A failed returned task alone does not revoke unchanged fingerprint-bound consent. After repair review, reuse
+same-scope approval; changed scope/security/cost/targets/infra/review artifacts or explicit retry review needs
+exact current consent. Actual restrictions, denials and stale guards remain binding.
 The approved central policy permits Application Insights' provider-created default Failure Anomalies rule
 and its default action group. Their expected creation is not a pre-provisioning blocker.
 The agent must verify the actual footprint after deployment; custom alerts or notification channels remain excluded.
@@ -1042,7 +1169,7 @@ If you choose to publish, it guides GitHub sign-in if needed and helps you choos
 repository or an existing one. A new repository is recommended.
 For reuse, review the exact additions, replacements and deletions.
 Confirm the account, target repository, branch and publication before the agent creates or changes anything.
-Local validation does not deploy Azure resources or publish a Skillable lab.
+Creation review and local package validation do not deploy Azure resources or publish a Skillable lab.
 Existing scenarios are not repackaged automatically.
 See the [delivery contract](.github/skills/skillable-lod-authoring/references/skillable-deployment-package.md).
 

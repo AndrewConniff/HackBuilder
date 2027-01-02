@@ -7,13 +7,25 @@ description: >
 
 # Skillable Learn On Demand authoring
 
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the challenge outline, story and Skillable industry from the sheet's `challenges`, `story` and
+`business.skillableIndustry`.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
+
 Follow the [workflow contract](../hack-builder-workflow/SKILL.md) and check the
-recorded scenario approval before planning or authoring a hack. Package
+recorded scenario approval before planning or authoring a hack. Before approval write drafts only, in
+`packages-draft` with `scripts\draft_package.py`, as the
+[parallel build](../hack-builder-workflow/references/parallel-build.md) describes; a draft is never validated or
+uploaded. Package
 validation does not authorize an event deployment or GitHub publication.
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md) for conductor tasks.
 Composition runs serially after actual suitability approval, with no routine challenge/starter approval.
 Return results/publication readiness to the conductor; only it writes shared workflow/progress and records decisions.
 Manual HackCreator remains supported with the same reference approval and publication-consent requirements.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 Apply the [shared challenge authoring standard](../hack-builder-workflow/references/challenge-authoring.md)
 alongside the Foundry-specific page, audience and validation requirements below.
 
@@ -47,13 +59,29 @@ service behavior, model availability or deployment success.
 Maintain these source roots under `packages/`:
 
 - `hack/`: challenger instructions and learner-safe supporting content.
-- `coach-guide/`: challenge copies and the coach guide, solution and deployment
+- `coach-guide/`: coach fast-track challenge pages and the coach guide, solution and deployment
   information. `Instructions/<industry-slug>/99-finale.md` maps every page to
   what teams must complete before moving on.
 
-The coach source contains byte-identical challenge pages, resources, media and
-`Allfiles/`; it also includes `solution-overview.md` and `deployment-guide.md`.
-Do not include coach answers in challenger pages.
+The coach source contains byte-identical resources, media and `Allfiles/`, plus `solution-overview.md` and
+`deployment-guide.md`. Do not include coach answers in challenger pages.
+
+## Coach fast-track pages
+
+Coach pages `00-`..`03-` are never copies of the learner pages, and learner pages are not changed for them.
+Draft them with `python scripts\coach_fast_track.py <project>` (it fills sample prompts with computed answers and
+agent instructions from `hack-spec.json`), then complete every placeholder. Each page has,
+in order: **Build this**, **Sample prompts** (one that proves success, one that should be refused or escalated),
+**Agent instructions** (full copy-paste text for that stage), **Done when** (what must be complete and how to
+check it) and **Fast track** (numbered, exact clicks and values). A badly stuck team can follow Fast track alone
+to finish the challenge, so it must work without other coach notes. No secrets or live endpoints.
+Fill coach pages from the recorded pattern pages with
+[coach-guide.md](../foundry-agent-patterns/references/coach-guide.md). Learner pages get goals and links only.
+
+Learner pages never carry coach test prompts, expected answers, agent instructions or held-back records.
+Optional `learnerPrompts` (no answers) are the only prompts learners receive; delivery validation rejects leaks.
+When `data\challenge-NN` exists, learner page NN must tell teams to run `data\challenge-NN\Upload-Data.ps1`
+at the point the new data is needed; validation requires it.
 
 The final [Skillable repository](references/skillable-deployment-package.md)
 has separate Challenger Assets, Coach Assets, Challenger Instructions and Coach
@@ -112,8 +140,8 @@ each audience's instructions.
 1. Check approval and supported industry, then create the artifact inventory.
 1. Create all deployment-critical artifacts and both instruction source roots.
 1. Write three core challenge pages and one two-step optional bonus page.
-1. Write the coach guide with team completion checks and copy shared material
-   byte for byte into the coach source.
+1. Write the coach guide with team completion checks, draft and complete the coach fast-track pages, and copy
+   shared material byte for byte into the coach source.
 1. Author both independent deployment asset folders and the root README using
    the [repository delivery contract](references/skillable-deployment-package.md).
    Each audience's script requires a subscription ID and resource group with no
@@ -128,9 +156,12 @@ each audience's instructions.
      generated-scenarios\{project}\packages --industry <industry-slug>
    ```
 
-1. Run focused script, policy, boundary and application tests and record their
-   actual results. Local validation does not establish a working Azure
-   deployment or Skillable Studio import.
+1. Compile both IaC projects, inspect static policy/boundaries, inventory and publish sanitization,
+   and record actual package-validator commands/results. No mandatory coach app/unit/integration/client/UI
+   tests, script-guard suites, starter-status or separate lint receipts.
+   Required command names are `coach-bicep-build`, `participant-bicep-build`, `package-boundaries`,
+   `skillable`, `release-archives`, `skillable-arm-learner`, `skillable-arm-reference`, `skillable-delivery`.
+   Local validation does not establish a working Azure deployment or Skillable Studio import.
 1. After recording the package receipt, proactively offer GitHub publication in
    the same chat. Guide authentication and repository selection if the user
    chooses to proceed. Follow the [publication procedure](

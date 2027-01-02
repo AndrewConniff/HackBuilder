@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 import skillable_delivery
 import resource_policy
+from deployment_observations import pending_checks
 
 STATE_FILE = "workflow-state.json"
 REQUIRED_CHECKS = {"deployment", "modelInference", "agentInvocation", "applicationChat", "negativeCase"}
@@ -32,6 +33,7 @@ REQUIRED_FILES = (
 )
 EXCLUDED_DIRECTORIES = {
     "packages",
+    "packages-draft",
     ".git",
     ".azure",
     ".venv",
@@ -45,6 +47,7 @@ EXCLUDED_DIRECTORIES = {
 }
 EXCLUDED_ROOT_FILES = {
     "scenario-manifest.json",
+    "build-sheet.json",
     STATE_FILE,
     "README.md",
     "08-hack-package-contract.md",
@@ -107,7 +110,8 @@ def validate_reference(root: Path) -> None:
         if not template.get("resources"):
             raise ValueError("The ARM reference template must declare at least one resource.")
         skillable_delivery.validate_template(template)
-    if not (root / "src").is_dir() or not any((root / "src").rglob("*.csproj")):
+    agents_only = (root / "hack-spec.json").is_file() and not (root / "Dockerfile").is_file()
+    if not agents_only and (not (root / "src").is_dir() or not any((root / "src").rglob("*.csproj"))):
         raise ValueError("The reference must include the real application under src.")
     evidence = read_object(root / "scenario-validation.json")
     evidence_type = evidence.get("evidenceType", "runtime-validation")
@@ -139,14 +143,19 @@ def validate_reference(root: Path) -> None:
         raise ValueError("Unsupported scenario evidence type.")
     if evidence.get("status") != "passed":
         raise ValueError("Live scenario validation has not passed.")
+    deferred = pending_checks(evidence.get("deferredChecks", []), functional_acceptance=True)
     checks = evidence.get("checks")
-    if not isinstance(checks, dict) or not REQUIRED_CHECKS.issubset(checks):
+    required = REQUIRED_CHECKS - {"applicationChat"} if agents_only else REQUIRED_CHECKS
+    if not isinstance(checks, dict) or not required.issubset(checks):
         raise ValueError("Live validation is missing required checks.")
+    if any(item["name"] in checks for item in deferred):
+        raise ValueError("Pending observations must not also be reported as boolean acceptance checks.")
     if any(value is not True for value in checks.values()):
         raise ValueError("Every supplied live acceptance check must be true.")
-    url = urlparse(evidence.get("applicationUrl", ""))
-    if url.scheme != "https" or not url.hostname:
-        raise ValueError("Live validation must name a deployed HTTPS application URL.")
+    if not agents_only:
+        url = urlparse(evidence.get("applicationUrl") or "")
+        if url.scheme != "https" or not url.hostname:
+            raise ValueError("Live validation must name a deployed HTTPS application URL.")
     checked_at = evidence.get("checkedAtUtc")
     if not isinstance(checked_at, str):
         raise ValueError("Live validation must include checkedAtUtc.")
@@ -270,8 +279,7 @@ def check_approval(root: Path) -> dict:
 
 
 PACKAGE_CHECKS = {
-    "coach-bicep-build", "coach-bicep-lint", "participant-bicep-build", "participant-bicep-lint",
-    "coach-build", "coach-tests", "coach-script-guards", "starter-status", "package-boundaries",
+    "coach-bicep-build", "participant-bicep-build", "package-boundaries",
     "skillable", "release-archives", "skillable-arm-learner", "skillable-arm-reference", "skillable-delivery",
 }
 

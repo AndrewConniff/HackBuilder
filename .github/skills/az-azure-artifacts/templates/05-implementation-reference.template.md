@@ -25,11 +25,16 @@ generated-scenarios/{project-name}/infra/
 
 ## Validation Status
 
-| Check         | Result       | Details                    |
-| ------------- | ------------ | -------------------------- |
-| `bicep build` | Passed / Failed | {details or error message} |
-| `bicep lint`  | Passed / Warning / Failed | {details or warning count} |
-| `what-if`     | Passed / Failed / Not authorized | {resource count or error} |
+| Check | Result | Details |
+| ----- | ------ | ------- |
+| Bicep schema compilation | Passed / Failed | {exact build command and diagnostics} |
+| Creation review | Passed / Failed | {architecture, compiled policy and producer/consumer wiring evidence} |
+| Authorized `what-if` | Passed / Failed / Pending / Not authorized | {actual result or installation dependency} |
+| Deployed acceptance | Pending / Passed / Failed | {actual deployment evidence; never infer from compilation} |
+
+Use the conductor's single creation review; do not add mandatory local application, mock,
+script-lifecycle or duplicate lint gates. Record baseline source/version evidence and the changed
+scenario-specific pieces. Reuse unchanged evidence rather than rerunning the same support checks.
 
 ## Resources Created
 
@@ -68,6 +73,12 @@ azd provision --preview
 | ---------------------------------------------------- | ------------------ | ------------- |
 | Unique suffix via `uniqueString(resourceGroup().id)` | All resource names | main.bicep    |
 | {additional note}                                    | {impact area}      | {module/file} |
+
+Reuse the canonical Storage/viewer/managed-identity/monitoring baseline. Store JSON/CSV/tabular
+files in private Blob containers; use Key Vault only for genuine secrets and ordinary settings for
+nonsecrets. Document producer outputs, consuming settings and their installation order, including
+the real image before the first viewer revision and Foundry parent identity before project creation.
+Keep paths, effective access, logging ingestion and agent behavior pending until deployed.
 
 ```bicep
 var uniqueSuffix = uniqueString(resourceGroup().id)

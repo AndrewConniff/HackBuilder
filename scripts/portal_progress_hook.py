@@ -79,6 +79,16 @@ def linked_scenario(root: Path, session_id: str) -> Path | None:
     return folder
 
 
+def awaits_reported_repair(status: dict, report: dict) -> bool:
+    stage = report.get("stage")
+    return (
+        status.get("status") == "running"
+        and report.get("status") in {"blocked", "failed"}
+        and stage in agent_workflow.TASKS
+        and status.get("stage") in agent_workflow.ancestors(stage)
+    )
+
+
 def actionable_report(status: dict, *, include_hack: bool = False) -> dict | None:
     priority = {"failed": 0, "blocked": 1, "waiting_for_user": 2}
     steps = status.get("steps", {})
@@ -90,6 +100,7 @@ def actionable_report(status: dict, *, include_hack: bool = False) -> dict | Non
         if stage in STAGES and (include_hack or not stage.startswith("hack-")) and isinstance(step, dict)
         and step.get("status") in priority
     ]
+    candidates = [report for report in candidates if not awaits_reported_repair(status, report)]
     if candidates:
         return min(candidates, key=lambda report: priority[report["status"]])
     if (status.get("status") in priority and status.get("stage") in STAGES
@@ -246,6 +257,9 @@ def reconcile(folder: Path, session_id: str, event: dict, kind: str) -> dict:
     status = json.loads(status_path.read_text(encoding="utf-8"))
     step = status.get("steps", {}).get(pending.get("stage"))
     report = {"stage": pending["stage"], **step} if isinstance(step, dict) else status
+    if awaits_reported_repair(status, report):
+        marker.unlink(missing_ok=True)
+        return {}
     if any(pending.get(key) != report.get(key) for key in ("stage", "status", "updatedAtUtc")):
         return {}
     reminder = (

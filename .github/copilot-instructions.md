@@ -27,13 +27,17 @@ When a technical user asks to **build an Azure/Foundry hack**, use
 1. Proactively offer GitHub publication after validation; obtain the exact destination/scope decision before writes.
 1. Deploy a coach/team event only on a **separate explicit request**.
 
-The conductor alone delegates using Copilot-native `task` under the
+By default the conductor runs the [fast build](agents/az-01-conductor.agent.md#fast-build-default) itself
+with no specialist handoffs (target under 90 minutes); the delegated steps above and below apply only on request.
+
+When delegation is requested, the conductor alone delegates using Copilot-native `task` under the
 [delegation contract](skills/hack-builder-workflow/references/delegation-contract.md).
 Specialists use existing skills with no nested delegation, conductor or CLI workers.
 Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.
 No routine brief, architecture or challenge approvals for complete imported input.
 Genuine missing requirements, policy conflicts and permissions still stop affected work.
-Never create a package plan before actual suitability approval.
+Before actual suitability approval create drafts only (`packages-draft`, see the
+[parallel build](skills/hack-builder-workflow/references/parallel-build.md)); never create a package plan or a package.
 Existing packages and selected services are not authorization.
 
 For an explicitly requested Microsoft 365 Copilot agents version or M365 fallback
@@ -61,6 +65,11 @@ requests remain with `az-01-conductor`.
 - `AGENTS.md`: repository conventions and validation commands.
 - `AGENTSEXPLAINED.md`: inventory, discovery rules and measured execution findings.
 
+Apply the [builder-owned data-pack contract](skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+"Supplied data pack" always means FBC Builder supplies it. Preserve actual imports and author missing
+synthetic files, mappings, history, held-back/protected cases, scoring keys and loaders through the normal owners.
+Do not ask the user to create a missing synthetic pack; label generated provenance and retain release/security guards.
+
 Descriptions enable discovery; a file's presence does not prove invocation.
 Use dated session evidence to distinguish discoverable from actually used.
 Do not assume missing skill files, policy files or npm scripts exist.
@@ -68,7 +77,7 @@ Do not assume missing skill files, policy files or npm scripts exist.
 ## Local visualization portal and VS Code execution
 
 The lightweight LOCAL web portal imports an input folder or ZIP into a new scenario workspace.
-The folder or archive name is the project slug; the agent reads the imported requirements and
+The entered scenario name determines the project slug; the agent reads the imported requirements and
 synthetic data. It opens the real interactive
 VS Code custom agent using `code chat --mode`. The portal displays status and serves files/ZIP exports.
 It never launches Copilot CLI workers, schedules stages or executes deployments.
@@ -94,8 +103,8 @@ After runtime proof obtain explicit suitability approval in chat and record the 
 The conductor starts composition automatically after actual approval. The portal only displays and relays explicit
 review-bound decisions; polling is read-only and never executes tasks or cloud commands.
 
-The portal's current import flow opens the Azure scenario agent. It does not yet
-provide an M365 route or fallback handoff; use the M365 agent directly when explicitly requested.
+The portal's **Type of hack** field, or the intake pack's `targetPlatform`, routes FBC scenarios to the Azure
+agent and M365 Copilot packs to the M365 builder. Other hack types are blocked until instructions are added.
 
 Industry intake is repository `microsoft_industry_verticals.csv`; Skillable supports
 eight industry slugs. Unsupported industries block composition pending an

@@ -1,0 +1,54 @@
+@page
+@model FbcHackApp.Web.Pages.AgentModel
+@{
+    ViewData["Title"] = "Ask the agent";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">AI assistance</p><h1>Ask the agent</h1></div>
+    <fluent-badge appearance="tint" color="brand">Synthetic data</fluent-badge>
+</div>
+<div class="card picture-card">
+    <img data-picture-slot="agent" src="~/images/scenario/agent.webp" width="640" height="360" alt="" asp-append-version="true" />
+    <p>Ask a question about the scenario records. Review the answer before making a decision.</p>
+</div>
+@if (!Model.IsConfigured)
+{
+    <div class="notice" role="status">
+        <strong>Agent connection not configured.</strong>
+        The operator must supply the deployed Foundry project endpoint and agent name.
+        No AI response is simulated.
+    </div>
+}
+<section class="card" aria-labelledby="question-heading">
+    <h2 id="question-heading">Your question</h2>
+    <p id="question-help">This sends your question and the participant-visible synthetic records to the configured agent.
+        Do not enter real personal data or secrets.</p>
+    <form method="post">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label asp-for="Question">What would you like to know?</label>
+        <textarea asp-for="Question" rows="4" required maxlength="2000"
+                  aria-describedby="question-help" disabled="@(!Model.IsConfigured)"></textarea>
+        <label asp-for="Dataset">Records to use</label>
+        <select asp-for="Dataset" disabled="@(!Model.IsConfigured)">
+            <option value="">All datasets</option>
+            @foreach (var set in Model.Datasets)
+            {
+                <option value="@set.Id">@set.Name</option>
+            }
+        </select>
+        <label asp-for="Filter">Only rows containing (optional)</label>
+        <input asp-for="Filter" maxlength="200" disabled="@(!Model.IsConfigured)" />
+        <label asp-for="RecordKey">One record ID (optional, choose a dataset)</label>
+        <input asp-for="RecordKey" maxlength="200" disabled="@(!Model.IsConfigured)" />
+        <button type="submit" class="primary" data-busy-label="Waiting for the agent..."
+                disabled="@(!Model.IsConfigured)">Ask the agent</button>
+    </form>
+</section>
+@if (Model.Answer is not null)
+{
+    <section class="card" aria-labelledby="answer-heading" role="status">
+        <h2 id="answer-heading">Agent response</h2>
+        <p>AI-generated text can be incorrect. Check it against the records.</p>
+        <div class="agent-answer">@Model.Answer</div>
+    </section>
+}

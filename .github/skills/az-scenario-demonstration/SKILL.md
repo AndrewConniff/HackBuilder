@@ -10,6 +10,8 @@ description: >
 
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own contracted demo/evidence; do not delegate, update shared progress or approve suitability.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 
 1. Read the approved requirements, actual implementation, deployment summary
    and runtime evidence. A local-only design is not a deployed demonstration.
@@ -27,7 +29,8 @@ Own contracted demo/evidence; do not delegate, update shared progress or approve
    authorized scope. For private services, document operator entry, where the browser/CLI run and Azure user sign-in;
    demonstrate allowed private administration separately from the expected outside-network denial.
    A Run Command-only automation path is not proof of browser administration.
-   Capture screenshots with Playwright when available and
+   Capture representative deployed-workflow evidence, not screenshots of every Azure blade.
+   Use Playwright screenshots when useful and available, and
    provide an explicitly labeled screenshot fallback, not fake live acceptance.
 1. Persist checks and recovery commands. Return the complete scenario review material to the conductor,
    which asks for suitability approval; do not compose hack challenges.

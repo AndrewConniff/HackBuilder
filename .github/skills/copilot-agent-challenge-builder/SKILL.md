@@ -6,8 +6,8 @@ description: >
   Do not use for general Azure, Foundry or Copilot Studio requests.
 license: Proprietary
 metadata:
-  version: "1.4.1"
-  updated: "2026-12-27"
+  version: "1.4.3"
+  updated: "2026-12-31"
   author: "Andrew Conniff"
   category: productivity
   icon: Trophy
@@ -15,13 +15,14 @@ metadata:
 
 # Microsoft 365 Copilot Experience Builder
 
-**Version 1.4.1** (27 Dec 2026). Preserve this skill's identifier for compatibility.
+**Version 1.4.3** (31 Dec 2026). Preserve this skill's identifier for compatibility.
 
 ## Copilot-first workflow
 
 Use this workflow for an explicitly requested M365 Copilot experience. It is an independent delivery,
-not a Foundry fallback. The portal's route and input feature selection are not implemented on this branch;
-do not change intake or imply that a selection UI exists. Read the supplied brief, data and approval flags.
+not a Foundry fallback. The portal can route a brief here with `m365Options` (`agents`, `cowork`) in `request.json`;
+a selected option is the explicit request for it, and an absent option means do not use it unless the brief asks.
+Read the supplied brief, data and approval flags.
 Classify every requirement and retain the original input, mapping note, protected-data boundaries and
 review-draft rules from the legacy intake guidance below. Assess fit against the tools actually selected,
 not against agents by default; document changed acceptance criteria and stop on a bad fit.
@@ -30,6 +31,12 @@ Apply the [shared challenge authoring standard](../hack-builder-workflow/referen
 to learner and coach content in both Copilot-first and legacy agent experiences. Retain this skill's
 requirements-only writing, readability checks, format and private coach boundaries.
 
+After platform fit, consult the [M365 design library](../../../Design%20Patterns/M365/README.md)
+before creating new content structures or data tooling. Reuse fitting, sanitized designs and canonical templates;
+record their source, evidence status and required differences in the existing mapping note.
+The library adds no approval gate or Azure dependencies and never supplies reusable unlock codes or protected data.
+No retained successful pattern is not a blocker; use the existing scenario-neutral engine and report evidence honestly.
+
 Default to Copilot Chat and Copilot within Microsoft 365 products. Do not require agents, Cowork or other
 new tools unless the user or brief explicitly asks for them. Do not include preview features unless
 explicitly requested. Before each build, search and read current official Microsoft documentation for every
@@ -37,7 +44,8 @@ selected capability. Record the date, exact source URL, GA or preview status, li
 and known tenant rollout limitations in `features`. The
 [release notes](https://learn.microsoft.com/en-us/copilot/improve/release-notes) list Current Channel
 GA changes; they do not prove availability in an event tenant. Use specific documentation for each selected
-capability and verify tenant availability separately. When current status is unknown or research is unavailable,
+capability; the FBC workbook sets up the event tenant, so do not block on or caveat tenant availability. When
+current status is unknown or research is unavailable,
 stop rather than label it GA. The spec checker validates evidence fields and freshness, not the truth of claims.
 
 For each feature set `kind` to `copilot-chat`, `m365-app`, or `other`. An `other` feature or preview
@@ -129,7 +137,7 @@ template, its field guide and the intake-brief rules (`references/`).
   3. **Approval gate:** if approvals are pending or handoff is not authorised, build only as a review draft (`intake.review_draft: true`): every learner and coach page gets a draft banner, every workbook a "Draft note" sheet, every Word file a draft line, and both zip names " DRAFT". A review draft is handed over as the two packs only: no repository push, no shared upload, until the user confirms.
   4. **Scope:** map the brief's requirements and learning experiences to Challenges 1–3 (main outcome, fits the session) and Bonus 1–2 (the held-back curveball goes to Bonus 1 by default). Trace every requirement ID to a challenge, a bonus or "left out (reason)". A requirement is critical if the brief marks it critical, links it (traceability file or text) to a critical business or validation item, or maps it to a listed critical failure; otherwise mark it "criticality not stated" and list it as a question for the CSM/MTT. Never guess silently. A critical requirement in a bonus or left out is a scope decision for the CSM/MTT to confirm. **Size the work:** agents work in chat turns, so estimate the records each challenge handles against its minutes, set a batch size, and if the work won't fit, cut it to a representative sample and record a scope decision.
   5. **Data, all in Excel:** one workbook per table file (named table, frozen header, a **Data dictionary** sheet with typed columns); prose files (also prose found in data folders) as Word files; brief records unchanged, with control totals taken from the brief's stated and reference counts (where none is stated, count the file and record "counted, not stated"). `start/` → learner pack, `heldback/` → coach pack (released later), `protected/` → coach pack only, never released (`release: null`). Add the data the challenges need, labelled "illustrative – added for this hack": a practice slice (chosen on the coach side with the answer key, from every start table, covering every category or trap type, never with answer columns), the broken test workbook (`broken_test: true`), empty typed tracking workbooks or list templates, lookup tables the brief only describes in prose, and extra records only when a challenge needs them (own table, distinct ID prefix, added to the answer key). Labels that exist only in protected files but that learners need to meet an acceptance test go in a learner reference file as a list (labels, never answers), or the acceptance test changes; either way it is a scope decision.
-  6. **Agents in Microsoft 365:** keep any M365 apps the brief names; if it names none, assume a Microsoft 365 Copilot premium licence with Agent Builder, skills, Code interpreter, SharePoint, OneDrive, Excel, Lists and Teams; if it leaves the tool open, use Agent Builder. A person does what an agent can't (send, post, notify, publish, schedule) from the agent's output, and the challenge checks the record. Brief hard rules become agent instructions, skill validation steps and coach pass rules. Derive exactly 5 team roles from the work (a named approver is one of them); simulated recipients become story characters; the facilitator becomes the coach.
+  6. **Tools in Microsoft 365:** keep any M365 apps the brief names. By default use Copilot Chat and Copilot in those apps; use Agent Builder agents and skills only when agents are requested, and Cowork only when requested (see the tool default in `intake-brief-rules.md`). A person does what Copilot or an agent can't (send, post, notify, publish, schedule), and the challenge checks the record. Brief hard rules become coach pass rules (in agent mode also agent instructions and skill validation steps). Derive exactly 5 team roles from the work (a named approver is one of them); simulated recipients become story characters; the facilitator becomes the coach.
 - **Gaps:** if there is neither a complete experience nor enough requirements, ask ONCE, in one question set (`AskUserQuestion` if available), for: the scenario/company story, the business problem (the main outcome), the data (or permission to create illustrative data), the session length, the themes for the 3 core challenges and any bonus ideas, the personas, the learner and coach repository names (if known) and the output name (e.g. "FBC Universal 1"). Do not build until they answer.
 
 ### 2. Write the mapping note (`working/<slug>/mapping.md`)
@@ -229,7 +237,7 @@ The scripts also work from elsewhere: `--spec` (or `$CHALLENGE_SPEC`) locates th
 - The mapping note: what went to core, what went to bonus, what was left out, and what didn't map with its M365 alternative
 - **Intake brief (c) only:** platform fit verdict (with counts per per-requirement verdict); review draft yes/no and why; **scope decisions to confirm** (requirement IDs + one line each), including "criticality not stated" questions and sizing cuts; **data additions** (file, what, why), inferred types and "counted, not stated" totals; conflicts and superseded files and how they were resolved; brief-included tools with their quotes
 - Readability results (grade per challenge, FAIL/WARN counts), test results (`check_build.py`, `test_unlock.js`, the SVG check, HTML validation) and what is untested
-- User actions: keep the coach repository private (coach team only); give lab platforms only the learner repository; confirm Agent Builder skills and Code interpreter are available in the event tenant; test unlocking in a real browser; run the new-delivery step before the next cohort
+- User actions: keep the coach repository private (coach team only); give lab platforms only the learner repository; test unlocking in a real browser; run the new-delivery step before the next cohort
 
 ## Guardrails
 - Never put codes, later skill names or paste-ready skill text in learner HTML. The leak check is mandatory.
@@ -246,6 +254,8 @@ The scripts also work from elsewhere: `--spec` (or `$CHALLENGE_SPEC`) locates th
 - **Intake briefs:** never build a "not a fit" brief; never drop a brief requirement or conflict silently; never change, clean or recount brief records (added data goes in its own labelled table); never put protected or held-back data (answer key, reference counts, their names, rows or column names) in learner files; never guess a requirement's criticality (ask); never push or upload a review draft to a shared location before the user confirms; never use Azure, Foundry or a custom runtime in the M365 version, and code-first, Copilot Studio, Cowork or Power Automate only when the brief names them as required (`included_tools`).
 
 ## CHANGELOG
+- **1.4.3 - 31 Dec 2026** - Intake briefs default to Copilot Chat and Microsoft 365 apps; agents and Cowork are opt-in (brief or portal `m365Options`). Tenant setup is assumed from the FBC workbook.
+- **1.4.2 - 29 Dec 2026** - Added policy-linked design reuse without Azure dependencies or a new approval gate.
 - **1.4.1 — 27 Dec 2026** — Linked both M365 authoring paths to the shared challenge writing standard.
 - **1.4.0 — 27 Dec 2026** — Added an independent Copilot-first experience path with current feature evidence,
   separate Skillable Markdown and CIE output, and a private coach pack. Preserved legacy agent specs.

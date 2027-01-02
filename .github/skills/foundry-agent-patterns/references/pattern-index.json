@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 1,
+  "patterns": [
+    {
+      "id": "P01",
+      "area": "orchestration",
+      "title": "Single-agent tool loop",
+      "use": "One subject area and one kind of user.",
+      "page": "references/orchestration/P01-single-agent.md",
+      "starter": "assets/starters/p01_single_agent.py",
+      "sources": [
+        "agt-portal-quickstart",
+        "agt-prompt-quickstart",
+        "agt-runtime",
+        "tool-best-practice",
+        "arc-agent-patterns",
+        "tool-function-calling"
+      ]
+    },
+    {
+      "id": "P02",
+      "area": "orchestration",
+      "title": "Sequential pipeline",
+      "use": "The order of work never changes, for example extract, check, write.",
+      "page": "references/orchestration/P02-sequential.md",
+      "starter": "assets/starters/p02_sequential.py",
+      "sources": [
+        "af-sequential",
+        "af-edges",
+        "af-executors",
+        "af-structured-output",
+        "af-foundry-agents",
+        "arc-agent-patterns",
+        "af-workflows",
+        "af-agent-executor"
+      ]
+    },
+    {
+      "id": "P03",
+      "area": "orchestration",
+      "title": "Concurrent review (fan-out and fan-in)",
+      "use": "The views are independent: policy, finance, customer impact.",
+      "page": "references/orchestration/P03-concurrent.md",
+      "starter": "assets/starters/p03_concurrent.py",
+      "sources": [
+        "af-concurrent",
+        "af-edges",
+        "fnd-limits",
+        "af-foundry-agents",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P04",
+      "area": "orchestration",
+      "title": "Routing and triage",
+      "use": "Requests fall into known types with different rules, data or owners.",
+      "page": "references/orchestration/P04-routing.md",
+      "starter": "assets/starters/p04_routing.py",
+      "sources": [
+        "af-edges",
+        "af-structured-output",
+        "af-executors",
+        "arc-agent-patterns",
+        "trn-agents-path"
+      ]
+    },
+    {
+      "id": "P05",
+      "area": "orchestration",
+      "title": "Handoff",
+      "use": "Responsibility changes during a conversation.",
+      "page": "references/orchestration/P05-handoff.md",
+      "starter": "assets/starters/p05_handoff.py",
+      "sources": [
+        "af-handoff",
+        "af-orchestrations",
+        "gh-af-workflow-samples",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P06",
+      "area": "orchestration",
+      "title": "Moderated group chat",
+      "use": "The decision needs real objections, for example risk against speed.",
+      "page": "references/orchestration/P06-group-chat.md",
+      "starter": "assets/starters/p06_group_chat.py",
+      "sources": [
+        "af-group-chat",
+        "af-orchestrations",
+        "af-foundry-agents",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P07",
+      "area": "orchestration",
+      "title": "Magentic (managed open-ended work)",
+      "use": "The steps cannot be known in advance, for example an investigation.",
+      "page": "references/orchestration/P07-magentic.md",
+      "starter": "assets/starters/p07_magentic.py",
+      "sources": [
+        "af-magentic",
+        "af-orchestrations",
+        "gh-af-workflow-samples",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P08",
+      "area": "orchestration",
+      "title": "Supervisor with specialists",
+      "use": "People want one voice, but the facts come from different areas.",
+      "page": "references/orchestration/P08-supervisor.md",
+      "starter": "assets/starters/p08_supervisor.py",
+      "sources": [
+        "af-agents-as-tools",
+        "af-tools",
+        "tool-a2a",
+        "af-foundry-agents",
+        "arc-multi-agent",
+        "tool-a2a-enable"
+      ]
+    },
+    {
+      "id": "P09",
+      "area": "orchestration",
+      "title": "Orchestrator and workers",
+      "use": "A request holds an unknown number of records or documents.",
+      "page": "references/orchestration/P09-orchestrator-workers.md",
+      "starter": "assets/starters/p09_orchestrator_workers.py",
+      "sources": [
+        "af-edges",
+        "af-structured-output",
+        "fnd-limits",
+        "arc-agent-patterns",
+        "arc-agents-scale",
+        "af-background"
+      ]
+    },
+    {
+      "id": "P10",
+      "area": "orchestration",
+      "title": "Planner and executor",
+      "use": "Work has several steps and someone must agree before it starts.",
+      "page": "references/orchestration/P10-planner-executor.md",
+      "starter": "assets/starters/p10_planner_executor.py",
+      "sources": [
+        "af-hitl",
+        "af-structured-output",
+        "af-checkpoints",
+        "af-hosting",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P11",
+      "area": "orchestration",
+      "title": "Deterministic loop",
+      "use": "Correctness can be calculated: totals, formats, required fields.",
+      "page": "references/orchestration/P11-deterministic-loop.md",
+      "starter": "assets/starters/p11_deterministic_loop.py",
+      "sources": [
+        "af-structured-output",
+        "af-looping",
+        "gh-af-workflow-samples",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P12",
+      "area": "orchestration",
+      "title": "Evaluator and optimizer",
+      "use": "Quality needs judgment: tone, clarity, support for each claim.",
+      "page": "references/orchestration/P12-evaluator-optimizer.md",
+      "starter": "assets/starters/p12_evaluator_optimizer.py",
+      "sources": [
+        "arc-agent-patterns",
+        "af-structured-output",
+        "evl-rubric",
+        "gh-af-workflow-samples"
+      ]
+    },
+    {
+      "id": "P13",
+      "area": "orchestration",
+      "title": "Mixture of agents",
+      "use": "The question has no single right method, and a better answer is worth several times the cost.",
+      "page": "references/orchestration/P13-mixture-of-agents.md",
+      "starter": "assets/starters/p13_mixture_of_agents.py",
+      "sources": [
+        "gh-pages-moa",
+        "af-concurrent",
+        "fnd-limits",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P14",
+      "area": "orchestration",
+      "title": "Event-driven agent",
+      "use": "Work should start from a file, a message or a schedule.",
+      "page": "references/orchestration/P14-event-driven.md",
+      "starter": "assets/starters/p14_event_function/",
+      "sources": [
+        "rtn-concept",
+        "rtn-how",
+        "evt-function-trigger",
+        "evt-blob-function",
+        "evt-managed-identity",
+        "evt-dead-letter",
+        "evt-training"
+      ]
+    },
+    {
+      "id": "P15",
+      "area": "orchestration",
+      "title": "Blackboard (shared case file)",
+      "use": "Several agents build one picture over time.",
+      "page": "references/orchestration/P15-blackboard.md",
+      "starter": "assets/starters/p15_blackboard.py",
+      "sources": [
+        "sto-concurrency",
+        "sto-blob-client",
+        "st-cosmos-concurrency",
+        "af-state",
+        "arc-multi-agent"
+      ]
+    },
+    {
+      "id": "P16",
+      "area": "orchestration",
+      "title": "Swarm",
+      "use": "Comparing emergent teamwork with managed teamwork is the point of the exercise.",
+      "page": "references/orchestration/P16-swarm.md",
+      "starter": "assets/starters/p16_swarm.py",
+      "sources": [
+        "af-handoff",
+        "gh-af-workflow-samples",
+        "arc-multi-agent",
+        "arc-agent-patterns"
+      ]
+    },
+    {
+      "id": "P17",
+      "area": "orchestration",
+      "title": "Human in the loop",
+      "use": "An action spends money, changes a record or contacts someone.",
+      "page": "references/orchestration/P17-human-approval.md",
+      "starter": "assets/starters/p17_human_approval.py",
+      "sources": [
+        "af-tool-approval",
+        "agt-hitl",
+        "tool-mcp",
+        "af-hitl",
+        "fnd-guardrails"
+      ]
+    },
+    {
+      "id": "P18",
+      "area": "orchestration",
+      "title": "Adaptive hybrid",
+      "use": "The same front door receives simple questions, writing tasks and changes.",
+      "page": "references/orchestration/P18-hybrid.md",
+      "starter": "assets/starters/p18_hybrid.py",
+      "sources": [
+        "arc-agent-patterns",
+        "arc-agents-scale",
+        "af-structured-output",
+        "af-edges"
+      ]
+    },
+    {
+      "id": "K1",
+      "area": "knowledge",
+      "title": "Knowledge from uploaded files",
+      "use": "Up to a few hundred documents that change rarely.",
+      "page": "references/knowledge/K1-uploaded-files.md",
+      "starter": "assets/starters/k1_uploaded_files.py",
+      "sources": [
+        "kb-file-search",
+        "kb-vector-stores",
+        "fnd-limits",
+        "fnd-env-setup"
+      ]
+    },
+    {
+      "id": "K2",
+      "area": "knowledge",
+      "title": "RAG with Azure Storage and an Azure AI Search index",
+      "use": "Files live in Storage and new ones arrive.",
+      "page": "references/knowledge/K2-blob-search-index.md",
+      "starter": "assets/starters/k2_search_index.py",
+      "sources": [
+        "kb-portal-import",
+        "kb-ai-search-tool",
+        "kb-blob-indexer",
+        "kb-search-rbac",
+        "sto-upload-portal",
+        "sto-upload-python",
+        "kb-rag-overview"
+      ]
+    },
+    {
+      "id": "K3",
+      "area": "knowledge",
+      "title": "RAG with Azure Storage and a knowledge base (agentic retrieval)",
+      "use": "Questions combine several facts, for example a record, a policy and a date.",
+      "page": "references/knowledge/K3-blob-knowledge-base.md",
+      "starter": "assets/starters/k3_knowledge_base.py",
+      "sources": [
+        "kb-portal-agentic",
+        "kb-blob-source",
+        "kb-create-kb",
+        "kb-iq-connect",
+        "kb-iq-concept",
+        "kb-agentic-overview"
+      ]
+    },
+    {
+      "id": "K4",
+      "area": "knowledge",
+      "title": "Keep the knowledge current",
+      "use": "Files change during or after the hack.",
+      "page": "references/knowledge/K4-refresh-and-delete.md",
+      "starter": null,
+      "sources": [
+        "kb-changed-deleted",
+        "kb-blob-indexer",
+        "sto-upload-python"
+      ]
+    },
+    {
+      "id": "K5",
+      "area": "knowledge",
+      "title": "Show people only what they may see",
+      "use": "Different users may read different documents.",
+      "page": "references/knowledge/K5-document-access.md",
+      "starter": null,
+      "sources": [
+        "kb-doc-access",
+        "kb-ai-search-tool",
+        "fnd-guardrails"
+      ]
+    },
+    {
+      "id": "M1",
+      "area": "memory",
+      "title": "Conversation memory",
+      "use": "Follow-up questions must work.",
+      "page": "references/memory/M1-conversation.md",
+      "starter": "assets/starters/m1_conversation.py",
+      "sources": [
+        "agt-runtime",
+        "af-session",
+        "fnd-env-setup"
+      ]
+    },
+    {
+      "id": "M2",
+      "area": "memory",
+      "title": "Long-term memory for each user (preview)",
+      "use": "People return, and repeating their preferences is a real cost.",
+      "page": "references/memory/M2-user-memory.md",
+      "starter": "assets/starters/m2_user_memory.py",
+      "sources": [
+        "mem-concept",
+        "mem-how",
+        "fnd-rbac"
+      ]
+    },
+    {
+      "id": "M3",
+      "area": "memory",
+      "title": "Memory for a hosted agent (preview)",
+      "use": "A multi-agent pattern is hosted with B3 and needs memory across sessions.",
+      "page": "references/memory/M3-hosted-agent-memory.md",
+      "starter": null,
+      "sources": [
+        "mem-hosted",
+        "af-foundry-context",
+        "gh-hosted-samples"
+      ]
+    },
+    {
+      "id": "T1",
+      "area": "tracing",
+      "title": "See what the agent did, in the portal",
+      "use": "Always. Do this before the first agent is tested.",
+      "page": "references/tracing/T1-portal-traces.md",
+      "starter": null,
+      "sources": [
+        "trc-setup",
+        "trc-concept",
+        "trc-dashboard",
+        "trc-appinsights"
+      ]
+    },
+    {
+      "id": "T2",
+      "area": "tracing",
+      "title": "Trace your own code and workflows",
+      "use": "A multi-agent pattern runs from your app or terminal.",
+      "page": "references/tracing/T2-code-traces.md",
+      "starter": "assets/starters/t2_code_tracing.py",
+      "sources": [
+        "af-observability",
+        "af-workflow-observability",
+        "trc-client",
+        "trc-frameworks"
+      ]
+    },
+    {
+      "id": "T3",
+      "area": "tracing",
+      "title": "Ask questions about agent behavior",
+      "use": "You have more runs than a person can read.",
+      "page": "references/tracing/T3-behavior-queries.md",
+      "starter": null,
+      "sources": [
+        "trc-appinsights",
+        "trc-concept",
+        "af-observability",
+        "fbk-log"
+      ]
+    },
+    {
+      "id": "E1",
+      "area": "testing",
+      "title": "Test saved chat histories",
+      "use": "Quality depends on several turns, not one answer.",
+      "page": "references/testing/E1-chat-history.md",
+      "starter": "assets/starters/e1_chat_history.py",
+      "sources": [
+        "evl-conversations",
+        "evl-agent",
+        "evl-results",
+        "evl-datasets",
+        "gh-multiturn-eval-sample",
+        "evl-agent-evaluators",
+        "evl-rag-evaluators"
+      ]
+    },
+    {
+      "id": "E2",
+      "area": "testing",
+      "title": "Test real conversations after release",
+      "use": "The agent is in use, and you want to notice when quality drops.",
+      "page": "references/testing/E2-deployed-conversations.md",
+      "starter": "assets/starters/e1_chat_history.py",
+      "sources": [
+        "evl-deployed",
+        "evl-continuous",
+        "trc-dashboard",
+        "evl-results"
+      ]
+    },
+    {
+      "id": "E3",
+      "area": "testing",
+      "title": "Test with simulated users",
+      "use": "There are no real conversations yet.",
+      "page": "references/testing/E3-simulated-users.md",
+      "starter": "assets/starters/e3_simulate.py",
+      "sources": [
+        "evl-simulate",
+        "evl-synthetic",
+        "evl-results"
+      ]
+    },
+    {
+      "id": "E4",
+      "area": "testing",
+      "title": "Turn real runs into test cases",
+      "use": "Real problems were found and must not come back.",
+      "page": "references/testing/E4-traces-to-tests.md",
+      "starter": null,
+      "sources": [
+        "evl-traces-dataset",
+        "evl-datasets",
+        "trc-setup"
+      ]
+    },
+    {
+      "id": "E5",
+      "area": "testing",
+      "title": "Release gate: replay chat histories against a new version",
+      "use": "Instructions, model, tools or data will change after the first release.",
+      "page": "references/testing/E5-release-gate.md",
+      "starter": "assets/starters/e5_replay.py",
+      "sources": [
+        "evl-github-action",
+        "gh-agent-evals",
+        "agt-configure",
+        "evl-conversations"
+      ]
+    },
+    {
+      "id": "L1",
+      "area": "feedback",
+      "title": "Capture feedback on answers",
+      "use": "Real people use the agent.",
+      "page": "references/feedback/L1-capture.md",
+      "starter": "assets/starters/l1_feedback.py",
+      "sources": [
+        "fbk-log",
+        "fbk-annotate",
+        "gh-feedback-sample",
+        "fbk-custom-events"
+      ]
+    },
+    {
+      "id": "L2",
+      "area": "feedback",
+      "title": "Find repeated problems",
+      "use": "There are more runs than people can read.",
+      "page": "references/feedback/L2-find-issues.md",
+      "starter": null,
+      "sources": [
+        "fbk-insights",
+        "fbk-annotate",
+        "trc-setup"
+      ]
+    },
+    {
+      "id": "L3",
+      "area": "feedback",
+      "title": "Let Foundry draft and test a fix",
+      "use": "The problem is in the wording of instructions or tool descriptions.",
+      "page": "references/feedback/L3-draft-fix.md",
+      "starter": null,
+      "sources": [
+        "fbk-optimizer",
+        "fbk-optimize-prompt",
+        "fbk-optimize-insights",
+        "fbk-optimize-hosted",
+        "fbk-optimize-skills"
+      ]
+    },
+    {
+      "id": "L4",
+      "area": "feedback",
+      "title": "Update the agent from feedback, with review",
+      "use": "The agent should keep improving after the hack, without anyone editing it by hand.",
+      "page": "references/feedback/L4-reviewed-auto-update.md",
+      "starter": "assets/starters/l4_release.py",
+      "sources": [
+        "agt-configure",
+        "fbk-annotate",
+        "evl-github-action",
+        "web-gh-environments",
+        "web-gh-actions-settings",
+        "trc-cli-query"
+      ]
+    },
+    {
+      "id": "B1",
+      "area": "foundation",
+      "title": "Project, model and roles",
+      "use": "Every scenario.",
+      "page": "references/foundation/B1-project-and-roles.md",
+      "starter": null,
+      "sources": [
+        "fnd-setup",
+        "fnd-create-project",
+        "fnd-rbac",
+        "fnd-deploy-model",
+        "fnd-regions",
+        "fnd-env-setup",
+        "agt-overview",
+        "fnd-sdk",
+        "fnd-whats-new",
+        "web-skills-navigator"
+      ]
+    },
+    {
+      "id": "B2",
+      "area": "foundation",
+      "title": "Build an agent in the portal",
+      "use": "The low-code path for each role.",
+      "page": "references/foundation/B2-portal-agent.md",
+      "starter": "assets/starters/p01_single_agent.py",
+      "sources": [
+        "agt-portal-quickstart",
+        "agt-prompt-quickstart",
+        "agt-harness",
+        "tool-skills",
+        "agt-visual-workflow",
+        "tool-toolbox",
+        "tool-toolbox-quickstart"
+      ]
+    },
+    {
+      "id": "B3",
+      "area": "foundation",
+      "title": "Host a multi-agent pattern in Foundry",
+      "use": "A pattern with more than one agent must run without someone's laptop.",
+      "page": "references/foundation/B3-hosted-agent.md",
+      "starter": "assets/starters/host.py",
+      "sources": [
+        "agt-hosted-quickstart",
+        "af-hosting",
+        "agt-hosted-concept",
+        "agt-hosted-deploy",
+        "gh-hosted-samples",
+        "agt-vscode",
+        "af-as-agents",
+        "agt-foundry-skill",
+        "gh-foundry-skill"
+      ]
+    },
+    {
+      "id": "B4",
+      "area": "foundation",
+      "title": "Pin the version that people use",
+      "use": "Always, as soon as an agent passes its tests.",
+      "page": "references/foundation/B4-pin-versions.md",
+      "starter": "assets/starters/l4_release.py",
+      "sources": [
+        "agt-configure",
+        "agt-runtime"
+      ]
+    }
+  ]
+}

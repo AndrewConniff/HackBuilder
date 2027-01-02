@@ -16,7 +16,8 @@ You build an independent **Microsoft 365 Copilot experience**. Follow the `copil
 
 ## Input
 The intake brief folder from the front-end tool (markdown brief + JSON files + data pack). A hack folder or written
-requirements also work. The portal does not yet select this builder or expose feature choices.
+requirements also work. The portal can select this builder, with optional agents and Cowork (`m365Options`,
+off unless selected).
 
 ## Order of work
 1. Read the brief and write `intake.json` (every file, size, SHA-256, role, approval flags, policy tag).

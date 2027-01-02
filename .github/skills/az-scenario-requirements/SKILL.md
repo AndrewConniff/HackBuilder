@@ -9,9 +9,23 @@ description: >
 
 # Scenario story and requirements
 
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the story (situation, data to make, who decides, what good looks like), the business pattern and the
+questions to ask from the sheet's `story` and `askTheUser`.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
+
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Reuse the common Storage JSON/CSV, authenticated viewer, monitoring and managed-identity support baseline.
+Assess requirements using cited evidence; do not invent commands or impose local scenario tests.
+
 ## Adaptive prompt scoping
 
-Before committing to architecture, use the actual prompt, selections and existing answers for a bounded
+Before committing to architecture, read all imported Markdown, structured metadata and data regardless
+of filename or folder. Review saved intake warnings and clarify material conflicts or unreadable essential inputs.
+Use the actual prompt, selections and existing answers for a bounded
 gap-and-risk review. This is AI-led analysis in the requirements task, not a predefined question bank,
 keyword checklist or portal-side model call. Reuse earlier decisions on resume.
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md):
@@ -35,10 +49,11 @@ clearly marked as a recommendation rather than the user's decision. Invite a fre
 of low-risk choices. Avoid implementation trivia, already answered questions and generic permission checklists.
 If AI pattern selection was requested, recommend the simplest fitting pattern rather than asking users to choose.
 Do not ask for account IDs available from configured CLIs; scoping is not an authentication/prerequisite audit.
-Read cost and region constraints from the imported requirements and any sibling `request.json`.
+Read cost and region constraints from all applicable imported requirements and structured metadata.
 Do not ask users to choose, prioritize or reconfirm a budget or region during scoping or architecture.
 Apply the resource policy, report incompatible input or unavailable capacity as a blocker, and do not invent
-a budget or offer an unapproved region. Include targets and costs in the existing deployment review.
+a budget or ask for a region (that happens at test deployment). Include targets and costs in the existing
+deployment review.
 
 Use the answers to refine the business story and success/negative cases, then recheck only material remaining
 gaps. Prefer one concise round, with a follow-up only for a consequential ambiguity, contradiction or safety issue.
@@ -51,7 +66,15 @@ the requested business outcome. Distinguish supplied acceptance targets and requ
 from optional enterprise features; do not invent production availability, throughput, scale or operational
 requirements. Preserve explicit requirements and surface a material scope conflict for the user rather than
 silently dropping it. Identify required fixtures, formats and referenced files early so missing input does
-not become a surprise after implementation. This does not authorize deployment or weaken acceptance.
+not become a surprise after implementation. Apply the
+[builder-owned data-pack contract](../hack-builder-workflow/SKILL.md#builder-owned-data-packs):
+"supplied data pack" means FBC Builder supplies it, not the user.
+Define the complete synthetic pack, mappings, contacts, history, held-back/protected cases and independently
+derived scoring outcomes for application to author. Missing synthetic files are builder work, not a user-input
+blocker. Preserve actual imported data and distinguish it from generated data; do not invent user-provided
+originals or runtime success. Ask only about genuine unresolved business choices, not permission to author
+the required synthetic fixtures. Scoping-only work defines ownership without creating a pack.
+This does not authorize deployment or weaken acceptance.
 
 For a portal handoff, preserve the original `request.json` and maintain a concise `scoping.md` beside it,
 inside that scenario's portal state directory. Record the refined brief, actual questions/answers, decisions,
@@ -77,6 +100,19 @@ they are resolved; an already descriptive brief requires no extra interview or a
 Brief confirmation is neither deployment authorization nor working-scenario suitability approval.
 
 ## Intake compatibility gate
+
+Map the incoming scenario to the current
+[FBC Resource Restrictions](../hack-builder-workflow/references/allowed-azure-resources.md) before architecture
+or expensive feasibility work. Use the existing requirements artifact, not a new approval/report:
+record each required capability, smallest permitted service/configuration, policy clause, deployment ownership
+and fit (`fits`, `blocked` or `unresolved`). Include supporting app/data/build dependencies, not only Foundry.
+Do not turn optional enterprise features into requirements. Carry these rows into architecture for refinement.
+An unsupported explicit requirement remains a conflict; do not silently substitute a weaker requirement.
+
+Consult the [FBC Foundry design library](../../../Design%20Patterns/FBC%20Foundry/README.md) for fitting components
+before proposing new ones. Record the source/evidence status and material differences in the existing
+recommended starting point. No matching proven pattern is not a blocker or permission to invent success.
+Component reuse adds no source-selection approval and does not replace the explicit whole-scenario adaptation flow.
 
 Read original imported prose and structured requests together with actual later user answers.
 Before reporting requirements complete, record the following distinct boundaries in `01-requirements.md`:

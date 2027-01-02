@@ -18,7 +18,9 @@
 .PARAMETER AcceptDockerLicense
     Separately accepts Docker Desktop licensing for a new Docker installation after reviewing subscription terms.
 .PARAMETER SystemProfile
-    Uses the portal's full System profile, including Docker, Functions Core Tools and k6.
+    Compatibility switch for the portal's minimum shared builder profile.
+.PARAMETER Profile
+    Selects builder, deployment, authoring, validation, diagrams, m365, publication or optional full diagnostics.
 .PARAMETER IncludeVSCode
     Also checks/installs VS Code 1.143+ and its code launcher. Extensions/sign-in remain manual.
 .PARAMETER ReportPath
@@ -46,6 +48,8 @@ param(
     [switch]$IncludeDocker,
     [switch]$AcceptDockerLicense,
     [switch]$SystemProfile,
+    [ValidateSet('builder', 'deployment', 'authoring', 'validation', 'diagrams', 'm365', 'publication', 'full')]
+    [string]$Profile = 'builder',
     [switch]$IncludeVSCode,
     [string]$ReportPath,
     [ValidateNotNullOrEmpty()][string]$PythonExecutable = 'python',
@@ -75,11 +79,20 @@ function Invoke-SetupCommand {
     Write-Verbose ("Running {0} {1}" -f $FilePath, ($ArgumentList -join ' '))
     # Native commands update global scope; a local variable would hide their failures.
     $global:LASTEXITCODE = -1
-    $output = & $command @ArgumentList 2>&1 | ForEach-Object {
-        Write-Verbose "$_"
-        "$_"
+    $errorFile = New-TemporaryFile -WhatIf:$false
+    try {
+        $output = & $command @ArgumentList 2> $errorFile.FullName
+        $code = $global:LASTEXITCODE
+        $stdout = $output -join "`n"
+        $stderr = [IO.File]::ReadAllText($errorFile.FullName)
+        Write-Verbose ($stdout + "`n" + $stderr)
+        [PSCustomObject]@{
+            ExitCode = $code; StdOut = $stdout; StdErr = $stderr
+            Output = ($stdout + "`n" + $stderr).Trim()
+        }
+    } finally {
+        Remove-Item -LiteralPath $errorFile.FullName -Force -WhatIf:$false
     }
-    [PSCustomObject]@{ ExitCode = $global:LASTEXITCODE; Output = ($output -join "`n") }
 }
 
 function Assert-SetupIdle {
@@ -326,7 +339,8 @@ function Get-SetupCheckReport {
     param([string]$Python, [string[]]$ArgumentList)
     $result = Invoke-SetupCommand $Python $ArgumentList
     if ($result.ExitCode -notin @(0, 1)) { throw "Prerequisite checker failed: $($result.Output)" }
-    $report = $result.Output | ConvertFrom-Json
+    if ($result.StdErr) { [Console]::Error.WriteLine($result.StdErr.Trim()) }
+    $report = $result.StdOut | ConvertFrom-Json -ErrorAction Stop
     if ($report.ready -isnot [bool] -or -not @($report.checks).Count -or
         @($report.checks | Where-Object { $_.ok -isnot [bool] -or -not $_.id }).Count -gt 0 -or
         $report.ready -ne (@($report.checks | Where-Object { -not $_.ok }).Count -eq 0) -or
@@ -389,8 +403,10 @@ try {
         Write-SetupStatus 'Setup' 'starting' 'Installing missing tools only. No sign-in, auto-elevation or automatic reboot.'
     }
     if ($Install) {
-        if (-not $GraphvizBin) { $GraphvizBin = Join-Path $env:ProgramFiles 'Graphviz\bin' }
-        Repair-SetupGraphvizPath -Directory $GraphvizBin
+        if (-not $GraphvizBin -and $Profile -in @('authoring', 'diagrams', 'full')) {
+            $GraphvizBin = Join-Path $env:ProgramFiles 'Graphviz\bin'
+        }
+        if ($GraphvizBin) { Repair-SetupGraphvizPath -Directory $GraphvizBin }
     }
     $python = Get-SetupPython -RepositoryRoot $repositoryRoot -Bootstrap $PythonExecutable
     $pythonAvailable = Get-Command -Name $python -ErrorAction SilentlyContinue
@@ -426,9 +442,10 @@ try {
     $checker = Join-Path $repositoryRoot 'scripts\check_prerequisites.py'
     $checkArguments = @('-B', $checker, '--json')
     if ($IncludeContributorTools) { $checkArguments += '--contributor' }
-    if ($SystemProfile) { $checkArguments += '--system' }
-    elseif ($IncludeDocker) { $checkArguments += '--docker' }
-    if ($Install) { Write-SetupStatus 'Checks' 'checking' 'Probing tools, Python dependencies, PNG rendering and NuGet HTTPS.' }
+    if ($SystemProfile -and $Profile -ne 'builder') { throw 'Choose -SystemProfile or another -Profile, not both.' }
+    $checkArguments += @('--profile', $Profile)
+    if ($IncludeDocker) { $checkArguments += '--docker' }
+    if ($Install) { Write-SetupStatus 'Checks' 'checking' "Checking only the $Profile dependencies." }
     $report = Get-SetupCheckReport -Python $python -ArgumentList $checkArguments
 
     if ($Install) {
@@ -459,9 +476,10 @@ try {
                 }
             }
         }
-        Repair-SetupGraphvizPath -Directory $GraphvizBin
+        if ($GraphvizBin) { Repair-SetupGraphvizPath -Directory $GraphvizBin }
         $environmentPython = Join-Path $environmentPath 'Scripts\python.exe'
-        if (-not (Test-Path -LiteralPath $environmentPython -PathType Leaf)) {
+        $environmentRequired = @($report.checks | Where-Object { $_.id -eq 'venv' }).Count -gt 0
+        if ($environmentRequired -and -not (Test-Path -LiteralPath $environmentPython -PathType Leaf)) {
             if (Test-Path -LiteralPath $environmentPath) {
                 throw "Existing environment is incomplete: $environmentPath. Setup will not delete or replace it."
             }
@@ -474,15 +492,24 @@ try {
         $pythonProblems = @($report.checks | Where-Object {
             -not $_.ok -and ($_.id -like 'python-package:*' -or $_.id -in @('venv', 'pip-health'))
         })
-        if ($pythonProblems.Count -gt 0 -and $PSCmdlet.ShouldProcess($environmentPath, 'Install requirements.txt with pip')) {
-            Write-SetupStatus 'Python dependencies' 'installing' "Installing requirements.txt into $environmentPath (network required)."
-            $result = Invoke-SetupCommand $environmentPython @(
-                '-m', 'pip', 'install', '--requirement', (Join-Path $repositoryRoot 'requirements.txt')
-            )
+        if ($pythonProblems.Count -gt 0 -and
+            $PSCmdlet.ShouldProcess($environmentPath, "Install selected $Profile Python packages with pip")) {
+            $requirements = @($report.checks | Where-Object { $_.id -like 'python-package:*' } |
+                ForEach-Object {
+                    if (-not $_.requirement -or $_.requirement -notmatch '^[A-Za-z0-9_-]+(>=\d+(\.\d+)*)?$') {
+                        throw 'The checker did not supply a valid selected package requirement.'
+                    }
+                    $_.requirement
+                })
+            if (-not $requirements.Count) { throw 'No selected Python package requirements were reported.' }
+            Write-SetupStatus 'Python dependencies' 'installing' `
+                "Installing selected packages into $environmentPath (network required)."
+            $pipArguments = @('-m', 'pip', 'install') + $requirements
+            $result = Invoke-SetupCommand -FilePath $environmentPython -ArgumentList $pipArguments
             if ($result.ExitCode -ne 0) { throw "Python dependency installation failed: $($result.Output)" }
         }
         $bicep = $report.checks | Where-Object { $_.id -eq 'bicep' }
-        if (-not $bicep.ok) { Install-SetupBicep }
+        if ($bicep -and -not $bicep.ok) { Install-SetupBicep }
         $python = Get-SetupPython -RepositoryRoot $repositoryRoot -Bootstrap $PythonExecutable
         Write-SetupStatus 'Checks' 'verifying' 'Re-running every selected check; an installer exit alone is not success.'
         $report = Get-SetupCheckReport -Python $python -ArgumentList $checkArguments

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FbcHackApp.Web/FbcHackApp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FbcHackApp.Tests/FbcHackApp.Tests.csproj" />
+  </Folder>
+</Solution>

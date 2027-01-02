@@ -1,0 +1,2 @@
+{"messages": [{"role": "user", "content": "What happened on REC-1042?"}, {"role": "assistant", "content": "REC-1042 was charged twice, 84.50 each time [case-file]."}, {"role": "user", "content": "Who owns the next step?"}, {"role": "assistant", "content": "Dana Silva owns it and approved the refund on 3 December [case-file]."}]}
+{"messages": [{"role": "user", "content": "What is the status of REC-9999?"}, {"role": "assistant", "content": "REC-9999 was not found in the supplied records. Check the number or ask the service desk."}]}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "inputs": ["app-source", "participant-data"],
+  "steps": [
+    {"id": "provision-foundation", "owner": "az-07-deployment", "needs": [],
+     "produces": ["identity", "storage", "data-container", "registry", "app-environment", "insights",
+                  "foundry-account", "foundry-project", "model-deployments", "project-endpoint",
+                  "role-assignments"]},
+    {"id": "upload-data", "owner": "az-07-deployment",
+     "needs": ["participant-data", "data-container", "role-assignments"], "produces": ["scenario-blobs"]},
+    {"id": "create-agent", "owner": "az-07-deployment",
+     "needs": ["foundry-project", "model-deployments", "scenario-blobs"], "produces": ["agent-name"]},
+    {"id": "build-image", "owner": "az-07-deployment", "needs": ["app-source", "registry"], "produces": ["image"]},
+    {"id": "initialize-accounts", "owner": "az-07-deployment", "needs": ["storage", "role-assignments"],
+     "produces": ["app-accounts"]},
+    {"id": "deploy-viewer", "owner": "az-07-deployment",
+     "needs": ["image", "app-environment", "identity", "insights", "app-accounts", "scenario-blobs",
+               "project-endpoint", "agent-name"],
+     "produces": ["app-url"]},
+    {"id": "live-check", "owner": "az-08-validation", "needs": ["app-url"], "produces": ["live-evidence"]}
+  ],
+  "settings": {
+    "APP_ACCOUNTS_BLOB_URI": "app-accounts",
+    "APP_SESSION_KEYS_BLOB_URI": "storage",
+    "APP_DATA_CONTAINER_URI": "data-container",
+    "APPLICATIONINSIGHTS_CONNECTION_STRING": "insights",
+    "APP_FOUNDRY_PROJECT_ENDPOINT": "project-endpoint",
+    "APP_FOUNDRY_AGENT_NAME": "agent-name"
+  }
+}

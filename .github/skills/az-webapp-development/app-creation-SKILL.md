@@ -44,6 +44,12 @@ resources, creates the Microsoft Foundry resource and project, deploys the model
 required runtime roles, and connects the business application to the real entry agent/workflow.
 The [proof-of-concept delivery procedure](./SKILL.md#proof-of-concept-delivery) controls app scope,
 target selection, package verification, implementation order and local evidence.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract):
+reuse Storage JSON/CSV, the authenticated viewer, workspace monitoring and identity/RBAC foundation;
+Key Vault only for genuine secrets, plain outputs/app settings for non-secrets.
+Creation is assessed from source/wiring without local scenario-test gates; build once on the authorized cloud
+path or reuse a reviewed unchanged image and prove the deployed workflow afterward.
 
 The generated reference must deploy through Bicep and `azd up`, with `azd provision`
 and `azd deploy` available for their respective phases. Do not stop after creating generic Azure
@@ -248,7 +254,7 @@ Every tool call must be idempotent or must check for existing resources before a
 
 ## Validation requirements
 
-Before claiming success, generate a validation report that checks:
+After each component's producer and authorized deployment, record real acceptance evidence that checks:
 
 1. Foundry resource exists.
 2. Foundry project exists.

@@ -26,6 +26,78 @@ def redirected(path: Path) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
 
+def retry_readonly_windows(function, path: str, error: OSError) -> None:
+    if os.name != "nt" or not isinstance(error, PermissionError) or error.winerror != 5:
+        raise error
+    if function not in (os.unlink, os.rmdir):
+        raise error
+
+    import ctypes
+    from ctypes import wintypes
+
+    class BasicInfo(ctypes.Structure):
+        _fields_ = [
+            ("created", ctypes.c_longlong),
+            ("accessed", ctypes.c_longlong),
+            ("written", ctypes.c_longlong),
+            ("changed", ctypes.c_longlong),
+            ("attributes", wintypes.DWORD),
+        ]
+
+    class AttributeTagInfo(ctypes.Structure):
+        _fields_ = [("attributes", wintypes.DWORD), ("tag", wintypes.DWORD)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+    ]
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    kernel.GetFileInformationByHandleEx.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel.GetFileInformationByHandleEx.restype = wintypes.BOOL
+    kernel.SetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel.SetFileInformationByHandle.restype = wintypes.BOOL
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.CloseHandle.restype = wintypes.BOOL
+
+    target = Path(path)
+    if not target.is_absolute():
+        raise error
+    handles = []
+    try:
+        # Pin every parent against renames so a junction cannot redirect the attribute change.
+        for component in (*reversed(target.parents), target):
+            access = 0x180 if component == target else 0x80
+            handle = kernel.CreateFileW(str(component), access, 3, None, 3, 0x02200000, None)
+            if handle == ctypes.c_void_p(-1).value:
+                raise ctypes.WinError(ctypes.get_last_error())
+            handles.append(handle)
+            tag = AttributeTagInfo()
+            if not kernel.GetFileInformationByHandleEx(handle, 9, ctypes.byref(tag), ctypes.sizeof(tag)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if tag.attributes & 0x400:
+                raise error
+
+        basic = BasicInfo()
+        if not kernel.GetFileInformationByHandleEx(handles[-1], 0, ctypes.byref(basic), ctypes.sizeof(basic)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not basic.attributes & 1:
+            raise error
+        basic.created = basic.accessed = basic.written = basic.changed = 0
+        basic.attributes = (basic.attributes & ~1) or 0x80
+        if not kernel.SetFileInformationByHandle(handles[-1], 0, ctypes.byref(basic), ctypes.sizeof(basic)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        kernel.CloseHandle(handles.pop())
+        function(path)
+    finally:
+        for handle in reversed(handles):
+            kernel.CloseHandle(handle)
+
+
+def rmtree_onerror(function, path: str, exc_info: tuple) -> None:
+    retry_readonly_windows(function, path, exc_info[1])
+
+
 def local_parent(root: Path, *parts: str) -> Path:
     path = root.joinpath(*parts)
     if path.resolve() != root.resolve().joinpath(*parts):
@@ -121,19 +193,22 @@ def delete(root: Path, slug: str, confirmation: str) -> dict:
     try:
         if linked:
             if present(external):
-                shutil.rmtree(external)
+                shutil.rmtree(external, onerror=rmtree_onerror)
             if workspace.is_symlink():
                 workspace.unlink()
             else:
                 os.rmdir(workspace)
         elif present(workspace):
-            shutil.rmtree(workspace)
+            shutil.rmtree(workspace, onerror=rmtree_onerror)
         for saved in states:
             if present(saved):
-                shutil.rmtree(saved)
+                shutil.rmtree(saved, onerror=rmtree_onerror)
         for record in records:
             if present(record):
-                record.unlink()
+                try:
+                    os.unlink(record)
+                except OSError as error:
+                    retry_readonly_windows(os.unlink, str(record), error)
     except OSError as error:
         raise RuntimeError(f"Deletion did not complete; some local files may already have been removed: {error}") from error
     return {"projectSlug": slug, "status": "deleted",

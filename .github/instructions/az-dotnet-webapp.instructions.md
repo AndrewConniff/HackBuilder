@@ -14,7 +14,35 @@ applyTo: "**/*.cs,**/*.csproj,**/Dockerfile"
 - **Scope**: Build the smallest complete proof of concept for the confirmed business workflow, not an
   enterprise platform. Preserve the security, data-boundary and acceptance requirements in the workflow.
 - **Data strategy**: Use the Azure data backend designated for the workflow; use local JSON only when the
-  architecture permits it. Do not select a service solely because it exists elsewhere in the architecture.
+  architecture permits it. Public synthetic fixtures/service doubles can isolate local tests without replacing
+  the hosted backend. Do not select a service solely because it exists elsewhere in the architecture.
+
+## Reusable app and bounded validation
+
+Use the [reusable .NET app](../../reusable%20templates/dotnet-hack-app/README.md) when its target and login
+contract fit. Apply the application skill's
+[template adaptation and quality-check contract](
+../skills/az-webapp-development/SKILL.md#template-adaptation-and-quality-check-contract).
+Adapt HTML/Razor, text, images/alt text, JavaScript and CSS to the supplied data, units and workflow;
+do not ship the template's generic table as a completed scenario.
+Pictures come only from the industry library through marked slots; see
+[industry imagery](../skills/az-webapp-development/SKILL.md#industry-imagery). Every page with a heading keeps one.
+Follow that contract's plain-language writing guidance and add accessible tooltips explaining features and
+unfamiliar controls or data. Keep essential instructions and errors visible rather than tooltip-only.
+Read JSON using `System.Text.Json` and display only role-authorized records;
+never serve protected data as static assets.
+
+Apply the [reusable support and creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Assess source/configuration, authentication/roles, JSON/CSV ingestion/display, errors and publish inventory once.
+Do not impose local mocked/unit/integration/client/UI scenario-test gates or mandatory local SDK/Docker/Checkov.
+Build once on the authorized cloud path or reuse a reviewed unchanged image; verify after deployment.
+Do not recreate Azure privacy with emulators, encryption frameworks, credential journals or custom scanners.
+Azure privacy/access verification belongs to authorized post-deployment checks and stays visibly deferred locally;
+do not claim it passed or remove static infrastructure/resource-policy validation.
+Private Blob containers and managed-identity RBAC are the default storage pattern; Key Vault is only for required
+secrets, not a replacement for managed identity.
+Explicit stronger network requirements still need policy reconciliation.
 
 ## Project Structure
 
@@ -67,16 +95,21 @@ This is a starting point, not a required entity or CRUD inventory:
 
 ### Seed Data
 
-- Use supplied synthetic records and documents; derive actions from the requirements' industry,
+- Apply the [builder-owned data-pack contract](../skills/hack-builder-workflow/SKILL.md#builder-owned-data-packs).
+  "Supplied data pack" means FBC Builder supplies it; author missing synthetic records, mappings, history,
+  held-back/protected cases, independent scoring keys and loaders in application-owned paths.
+  Label generated provenance, use actual release hashes and keep protected keys out of public/publish assets.
+- Use actual imported synthetic records and documents; derive actions from the requirements' industry,
   optional `businessUnits`, personas and handoffs. Preserve supplied labels; Generic
   is exclusive and means a typical industry workflow without unit targeting.
 - For catalog adaptations, adapt the target business app to the supplied data rather than
   relabeling source examples. Use source architecture as read-only guidance;
   never copy deployment state, secrets, scopes, approvals, packages or runtime success.
-- Cover selected-unit workflows, cross-unit handoffs and negative cases in tests.
+- Preserve selected-unit workflows, cross-unit handoffs and negative cases for actual deployed acceptance.
 - Preserve supplied identity provenance and exact recorded identities across
   seeds, app displays, grounding, evaluations and learner/coach fixtures.
-- Use supplied fixture formats and records; do not generate replacement datasets.
+- Preserve actual imported fixture formats and records; do not overwrite them with generated replacements.
+  A brief's reference to a pack with no files is an authoring assignment, not a missing user-upload prerequisite.
 - Preserve supplied fixture formats and property names; map them to C# models as needed
 - Include varied data (different statuses, dates, amounts)
 - No real personal information — use fictional names and addresses
@@ -141,6 +174,15 @@ This is a starting point, not a required entity or CRUD inventory:
 
 ## Sample authentication and Azure access
 
+For business apps, reuse the [Fluent-based application foundation][fluent-app] when its contract fits:
+cards, official icons, navigation, record filtering/details and the connected real-agent action.
+Follow the [visual/industry-image guidance][visual-guidance] for scenario-time licensed web imagery,
+local optimized assets, attribution and clear accessible help. Do not require another UI framework or
+runtime CDN. Frontend build dependencies belong on the selected build host.
+
+[fluent-app]: ../../reusable%20templates/dotnet-hack-app/README.md
+[visual-guidance]: ../skills/az-webapp-development/SKILL.md#8-visual-theme-and-fluent-design
+
 Apply the [local-account and Azure RBAC contract](
 ../skills/hack-builder-workflow/SKILL.md#sample-application-accounts-and-azure-resource-access).
 Sample apps authenticate local app accounts with salted framework password hashes, secure cookies,
@@ -148,5 +190,8 @@ CSRF checks, bounded sessions and login lockout/throttling. Enforce server-assig
 Never use Entra ID authentication if admin consent is required.
 Record generated participant and coach credentials separately in private, gitignored deployment access files;
 public guides contain placeholders and delivery instructions, not live passwords.
+For demo app sign-in, generate eight-character random passwords and put the actual username/password and
+application URL in the role's readable private access instructions. Supply those instructions to its users.
+Keep the coach login separate for facilitator-only features, not as another Azure/Microsoft identity.
 Azure runtime calls always use managed identity. Provision the reviewed least-privilege Azure control/data-plane
 roles for the deploying admin user too; operator CLI validation does not replace app managed-identity tests.

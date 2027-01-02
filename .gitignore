@@ -97,3 +97,10 @@ system-tools/reports/
 
 # Generated Scenarios
 generated-scenarios/
+# Local handoff notes for the input-creation tool owner
+schemas/intake-brief/proposed-input-tool-changes.md
+
+# Drafts written before suitability approval; never published
+packages-draft/
+.github/skills/foundry-agent-patterns/sources/reports/
+.github/skills/industry-solution-library/sources/reports/

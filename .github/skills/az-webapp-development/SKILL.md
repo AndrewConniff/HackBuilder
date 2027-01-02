@@ -13,11 +13,17 @@ metadata:
 
 # Webapp Development Skill
 
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the pictures from the sheet's `pictures`; `build_starter.py` already applied them.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
+
 Patterns and templates for scaffolding .NET C# sample web applications
 with industry-specific data for Azure demo scenarios. When the architecture
-designates a data service (Storage Table, SQL, Cosmos DB, etc.) as the app's
-backend, the app uses that service. Otherwise, it can use local JSON seed
-files where appropriate. Covers project structure, data service patterns, container support, and
+designates the policy-permitted backend, the app uses that service.
+Default to Storage JSON/CSV and the shared authenticated data viewer. Covers project structure,
+data service patterns, container support, and
 azd integration.
 
 The application specialist `az-06-application` performs the contracted development task.
@@ -32,7 +38,9 @@ never invoke nested agents. Follow the
 [workflow contract](../hack-builder-workflow/SKILL.md), and keep local-only
 portal preparation separate from authorized Azure deployment.
 
-Complete and report architecture and both design diagrams before creating or changing the application.
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+Complete architecture before creating or changing the application; rendered diagrams are not a prerequisite.
 Inspect existing application code read-only where needed; reconcile material design changes before implementing them.
 
 ## Proof-of-concept delivery
@@ -49,8 +57,11 @@ Use the following sequence in the existing scenario context:
 1. Reuse the confirmed brief, design and dated evidence. Return a short app contract for the shared implementation
    plan: primary workflow and output, required roles/actions, inputs and protected data, real Foundry/tool path,
    persistence, hosting, configuration and acceptance checks. Map each requirement to a component and test.
-   Audit supplied files and referenced attachments early; report missing originals and continue independent work
-   without replacing data or claiming full-input acceptance.
+   Audit supplied files and referenced attachments early. Apply the
+   [builder-owned data-pack contract](../hack-builder-workflow/SKILL.md#builder-owned-data-packs):
+   FBC Builder always supplies the required pack. Preserve imported files and author missing synthetic data,
+   mappings, history, held-back/protected cases, independent scoring keys and the loader in owned paths.
+   Record generated provenance and actual release membership; do not claim user-upload or runtime acceptance.
 1. Choose one supported .NET target and a minimal package set before scaffolding. Default to `net10.0`;
    `net11.0` is an option when its SDK, hosting/runtime image and selected packages support the scenario.
    Check current [Microsoft support](https://dotnet.microsoft.com/platform/support/policy/dotnet-core),
@@ -58,12 +69,18 @@ Use the following sequence in the existing scenario context:
    `--framework` to `dotnet new webapp` so a newer SDK's template default does not silently change the target.
    Keep the app, tests, Docker SDK/runtime images and deployment configuration consistent. Record the choice.
    Do not change shared SDK settings or install missing tools without the workflow's setup consent.
-1. Scaffold one Razor Pages web project and one focused test project by default. Add a separate project only
+1. Start from the [reusable .NET app](../../../reusable%20templates/dotnet-hack-app/README.md)
+   when its supported target and local-account contract fit. It includes the shared authentication and a Blob data
+   viewer for JSON, CSV, TSV, Excel and text files with paged, sortable tables, search, single-record lookup and
+   record selection for the agent, plus an optional queue view. Upload files instead of rebuilding data loading or
+   display; add only the scenario's business actions. Do not copy the stopped run's lifecycle scripts.
+   Copy only source/template files, never build output, access files or scenario state; do not change the user's
+   global template catalog automatically. Otherwise scaffold one Razor Pages web project. Add a separate project only
    when it reduces a real boundary or is required by the design. Reuse applicable, verified scenario code
    without inheriting credentials, deployment state, approval or live-success evidence.
 1. Build one end-to-end vertical slice first: authenticated user, supplied representative input, business action,
-   real Foundry client boundary and useful result. Use narrow replaceable interfaces and explicit local doubles
-   for unavailable external dependencies; local doubles are not live Azure proof. Then add only remaining
+   real Foundry client boundary and useful result. Use narrow supported interfaces, not mocked scenario-test gates.
+   Then add only remaining
    required roles, business rules, persistence, agent tools and human decisions. Connect the actual UI to the
    implementation before expanding isolated helpers or polish.
 1. Implement initialization and deployment wiring alongside the features that need them: account provisioning,
@@ -71,10 +88,11 @@ Use the following sequence in the existing scenario context:
    Reuse supported SDK/framework operations and existing verified patterns; do not build a generic provisioning
    framework. Make retries safe where needed and surface ambiguous outcomes. Reconcile design/diagrams first
    for material changes. Leave cloud operations behind their existing authorization boundary.
-1. Restore and build once after establishing or changing dependencies; iterate with focused tests while implementing.
-   Run the final required application-boundary tests and verifier below on the actual final sources. Record exact
-   commands, results, doubles and gaps. Continue other authorized work if one independent dependency is blocked;
-   never report a partial slice as the complete app.
+1. Return evidence-backed source/configuration assessments to Creation review.
+   Build once on the authorized cloud path or reuse a reviewed unchanged image, then verify after deployment.
+   Record exact executed commands and results separately from assessments. Do not require local SDK, Docker,
+   unit/integration/client/UI scenario tests or the test-execution verifier to complete source preparation.
+   Continue independent work when a dependency is blocked; never call a partial slice or unrun build complete.
 
 ### Package selection
 
@@ -83,12 +101,12 @@ features. Add only packages needed by the selected architecture and tests: for e
 the chosen Azure data SDK, and the current compatible Foundry project/agent and invocation SDKs.
 Examples to investigate for the selected Foundry API are `Azure.AI.Projects`, `Azure.AI.Projects.Agents`
 and `Azure.AI.Extensions.OpenAI`; do not add every package unless its API is needed.
-For application-boundary tests, use a compatible `Microsoft.AspNetCore.Mvc.Testing` with a test framework
-and runner; the template may already provide `Microsoft.NET.Test.Sdk`. Add a CSV/PDF parser or another
+Existing template tests remain optional builder-maintenance utilities, not scenario gates.
+Add a CSV/PDF parser or another
 package only when the supplied formats and workflow require it; prefer maintained libraries to custom parsers
 for nontrivial formats.
 Check official SDK documentation for the exact APIs, transitive compatibility and preview/experimental status,
-then restore and build the actual projects. Record package versions and known limitations; do not guess versions,
+then verify restore/build on the authorized cloud build path. Record versions and limitations; do not guess versions,
 hide warnings or repeatedly research unchanged decisions. Explicitly configure a user-assigned managed identity
 when the approved deployment uses one, and verify service endpoints and token audiences against current guidance.
 See the [Foundry agent SDK](https://learn.microsoft.com/dotnet/api/overview/azure/ai.projects.agents-readme)
@@ -103,7 +121,11 @@ shape the app's pages, actions, role labels, ownership and cross-unit handoffs.
 When units are unspecified, derive those details from the brief and data instead.
 
 Use the imported synthetic data, documents and seed relationships for that scope.
-Do not regenerate supplied data. Derive only missing application behavior and tests.
+Do not regenerate or overwrite actual imported data. A reference to a "supplied data pack" does not mean
+the user must provide it: author missing synthetic files from the requirements' pack specification.
+Check their actual schema, counts and expected output shapes without introducing local scenario-test gates.
+Keep protected scoring keys and unreleased data out of public assets, source-upload archives and participant
+access. Populate release hashes from actual files only; cloud staging and verification require authorization.
 For example, retail plus `["finance", "operations"]` can center on store variance
 review and operational remediation; retail plus `["generic"]` remains a typical
 retail workflow without department targeting. Unit selection does not grant access:
@@ -130,35 +152,77 @@ Expose the useful result and inspectable execution status without revealing hidd
 Test selected coordination behavior, missing evidence, unauthorized actions and one pattern-specific failure.
 Local fixtures may be synthetic; live agent responses and tool-action receipts must not be fabricated.
 
-## Local application completion
+## Application creation assessment
 
-Before reporting the application stage completed, map the actual brief's required workflows and data boundaries
-to executable local tests and run them. Exercise the primary user action through the application boundary,
-including representative supplied-data ingestion and its expected result when data was supplied. Test
-participant/coach authorization and negative cases such as invalid input, missing required data or configuration,
-and unavailable dependencies.
-Exercise each selected unit and material handoff. A build, homepage response or isolated helper test does not
-establish that these workflows work.
+Map required workflows, supplied data, roles/session security, errors and real Foundry invocation to the
+implemented source and configuration. Return `assessments` with name, passed status and evidence summary.
+Missing required wiring is incomplete; an assessment never proves a deployed model, identity or business outcome.
+Do not fabricate command checks or create scenario-specific local test gates.
 
-Record the exact test commands, results, covered requirements and remaining gaps in the application summary.
-Create scenario-owned executable integration tests for these paths and run them through the actual application
-boundary, not only helper classes. After the scenario's required restore/build, run
-`python scripts\verify_dotnet_tests.py <scenario-test-project>` from the repository root for each
-test project containing required behavior.
-It runs `dotnet test --no-restore` and rejects failed runs and runs without test results or passing tests.
-Record the exact command, counts, results and requirements covered. It cannot determine whether tests
-meaningfully cover those requirements; inspect the tests and results. Zero tests, a failed command or
-missing required path is incomplete. Exercise supplied-data loading,
-authentication and wrong-role denial, the primary workflow and durable review/history when required by the
-brief; use an explicit failing dependency case. Verify that Foundry invocation is wired through the app.
-If a required local path is missing or fails, fix it or report the application stage as incomplete; do not
-advance its completion merely because deployment can start. Test doubles may isolate external services locally,
-but identify them and never present them as live Foundry, managed-identity or Azure acceptance. Verify those
-separately after authorized deployment. Check compiled RBAC role assignments and data scopes against the
-architecture; a resource-policy pass alone does not establish least privilege or fixture isolation.
-Review monitoring dependencies with `az-scenario-bicep`: Application Insights may create alert resources outside
-the compiled template. An unlisted provider-created resource is a policy blocker, not evidence that monitoring
-should be disabled or a reason to bypass policy.
+Return azd build/image/initialization proposals to Bicep/conductor for serialized integration.
+Creation review retains `local-validation.json` and checks schema/architecture/policy and wiring once.
+The deployment review includes authorized cloud build and rollout ordering/cost, or reuse of an unchanged
+reviewed image. A failed build blocks rollout; test suites are optional maintenance tools, not rollout gates.
+After deployment, prove supplied-data loading, authentication/wrong-role denial, primary business action,
+real agent/model/chat, durable state where required and explicit dependency/error behavior.
+Keep managed-identity/data access and explicit network acceptance as real Azure checks.
+Review provider-created monitoring resources with Bicep; never disable monitoring to obtain a pass.
+
+## Template adaptation and quality-check contract
+
+For Azure/Foundry hack scenarios with a business app, use the
+[reusable .NET app](../../../reusable%20templates/dotnet-hack-app/README.md)
+as the default foundation when its supported target and login contract fit.
+It is the scenario's business application, not a hack-guidance portal.
+
+The template is a foundation, not a finished scenario UI. Replace the HTML/Razor structure, headings, labels,
+help text, imagery and alt text, JavaScript and CSS to suit the actual supplied data and business workflow.
+Preserve field names/types and units; choose suitable tables, detail views, document layouts or charts rather than
+forcing every dataset into the sample table. Update navigation, responsive behavior and accessible loading, empty
+and error states. Use supplied/approved images; never invent assets or remote image dependencies to fill a checklist.
+
+Apply the plain-language principles in the [shared writing guidance](
+../hack-builder-workflow/references/challenge-authoring.md#learner-and-coach-writing)
+to app headings, labels, descriptions, help and errors: use short sentences, active voice and common words.
+Use the scenario's business terminology and explain necessary technical terms in context.
+Replace generic sample labels rather than leaving users to infer their meaning.
+Add concise tooltips to explain features and unfamiliar controls, fields, metrics or statuses:
+say what they do or mean and, where useful, what input or result to expect.
+Make tooltips available by pointer hover, keyboard focus and a touch-accessible help control, with a programmatic
+association such as `aria-describedby`; do not rely on the HTML `title` attribute alone.
+Keep essential instructions, required definitions and error messages visible without opening a tooltip.
+Review wording and tooltip access during the existing UI check; do not add a separate approval or validation stage.
+
+Read JSON with `System.Text.Json` through the application's data service and serve only records the current role
+may access. The starter includes an authenticated JSON route and a literal-text table/document renderer.
+Replace the public sample with the supplied schema and domain-specific display; handle nested objects, numbers,
+booleans and missing values deliberately. Do not put protected JSON or coach data under `wwwroot` or expose
+arbitrary blob paths through a generic data route.
+
+Keep review bounded, without adding a separate validation platform:
+
+- Retain the shared account/session foundation; inspect role/CSRF/session wiring in Creation review.
+- Trace JSON/CSV data-to-display and business actions, including missing/malformed data and dependency errors.
+- Inspect publish inventory, source exclusions and credential hygiene statically. Reuse unchanged component evidence.
+- Build once on the authorized cloud path or reuse the reviewed unchanged image; verify real UI/business/auth paths
+  after deployment. Do not require local tests or desktop/mobile screenshot gates.
+- Do not add local Blob/Key Vault emulators, custom encryption, privacy attestations, credential journals,
+  container-layer privacy scanners or deployment-receipt coordinators merely to satisfy Azure privacy requirements.
+  Ordinary credential hygiene, authorization and exclusion of protected files from publish output still apply.
+
+For scenario privacy, use the policy-allowed Azure data service. For Blob Storage, default to private containers
+and disabled anonymous blob access, with managed identity and least-privilege data-plane RBAC. Keep coach/evaluation
+data outside participant-readable containers and app responses. Key Vault stores genuinely required secrets;
+it is not a Blob transport or a reason to replace supported managed identity with storage account keys.
+Do not infer a private endpoint/network requirement from the word "private"; reconcile explicit stronger
+network requirements with the resource policy rather than silently dropping them.
+
+Do not download protected datasets, reimplement Azure isolation, prove cloud permissions locally or require
+reachable cloud storage for application creation assessment.
+Record cloud privacy/access as deferred to authorized live-validation, not passed.
+Retain static infrastructure/resource-policy checks. After deployment, verify the deployed configuration and
+one representative allowed/denied access path for the affected identity/data boundary. Reuse unchanged valid
+evidence; do not repeat broad subscription/login/privacy probes at every application handoff.
 
 ## Company branding prerequisite
 
@@ -203,6 +267,9 @@ Use the framework's password hashing and cookie authentication, durable role/acc
 CSRF protection, login lockout/throttling and persistent session keys. Keep participants out of coach roles.
 Generate separate private participant and coach credential guides/access files; do not commit live passwords
 or publish them with application assets or public guides.
+Use eight-character randomly generated demo passwords and include the actual username/password and application
+URL in each role's private access instructions supplied to its users. Keep sign-in simple; these are not Azure
+accounts. Explain that the coach login is separate to demonstrate facilitator-only access.
 All Azure resource calls use managed identity. Include scoped data-plane RBAC for the signed-in deploying
 admin user as well as the workload identity, so initialization and full acceptance are actually executable.
 This section overrides historical anonymous-demo guidance in this skill and its references.
@@ -868,6 +935,12 @@ public class DetailsModel : PageModel
 - Use Fluent 2 design principles and semantic design tokens for color,
     typography, spacing, elevation, focus, and state. Do not default every
     scenario to Azure blue.
+- Start from the reusable app's self-hosted Fluent UI Web Components, selected official SVG icons,
+    responsive navigation, semantic Razor cards, status badges, record filters/details and help controls.
+    Preserve native Razor form submission/antiforgery. Fluent Web Components 3 does not ship a Card component;
+    its theme tokens style the semantic cards without a React/Blazor rewrite.
+    Keep the small pinned frontend build on the selected build host; do not introduce runtime CDN imports,
+    ship the whole icon catalog or require Node.js on a remote-build deployment workstation.
 - Use official Microsoft Fluent System Icons for navigation, common actions,
     status, and Foundry chat interactions. Do not create substitute icons when a
     Fluent icon exists.
@@ -878,6 +951,31 @@ public class DetailsModel : PageModel
 - Keep layouts professional and task-focused. Avoid decorative card-heavy
     composition; use cards only for repeated records or genuinely grouped data.
 
+### Industry imagery
+
+Pictures come from the [industry-solution-library](../industry-solution-library/SKILL.md), not from a web search.
+`build_starter.py` fills four marked slots from the saved `build-sheet.json`, by industry. Without an industry it
+uses the generic business set, so a page never has an empty picture.
+
+| Slot marker | File | Where |
+| --- | --- | --- |
+| `data-picture-slot="hero"` | `images/scenario/hero.webp` | Top of the workspace page |
+| `data-picture-slot="story"` | `images/scenario/story.webp` | Story section (and the coach page) |
+| `data-picture-slot="signin"` | `images/scenario/signin.webp` | Sign-in page |
+| `data-picture-slot="agent"` | `images/scenario/agent.webp` | Agent page |
+
+- Every new page design that has a heading must include an image marked with one of these slots, using exactly that
+  file. Copy the markup from the shared pages; `hack_spec.py check` fails a page without one.
+- Use only library pictures, or photos approved with `add_photo.py`. Never use Microsoft 365 stock images, pictures from
+  customer stories, or images from a web search.
+- Pictures are decoration: keep the alternative text empty, give them width and height, and keep the neutral background
+  so a missing file never breaks the page. Change them with
+  `python .github/skills/industry-solution-library/scripts/apply_images.py generated-scenarios/<slug>`.
+- Choose photos from the photo index, never by opening the image files: the build sheet's `picturesShow` says what each
+  slot shows, `photos.py find "<words>"` finds another, and `photos.py use <photo> <slot> <scenario>` places it
+  (see the [industry library](../industry-solution-library/SKILL.md#photos)). The photos are AI-generated: the app footer
+  and `AI-GENERATED.txt` declare it, and the declaration stays while an AI picture is used
+  ([rules](../industry-solution-library/references/pictures.md#ai-generated-pictures)).
 ## 9. Homepage
 
 Make the primary workflow easy to find. Add a dashboard or counts only when they help that workflow:
@@ -895,7 +993,7 @@ Make the primary workflow easy to find. Add a dashboard or counts only when they
 - **DO**: Keep seed data realistic but fictional (no real PII)
 - **DO**: Preserve supplied fixtures; create only the additional records needed to demonstrate and test the workflow
 - **DO**: Include required application fixtures in the published output, excluding protected and private data
-- **DO**: Validate with `dotnet build` before proceeding
+- **DO**: Build once on the authorized cloud path or reuse a reviewed unchanged image; verify after deployment
 - **DO**: Use the designated Azure data service SDK when the workflow requires that backend
 - **DO**: Use managed identity for Azure runtime access; existing CLI user credentials are for authorized installation/tests
 - **DO**: Initialize required backend fixtures through the reviewed, retry-safe setup path

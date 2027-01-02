@@ -13,7 +13,7 @@ metadata:
 
 Pre-deployment and post-deployment validation gates that ensure Azure
 infrastructure is ready for deployment and correctly provisioned afterward.
-Executed by `az-08-validation` as local-validation or authorized live-validation under the conductor.
+Executed by `az-08-validation` for authorized live-validation; the conductor owns Creation review.
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own demo/evidence, inspect other components read-only and return defects to their owners through the conductor.
 Do not delegate, deploy, rewrite infrastructure/application files or update shared progress.
@@ -33,6 +33,25 @@ do not install shared SDKs or repair PATH from a scenario worker.
 
 ## 1. Pre-Deployment Validation Gates
 
+Apply the [reusable support and creation contract](
+../hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
+The conductor performs one schema/architecture/policy-and-wiring Creation review under stage key
+`local-validation` and file `local-validation.json`, with `executionOwner: "conductor"` and `checksRequired: false`.
+Evidence-backed passed assessments may replace command checks only for requirements, architecture,
+application and Creation review. Do not dispatch a separate local-validation specialist or require local
+mocked/unit/integration/client/UI scenario tests, SDK, Docker or Checkov.
+Compile/policy commands still require real execution evidence. Reuse unchanged component evidence.
+Build the app once on the authorized cloud path or reuse a reviewed unchanged image, then verify after deployment.
+Live-validation depends on deployment and both diagrams; diagram rendering does not block Bicep/application.
+Retain effective deployer/workload access, real Foundry/business/error and explicit network/data acceptance.
+Apply the [delayed-observation exceptions](
+../hack-builder-workflow/SKILL.md#deployment-completion-and-delayed-observations).
+Do not make log-ingestion latency or a null diagnostic destination selector a global deployment gate.
+Record pending telemetry separately with sourced wait/manual-check instructions and relay `userMessages` in chat.
+Container Apps diagnostic changes can take up to 90 minutes; system logs require a natural platform event.
+Noncritical monitoring observations may remain pending with explicit limitations. Required functional/access
+checks may not be deferred into a passing suitability receipt. Wrong routing, denials and actual failures need repair.
+
 First enforce the [repository resource policy](
 ../hack-builder-workflow/references/allowed-azure-resources.md) against the compiled ARM template:
 `python scripts\resource_policy.py <compiled-reference.json> --reference`.
@@ -41,8 +60,9 @@ This is a local hard gate, not live Azure Policy enforcement. Unresolved regions
 caps and unprovable constrained expressions block the affected deployment.
 Review script-created resources, ownership, authentication and synthetic data separately.
 
-All gates must pass before deployment proceeds. Each gate is a hard stop —
-failure means the deployment cannot continue until the issue is resolved.
+Independent pre-deployment checks must pass before their dependent operation.
+Generated IDs/endpoints, account/image existence and logs are checked after their producer; disclose ordering
+in the deployment review rather than making them circular readiness prerequisites.
 
 > [!CAUTION]
 > **GATE FAILURE POLICY**: A failed required check still blocks its dependent operation.
@@ -68,10 +88,10 @@ Report stale or unknown evidence, denied reads and actual Azure ineligibility di
 ```text
 Gate 1: Authentication    → az login / azd auth status
 Gate 2: Subscription      → correct subscription selected
-Gate 3: Template          → az bicep build + az bicep lint pass
+Gate 3: Template          → compilation, policy and schema/wiring review
 Gate 4: Parameters        → required params resolve to concrete values
 Gate 5: Resource Providers → all needed providers registered
-Gate 6: What-If           → no unexpected destructive changes
+Gate 6: What-If           → semantic review of changes, deletes, RBAC and limitations
 ```
 
 ---
@@ -153,15 +173,11 @@ automatically; use explicit scope for authorized operations after the mismatch i
 # Build main template (transpiles to ARM JSON)
 az bicep build --file generated-scenarios/{project}/infra/main.bicep
 
-# Build all bicep files in the directory
-Get-ChildItem generated-scenarios/{project}/infra -Recurse -Filter "*.bicep" | ForEach-Object {
-    Write-Host "Building: $($_.FullName)"
-    az bicep build --file $_.FullName
-}
 ```
 
 Check the exit code and diagnostics from `az bicep build`; output alone is not a success/failure signal.
-Surface errors and assess warnings explicitly.
+Compile the changed entrypoint and transitive modules once; reuse unchanged evidence.
+Surface errors and assess warnings explicitly. Separate lint execution is optional maintenance, not a receipt gate.
 
 ### Bicep Lint (Best Practice Check)
 
@@ -403,19 +419,22 @@ if ($whatif -match "Delete") {
 
 Apply [private-workload management access](
 ../hack-builder-workflow/SKILL.md#private-workload-management-access) separately to human and automation paths.
-For private workloads, prove all of the following from the documented hosts within authorized scope:
+Private Blob containers do not require a private management network or local Azure emulation.
+Check the permitted deployed data/access path, not an invented management VM/Bastion topology.
+Explicit private-only requirements remain binding; incompatible delivery resources must have blocked design,
+not become a new validation prerequisite. Keep author-only networking separate from delivery acceptance.
+Within authorized Azure scope, prove the actual required operations:
 
-- The operator can actually enter the management VM through Bastion/VPN, or use verified equivalent connectivity.
-- The operator's browser reaches the private Foundry data-plane experience and performs an authenticated operation.
-  State whether the browser runs on the VM or on a VPN-connected client; a local portal page alone is insufficient.
+- The operator's documented browser/CLI path reaches the required service and performs an authenticated operation.
 - CLI/SDK resource administration and safe data-plane read/write/manage probes succeed using the deploying user's
-  own Azure credentials, not the VM managed identity. Apply the full access matrix below.
+  own Azure credentials, not the workload managed identity. Apply the full access matrix below.
 - Publishing/initialization and real backend agent calls succeed through their separate workload identity path.
-- Outside-network access is denied as designed. Record that as a negative case, not a successful private test.
+- Anonymous/wrong-role data access is denied as designed. Test outside-network denial only when the permitted
+  design requires it; record denial as a negative case, not a successful allowed-path test.
 
 Record host, principal, endpoint/operation, timestamp, result and disposable-data cleanup without secrets.
-DNS/TLS success, a provisioned VM or Run Command success alone does not establish operator access.
-An expected outside-network browser denial does not excuse a backend agent-call 403.
+DNS/TLS success or a provisioned resource alone does not establish operator access.
+An expected negative test does not excuse a backend agent-call 403.
 Missing or unverified human administration blocks reference completion and suitability review.
 
 ### Deployment-user full scenario access acceptance

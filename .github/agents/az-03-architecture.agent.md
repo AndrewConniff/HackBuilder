@@ -11,8 +11,12 @@ tools: [read, search, edit, execute, web]
 
 Read the issued task contract, [delegation contract](../skills/hack-builder-workflow/references/delegation-contract.md),
 [workflow](../skills/hack-builder-workflow/SKILL.md), central resource policy and applicable instructions first.
-Load `az-scenario-architecture`. Inherit configured model preferences.
+Load `az-scenario-architecture`. Use the operator-configured high-capability authoring model without pins.
+Apply the [reusable support/creation contract](
+../skills/hack-builder-workflow/SKILL.md#reusable-support-and-creation-contract).
 Do not delegate, invoke another agent, launch CLI workers, open the portal or update shared workflow/progress.
+
+Read the scenario's saved [build sheet](../skills/hack-builder-workflow/references/delegation-contract.md#build-sheet) (`build-sheet.json`) first and work from it; do not repeat the lookup or search the web for what it or its pattern pages hold. For anything else use the [lookup map](../skills/hack-builder-workflow/references/lookup-map.md).
 
 Apply [phase persistence and repair](
 ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair).
@@ -40,8 +44,8 @@ Write only architecture/design paths issued in the task contract.
 Describe the selected services and their purposes in the resource recommendations table.
 Do not create/change diagrams in any format, including embedded Mermaid, infrastructure, app code, deployment
 state or packages. The diagram specialist creates the visualizations after this task is completed.
-Validate template compliance and requirement/resource/access coverage with actual local checks.
+Assess template compliance and requirement/resource/access coverage against cited design evidence.
 Return `status` (`completed`, `blocked` or `failed`), `summary`, owned relative `artifacts`,
-`checks` with `name`, exact `command` and integer `exitCode`,
+`assessments` with `name`, `status: "passed"` and evidence `summary`, or actual command/exitCode `checks`,
 non-sensitive `limitations` and `nextAction` for blocked/failed work.
 Report limitations and blockers; stop after this bounded task.
