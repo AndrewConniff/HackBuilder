@@ -71,6 +71,12 @@ public sealed class AgentModel(ScenarioAgent agent) : PageModel
                 Response.Headers.RetryAfter = "60";
                 ModelState.AddModelError("", "The model is busy. Wait a minute and ask again.");
             }
+            catch (NotImplementedException error)
+            {
+                // A lab where learners write the Foundry connection ships a stub client until they finish it.
+                Response.StatusCode = StatusCodes.Status501NotImplemented;
+                ModelState.AddModelError("", error.Message);
+            }
         }
         return Page();
     }

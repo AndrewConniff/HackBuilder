@@ -249,7 +249,7 @@ def root_files(spec: dict, industry: str, declaration: str = "") -> dict[str, st
                       for name, file in zip(TITLES, delivery.EXPECTED_CHALLENGE_FILES))
     return {
         "README.md": f"# {title}\n\n{spec.get('summary') or 'Build an agent over the scenario data.'}\n\n"
-                     f"## Challenges\n\n{links}\n{declaration}",
+                     f"## Challenges\n\n{links}\n\n## What is already provided\n\n{package_skillable.provided_at_start(spec)}\n{declaration}",
         "index.md": f"---\nlayout: default\ntitle: \"{title}\"\n---\n\n# {title}\n\n{links}\n",
         "_config.yml": "remote_theme: MicrosoftLearning/Jekyll-Theme\nmarkdown: kramdown\n"
                        "plugins:\n  - jekyll-sitemap\nexclude:\n  - README.md\n  - _build.yml\n",

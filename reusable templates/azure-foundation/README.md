@@ -64,8 +64,11 @@ Preserve original supplied files/identities and do not place coach answers or pr
 Accounts and session protection use separate `app-accounts` and `app-session-keys` private containers.
 Private containers are not private-network isolation. Preserve stronger network requirements as explicit blockers.
 
-The learner baseline includes the Foundry account, project and models, but no agent or exercise. Set the spec's
-`learnerStarts` to `account` (export with `--learners-create-project`) when creating the project is a challenge.
+The learner baseline follows `learnerStarts` in the spec: `agent` (default) is the account, models, a project and a bare
+starter agent that the deploy step creates (no tools, no data); `project` is the project without an agent; `account` leaves
+the project to learners (export with `--learners-create-project`), and the app identity gets Foundry User on the account so
+it can call whatever they create. `learnerConnects: code` ships a stub `FoundryAgentClient` to learners only
+(`reusable templates/dotnet-hack-app/learner-variants`). The coach template always has everything.
 The chat model comes from `infra\default-model.json`: the newest full GPT per region, pinned by
 `build_starter.py` (`python scripts\default_model.py` picks it). GlobalStandard, no automatic version upgrade.
 Capacity values 10–50 represent about 10,000–50,000 TPM, not reserved quota; the default is 50.

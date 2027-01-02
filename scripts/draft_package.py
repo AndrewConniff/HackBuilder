@@ -37,9 +37,9 @@ AUTHORED = {"learner-pages": "hack", "coach-guide": "coach-guide"}
 ASSET_GROUPS = ("template", "scripts", "data", "app", "spec", "readme")
 SKIP = {"bin", "obj", "node_modules", "app_data", ".local", ".private", ".azure", "__pycache__", "testresults"}
 APP_INPUTS = ("src", "client", "Dockerfile", "NuGet.Config", "package.json", "package-lock.json",
-              "scripts/build-client.mjs", ".dockerignore")
+              "scripts/build-client.mjs", ".dockerignore", "hack-spec.json")
 INPUTS = {
-    "template": ("infra", "azure.yaml"),
+    "template": ("infra", "azure.yaml", "hack-spec.json"),
     "scripts": ("@deploy",),
     "data": ("data", seed_data.EXPECTED_FILE),
     "app": APP_INPUTS,

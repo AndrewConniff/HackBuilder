@@ -65,7 +65,9 @@ deliverables that share one design:
    including its Foundry resources and every supporting Azure resource.
 - A **participant project** with the confirmed scenario-specific minimum resources,
    access, required support apps and test data. Follow policy ownership, including the starter-provided Foundry
-   account and learner-created projects. Leave the explicitly assigned agent exercises incomplete.
+   account and the project and starter agent that `learnerStarts` selects (default: a project and a bare agent, see the
+   [workflow](../hack-builder-workflow/SKILL.md#what-a-learner-starts-with)). Leave the explicitly assigned agent
+   exercises incomplete.
 - A **hacker file set** that is safe for a public GitHub repository and teaches
    participants to build the omitted Foundry solution.
 - A **coach guide** that explains the complete solution and deployment process,

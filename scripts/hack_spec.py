@@ -22,11 +22,29 @@ import data_schema
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_FILE = "hack-spec.json"
 TEMPLATE_SOURCE = ROOT / "reusable templates" / "dotnet-hack-app" / "src"
+# What a learner starts with. agent: a project and a bare agent, with the app already connected (default).
+# project: a project and no agent. account: only the Foundry account; learners create the project and the agent.
+LEARNER_STARTS = ("agent", "project", "account")
+DEFAULT_LEARNER_STARTS = "agent"
+# Who writes the app's Foundry connection code. prebuilt (default): nobody, it is already connected.
+# code: the learner app ships a stub client and the hack is about writing that call.
+LEARNER_CONNECTS = ("prebuilt", "code")
+DEFAULT_LEARNER_CONNECTS = "prebuilt"
+# The starter agent: no tools, no data, no web search. Learners add everything else.
+BARE_AGENT = {"instructions": "You are a helpful assistant.", "tools": []}
 FIELD_TYPES = {"id", "choice", "number", "date", "time", "person", "company", "text"}
 TEST_TYPES = {"count", "lookup", "absent", "behavior"}
 BUILD_PARTS = {"bin", "obj", "node_modules", "app_data", ".local", "__pycache__"}
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".ps1", ".py", ".yaml", ".yml", ".csv", ".jsonl", ".tsv"}
 DATA_SUFFIXES = {".json", ".csv", ".tsv", ".xlsx", ".xlsm", ".jsonl", ".ndjson"}
+
+
+def learner_starts(spec: dict) -> str:
+    return spec.get("learnerStarts") or DEFAULT_LEARNER_STARTS
+
+
+def learner_connects(spec: dict) -> str:
+    return spec.get("learnerConnects") or DEFAULT_LEARNER_CONNECTS
 
 
 def load(scenario: Path) -> dict:
@@ -231,7 +249,7 @@ def draft(scenario: Path, title: str = "", industry: str = "", summary: str = ""
                    initial[0])
     return {
         "schemaVersion": 1, "title": title, "industry": industry, "summary": summary,
-        "learnerStarts": "project", "data": datasets, "heldBack": 5,
+        "learnerStarts": DEFAULT_LEARNER_STARTS, "learnerConnects": DEFAULT_LEARNER_CONNECTS, "data": datasets, "heldBack": 5,
         "agent": {"name": "hack-agent", "instructions": instructions, "tools": ["file_search"]},
         "tests": draft_tests(counted), "learnerPrompts": [], "customAppReason": "",
     }
@@ -266,6 +284,10 @@ def shape_problems(spec: dict, scenario: Path) -> list[str]:
             problems.append(f"Test {test.get('id')}: a prompt is required.")
     if not spec.get("agent", {}).get("instructions"):
         problems.append("Spec needs agent instructions.")
+    if learner_starts(spec) not in LEARNER_STARTS:
+        problems.append(f"learnerStarts must be one of {', '.join(LEARNER_STARTS)}.")
+    if learner_connects(spec) not in LEARNER_CONNECTS:
+        problems.append(f"learnerConnects must be one of {', '.join(LEARNER_CONNECTS)}.")
     return problems
 
 

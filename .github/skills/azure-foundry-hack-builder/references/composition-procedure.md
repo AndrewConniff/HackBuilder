@@ -85,7 +85,8 @@ The contract records:
 Do not automatically preserve all supporting resources. Provide required support apps, test-data tools,
 fixtures, access and setup by default unless building them is an explicit learner task with usable instructions,
 time, checkpoint and fallback. An app needed to test data must not be left for learners to invent.
-Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+Follow policy ownership, including a starter-provided Foundry account; the project and bare starter agent follow the spec's
+`learnerStarts` and the app's connection follows `learnerConnects` ([what a learner starts with](../../hack-builder-workflow/SKILL.md#what-a-learner-starts-with)).
 Keep assigned agent exercises incomplete; no completed agent solution or answer key in public materials.
 
 Inventory exact supporting-artifact filenames, schemas, synthetic rules,

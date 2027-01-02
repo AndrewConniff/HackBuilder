@@ -97,7 +97,11 @@ def learner_source(scenario: Path, audience: str) -> Path:
     return starter if audience != "coach" and (starter / "infra" / "main.bicep").is_file() else scenario
 
 
-def payload(scenario: Path, audience: str) -> dict[str, Path]:
+LEARNER_VARIANTS = ROOT / "reusable templates" / "dotnet-hack-app" / "learner-variants"
+CLIENT_FILE = "src/FbcHackApp.Web/Services/FoundryAgentClient.cs"
+
+
+def payload(scenario: Path, audience: str, spec: dict | None = None) -> dict[str, Path]:
     """Files copied into one audience's assets; answers only ever reach the coach."""
     source = learner_source(scenario, audience)
     files = tree(source / "data" / "participant", "data/participant")
@@ -113,6 +117,10 @@ def payload(scenario: Path, audience: str) -> dict[str, Path]:
         files.update({name: source / name for name in APP_FILES if (source / name).is_file()})
         if (source / ".dockerignore").is_file():
             files["dockerignore.txt"] = source / ".dockerignore"
+    if audience != "coach" and spec and hack_spec.learner_connects(spec) == "code":
+        if CLIENT_FILE not in files:
+            raise ValueError("learnerConnects is code, but the app has no Foundry client to replace.")
+        files[CLIENT_FILE] = LEARNER_VARIANTS / "FoundryAgentClient.cs.txt"
     deploy = EXPORT.parent / "deploy"
     names = ["deploy_hack.py", "foundry_setup.py"] + (["answer_check.py"] if audience == "coach" else [])
     files.update({f"deploy/{name}": deploy / name for name in names})
@@ -126,11 +134,51 @@ def payload(scenario: Path, audience: str) -> dict[str, Path]:
 
 
 def audience_spec(spec: dict, audience: str) -> dict:
+    """Learners never receive the coach agent or its tests. With learnerStarts agent they get the bare starter agent."""
     if audience == "coach":
         return spec
-    return {key: spec[key] for key in ("schemaVersion", "title", "industry", "summary", "learnerStarts",
-                                      "data", "learnerPrompts") if key in spec} | {
-        "agent": {"name": spec.get("agent", {}).get("name", "hack-agent")}}
+    starts = hack_spec.learner_starts(spec)
+    agent = {"name": spec.get("agent", {}).get("name", "hack-agent")}
+    if starts == "agent":
+        agent.update(hack_spec.BARE_AGENT)
+    return {key: spec[key] for key in ("schemaVersion", "title", "industry", "summary", "data", "learnerPrompts")
+            if key in spec} | {"learnerStarts": starts, "learnerConnects": hack_spec.learner_connects(spec),
+                               "agent": agent}
+
+
+def provided_at_start(spec: dict) -> str:
+    """What a learner starts with, in plain words. Derived from learnerStarts and learnerConnects so the pages cannot drift."""
+    starts, connects = hack_spec.learner_starts(spec), hack_spec.learner_connects(spec)
+    name = spec.get("agent", {}).get("name", "hack-agent")
+    settings = "`APP_FOUNDRY_PROJECT_ENDPOINT` and `APP_FOUNDRY_AGENT_NAME` (the project endpoint and agent name; no key)"
+    lines = ["A Microsoft Foundry account with a chat model deployed."]
+    if starts == "agent":
+        lines += [f"A Foundry project with a starter agent named `{name}`. It is a plain helpful assistant: no instructions "
+                  "beyond that, no tools, no web search and no data. It answers from general knowledge only.",
+                  "Your data in Azure Storage (container `scenario-data`). The agent is not connected to it or to any other "
+                  "resource; connecting them is yours to do."]
+    elif starts == "project":
+        lines += ["A Foundry project with no agent. You create the agent.",
+                  "Your data in Azure Storage (container `scenario-data`), not connected to anything."]
+    else:
+        lines += ["No project and no agent. You create both on the account.",
+                  "Your data in Azure Storage (container `scenario-data`), not connected to anything."]
+    if connects == "code" and starts == "agent":
+        lines.append("The app is deployed with your agent's endpoint and name, and its managed identity can call your "
+                     "project. The call itself is not written: you finish `FoundryAgentClient.AskAsync` and rerun "
+                     "`Initialize.ps1` to rebuild the app.")
+    elif connects == "code":
+        lines.append(f"The app is deployed and its managed identity can call your project, but it is not connected. "
+                     f"You write the call in `FoundryAgentClient.AskAsync`, set {settings} on the app, and rerun "
+                     "`Initialize.ps1` to rebuild it.")
+    elif starts == "agent":
+        lines.append("The app is already connected to the starter agent. Its Agent page sends your question with the "
+                     "records you choose, so a teammate can check the agent's answer against the data.")
+    else:
+        lines.append(f"The app is ready to connect: once your agent exists, set {settings} on the app (Container Apps, "
+                     "environment variables). Its managed identity can already call your project. The Agent page then sends "
+                     "your question with the records you choose, so a teammate can check the answer against the data.")
+    return "\n".join(f"- {line}" for line in lines)
 
 
 def initialize_script(audience: str) -> str:
@@ -139,7 +187,7 @@ def initialize_script(audience: str) -> str:
         if audience == "coach" else INITIALIZE
 
 
-def readme(title: str, audience: str, has_app: bool, challenges: list[int]) -> str:
+def readme(title: str, audience: str, has_app: bool, challenges: list[int], spec: dict | None = None) -> str:
     group = "Solution_Group" if audience == "coach" else "Starter_Group01"
     needs = "Azure CLI (signed in), Python 3.11 or later" + (" and the .NET 10 SDK" if has_app else "")
     text = (f"# {title}: {'coach' if audience == 'coach' else 'challenger'} deployment\n\n"
@@ -154,6 +202,8 @@ def readme(title: str, audience: str, has_app: bool, challenges: list[int]) -> s
         text += "\n## Later data\n\nLoad each set only when its challenge asks:\n\n```powershell\n" + "".join(
             f".\\data\\challenge-{number:02d}\\Upload-Data.ps1 -ResourceGroup '{group}'\n"
             for number in challenges) + "```\n"
+    if audience != "coach" and has_app and spec:
+        text += f"\n## What is provided at the start\n\n{provided_at_start(spec)}\n"
     if audience == "coach":
         text += ("\nCoach only: check the agent against expected answers with\n"
                  "`python deploy\\answer_check.py --endpoint <project endpoint>`.\n")
@@ -169,8 +219,9 @@ def template_for(scenario: Path, export, spec: dict, audience: str) -> dict:
         return export.select_audience(compile_bicep(source), "coach", "coach")
     main = compile_bicep(learner_source(scenario, audience) / "infra" / "main.bicep")
     phase = "foundation" if "imageDigest" in main.get("parameters", {}) else "agents"
-    include_project = spec.get("learnerStarts", "project") != "account"
-    return export.select_audience(main, "learner", phase, include_project=include_project)
+    starts = hack_spec.learner_starts(spec)
+    agent = spec.get("agent", {}).get("name", "hack-agent") if starts == "agent" else ""
+    return export.select_audience(main, "learner", phase, include_project=starts != "account", learner_agent=agent)
 
 
 def audience_parts(scenario: Path, audience: str, spec: dict, template: dict | None = None) -> dict[str, dict]:
@@ -178,14 +229,14 @@ def audience_parts(scenario: Path, audience: str, spec: dict, template: dict | N
 
     Values are a file to copy or the text to write. Without a compiled template the template part is left out.
     """
-    files = payload(scenario, audience)
+    files = payload(scenario, audience, spec)
     challenges = [number for number, _ in hack_spec.challenge_folders(scenario)]
     parts: dict[str, dict] = {"template": {}, "scripts": {}, "data": {}, "app": {}, "spec": {}, "readme": {}}
     if template is not None:
         parts["template"][delivery.TEMPLATE_NAME] = json.dumps(template, indent=2) + "\n"
     parts["scripts"].update({"Deploy.ps1": delivery.DEPLOY_SCRIPT.read_text(encoding="utf-8-sig"),
                              "Initialize.ps1": initialize_script(audience)})
-    parts["readme"]["README.md"] = readme(spec["title"], audience, "Dockerfile" in files, challenges)
+    parts["readme"]["README.md"] = readme(spec["title"], audience, "Dockerfile" in files, challenges, spec)
     parts["spec"]["hack-spec.json"] = json.dumps(audience_spec(spec, audience), indent=2, ensure_ascii=False) + "\n"
     for name, source in files.items():
         group = "data" if name.startswith("data/") or name == seed_data.EXPECTED_FILE else (

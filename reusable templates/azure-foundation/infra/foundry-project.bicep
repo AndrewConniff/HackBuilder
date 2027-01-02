@@ -217,6 +217,18 @@ resource appProject 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!
   }
 }
 
+// When learners create the project, the app identity still has to be able to call the agent they build there. Foundry
+// User on the account covers every project beneath it; without this the app connects but every call is refused.
+resource appAccount 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(appPrincipalId) && !createProject) {
+  name: guid(foundry.id, appPrincipalId, roles.foundryUser)
+  scope: foundry
+  properties: {
+    principalId: appPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.foundryUser
+  }
+}
+
 resource projectSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (includeSearch && createProject) {
   name: guid('srch-${uniqueString(resourceGroup().id)}', project.id, roles.searchReader)
   scope: search

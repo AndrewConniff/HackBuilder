@@ -22,7 +22,8 @@ PHASES = {
 AUDIENCES = ("reference", "learner", "coach")
 
 
-def select_audience(template: dict, audience: str, phase: str, *, include_project: bool = True) -> dict:
+def select_audience(template: dict, audience: str, phase: str, *, include_project: bool = True,
+                    learner_agent: str = "") -> dict:
     """Derive delivery tags and learner boundaries without maintaining a second infrastructure template."""
     if audience not in AUDIENCES or phase not in PHASES:
         raise ValueError("Select an explicit supported audience and phase.")
@@ -62,9 +63,11 @@ def select_audience(template: dict, audience: str, phase: str, *, include_projec
         for name in ("foundryProjectEndpoint", "foundryAgentName"):
             result["parameters"][name]["defaultValue"] = ""
             result["parameters"][name]["allowedValues"] = [""]
-    # Learners build their own agent, so a learner foundation can never receive a finished one.
+    # Learners build their own agent, so a learner foundation can never receive a finished one. The one allowed
+    # exception is the bare starter agent that the deploy step creates (no tools, no data, no instructions to speak of).
     if audience == "learner" and "foundryAgentName" in result.get("parameters", {}) and phase in ("foundation", "agents"):
-        result["parameters"]["foundryAgentName"].update(defaultValue="", allowedValues=[""])
+        bare = learner_agent if phase == "foundation" and include_project else ""
+        result["parameters"]["foundryAgentName"].update(defaultValue=bare, allowedValues=sorted({"", bare}))
     # Functions are learner-built resources (resource policy row 24), so a learner template never pre-deploys one.
     if audience == "learner":
         for name in ("includeEventFunction", "createEventSubscription"):

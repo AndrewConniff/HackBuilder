@@ -66,6 +66,28 @@ Expected answers, test prompts and agent instructions are coach-only. Learner pa
 The default path: `az-01-conductor` runs the [fast build steps](../../agents/az-01-conductor.agent.md#fast-build-default)
 itself, with no specialist handoffs, and keeps the three approvals. The delegated workflow below runs only on request.
 
+#### What a learner starts with
+
+Two settings in `hack-spec.json` decide it. Defaults favor a lab where everything is connected, unless the hack is about
+building that connection.
+
+| `learnerStarts` | The learner gets | Use it when |
+| --- | --- | --- |
+| `agent` (default) | Foundry account and model, a project, and a bare starter agent: "You are a helpful assistant.", no tools, no web search, no data. The app is connected to it | The hack is about improving the agent and connecting its data |
+| `project` | Account, model and a project; no agent. The app is ready to connect | Creating the agent is a challenge |
+| `account` | Account and model only. The app identity can already call any project they create | Creating the project is a challenge |
+
+| `learnerConnects` | The app | Use it when |
+| --- | --- | --- |
+| `prebuilt` (default) | Its Foundry connection code is finished | The hack is not about connecting an app |
+| `code` | The learner app ships a stub `FoundryAgentClient`; the learner writes `AskAsync` and reruns `Initialize.ps1` to rebuild | Writing the connection is a challenge |
+
+The app is for teammates to check the data against the agent's answers: its Agent page sends a question with the records the
+learner chooses. Whatever the start, the data sits in Azure Storage and is **not** connected to the agent; connecting it
+and any other resource is the learner's work. Learner pages say what is provided (the build generates that list from these
+settings), and learner files never hold the coach's agent instructions, tools or expected answers.
+Each team gets its own deployment, and the coach deploys the full solution into a separate resource group.
+
 #### Data always built, delivered in stages
 
 Intakes usually supply data **schemas**, not data. The builder always writes the data: JSON Schema, field-list
@@ -126,7 +148,8 @@ workspace-based Application Insights/Log Analytics, managed identities and scope
 Add Key Vault only for genuine secrets; non-secret IDs, endpoints and settings use deployment outputs/app settings.
 Adapt supplied data, business actions and Foundry configuration rather than rebuilding support per scenario.
 The coach/reference mainly adds the reviewed model, direct child project and working agents.
-Learners receive common support and a Foundry account and build their own projects/agents.
+Learners receive common support and a Foundry account. By default (`learnerStarts: agent`) they also receive a project and a
+bare starter agent with the app already connected; see [What a learner starts with](#what-a-learner-starts-with).
 Explicit requirements and the unchanged resource policy still determine the exact inventory and security.
 
 Requirements precedes architecture. Bicep and application depend on architecture, not rendered images, and may
@@ -710,7 +733,8 @@ Keep working support behavior separate from the agent capabilities learners are 
 Do not copy every reference service by default or include completed agent exercises or coach answers.
 
 Resource policy and its deployment ownership still control: the starter provides the Foundry account and learners
-create projects. Other components follow the policy and confirmed inventory; a blanket omission of all Foundry resources
+create projects, unless the scenario's `learnerStarts` also provides the project and a bare agent (the default;
+[what a learner starts with](#what-a-learner-starts-with)). Other components follow the policy and confirmed inventory; a blanket omission of all Foundry resources
 is not valid. Missing instructions for policy-mandated learner work block content readiness, not permission to change
 ownership. An unlisted app host, SKU or security dependency is a blocker, not an automatic policy exception.
 
@@ -1239,7 +1263,7 @@ never reuse reference quota or regional-access results as event readiness.
 The participant starter is the **scenario-specific minimum** that satisfies the confirmed provisioning inventory.
 Include required support apps, test data, access and setup by default unless their creation is an explicitly instructed
 learner task. Do not retain unrelated reference infrastructure or complete the assigned agent exercises.
-Follow policy ownership, including a starter-provided Foundry account and learner-created projects.
+Follow policy ownership, including a starter-provided Foundry account; the project and bare agent follow `learnerStarts`.
 An empty learner resource set is valid only when no policy-required or confirmed preprovided dependency is omitted;
 document and validate any permitted setup/access path rather than assuming an empty group is sufficient.
 

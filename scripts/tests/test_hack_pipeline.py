@@ -202,6 +202,28 @@ class DeployScriptTests(TemporaryScenario):
         self.assertEqual(("https://app", "eastus2", "a" * 64, ""),
                          (result["appUrl"], sent["region"], sent["imageDigest"], sent["foundryAgentName"]))
 
+    def test_learner_deploy_creates_the_bare_starter_agent_and_points_the_app_at_it(self):
+        (self.root / "Dockerfile").write_text("FROM scratch", encoding="utf-8")
+        (self.root / "azuredeploy.json").write_text("{}", encoding="utf-8")
+        (self.root / "hack-spec.json").write_text(json.dumps({"title": "Desk", "agent": {"name": "hack-agent",
+                                                                                           **hack_spec.BARE_AGENT}}),
+                                                  encoding="utf-8")
+        outputs = {"azure_storage_account_name": "stabc", "azure_container_registry_name": "acrabc",
+                   "app_foundry_project_endpoint": "https://x", "azure_foundry_model_deployment_name": "chat",
+                   "azure_container_apps_environment_id": "/env"}
+        sent = {}
+        with patch.object(deploy_hack, "foundation", return_value=(outputs, {"region": "eastus2"})), \
+             patch.object(deploy_hack, "upload_data"), patch.object(deploy_hack, "initialize_accounts"), \
+             patch.object(deploy_hack, "build_image", return_value="a" * 64), \
+             patch.object(deploy_hack, "app_url", return_value="https://app"), \
+             patch.object(deploy_hack, "redeploy",
+                          side_effect=lambda group, template, parameters: sent.update(parameters) or {}), \
+             patch.object(foundry_setup, "setup", return_value="hack-agent") as agent_setup:
+            deploy_hack.run(self.root, "rg")
+        self.assertEqual(hack_spec.BARE_AGENT["instructions"], agent_setup.call_args.args[2]["instructions"])
+        self.assertEqual([], agent_setup.call_args.args[2]["tools"])
+        self.assertEqual("hack-agent", sent["foundryAgentName"])
+
     def test_azd_folders_roll_the_app_out_through_azd_and_never_deploy_the_template_directly(self):
         (self.root / "Dockerfile").write_text("FROM scratch", encoding="utf-8")
         (self.root / "hack-spec.json").write_text(json.dumps({"title": "Desk", "agent": {"name": "a"}}),
@@ -240,12 +262,19 @@ class PackageTests(TemporaryScenario):
             repository = package_skillable.package(scenario)
         learner = repository / "Challenger Assets"
         coach = repository / "Coach Assets"
-        self.assertNotIn("instructions", json.loads((learner / "hack-spec.json").read_text())["agent"])
+        spec = json.loads((coach / "hack-spec.json").read_text())
+        self.assertEqual({"name": "hack-agent", **hack_spec.BARE_AGENT},
+                         json.loads((learner / "hack-spec.json").read_text())["agent"])
+        for line in spec["agent"]["instructions"].splitlines():
+            if len(line) >= 30:
+                self.assertNotIn(line, (learner / "hack-spec.json").read_text(encoding="utf-8"))
         self.assertFalse((learner / "tests").exists() or (learner / "deploy" / "answer_check.py").exists())
         self.assertTrue((coach / seed_data.EXPECTED_FILE).is_file())
         template = json.loads((learner / delivery.TEMPLATE_NAME).read_text())
         self.assertNotIn("SecurityControl", json.dumps(template))
-        self.assertEqual([""], template["parameters"]["foundryAgentName"]["allowedValues"])
+        self.assertEqual(["", "hack-agent"], template["parameters"]["foundryAgentName"]["allowedValues"])
+        self.assertEqual("hack-agent", template["parameters"]["foundryAgentName"]["defaultValue"])
+        self.assertTrue(template["parameters"]["includeProject"]["defaultValue"])
         coach_template = json.loads((coach / delivery.TEMPLATE_NAME).read_text())
         self.assertEqual("coach", coach_template["metadata"]["fbcPhase"])
         self.assertNotIn("includeProject", coach_template["parameters"])
@@ -253,6 +282,55 @@ class PackageTests(TemporaryScenario):
         with (coach / "data" / "participant" / "tickets.csv").open(newline="") as handle:
             self.assertEqual(2, len(list(csv.DictReader(handle))))
 
+
+    def package_with(self, **changes) -> Path:
+        scenario = scenario_folder(self.root, "ticketId,status,owner\nT-1,Open,Ana\nT-2,Closed,Ben\n")
+        spec = hack_spec.load(scenario)
+        spec.update(changes)
+        (scenario / "hack-spec.json").write_text(json.dumps(spec), encoding="utf-8")
+        shutil.rmtree(delivery_content(scenario / "packages"))
+        with patch.object(package_skillable, "check_approval"):
+            return package_skillable.package(scenario)
+
+    def test_learners_can_start_with_only_a_project_or_only_the_account(self):
+        repository = self.package_with(learnerStarts="project")
+        learner = repository / "Challenger Assets"
+        self.assertEqual({"name": "hack-agent"}, json.loads((learner / "hack-spec.json").read_text())["agent"])
+        template = json.loads((learner / delivery.TEMPLATE_NAME).read_text())
+        self.assertEqual([""], template["parameters"]["foundryAgentName"]["allowedValues"])
+        self.assertTrue(template["parameters"]["includeProject"]["defaultValue"])
+        self.assertIn("project with no agent", (learner / "README.md").read_text(encoding="utf-8"))
+
+    def test_when_learners_create_the_project_the_app_can_still_call_it(self) -> None:
+        repository = self.package_with(learnerStarts="account")
+        template = json.loads((repository / "Challenger Assets" / delivery.TEMPLATE_NAME).read_text())
+        self.assertFalse(template["parameters"]["includeProject"]["defaultValue"])
+        self.assertIn("appAccount", json.dumps(template))
+        self.assertIn("No project and no agent", (repository / "Challenger Assets" / "README.md").read_text(encoding="utf-8"))
+
+    def test_a_hack_about_writing_the_connection_ships_a_stub_client_to_learners_only(self) -> None:
+        repository = self.package_with(learnerConnects="code")
+        client = Path("src/FbcHackApp.Web/Services/FoundryAgentClient.cs")
+        self.assertIn("NotImplementedException", (repository / "Challenger Assets" / client).read_text(encoding="utf-8"))
+        self.assertNotIn("NotImplementedException", (repository / "Coach Assets" / client).read_text(encoding="utf-8"))
+        self.assertIn("FoundryAgentClient.AskAsync", (repository / "Challenger Assets" / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual("code", json.loads((repository / "Challenger Assets" / "hack-spec.json").read_text())["learnerConnects"])
+
+    def test_prebuilt_connection_is_the_default(self) -> None:
+        repository = self.package_with()
+        client = Path("src/FbcHackApp.Web/Services/FoundryAgentClient.cs")
+        self.assertNotIn("NotImplementedException", (repository / "Challenger Assets" / client).read_text(encoding="utf-8"))
+        self.assertIn("already connected", (repository / "Challenger Assets" / "README.md").read_text(encoding="utf-8"))
+
+    def test_an_unknown_learner_start_is_a_spec_problem(self) -> None:
+        scenario = scenario_folder(self.root)
+        spec = hack_spec.load(scenario)
+        self.assertEqual("agent", spec["learnerStarts"])
+        spec.update(learnerStarts="everything", learnerConnects="magic")
+        (scenario / "hack-spec.json").write_text(json.dumps(spec), encoding="utf-8")
+        problems = " ".join(hack_spec.check(scenario))
+        self.assertIn("learnerStarts must be one of", problems)
+        self.assertIn("learnerConnects must be one of", problems)
 
     def test_agent_only_hacks_also_get_their_own_coach_template(self):
         scenario = self.root / "agent-hack"

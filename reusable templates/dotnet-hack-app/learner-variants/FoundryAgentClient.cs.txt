@@ -1,0 +1,35 @@
+using Azure.Core;
+
+namespace Fbc.Templates.Foundry;
+
+/// <summary>
+/// Learner version of the Foundry client. The app, its settings, the agent page and the managed identity are already
+/// wired; the one piece left to write is the call itself. Finish <see cref="AskAsync"/>, then rerun Initialize.ps1 to
+/// rebuild and redeploy the app.
+/// </summary>
+public sealed class FoundryAgentClient
+{
+    private readonly HttpClient httpClient;
+    private readonly TokenCredential credential;
+    private readonly Uri projectEndpoint;
+    private readonly string agentName;
+
+    /// <summary>Receives the project endpoint and agent name that the deployment already set for this app.</summary>
+    public FoundryAgentClient(HttpClient httpClient, TokenCredential credential, Uri projectEndpoint, string agentName)
+    {
+        this.httpClient = httpClient;
+        this.credential = credential;
+        this.projectEndpoint = projectEndpoint;
+        this.agentName = agentName;
+    }
+
+    /// <summary>
+    /// Send the question to your agent and return its answer text.
+    /// Use the app's managed identity (<c>credential</c>), not a key, and call the agent through your project endpoint.
+    /// Start with the Foundry documentation on calling an agent with the Responses API, and the hints in the challenge.
+    /// </summary>
+    public Task<string> AskAsync(string input, CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException(
+            "The app is not connected to your agent yet. Finish FoundryAgentClient.AskAsync in "
+            + "src/FbcHackApp.Web/Services/FoundryAgentClient.cs, then rerun Initialize.ps1.");
+}
