@@ -8,10 +8,12 @@ description: >
 
 # Reference architecture
 
-Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-
-workflow/references/delegation-contract.md#build-sheet)). Take the design patterns, resources and deployment
-plan from the sheet's `architecture` and `deployment` (made by `foundry-agent-patterns/scripts/plan.py`); do not
-rerun the plan. Do not repeat the lookup.
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the design patterns, resources and deployment plan from the sheet's `architecture` and `deployment` (made
+by `foundry-agent-patterns/scripts/plan.py`); do not rerun the plan.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
 
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own the contracted design outputs; return results, costs and unresolved blockers to the conductor.

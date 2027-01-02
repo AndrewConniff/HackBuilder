@@ -1,0 +1,8 @@
+AI-GENERATED PICTURES
+
+The photographs in this app were created with artificial intelligence (AI-generated with Microsoft 365 Copilot).
+They are illustrations, not real photographs. They show no real people, companies, brands or places, and nothing in
+them is evidence of a real event. The business scenario, company names, people and data in this app are also synthetic.
+
+Source and approver: see data/photos.json in the industry solution library (source, version, approvedBy).
+Keep this notice with the pictures wherever they are copied, including the Skillable repository on GitHub.

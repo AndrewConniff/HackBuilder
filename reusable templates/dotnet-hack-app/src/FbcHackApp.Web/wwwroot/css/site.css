@@ -45,6 +45,7 @@ h2 { font-size: 1.15rem; margin-top: 0; }
 .picture-card img, .signin-picture { display: block; width: 100%; height: auto; border-radius: .5rem; background: #5b6b8c; }
 .picture-card p { margin: .35rem 0; }
 .signin-picture { max-width: 30rem; margin-bottom: 1.5rem; }
+.app-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); font-size: .85rem; color: var(--muted, #616161); }
 .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-block: 1.5rem; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; padding: 1.5rem;
   box-shadow: 0 2px 4px #00000008; margin-bottom: 1.25rem; }

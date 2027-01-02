@@ -22,6 +22,28 @@ WEB = Path("src") / "FbcHackApp.Web"
 FOLDER = WEB / "wwwroot" / "images" / "scenario"
 SIZES = {"hero": "hero", "story": "card", "signin": "card", "agent": "card"}
 LICENCE = "LICENSE-fluentui-emoji.txt"
+AI_NOTICE = "AI-GENERATED.txt"
+
+
+def is_ai_generated(name: str, index: dict) -> bool:
+    """A library photo made with AI. An approved real photo added with add_photo.py is not."""
+    item = index["images"].get(name, {})
+    return "ai-generated" in str(item.get("source", "")).lower() and not item.get("photo")
+
+
+def declare(target: Path, names: list[str]) -> bool:
+    """Keep the AI declaration beside the pictures only when one of them is AI-generated, and the drawing licence only
+    when a drawing is used. Returns whether the declaration is in place."""
+    index = json.loads((ROOT / "assets" / "images.json").read_text(encoding="utf-8"))
+    ai = any(is_ai_generated(name, index) for name in names)
+    drawings = any(index["images"].get(name, {}).get("kind") != "photo" and not index["images"].get(name, {}).get("photo")
+                   for name in names)
+    for file, wanted, source in ((AI_NOTICE, ai, ROOT / "assets" / AI_NOTICE), (LICENCE, drawings, ROOT / "assets" / LICENCE)):
+        if wanted:
+            shutil.copyfile(source, target / file)
+        else:
+            (target / file).unlink(missing_ok=True)
+    return ai
 
 
 def picture(key: str, size: str) -> tuple[Path, str]:
@@ -60,8 +82,9 @@ def apply(scenario: Path, text: str = "", industry: str | None = None, pattern: 
         shutil.copyfile(source, target / f"{slot}.webp")
         used[slot] = name
     (target / "story.txt").write_text("\n".join(story_lines(sheet)) + "\n", encoding="utf-8")
-    shutil.copyfile(ROOT / "assets" / LICENCE, target / LICENCE)
-    return {"pictures": used, "businessPattern": sheet["story"]["id"], "askTheUser": sheet["askTheUser"]}
+    declared = declare(target, list(used.values()))
+    return {"pictures": used, "businessPattern": sheet["story"]["id"], "askTheUser": sheet["askTheUser"],
+            "aiGenerated": declared}
 
 
 def main(argv: list[str] | None = None) -> int:

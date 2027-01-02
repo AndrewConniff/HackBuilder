@@ -13,9 +13,11 @@ metadata:
 
 # Webapp Development Skill
 
-Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-
-workflow/references/delegation-contract.md#build-sheet)). Take the pictures from the sheet's `pictures`;
-`build_starter.py` already applied them. Do not repeat the lookup.
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the pictures from the sheet's `pictures`; `build_starter.py` already applied them.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
 
 Patterns and templates for scaffolding .NET C# sample web applications
 with industry-specific data for Azure demo scenarios. When the architecture
@@ -971,8 +973,10 @@ uses the generic business set, so a page never has an empty picture.
   `python .github/skills/industry-solution-library/scripts/apply_images.py generated-scenarios/<slug>`.
 - Choose photos from the photo index, never by opening the image files: the build sheet's `picturesShow` says what each
   slot shows, `photos.py find "<words>"` finds another, and `photos.py use <photo> <slot> <scenario>` places it
-  (see the [industry library](../industry-solution-library/SKILL.md#photos)). The photos are AI-generated; keep that note
-  with them, and confirm with CELA that they may be published before a public upload.
+  (see the [industry library](../industry-solution-library/SKILL.md#photos)). The photos are AI-generated: the app footer
+  and `AI-GENERATED.txt` declare it, and the declaration stays while an AI picture is used
+  ([rules](../industry-solution-library/references/pictures.md#ai-generated-pictures)). Confirm with CELA that they may be
+  published before a public upload.
 ## 9. Homepage
 
 Make the primary workflow easy to find. Add a dashboard or counts only when they help that workflow:

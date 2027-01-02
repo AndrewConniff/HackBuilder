@@ -47,6 +47,16 @@ if ($LASTEXITCODE -ne 0) { throw 'Initialization failed; fix the reported proble
 """
 
 
+PICTURE_DECLARATION = ("Pictures in the app are AI-generated illustrations (Microsoft 365 Copilot). They show no real "
+                       "people, companies or places. The scenario and data are synthetic.")
+AI_NOTICE = Path("src") / "FbcHackApp.Web" / "wwwroot" / "images" / "scenario" / "AI-GENERATED.txt"
+
+
+def picture_declaration(scenario: Path) -> str:
+    """The declaration for READMEs, only when the scenario's pictures are AI-generated (the build step decides)."""
+    return f"\n## About the pictures\n\n{PICTURE_DECLARATION}\n" if (scenario / AI_NOTICE).is_file() else ""
+
+
 def export_module():
     spec = importlib.util.spec_from_file_location("fbc_export", EXPORT)
     module = importlib.util.module_from_spec(spec)
@@ -230,7 +240,8 @@ def package(scenario: Path) -> Path:
         root_readme.write_text(
             f"# {spec['title']}\n\n{spec.get('summary', '')}\n\n"
             "- Learners: `Challenger Instructions` and `Challenger Assets`\n"
-            "- Coaches: `Coach Instructions` and `Coach Assets` (answers; keep away from learners)\n",
+            "- Coaches: `Coach Instructions` and `Coach Assets` (answers; keep away from learners)\n"
+            + picture_declaration(scenario),
             encoding="utf-8")
     return delivery.build_delivery(packages)
 

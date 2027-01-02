@@ -8,10 +8,12 @@ description: >
 
 # Reference infrastructure
 
-Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-
-workflow/references/delegation-contract.md#build-sheet)). Take the deployment template, parameter file and
-missing modules from the sheet's `deployment`, and extend `reusable templates/azure-foundation` instead of
-writing infrastructure from scratch. Do not repeat the lookup.
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the deployment template, parameter file and missing modules from the sheet's `deployment`, and extend
+`reusable templates/azure-foundation` instead of writing infrastructure from scratch.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
 
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md).
 Own contracted infra/azure.yaml and infrastructure scripts, not application files or shared progress.

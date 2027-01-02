@@ -24,7 +24,7 @@ Return completed/blocked/failed status, summary, owned relative artifacts, actua
 non-sensitive limitations and nextAction for blocked/failed work to the conductor.
 Do not delegate, start portal hooks or launch CLI workers. Manual invocation remains supported with the same guards.
 
-Read the scenario's saved [build sheet](../skills/hack-builder-workflow/references/delegation-contract.md#build-sheet) (`build-sheet.json`) first and work from it; do not repeat the lookup or search the web for what it or its pattern pages hold.
+Read the scenario's saved [build sheet](../skills/hack-builder-workflow/references/delegation-contract.md#build-sheet) (`build-sheet.json`) first and work from it; do not repeat the lookup or search the web for what it or its pattern pages hold. For anything else use the [lookup map](../skills/hack-builder-workflow/references/lookup-map.md).
 
 Apply [phase persistence and repair](
 ../skills/hack-builder-workflow/references/delegation-contract.md#phase-persistence-and-repair)

@@ -81,6 +81,7 @@ def use(key: str, slot: str, scenario: Path) -> Path:
     target = scenario / WEB / "wwwroot/images/scenario" / f"{slot}.webp"
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "assets/images" / load()["photos"][key][SLOTS[slot]], target)
+    shutil.copyfile(ROOT / "assets/AI-GENERATED.txt", target.parent / "AI-GENERATED.txt")
     return target
 
 

@@ -243,13 +243,13 @@ def verify(scenario: Path, group: str) -> dict:
     return evidence
 
 
-def root_files(spec: dict, industry: str) -> dict[str, str]:
+def root_files(spec: dict, industry: str, declaration: str = "") -> dict[str, str]:
     title = spec["title"]
     links = "\n".join(f"- [{name}](Instructions/{industry}/{file})"
                       for name, file in zip(TITLES, delivery.EXPECTED_CHALLENGE_FILES))
     return {
         "README.md": f"# {title}\n\n{spec.get('summary') or 'Build an agent over the scenario data.'}\n\n"
-                     f"## Challenges\n\n{links}\n",
+                     f"## Challenges\n\n{links}\n{declaration}",
         "index.md": f"---\nlayout: default\ntitle: \"{title}\"\n---\n\n# {title}\n\n{links}\n",
         "_config.yml": "remote_theme: MicrosoftLearning/Jekyll-Theme\nmarkdown: kramdown\n"
                        "plugins:\n  - jekyll-sitemap\nexclude:\n  - README.md\n  - _build.yml\n",
@@ -270,7 +270,7 @@ def pages(scenario: Path, packages: Path | None = None) -> list[str]:
     packages = packages or scenario / "packages"
     written = []
     for folder in ("hack", "coach-guide"):
-        for name, text in root_files(spec, industry).items():
+        for name, text in root_files(spec, industry, package_skillable.picture_declaration(scenario)).items():
             if write_missing(packages / folder / name, text):
                 written.append(f"{folder}/{name}")
     for number, name in enumerate(delivery.EXPECTED_CHALLENGE_FILES):

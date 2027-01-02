@@ -177,7 +177,8 @@ implements the [parallel build](.github/skills/hack-builder-workflow/references/
 validated or uploaded, is excluded from the approval fingerprint, and `promote` needs the recorded approval.
 
 Look-ups are local and done once per scenario: `python scripts\build_sheet.py <slug>` saves `build-sheet.json` from the
-industry solution library and the pattern library; every lane reads it. Pattern deployment templates are the parameter
+industry solution library and the pattern library; every lane reads it, and the
+[lookup map](.github/skills/hack-builder-workflow/references/lookup-map.md) says where to go for everything else. Pattern deployment templates are the parameter
 files in `reusable templates/pattern-deployments` over the existing base; `python scripts\pattern_templates.py check`
 compiles them and runs the resource policy, and `apply <slug>` sets a scenario's switches from its sheet.
 

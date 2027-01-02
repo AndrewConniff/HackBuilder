@@ -52,7 +52,8 @@ python .github/skills/industry-solution-library/scripts/photos.py find "<words>"
 python .github/skills/industry-solution-library/scripts/photos.py use <photo> <hero|story|signin|agent> generated-scenarios/<slug>
 ```
 
-All photos and what they show: [photo-index.md](references/photo-index.md). They are AI-generated. Keep that note with them.
+All photos and what they show: [photo-index.md](references/photo-index.md). They are AI-generated, and the app,
+the READMEs and the licence notes must say so: see [AI-generated pictures](references/pictures.md#ai-generated-pictures).
 
 ## Rules
 

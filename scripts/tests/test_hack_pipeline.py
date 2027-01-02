@@ -136,6 +136,19 @@ class LookupAndPictureTests(TemporaryScenario):
         self.assertEqual(generic, self.picture(plain, "hero"))
         self.assertTrue(json.loads((plain / "build-sheet.json").read_text(encoding="utf-8"))["business"]["isDefault"])
 
+    def test_ai_generated_pictures_are_declared_in_the_app_and_the_readmes_and_only_while_they_are_used(self):
+        scenario = self.start("A hotel chain loses time with room repairs")
+        notice = scenario / "src" / "FbcHackApp.Web" / "wwwroot" / "images" / "scenario" / "AI-GENERATED.txt"
+        self.assertIn("AI-generated", notice.read_text(encoding="utf-8"))
+        layout = (scenario / "src" / "FbcHackApp.Web" / "Pages" / "Shared" / "_Layout.cshtml").read_text(encoding="utf-8")
+        self.assertIn("AI-GENERATED.txt", layout)
+        self.assertIn("AI-generated", package_skillable.picture_declaration(scenario))
+        written = fast_build.pages(scenario, scenario / "packages-draft")
+        self.assertIn("AI-generated", (scenario / "packages-draft" / "hack" / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("hack/README.md", written)
+        notice.unlink()
+        self.assertEqual("", package_skillable.picture_declaration(scenario))
+
     def test_every_page_with_a_heading_needs_a_marked_picture_from_the_library(self):
         scenario = self.start("A city permit office answers questions about permits")
         self.assertEqual([], hack_spec.picture_problems(scenario))

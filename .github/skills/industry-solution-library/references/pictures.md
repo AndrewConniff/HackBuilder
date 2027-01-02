@@ -9,6 +9,19 @@
 | Microsoft 365 stock images | No | Microsoft allows them inside Microsoft 365 documents, not as separate files on a website. [Terms](https://support.microsoft.com/en-gb/office/foundations-experiences/what-am-i-allowed-to-use-premium-creative-content-for) |
 | Pictures from customer stories | No | They belong to the customers. |
 
+## AI-generated pictures
+
+The photos in this library were made with AI (Microsoft 365 Copilot). They show no real people, companies or brands, and
+each is recorded with its source and approver in `data/photos.json`. This must always be declared:
+
+- `apply_images.py` and `photos.py use` write `AI-GENERATED.txt` beside the pictures in the scenario app. The app then
+  shows a footer saying the pictures are AI-generated. The file is removed when no AI picture is left, for example after
+  every slot was replaced with an approved real photo (`add_photo.py`).
+- `package_skillable.py` and the drafts add an "About the pictures" section to the repository README and the instruction
+  READMEs, and `LICENSE-NOTES.md` carries the source, the approver and the CELA reminder.
+- Never remove the declaration while an AI picture is in use. Confirm with CELA that AI-generated pictures may be
+  published before a public upload.
+
 ## Slots in the web app
 
 | Slot | File | Filled with |

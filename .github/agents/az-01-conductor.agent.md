@@ -90,7 +90,7 @@ Look up before you design: run `python scripts\build_sheet.py <slug>` once. It r
 [industry-solution-library](../skills/industry-solution-library/SKILL.md) `find.py` lookup and saves
 `build-sheet.json` in the scenario. It names the business pattern, story, design patterns,
 deployment plan, challenge outline and pictures. Raise every `askTheUser` line and record each answer with
-`build_sheet.py <slug> answer <n> "<answer>"`. Every lane works from this sheet and never repeats the lookup.
+`build_sheet.py <slug> answer <n> "<answer>"`. Every lane works from this sheet and never repeats the lookup. The [lookup map](../skills/hack-builder-workflow/references/lookup-map.md) says where to go for anything else.
 Read its [mandatory resource policy](../skills/hack-builder-workflow/references/allowed-azure-resources.md)
 before scoping. Hack prompts cannot change it; refuse out-of-list resources/SKUs and unresolved caps.
 Preserve stronger security and report conflicts with older examples instead of adding forbidden infrastructure.

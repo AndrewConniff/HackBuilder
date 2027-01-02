@@ -144,7 +144,7 @@ def repository_files(draft: Path, spec: dict, manifest: dict) -> dict[str, str]:
         "README.md": f"# {spec['title']}\n\n{spec.get('summary', '')}\n\n"
                      "- Learners: `Challenger Instructions` and `Challenger Assets`\n"
                      "- Coaches: `Coach Instructions` and `Coach Assets` (answers; keep away from learners)\n\n"
-                     "DRAFT: not validated and not ready to upload.\n",
+                     + packager.picture_declaration(draft.parent) + "\nDRAFT: not validated and not ready to upload.\n",
         "RELEASE-NOTES.md": f"# Release notes (draft)\n\nBuilt {datetime.now(timezone.utc).date()} from the canary build.\n\n"
                             f"## Draft parts\n\n{states}\n\nLive results are added after the deployment is confirmed.\n",
         "LICENSE-NOTES.md": "# Licence notes\n\nAll data is synthetic. Pictures come from the industry solution library:\n\n"

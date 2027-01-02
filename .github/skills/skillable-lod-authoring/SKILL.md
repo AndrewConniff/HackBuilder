@@ -7,9 +7,12 @@ description: >
 
 # Skillable Learn On Demand authoring
 
-Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-
-workflow/references/delegation-contract.md#build-sheet)). Take the challenge outline, story and Skillable
-industry from the sheet's `challenges`, `story` and `business.skillableIndustry`. Do not repeat the lookup.
+Build sheet: read the scenario's saved `build-sheet.json` first
+([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)).
+Take the challenge outline, story and Skillable industry from the sheet's `challenges`, `story` and
+`business.skillableIndustry`.
+Do not repeat the lookup; for anything else use the
+[lookup map](../hack-builder-workflow/references/lookup-map.md).
 
 Follow the [workflow contract](../hack-builder-workflow/SKILL.md) and check the
 recorded scenario approval before planning or authoring a hack. Before approval write drafts only, in

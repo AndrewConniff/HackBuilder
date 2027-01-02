@@ -67,6 +67,7 @@ class Photos(unittest.TestCase):
             (scenario / photos.WEB).mkdir(parents=True)
             written = photos.use("dental-chair", "hero", scenario)
             self.assertEqual(written.read_bytes(), (ROOT / "assets/images/photo-dental-chair-hero.webp").read_bytes())
+            self.assertIn("AI-GENERATED", (written.parent / "AI-GENERATED.txt").read_text("utf-8"))
             for name in ("photo-studio", "photo-photo-studio", "photo-dental-chair"):
                 self.assertTrue(photos.use(name, "story", scenario).is_file())
             with self.assertRaises(ValueError):

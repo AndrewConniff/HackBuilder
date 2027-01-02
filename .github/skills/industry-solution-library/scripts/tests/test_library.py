@@ -159,12 +159,24 @@ class Apply(unittest.TestCase):
         result = apply_images.apply(self.scenario, "A hotel chain loses time with room repairs")
         first = self.files()
         self.assertEqual(set(first), {"hero.webp", "story.webp", "signin.webp", "agent.webp", "story.txt",
-                                      apply_images.LICENCE})
+                                      apply_images.AI_NOTICE})
+        self.assertTrue(result["aiGenerated"])
+        self.assertIn("AI-generated", first[apply_images.AI_NOTICE].decode("utf-8"))
         self.assertEqual(result["pictures"]["hero"], "photo-hotel-room")
         apply_images.apply(self.scenario, "A hotel chain loses time with room repairs")
         self.assertEqual(first, self.files())
         apply_images.apply(self.scenario, "a bank")
         self.assertNotEqual(first["hero.webp"], self.files()["hero.webp"])
+
+    def test_the_declaration_follows_what_is_used(self):
+        target = self.scenario / apply_images.FOLDER
+        target.mkdir(parents=True)
+        self.assertTrue(apply_images.declare(target, ["photo-hotel-room"]))
+        self.assertFalse(apply_images.declare(target, ["industry-healthcare-life-sciences"]))
+        self.assertFalse((target / apply_images.AI_NOTICE).exists())
+        self.assertTrue((target / apply_images.LICENCE).is_file())
+        self.assertTrue(apply_images.declare(target, ["industry-healthcare-life-sciences", "photo-hotel-room"]))
+        self.assertTrue((target / apply_images.AI_NOTICE).is_file() and (target / apply_images.LICENCE).is_file())
 
     def test_agent_only_hack_is_refused(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(ValueError):

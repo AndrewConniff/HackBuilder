@@ -1,6 +1,9 @@
 @inject IConfiguration Configuration
+@inject IWebHostEnvironment Host
 @{
     var appName = Configuration["APP_DISPLAY_NAME"] ?? "Scenario workspace";
+    // The build step writes AI-GENERATED.txt beside the pictures only when they were made with AI.
+    var aiNotice = Host.WebRootFileProvider.GetFileInfo("images/scenario/AI-GENERATED.txt").Exists;
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
 }
 <!DOCTYPE html>
@@ -40,6 +43,13 @@
         }
         <main id="main">@RenderBody()</main>
     </div>
+    @if (aiNotice)
+    {
+        <footer class="app-footer" id="ai-declaration">
+            The pictures in this app are AI-generated illustrations. They show no real people, companies or places.
+            The scenario and data are synthetic.
+        </footer>
+    }
     <script type="module" src="~/lib/fluentui/fluent.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true" defer></script>
 </body>
