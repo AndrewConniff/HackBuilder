@@ -47,6 +47,15 @@ class DraftPackageTests(unittest.TestCase):
         self.assertIn("DRAFT", (draft / "repository" / "README.md").read_text(encoding="utf-8"))
         self.assertFalse((self.scenario / "packages").exists())
 
+    def test_learner_pages_start_with_what_the_build_sheet_already_answers(self) -> None:
+        page = self.scenario / draft_package.DRAFT / "hack" / "Instructions" / "hospitality-travel" / "01-build-the-agent.md"
+        text = page.read_text(encoding="utf-8")
+        sheet = json.loads((self.scenario / "build-sheet.json").read_text(encoding="utf-8"))
+        self.assertIn(sheet["challenges"][1]["goal"], text)
+        self.assertNotIn("<ONE_SENTENCE_OBSERVABLE_GOAL>", text)
+        self.assertIn("<HIGH_LEVEL_STEP_ONE>", text)
+        self.assertEqual("current", draft_package.status(self.scenario)["parts"]["learner-pages"])
+
     def test_drafts_never_change_the_scenario_fingerprint(self) -> None:
         before = hack_workflow.reference_fingerprint(self.scenario)
         (self.scenario / draft_package.DRAFT / "hack" / "extra.md").write_text("draft text", encoding="utf-8")

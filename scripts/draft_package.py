@@ -181,18 +181,50 @@ def build_part(scenario: Path, draft: Path, manifest: dict, spec: dict, name: st
         return str(error)
 
 
-def scaffold_pages(scenario: Path, draft: Path, manifest: dict) -> None:
-    written = fast_build.pages(scenario, draft)
+def prefill_pages(scenario: Path, draft: Path, written: list[str]) -> None:
+    """Fill the placeholders the build sheet already answers. The story lane completes the rest."""
+    sheet = json.loads((scenario / "build-sheet.json").read_text(encoding="utf-8"))
+    story, outline = sheet["story"], sheet["challenges"]
+    for name in written:
+        page = next((index for index, file in enumerate(delivery.EXPECTED_CHALLENGE_FILES) if name.endswith(file)), None)
+        path = draft / name
+        if page is None or not name.startswith("hack/") or page >= len(outline):
+            continue
+        goal = outline[page]["goal"]
+        values = {
+            "<ONE_SENTENCE_DESCRIPTION>": goal,
+            "<ONE_SENTENCE_OBSERVABLE_GOAL>": goal,
+            "<OBSERVABLE_OUTCOME>": f"you will have done this: {goal[0].lower()}{goal[1:].rstrip('.')}",
+            "<USE_THE_UNCHANGED_SCENARIO_TEXT>": f"{story['question']} {story['idea']} A person checks the answer and decides.",
+            "<UP_TO_TWO_SENTENCES_EXPLAINING_THE_BUSINESS_VALUE>": f"What good looks like: {story['measure']}.",
+        }
+        text = path.read_text(encoding="utf-8")
+        for token, value in values.items():
+            text = text.replace(token, value)
+        path.write_text(text, encoding="utf-8")
+
+
+def scaffold_pages(scenario: Path, draft: Path, manifest: dict) -> str:
+    """Write the page scaffolds. A failure (for example no Skillable industry yet) fails only the story lane."""
+    try:
+        written = fast_build.pages(scenario, draft)
+    except (OSError, ValueError, KeyError) as error:
+        for name in AUTHORED:
+            record(manifest, name, files=[], inputs={}, authored=True, state="failed", error=str(error)[:300])
+        return str(error)
+    prefill_pages(scenario, draft, written)
     for name, folder in AUTHORED.items():
         files = sorted(f"{folder}/{path.relative_to(draft / folder).as_posix()}"
                        for path in (draft / folder).rglob("*") if path.is_file())
-        if any(part["name"] == name for part in manifest["parts"]):
+        known = next((part for part in manifest["parts"] if part["name"] == name), None)
+        if known and known.get("state") != "failed":
             record(manifest, name, files=files)
         else:
             record(manifest, name, files=files, inputs=hash_inputs(scenario, inputs_for(name)), authored=True,
-                   state="current")
+                   state="current", error="")
     if written:
         print(f"Scaffolded {len(written)} page files; the story lane fills them.")
+    return ""
 
 
 def fresh_states(scenario: Path, manifest: dict) -> None:
@@ -215,6 +247,8 @@ def sync(scenario: Path, draft: Path, manifest: dict, *, everything: bool) -> tu
         if name in AUTHORED:
             if part and part["state"] == "outdated":
                 authored.append(name)
+            elif part and part["state"] == "failed":
+                authored.append(f"{name} (failed: {part['error'][:120]})")
             continue
         if everything or part is None or part["state"] in ("outdated", "failed"):
             error = build_part(scenario, draft, manifest, spec, name, export)

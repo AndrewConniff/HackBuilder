@@ -79,6 +79,10 @@ def ensure(scenario: Path, *, force: bool = False, industry: str | None = None, 
     if saved and not force and saved.get("lookup", {}).get("digest") == wanted:
         return saved
     sheet = lookup().build_sheet(text, chosen or None, pattern, base)
+    if not sheet["business"]["skillableIndustry"] and not any("Skillable" in note for note in sheet["askTheUser"]):
+        sheet["askTheUser"].append(
+            "No Skillable industry is chosen yet. Ask the user which of the eight Skillable industries to use, then set "
+            "\"industry\" in hack-spec.json. The lab package and its drafts need it; never map one silently.")
     kept = saved or {}
     sheet["lookup"] = {"schemaVersion": SCHEMA, "digest": wanted, "industry": chosen, "pattern": pattern or "", "base": base,
                        "createdUtc": datetime.now(timezone.utc).isoformat(timespec="seconds")}

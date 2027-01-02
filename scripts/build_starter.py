@@ -256,6 +256,7 @@ def summarize(report: dict) -> str:
         if key in {"rows", "columns", "sheets", "shape"}) for item in report["data"]]
     lines += [f"  skip  {item['path']} ({item['reason']})" for item in report["excluded"]]
     lines += [f"  CHECK {problem}" for problem in report["problems"]]
+    lines += [f"  ASK   {question}" for question in report.get("askTheUser", [])]
     if "model" in report:
         lines.append(f"Model pinned for this hack: {report['model']['name']} ({report['model']['version']})")
     if "spec" in report:
