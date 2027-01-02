@@ -123,7 +123,7 @@ class Lookup(unittest.TestCase):
     def test_default_without_industry(self):
         sheet = find.build_sheet("Answer questions faster")
         self.assertTrue(sheet["business"]["isDefault"])
-        self.assertEqual(set(sheet["pictures"].values()), {"generic-business"})
+        self.assertEqual(sheet["pictures"]["hero"], "photo-people-generic-business")
 
     def test_given_industry_wins(self):
         sheet = find.build_sheet("bakery orders", "Energy & Resources")
@@ -160,7 +160,7 @@ class Apply(unittest.TestCase):
         first = self.files()
         self.assertEqual(set(first), {"hero.webp", "story.webp", "signin.webp", "agent.webp", "story.txt",
                                       apply_images.LICENCE})
-        self.assertEqual(result["pictures"]["hero"], "type-hotel")
+        self.assertEqual(result["pictures"]["hero"], "photo-hotel-room")
         apply_images.apply(self.scenario, "A hotel chain loses time with room repairs")
         self.assertEqual(first, self.files())
         apply_images.apply(self.scenario, "a bank")

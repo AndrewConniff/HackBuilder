@@ -132,7 +132,14 @@ def repository_files(draft: Path, spec: dict, manifest: dict) -> dict[str, str]:
             listed += [f"{label}/{path.relative_to(base).as_posix()}" for path in sorted(base.rglob("*")) if path.is_file()]
     states = "\n".join(f"- {part['name']}: {part['state']}" for part in manifest["parts"] if part["name"] != "repository")
     licence = draft.parent / "src" / "FbcHackApp.Web" / "wwwroot" / "images" / "scenario" / "LICENSE-fluentui-emoji.txt"
-    notice = licence.read_text(encoding="utf-8") if licence.is_file() else "No third-party artwork in this draft."
+    photos_file = TEMPLATES.parent / ".github" / "skills" / "industry-solution-library" / "data" / "photos.json"
+    if photos_file.is_file():
+        photos = json.loads(photos_file.read_text(encoding="utf-8"))
+        notice = (f"The pictures in the app are {photos['source']} (photo index {photos['version']}), approved by "
+                  f"{photos.get('approvedBy') or 'nobody yet'}. They show no real people, companies or brands. "
+                  "Confirm with CELA that AI-generated pictures may be published before the repository is uploaded.")
+    else:
+        notice = licence.read_text(encoding="utf-8") if licence.is_file() else "No third-party artwork in this draft."
     return {
         "README.md": f"# {spec['title']}\n\n{spec.get('summary', '')}\n\n"
                      "- Learners: `Challenger Instructions` and `Challenger Assets`\n"

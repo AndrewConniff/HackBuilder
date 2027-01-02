@@ -33,9 +33,9 @@ h2 { font-size: 1.15rem; margin-top: 0; }
 .section-heading { justify-content: flex-start; }
 .section-heading h2 { margin: 0; }
 /* Pictures. Each slot keeps its size and a neutral background, so a missing file never breaks the page. */
-.hero { position: relative; display: flex; align-items: center; min-height: 15rem; overflow: hidden; border-radius: .75rem;
+.hero { position: relative; display: flex; align-items: center; min-height: 20rem; overflow: hidden; border-radius: .75rem;
   background: #2b3140; color: #fff; }
-.hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right 25%; }
 .hero::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, #000000b3 0%, #00000080 40%, #00000000 68%); }
 .hero-text { position: relative; z-index: 1; max-width: 34rem; padding: 2rem; }

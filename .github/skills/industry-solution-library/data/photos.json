@@ -1,0 +1,3297 @@
+{
+ "schemaVersion": 1,
+ "version": "1.0.0",
+ "madeOn": "2027-01-01",
+ "source": "AI-generated with Microsoft 365 Copilot",
+ "approvedBy": "Andrew Conniff",
+ "sizes": {
+  "hero": [
+   1600,
+   480
+  ],
+  "card": [
+   640,
+   360
+  ]
+ },
+ "headlineSide": "left",
+ "default": "people-generic-business",
+ "defaultOthers": [
+  "office-desk",
+  "data-charts",
+  "meeting-room"
+ ],
+ "photos": {
+  "people-generic-business": {
+   "shows": "Four colleagues with laptops at a wooden table in a modern office, one standing, seen from behind",
+   "hero": "photo-people-generic-business-hero.webp",
+   "card": "photo-people-generic-business-card.webp",
+   "people": true,
+   "industries": [
+    "Any"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-financial-services": {
+   "shows": "Two customers and a financial adviser looking at a tablet at a desk in a bright bank branch, seen from behind",
+   "hero": "photo-people-financial-services-hero.webp",
+   "card": "photo-people-financial-services-card.webp",
+   "people": true,
+   "industries": [
+    "Financial Services"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-healthcare-life-sciences": {
+   "shows": "A nurse in blue scrubs and a doctor in a white coat walking along a bright hospital corridor, seen from behind",
+   "hero": "photo-people-healthcare-life-sciences-hero.webp",
+   "card": "photo-people-healthcare-life-sciences-card.webp",
+   "people": true,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-manufacturing-mobility": {
+   "shows": "A technician with a white helmet and a tablet in front of an orange robot arm in a factory, seen from behind",
+   "hero": "photo-people-manufacturing-mobility-hero.webp",
+   "card": "photo-people-manufacturing-mobility-card.webp",
+   "people": true,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-retail-consumer-goods": {
+   "shows": "A store employee with folded sweaters between racks of plain clothes, seen from behind",
+   "hero": "photo-people-retail-consumer-goods-hero.webp",
+   "card": "photo-people-retail-consumer-goods-card.webp",
+   "people": true,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-media-communications": {
+   "shows": "An operator with headphones at a mixing desk in a dark TV control room, a camera and a wall of monitors, seen from behind",
+   "hero": "photo-people-media-communications-hero.webp",
+   "card": "photo-people-media-communications-card.webp",
+   "people": true,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-energy-resources": {
+   "shows": "A field engineer in a yellow safety jacket and white helmet looking at wind turbines and solar panels at sunrise, seen from behind",
+   "hero": "photo-people-energy-resources-hero.webp",
+   "card": "photo-people-energy-resources-card.webp",
+   "people": true,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-government": {
+   "shows": "Two residents waiting at a stone service counter in a bright city hall, seen from behind",
+   "hero": "photo-people-government-hero.webp",
+   "card": "photo-people-government-card.webp",
+   "people": true,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-education": {
+   "shows": "Adult students with laptops at wooden tables in a seminar room with bookshelves, seen from behind",
+   "hero": "photo-people-education-hero.webp",
+   "card": "photo-people-education-card.webp",
+   "people": true,
+   "industries": [
+    "Education"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-professional-business-services": {
+   "shows": "Three consultants in front of a glass wall with blank colored sticky notes, seen from behind",
+   "hero": "photo-people-professional-business-services-hero.webp",
+   "card": "photo-people-professional-business-services-card.webp",
+   "people": true,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-hospitality-travel": {
+   "shows": "A hotel guest with a suitcase at the wooden reception desk of a warm hotel lobby, seen from behind",
+   "hero": "photo-people-hospitality-travel-hero.webp",
+   "card": "photo-people-hospitality-travel-card.webp",
+   "people": true,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "people-nonprofit": {
+   "shows": "Volunteers in aprons packing food into cardboard boxes at a long table, seen from behind",
+   "hero": "photo-people-nonprofit-hero.webp",
+   "card": "photo-people-nonprofit-card.webp",
+   "people": true,
+   "industries": [
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [],
+   "keywords": [
+    "people",
+    "team"
+   ]
+  },
+  "law-library": {
+   "shows": "Stack of old law books, an open book, a brass balance scale and a pile of paperwork on a dark wooden desk, bookshelves behind",
+   "hero": "photo-law-library-hero.webp",
+   "card": "photo-law-library-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [
+    "Legal"
+   ],
+   "businessTypes": [
+    "Law firm",
+    "In-house legal team",
+    "Legal and compliance team"
+   ],
+   "keywords": [
+    "court",
+    "justice",
+    "lawyer",
+    "attorney",
+    "compliance",
+    "audit"
+   ]
+  },
+  "contracts-desk": {
+   "shows": "Plain contract pages with a fountain pen, a round wooden stamp, reading glasses and leather folders on a dark desk",
+   "hero": "photo-contracts-desk-hero.webp",
+   "card": "photo-contracts-desk-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Notary",
+    "Insurance broker",
+    "Procurement team",
+    "Private equity firm"
+   ],
+   "keywords": [
+    "agreement",
+    "signature",
+    "paperwork",
+    "policy",
+    "tender"
+   ]
+  },
+  "insurance-claims": {
+   "shows": "Insurance paperwork and a folder next to a small model house, a small silver model car, a folded black umbrella and a calculator on a desk",
+   "hero": "photo-insurance-claims-hero.webp",
+   "card": "photo-insurance-claims-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services",
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [
+    "Insurance"
+   ],
+   "businessTypes": [
+    "Property insurer",
+    "Car insurer",
+    "Travel insurer",
+    "Health insurer"
+   ],
+   "keywords": [
+    "claim",
+    "damage",
+    "risk",
+    "cover",
+    "paperwork"
+   ]
+  },
+  "accounting-desk": {
+   "shows": "Desk calculator, open ledgers with soft blurred columns, a stack of receipts, coins and a pen under a desk lamp",
+   "hero": "photo-accounting-desk-hero.webp",
+   "card": "photo-accounting-desk-card.webp",
+   "people": false,
+   "industries": [
+    "Government",
+    "Professional & Business Services"
+   ],
+   "sectors": [
+    "Accounting"
+   ],
+   "businessTypes": [
+    "Accounting firm",
+    "Tax adviser",
+    "Payroll provider",
+    "Tax authority",
+    "Finance team"
+   ],
+   "keywords": [
+    "tax",
+    "money",
+    "invoice",
+    "bookkeeping",
+    "budget"
+   ]
+  },
+  "archive-records": {
+   "shows": "Long shelves with rows of plain file boxes and folders in a records archive, one open box with papers on a table in front",
+   "hero": "photo-archive-records-hero.webp",
+   "card": "photo-archive-records-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences",
+    "Government"
+   ],
+   "sectors": [
+    "National / Federal",
+    "Health Payor"
+   ],
+   "businessTypes": [
+    "Government ministry",
+    "Benefits administrator",
+    "Statistics office"
+   ],
+   "keywords": [
+    "records",
+    "documents",
+    "files",
+    "paperwork",
+    "register"
+   ]
+  },
+  "bank-vault": {
+   "shows": "Large open round steel bank vault door with polished bolts, rows of safe deposit boxes behind",
+   "hero": "photo-bank-vault-hero.webp",
+   "card": "photo-bank-vault-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services"
+   ],
+   "sectors": [
+    "Banking"
+   ],
+   "businessTypes": [
+    "Retail bank",
+    "Credit union"
+   ],
+   "keywords": [
+    "bank",
+    "safe",
+    "money",
+    "security"
+   ]
+  },
+  "trading-screens": {
+   "shows": "Trading desk with several curved monitors showing soft blurred colored line charts, a keyboard and a notebook, city lights through the window",
+   "hero": "photo-trading-screens-hero.webp",
+   "card": "photo-trading-screens-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services"
+   ],
+   "sectors": [
+    "Capital Markets"
+   ],
+   "businessTypes": [
+    "Stock broker",
+    "Asset manager"
+   ],
+   "keywords": [
+    "stocks",
+    "markets",
+    "investment",
+    "fund",
+    "charts"
+   ]
+  },
+  "payment-terminal": {
+   "shows": "Plain black card payment terminal on a wooden shop counter with a blank metal card on it and a small receipt roll",
+   "hero": "photo-payment-terminal-hero.webp",
+   "card": "photo-payment-terminal-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Payments company"
+   ],
+   "keywords": [
+    "payment",
+    "card",
+    "checkout",
+    "fintech"
+   ]
+  },
+  "savings-coins": {
+   "shows": "Glass jars with coins and small green plants growing from the coins, a calculator and a notebook on a light desk",
+   "hero": "photo-savings-coins-hero.webp",
+   "card": "photo-savings-coins-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Microfinance lender",
+    "Financial advice firm"
+   ],
+   "keywords": [
+    "savings",
+    "loan",
+    "pension",
+    "growth"
+   ]
+  },
+  "house-keys": {
+   "shows": "Small wooden model house, a ring of brass keys and plain papers on a table, a bright empty living room behind",
+   "hero": "photo-house-keys-hero.webp",
+   "card": "photo-house-keys-card.webp",
+   "people": false,
+   "industries": [
+    "Financial Services",
+    "Professional & Business Services",
+    "Hospitality & Travel",
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Mortgage lender",
+    "Real estate agency",
+    "Property manager",
+    "Housing charity",
+    "Vacation rental company"
+   ],
+   "keywords": [
+    "mortgage",
+    "home",
+    "rent",
+    "property",
+    "apartment"
+   ]
+  },
+  "medical-equipment": {
+   "shows": "Stethoscope, blood pressure monitor, clipboard with a blank form and a digital thermometer on a clean white medical desk",
+   "hero": "photo-medical-equipment-hero.webp",
+   "card": "photo-medical-equipment-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Doctor's office",
+    "Home care service"
+   ],
+   "keywords": [
+    "doctor",
+    "clinic",
+    "patient",
+    "checkup",
+    "nurse"
+   ]
+  },
+  "hospital-room": {
+   "shows": "Empty hospital bed with a patient monitor showing soft blurred curves, an infusion stand and medical devices in a clean room",
+   "hero": "photo-hospital-room-hero.webp",
+   "card": "photo-hospital-room-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [
+    "Health Provider"
+   ],
+   "businessTypes": [
+    "Hospital",
+    "Nursing home"
+   ],
+   "keywords": [
+    "ward",
+    "patient",
+    "nurse",
+    "care"
+   ]
+  },
+  "medical-scanner": {
+   "shows": "White medical CT scanner with its round opening and an empty patient table in a clean bright room",
+   "hero": "photo-medical-scanner-hero.webp",
+   "card": "photo-medical-scanner-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Medical device maker"
+   ],
+   "keywords": [
+    "radiology",
+    "imaging",
+    "x-ray",
+    "diagnosis"
+   ]
+  },
+  "science-lab": {
+   "shows": "White laboratory microscope, a rack of test tubes with blue liquid, a glass flask and a pipette on a steel lab bench",
+   "hero": "photo-science-lab-hero.webp",
+   "card": "photo-science-lab-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences",
+    "Education"
+   ],
+   "sectors": [
+    "Research",
+    "Pharma & Life Sciences"
+   ],
+   "businessTypes": [
+    "Medical laboratory",
+    "Research institute",
+    "Biotech company",
+    "Clinical research organization",
+    "Research and development team"
+   ],
+   "keywords": [
+    "science",
+    "research",
+    "experiment",
+    "laboratory",
+    "chemistry",
+    "biology"
+   ]
+  },
+  "medicine-production": {
+   "shows": "Pill blister packs and amber glass bottles without labels moving on a clean steel production line in a pharmaceutical plant",
+   "hero": "photo-medicine-production-hero.webp",
+   "card": "photo-medicine-production-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Drug maker"
+   ],
+   "keywords": [
+    "pills",
+    "drug",
+    "pharma",
+    "tablets",
+    "batch"
+   ]
+  },
+  "pharmacy-counter": {
+   "shows": "Amber medicine bottles without labels, a white mortar and pestle and blister packs on a pharmacy counter, shelves of plain boxes behind",
+   "hero": "photo-pharmacy-counter-hero.webp",
+   "card": "photo-pharmacy-counter-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences",
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Pharmacy",
+    "Medical supplies distributor"
+   ],
+   "keywords": [
+    "medicine",
+    "prescription",
+    "drugstore"
+   ]
+  },
+  "dental-chair": {
+   "shows": "Modern dental chair with lamp and instrument tray in a clean bright dental room",
+   "hero": "photo-dental-chair-hero.webp",
+   "card": "photo-dental-chair-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Dental practice"
+   ],
+   "keywords": [
+    "dentist",
+    "teeth"
+   ]
+  },
+  "eye-exam": {
+   "shows": "Eye examination device and a row of eyeglass frames on a white counter in an optician's room",
+   "hero": "photo-eye-exam-hero.webp",
+   "card": "photo-eye-exam-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Eye clinic"
+   ],
+   "keywords": [
+    "optician",
+    "glasses",
+    "vision"
+   ]
+  },
+  "therapy-room": {
+   "shows": "Physiotherapy room with a treatment table, exercise balls, resistance bands and small weights",
+   "hero": "photo-therapy-room-hero.webp",
+   "card": "photo-therapy-room-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Physiotherapy practice"
+   ],
+   "keywords": [
+    "rehabilitation",
+    "exercise",
+    "massage"
+   ]
+  },
+  "quiet-consulting-room": {
+   "shows": "Two comfortable empty armchairs, a small table with a notebook and a glass of water, a plant and soft light in a calm room",
+   "hero": "photo-quiet-consulting-room-hero.webp",
+   "card": "photo-quiet-consulting-room-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences",
+    "Government",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Mental health service",
+    "HR team",
+    "Recruitment agency",
+    "Social services office",
+    "Employment agency (public)"
+   ],
+   "keywords": [
+    "interview",
+    "counseling",
+    "advice",
+    "conversation",
+    "people"
+   ]
+  },
+  "pet-care": {
+   "shows": "Calm brown dog on a steel examination table next to a stethoscope, a pet carrier and a water bowl in a veterinary room",
+   "hero": "photo-pet-care-hero.webp",
+   "card": "photo-pet-care-card.webp",
+   "people": false,
+   "industries": [
+    "Healthcare / Life Sciences",
+    "Retail & Consumer Goods",
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Veterinary clinic",
+    "Animal shelter",
+    "Pet store"
+   ],
+   "keywords": [
+    "animal",
+    "dog",
+    "cat",
+    "vet"
+   ]
+  },
+  "emergency-vehicles": {
+   "shows": "Plain white ambulance without lettering with open back doors showing a stretcher and medical equipment in an ambulance bay",
+   "hero": "photo-emergency-vehicles-hero.webp",
+   "card": "photo-emergency-vehicles-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Ambulance service"
+   ],
+   "keywords": [
+    "ambulance",
+    "rescue",
+    "paramedic",
+    "emergency"
+   ]
+  },
+  "fire-station": {
+   "shows": "Red fire engine without lettering in a fire station, with rolled hoses, helmets and protective jackets hanging on a wall",
+   "hero": "photo-fire-station-hero.webp",
+   "card": "photo-fire-station-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Fire department"
+   ],
+   "keywords": [
+    "firefighter",
+    "rescue",
+    "emergency"
+   ]
+  },
+  "control-room": {
+   "shows": "Emergency control room with curved desks, radios, phones and a large wall of screens with blurred blue shapes",
+   "hero": "photo-control-room-hero.webp",
+   "card": "photo-control-room-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [
+    "Public Safety"
+   ],
+   "businessTypes": [
+    "Emergency operations center",
+    "Police department"
+   ],
+   "keywords": [
+    "dispatch",
+    "incident",
+    "alarm",
+    "monitoring",
+    "police"
+   ]
+  },
+  "server-room": {
+   "shows": "Rows of black server racks with small blue and green lights and tidy network cables in a data center",
+   "hero": "photo-server-room-hero.webp",
+   "card": "photo-server-room-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications",
+    "Professional & Business Services"
+   ],
+   "sectors": [
+    "IT Services"
+   ],
+   "businessTypes": [
+    "Data center operator",
+    "IT service provider",
+    "Internet provider",
+    "IT team"
+   ],
+   "keywords": [
+    "data",
+    "center",
+    "computers",
+    "servers",
+    "cloud",
+    "network",
+    "hosting"
+   ]
+  },
+  "software-desk": {
+   "shows": "Developer desk with two large monitors showing soft blurred colored lines of code, a mechanical keyboard, headphones and a coffee mug",
+   "hero": "photo-software-desk-hero.webp",
+   "card": "photo-software-desk-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Software company",
+    "Web design agency"
+   ],
+   "keywords": [
+    "coding",
+    "developer",
+    "app",
+    "programming",
+    "startup"
+   ]
+  },
+  "cybersecurity": {
+   "shows": "Network switch with glowing ports and tidy blue cables, a heavy steel padlock lying in front of it",
+   "hero": "photo-cybersecurity-hero.webp",
+   "card": "photo-cybersecurity-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Cybersecurity company"
+   ],
+   "keywords": [
+    "security",
+    "hacker",
+    "protection",
+    "network",
+    "threat"
+   ]
+  },
+  "security-cameras": {
+   "shows": "Two security cameras on a wall and a door keypad in a modern building entrance at night",
+   "hero": "photo-security-cameras-hero.webp",
+   "card": "photo-security-cameras-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Security company"
+   ],
+   "keywords": [
+    "guard",
+    "alarm",
+    "surveillance",
+    "access"
+   ]
+  },
+  "telecom-tower": {
+   "shows": "Tall telecommunications tower with antennas and dishes on a hill at dusk, a small equipment cabinet beside it",
+   "hero": "photo-telecom-tower-hero.webp",
+   "card": "photo-telecom-tower-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [
+    "Telecommunications"
+   ],
+   "businessTypes": [
+    "Mobile network operator"
+   ],
+   "keywords": [
+    "phone",
+    "signal",
+    "5g",
+    "antenna",
+    "network"
+   ]
+  },
+  "call-center-desk": {
+   "shows": "Headset with microphone resting on a keyboard next to a monitor with soft blurred shapes, a row of empty call center desks behind",
+   "hero": "photo-call-center-desk-hero.webp",
+   "card": "photo-call-center-desk-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Call center operator",
+    "Customer service team"
+   ],
+   "keywords": [
+    "support",
+    "phone",
+    "service",
+    "contact",
+    "center",
+    "help",
+    "desk"
+   ]
+  },
+  "tv-studio": {
+   "shows": "Two professional studio television cameras on pedestals in a dark TV studio with stage lights and glowing monitors",
+   "hero": "photo-tv-studio-hero.webp",
+   "card": "photo-tv-studio-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [
+    "Media & Entertainment"
+   ],
+   "businessTypes": [
+    "TV broadcaster"
+   ],
+   "keywords": [
+    "broadcast",
+    "camera",
+    "news",
+    "video",
+    "media"
+   ]
+  },
+  "film-set": {
+   "shows": "Cinema camera on a tripod, a blank clapperboard, a director's chair and film lights on a film set",
+   "hero": "photo-film-set-hero.webp",
+   "card": "photo-film-set-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Film studio"
+   ],
+   "keywords": [
+    "movie",
+    "cinema",
+    "production",
+    "video"
+   ]
+  },
+  "photo-studio": {
+   "shows": "Photo camera on a tripod, two softbox lights and a gray paper backdrop in a photo studio",
+   "hero": "photo-photo-studio-hero.webp",
+   "card": "photo-photo-studio-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Photo studio"
+   ],
+   "keywords": [
+    "photographer",
+    "portrait",
+    "camera"
+   ]
+  },
+  "radio-studio": {
+   "shows": "Large studio microphone on a boom arm, an audio mixing desk with lit buttons and headphones in a radio studio",
+   "hero": "photo-radio-studio-hero.webp",
+   "card": "photo-radio-studio-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Radio station",
+    "Music label"
+   ],
+   "keywords": [
+    "podcast",
+    "music",
+    "audio",
+    "recording",
+    "sound"
+   ]
+  },
+  "printing-press": {
+   "shows": "Large newspaper printing press with paper running over steel rollers, stacks of folded paper with soft blurred print in front",
+   "hero": "photo-printing-press-hero.webp",
+   "card": "photo-printing-press-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Newspaper",
+    "Book publisher"
+   ],
+   "keywords": [
+    "publishing",
+    "print",
+    "journalism",
+    "press"
+   ]
+  },
+  "concert-stage": {
+   "shows": "Empty concert stage with an electric guitar on a stand, a drum kit, loudspeakers and colored spotlights",
+   "hero": "photo-concert-stage-hero.webp",
+   "card": "photo-concert-stage-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Concert venue",
+    "Event planner"
+   ],
+   "keywords": [
+    "music",
+    "event",
+    "festival",
+    "show",
+    "tickets"
+   ]
+  },
+  "museum-gallery": {
+   "shows": "Quiet museum gallery with a marble bust on a pedestal, framed abstract paintings and spotlights",
+   "hero": "photo-museum-gallery-hero.webp",
+   "card": "photo-museum-gallery-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Museum"
+   ],
+   "keywords": [
+    "art",
+    "exhibition",
+    "culture",
+    "gallery"
+   ]
+  },
+  "stadium": {
+   "shows": "Empty football stadium at evening with a ball on the green grass and floodlights on",
+   "hero": "photo-stadium-hero.webp",
+   "card": "photo-stadium-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Sports club"
+   ],
+   "keywords": [
+    "soccer",
+    "football",
+    "match",
+    "league"
+   ]
+  },
+  "design-desk": {
+   "shows": "Color swatches, pencils, a drawing tablet, a camera lens and plain paper sketches on a designer's desk",
+   "hero": "photo-design-desk-hero.webp",
+   "card": "photo-design-desk-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Advertising agency",
+    "Marketing team"
+   ],
+   "keywords": [
+    "creative",
+    "brand",
+    "campaign",
+    "graphic"
+   ]
+  },
+  "theme-park": {
+   "shows": "Ferris wheel and a roller coaster with warm lights at dusk, an empty ticket booth without lettering in front",
+   "hero": "photo-theme-park-hero.webp",
+   "card": "photo-theme-park-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Theme park"
+   ],
+   "keywords": [
+    "amusement",
+    "fun",
+    "visitors",
+    "rides"
+   ]
+  },
+  "gaming-setup": {
+   "shows": "Game controllers, a backlit keyboard, a headset and a large curved monitor with soft blurred colors in a dark room",
+   "hero": "photo-gaming-setup-hero.webp",
+   "card": "photo-gaming-setup-card.webp",
+   "people": false,
+   "industries": [
+    "Media & Communications"
+   ],
+   "sectors": [
+    "Gaming"
+   ],
+   "businessTypes": [
+    "Game studio",
+    "Esports organizer"
+   ],
+   "keywords": [
+    "games",
+    "player",
+    "esports",
+    "console"
+   ]
+  },
+  "robot-factory": {
+   "shows": "Two orange industrial robot arms at a production line with metal parts in a clean modern factory hall",
+   "hero": "photo-robot-factory-hero.webp",
+   "card": "photo-robot-factory-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [
+    "Discrete Manufacturing"
+   ],
+   "businessTypes": [
+    "Machine builder"
+   ],
+   "keywords": [
+    "factory",
+    "automation",
+    "assembly",
+    "machine",
+    "production"
+   ]
+  },
+  "metal-workshop": {
+   "shows": "Milling machine cutting a steel part, finished metal gears and precision tools on a workbench",
+   "hero": "photo-metal-workshop-hero.webp",
+   "card": "photo-metal-workshop-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility",
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Metal workshop",
+    "Tool maker",
+    "Spare parts distributor"
+   ],
+   "keywords": [
+    "cnc",
+    "machining",
+    "parts",
+    "steel"
+   ]
+  },
+  "electronics-production": {
+   "shows": "Green circuit boards on an assembly line under a precise soldering robot, trays of small electronic parts beside it",
+   "hero": "photo-electronics-production-hero.webp",
+   "card": "photo-electronics-production-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Electronics maker"
+   ],
+   "keywords": [
+    "chips",
+    "semiconductor",
+    "circuit",
+    "hardware"
+   ]
+  },
+  "wood-workshop": {
+   "shows": "Half-finished wooden chair, hand planes, chisels and wood shavings on a workbench in a furniture workshop",
+   "hero": "photo-wood-workshop-hero.webp",
+   "card": "photo-wood-workshop-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Furniture maker"
+   ],
+   "keywords": [
+    "carpenter",
+    "wood",
+    "furniture",
+    "craft"
+   ]
+  },
+  "furniture-showroom": {
+   "shows": "Modern sofa, a wooden coffee table, a floor lamp and shelves in a furniture showroom",
+   "hero": "photo-furniture-showroom-hero.webp",
+   "card": "photo-furniture-showroom-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Furniture store"
+   ],
+   "keywords": [
+    "interior",
+    "home",
+    "decoration"
+   ]
+  },
+  "printing-3d": {
+   "shows": "Large 3D printer building a white honeycomb part, finished printed parts on a table beside it",
+   "hero": "photo-printing-3d-hero.webp",
+   "card": "photo-printing-3d-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "3D printing service"
+   ],
+   "keywords": [
+    "additive",
+    "prototype"
+   ]
+  },
+  "shipyard": {
+   "shows": "Large ship hull in a dry dock with scaffolding and a tall crane at a shipyard",
+   "hero": "photo-shipyard-hero.webp",
+   "card": "photo-shipyard-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Shipyard"
+   ],
+   "keywords": [
+    "ship",
+    "vessel",
+    "dock",
+    "welding"
+   ]
+  },
+  "bottling-line": {
+   "shows": "Plain glass bottles without labels moving along a steel bottling line in a clean food plant",
+   "hero": "photo-bottling-line-hero.webp",
+   "card": "photo-bottling-line-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [
+    "Process Manufacturing"
+   ],
+   "businessTypes": [
+    "Beverage company",
+    "Food producer",
+    "Dairy"
+   ],
+   "keywords": [
+    "food",
+    "production",
+    "filling",
+    "packaging",
+    "drink"
+   ]
+  },
+  "brewery": {
+   "shows": "Shiny copper and steel brewing tanks with pipes in a brewery, a glass of beer on a wooden barrel in front",
+   "hero": "photo-brewery-hero.webp",
+   "card": "photo-brewery-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Brewery"
+   ],
+   "keywords": [
+    "beer",
+    "tanks"
+   ]
+  },
+  "wine-cellar": {
+   "shows": "Oak wine barrels in a stone cellar, a glass of red wine and a bottle without a label on one barrel",
+   "hero": "photo-wine-cellar-hero.webp",
+   "card": "photo-wine-cellar-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Winery"
+   ],
+   "keywords": [
+    "wine",
+    "vineyard",
+    "barrels"
+   ]
+  },
+  "steel-mill": {
+   "shows": "Glowing orange molten steel pouring in a steel mill, sparks and heavy machinery",
+   "hero": "photo-steel-mill-hero.webp",
+   "card": "photo-steel-mill-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Steel mill"
+   ],
+   "keywords": [
+    "foundry",
+    "metal",
+    "furnace",
+    "heavy",
+    "industry"
+   ]
+  },
+  "paper-rolls": {
+   "shows": "Huge white paper rolls in a paper mill next to a long paper machine",
+   "hero": "photo-paper-rolls-hero.webp",
+   "card": "photo-paper-rolls-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Paper mill"
+   ],
+   "keywords": [
+    "paper",
+    "pulp"
+   ]
+  },
+  "textile-machines": {
+   "shows": "Colorful thread spools on an industrial weaving machine, folded fabric rolls beside it",
+   "hero": "photo-textile-machines-hero.webp",
+   "card": "photo-textile-machines-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Textile mill"
+   ],
+   "keywords": [
+    "fabric",
+    "clothing",
+    "yarn"
+   ]
+  },
+  "car-assembly": {
+   "shows": "Unpainted car bodies on an assembly line with robot arms in a bright car factory",
+   "hero": "photo-car-assembly-hero.webp",
+   "card": "photo-car-assembly-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [
+    "Automotive"
+   ],
+   "businessTypes": [
+    "Car maker"
+   ],
+   "keywords": [
+    "automotive",
+    "vehicle",
+    "production",
+    "factory"
+   ]
+  },
+  "auto-repair": {
+   "shows": "Car raised on a lift in a repair shop, a red tool cabinet, wrenches and tires in front",
+   "hero": "photo-auto-repair-hero.webp",
+   "card": "photo-auto-repair-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Auto repair shop",
+    "Auto parts supplier"
+   ],
+   "keywords": [
+    "mechanic",
+    "garage",
+    "repair",
+    "workshop"
+   ]
+  },
+  "car-showroom": {
+   "shows": "Plain silver car without a badge in a modern glass car showroom with polished floor",
+   "hero": "photo-car-showroom-hero.webp",
+   "card": "photo-car-showroom-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility",
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Car dealership",
+    "Car rental company"
+   ],
+   "keywords": [
+    "dealer",
+    "vehicle",
+    "sales",
+    "rental"
+   ]
+  },
+  "motorcycle": {
+   "shows": "Plain black motorcycle without a badge in a workshop, a helmet and gloves on a stool beside it",
+   "hero": "photo-motorcycle-hero.webp",
+   "card": "photo-motorcycle-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Motorcycle dealer"
+   ],
+   "keywords": [
+    "motorbike",
+    "bike"
+   ]
+  },
+  "ev-charging": {
+   "shows": "Electric car without a badge plugged into a charging station at dusk, green light on the charger",
+   "hero": "photo-ev-charging-hero.webp",
+   "card": "photo-ev-charging-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Electric vehicle charging operator"
+   ],
+   "keywords": [
+    "electric",
+    "car",
+    "charger",
+    "battery"
+   ]
+  },
+  "aircraft-hangar": {
+   "shows": "White passenger airplane without lettering in a maintenance hangar with work platforms and an open engine",
+   "hero": "photo-aircraft-hangar-hero.webp",
+   "card": "photo-aircraft-hangar-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [
+    "Aerospace"
+   ],
+   "businessTypes": [
+    "Aircraft maintenance company"
+   ],
+   "keywords": [
+    "plane",
+    "engine",
+    "aviation",
+    "maintenance"
+   ]
+  },
+  "satellite": {
+   "shows": "Satellite with gold foil and folded solar panels in a clean assembly room",
+   "hero": "photo-satellite-hero.webp",
+   "card": "photo-satellite-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Space company"
+   ],
+   "keywords": [
+    "space",
+    "orbit",
+    "rocket"
+   ]
+  },
+  "drone": {
+   "shows": "Gray camera drone hovering over green fields, a remote control on a case in front",
+   "hero": "photo-drone-hero.webp",
+   "card": "photo-drone-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Drone operator"
+   ],
+   "keywords": [
+    "uav",
+    "aerial",
+    "inspection"
+   ]
+  },
+  "supermarket": {
+   "shows": "Fresh fruit and vegetables in wooden crates in a supermarket aisle, a small empty shopping cart beside them",
+   "hero": "photo-supermarket-hero.webp",
+   "card": "photo-supermarket-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Supermarket",
+    "Convenience store",
+    "Food bank"
+   ],
+   "keywords": [
+    "grocery",
+    "food",
+    "store",
+    "shopping"
+   ]
+  },
+  "clothing-store": {
+   "shows": "Rows of plain clothes on racks, folded sweaters on a wooden table and a full-length mirror in a clothing store",
+   "hero": "photo-clothing-store-hero.webp",
+   "card": "photo-clothing-store-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [
+    "Retail"
+   ],
+   "businessTypes": [
+    "Clothing store",
+    "Department store",
+    "Fashion brand"
+   ],
+   "keywords": [
+    "fashion",
+    "shop",
+    "apparel"
+   ]
+  },
+  "online-shop": {
+   "shows": "Plain brown parcels, a roll of tape, a handheld scanner and a laptop on a packing table, shelves of boxes behind",
+   "hero": "photo-online-shop-hero.webp",
+   "card": "photo-online-shop-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Online shop",
+    "Courier service"
+   ],
+   "keywords": [
+    "ecommerce",
+    "delivery",
+    "package",
+    "shipping",
+    "order"
+   ]
+  },
+  "electronics-store": {
+   "shows": "Plain headphones, cameras, a laptop and speakers on a bright display table in an electronics store",
+   "hero": "photo-electronics-store-hero.webp",
+   "card": "photo-electronics-store-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Electronics store"
+   ],
+   "keywords": [
+    "gadgets",
+    "devices",
+    "computer",
+    "shop"
+   ]
+  },
+  "trade-tools": {
+   "shows": "Open toolbox with wrenches, pliers, copper pipes, electrical cable and a voltage tester on a workbench",
+   "hero": "photo-trade-tools-hero.webp",
+   "card": "photo-trade-tools-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Hardware store",
+    "Electrician",
+    "Plumber",
+    "Facilities team"
+   ],
+   "keywords": [
+    "tools",
+    "repair",
+    "maintenance",
+    "craftsman",
+    "handyman"
+   ]
+  },
+  "paint-tools": {
+   "shows": "Open paint cans with fresh colors, brushes, rollers and a ladder in a half-painted room",
+   "hero": "photo-paint-tools-hero.webp",
+   "card": "photo-paint-tools-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Painter and decorator"
+   ],
+   "keywords": [
+    "paint",
+    "wall",
+    "renovation"
+   ]
+  },
+  "bookshelves": {
+   "shows": "Tall wooden bookshelves full of books with a rolling ladder, a reading table with an open book and a lamp",
+   "hero": "photo-bookshelves-hero.webp",
+   "card": "photo-bookshelves-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Bookstore",
+    "Public library"
+   ],
+   "keywords": [
+    "library",
+    "books",
+    "reading"
+   ]
+  },
+  "jewelry": {
+   "shows": "Diamond ring, a gold necklace and a wristwatch without lettering on dark velvet in a jewelry display",
+   "hero": "photo-jewelry-hero.webp",
+   "card": "photo-jewelry-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Jewelry store"
+   ],
+   "keywords": [
+    "gold",
+    "ring",
+    "watch",
+    "luxury"
+   ]
+  },
+  "toys": {
+   "shows": "Wooden building blocks, a teddy bear, a toy train and a stacking ring on a light playroom floor",
+   "hero": "photo-toys-hero.webp",
+   "card": "photo-toys-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Education"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Toy store",
+    "Toy brand",
+    "Child care center"
+   ],
+   "keywords": [
+    "children",
+    "kids",
+    "play",
+    "kindergarten"
+   ]
+  },
+  "sports-gear": {
+   "shows": "Running shoes, a basketball, a tennis racket and a water bottle without lettering on a wooden bench in a sports store",
+   "hero": "photo-sports-gear-hero.webp",
+   "card": "photo-sports-gear-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Sporting goods store",
+    "Sports brand"
+   ],
+   "keywords": [
+    "sport",
+    "fitness",
+    "shoes"
+   ]
+  },
+  "flowers": {
+   "shows": "Fresh bouquets in metal buckets, scissors and ribbon on a wooden table in a flower shop",
+   "hero": "photo-flowers-hero.webp",
+   "card": "photo-flowers-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Flower shop"
+   ],
+   "keywords": [
+    "florist",
+    "plants",
+    "bouquet"
+   ]
+  },
+  "gifts": {
+   "shows": "Wrapped gift boxes with ribbons, candles and small ceramic cups on a wooden shop table",
+   "hero": "photo-gifts-hero.webp",
+   "card": "photo-gifts-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Gift shop",
+    "Small business"
+   ],
+   "keywords": [
+    "present",
+    "souvenir",
+    "shop"
+   ]
+  },
+  "restaurant-kitchen": {
+   "shows": "Steel restaurant kitchen with copper pans, a cutting board with fresh herbs and two finished plates at the pass",
+   "hero": "photo-restaurant-kitchen-hero.webp",
+   "card": "photo-restaurant-kitchen-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Restaurant",
+    "Catering company"
+   ],
+   "keywords": [
+    "food",
+    "chef",
+    "cooking",
+    "menu",
+    "dining"
+   ]
+  },
+  "fast-food": {
+   "shows": "Fresh burger and fries on a tray next to plain paper delivery bags on a counter, a grill behind",
+   "hero": "photo-fast-food-hero.webp",
+   "card": "photo-fast-food-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Fast food chain",
+    "Food delivery service"
+   ],
+   "keywords": [
+    "burger",
+    "takeaway",
+    "delivery",
+    "meal"
+   ]
+  },
+  "coffee-bar": {
+   "shows": "Shiny espresso machine, a coffee grinder and two cups of coffee with foam on a wooden cafe counter",
+   "hero": "photo-coffee-bar-hero.webp",
+   "card": "photo-coffee-bar-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Cafe"
+   ],
+   "keywords": [
+    "coffee",
+    "barista",
+    "espresso"
+   ]
+  },
+  "bakery": {
+   "shows": "Fresh loaves of bread, croissants and a flour-dusted board on a wooden bakery counter",
+   "hero": "photo-bakery-hero.webp",
+   "card": "photo-bakery-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Bakery"
+   ],
+   "keywords": [
+    "bread",
+    "pastry",
+    "cake"
+   ]
+  },
+  "cosmetics": {
+   "shows": "Cosmetic jars, lipstick and glass droppers without labels on a marble surface",
+   "hero": "photo-cosmetics-hero.webp",
+   "card": "photo-cosmetics-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [
+    "Consumer Goods"
+   ],
+   "businessTypes": [
+    "Cosmetics brand"
+   ],
+   "keywords": [
+    "beauty",
+    "makeup",
+    "skincare"
+   ]
+  },
+  "cleaning-supplies": {
+   "shows": "Cleaning cart with spray bottles without labels, folded cloths, a mop and a bucket on a shiny office floor",
+   "hero": "photo-cleaning-supplies-hero.webp",
+   "card": "photo-cleaning-supplies-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Household products brand",
+    "Cleaning company"
+   ],
+   "keywords": [
+    "cleaning",
+    "hygiene",
+    "household"
+   ]
+  },
+  "snacks": {
+   "shows": "Bowls of potato chips, pretzels, nuts and chocolate pieces next to plain foil bags on a table",
+   "hero": "photo-snacks-hero.webp",
+   "card": "photo-snacks-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Packaged snacks brand"
+   ],
+   "keywords": [
+    "snack",
+    "chips",
+    "candy"
+   ]
+  },
+  "warehouse": {
+   "shows": "High warehouse shelves with pallets and plain boxes, a yellow forklift in the aisle",
+   "hero": "photo-warehouse-hero.webp",
+   "card": "photo-warehouse-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods"
+   ],
+   "sectors": [
+    "Distribution"
+   ],
+   "businessTypes": [
+    "Wholesaler",
+    "Warehouse operator"
+   ],
+   "keywords": [
+    "logistics",
+    "storage",
+    "pallets",
+    "stock",
+    "inventory"
+   ]
+  },
+  "power-grid": {
+   "shows": "Electrical substation with transformers and insulators, high-voltage towers behind it at sunset",
+   "hero": "photo-power-grid-hero.webp",
+   "card": "photo-power-grid-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [
+    "Power & Utilities"
+   ],
+   "businessTypes": [
+    "Electric utility"
+   ],
+   "keywords": [
+    "electricity",
+    "power",
+    "grid",
+    "energy"
+   ]
+  },
+  "water-plant": {
+   "shows": "Round clarifier tanks and large blue pipes with valves at a water treatment plant",
+   "hero": "photo-water-plant-hero.webp",
+   "card": "photo-water-plant-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Water utility"
+   ],
+   "keywords": [
+    "water",
+    "pipes",
+    "treatment",
+    "sewage"
+   ]
+  },
+  "solar-panels": {
+   "shows": "Solar panels on a house roof with installation tools and a coil of cable, blue sky",
+   "hero": "photo-solar-panels-hero.webp",
+   "card": "photo-solar-panels-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Solar installer"
+   ],
+   "keywords": [
+    "solar",
+    "renewable",
+    "roof",
+    "energy"
+   ]
+  },
+  "wind-turbines": {
+   "shows": "White wind turbines on green hills in early morning light, a service van without lettering on a gravel road",
+   "hero": "photo-wind-turbines-hero.webp",
+   "card": "photo-wind-turbines-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Wind farm operator"
+   ],
+   "keywords": [
+    "wind",
+    "renewable",
+    "energy"
+   ]
+  },
+  "recycling-plant": {
+   "shows": "Bales of pressed plastic and paper next to a sorting conveyor in a recycling plant",
+   "hero": "photo-recycling-plant-hero.webp",
+   "card": "photo-recycling-plant-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Waste management company"
+   ],
+   "keywords": [
+    "waste",
+    "recycling",
+    "garbage",
+    "trash"
+   ]
+  },
+  "oil-field": {
+   "shows": "Oil pump jack and steel storage tanks on a dry field at sunset",
+   "hero": "photo-oil-field-hero.webp",
+   "card": "photo-oil-field-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [
+    "Oil & Gas"
+   ],
+   "businessTypes": [
+    "Oil and gas producer"
+   ],
+   "keywords": [
+    "oil",
+    "gas",
+    "drilling",
+    "well"
+   ]
+  },
+  "pipelines": {
+   "shows": "Large steel pipelines with valves and pressure gauges at a fuel terminal, round storage tanks behind",
+   "hero": "photo-pipelines-hero.webp",
+   "card": "photo-pipelines-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Pipeline operator",
+    "Fuel distributor"
+   ],
+   "keywords": [
+    "fuel",
+    "pipeline",
+    "gas",
+    "tank"
+   ]
+  },
+  "mining": {
+   "shows": "Huge yellow mining truck loaded with rock in an open pit mine",
+   "hero": "photo-mining-hero.webp",
+   "card": "photo-mining-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [
+    "Mining"
+   ],
+   "businessTypes": [
+    "Mine operator"
+   ],
+   "keywords": [
+    "mine",
+    "quarry",
+    "rock",
+    "excavation"
+   ]
+  },
+  "chemical-plant": {
+   "shows": "Chemical plant with silver pipes, columns and tanks lit at dusk",
+   "hero": "photo-chemical-plant-hero.webp",
+   "card": "photo-chemical-plant-card.webp",
+   "people": false,
+   "industries": [
+    "Energy & Resources"
+   ],
+   "sectors": [
+    "Chemicals"
+   ],
+   "businessTypes": [
+    "Chemical producer",
+    "Plastics maker"
+   ],
+   "keywords": [
+    "chemistry",
+    "refinery",
+    "process",
+    "plastics"
+   ]
+  },
+  "farm-field": {
+   "shows": "Plain dark red tractor in a field at golden hour, rows of young green crops in front",
+   "hero": "photo-farm-field-hero.webp",
+   "card": "photo-farm-field-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility",
+    "Energy & Resources"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Farm",
+    "Seed and crop protection company"
+   ],
+   "keywords": [
+    "agriculture",
+    "crop",
+    "harvest",
+    "grain",
+    "farmer"
+   ]
+  },
+  "livestock": {
+   "shows": "Black and white cows eating hay in a clean modern barn, milk cans in front",
+   "hero": "photo-livestock-hero.webp",
+   "card": "photo-livestock-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Livestock farm"
+   ],
+   "keywords": [
+    "cow",
+    "cattle",
+    "milk",
+    "animals"
+   ]
+  },
+  "forestry": {
+   "shows": "Stacked tree logs with visible rings at the edge of a pine forest, a forestry machine behind",
+   "hero": "photo-forestry-hero.webp",
+   "card": "photo-forestry-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Forestry company"
+   ],
+   "keywords": [
+    "timber",
+    "wood",
+    "forest",
+    "sawmill"
+   ]
+  },
+  "fishing-boat": {
+   "shows": "Small fishing boat with nets and crates in a harbor at sunrise",
+   "hero": "photo-fishing-boat-hero.webp",
+   "card": "photo-fishing-boat-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Fishery"
+   ],
+   "keywords": [
+    "fish",
+    "sea",
+    "seafood"
+   ]
+  },
+  "city-hall": {
+   "shows": "City hall with stone columns and wide steps at dusk, modern city buildings behind",
+   "hero": "photo-city-hall-hero.webp",
+   "card": "photo-city-hall-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [
+    "State & Local"
+   ],
+   "businessTypes": [
+    "City government"
+   ],
+   "keywords": [
+    "city",
+    "government",
+    "municipality",
+    "mayor",
+    "public"
+   ]
+  },
+  "passport-gates": {
+   "shows": "Modern automatic passport control gates with green lights in an airport hall, a plain suitcase beside one gate",
+   "hero": "photo-passport-gates-hero.webp",
+   "card": "photo-passport-gates-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Border and customs agency"
+   ],
+   "keywords": [
+    "border",
+    "customs",
+    "passport",
+    "visa",
+    "immigration"
+   ]
+  },
+  "public-bus": {
+   "shows": "Plain modern city bus without lettering at a bus stop in a city street in the evening",
+   "hero": "photo-public-bus-hero.webp",
+   "card": "photo-public-bus-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Public transit agency"
+   ],
+   "keywords": [
+    "bus",
+    "transit",
+    "transport",
+    "commuters"
+   ]
+  },
+  "city-park": {
+   "shows": "City park with a wooden bench, a path, old trees and flower beds in morning light",
+   "hero": "photo-city-park-hero.webp",
+   "card": "photo-city-park-card.webp",
+   "people": false,
+   "industries": [
+    "Government",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Parks and recreation department",
+    "Landscaping company"
+   ],
+   "keywords": [
+    "park",
+    "garden",
+    "green",
+    "trees"
+   ]
+  },
+  "road-works": {
+   "shows": "Road construction with an orange roller on fresh asphalt, traffic cones and barriers",
+   "hero": "photo-road-works-hero.webp",
+   "card": "photo-road-works-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Road authority"
+   ],
+   "keywords": [
+    "road",
+    "highway",
+    "traffic",
+    "asphalt"
+   ]
+  },
+  "radar-station": {
+   "shows": "Large white radar dome and satellite dishes on a mountain at dusk",
+   "hero": "photo-radar-station-hero.webp",
+   "card": "photo-radar-station-card.webp",
+   "people": false,
+   "industries": [
+    "Government"
+   ],
+   "sectors": [
+    "Defense & Intelligence"
+   ],
+   "businessTypes": [
+    "Defense organization"
+   ],
+   "keywords": [
+    "defense",
+    "military",
+    "radar",
+    "security"
+   ]
+  },
+  "classroom": {
+   "shows": "Empty classroom with wooden desks, a colorful abacus, colored pencils, a red apple and a stack of plain books, a blackboard behind",
+   "hero": "photo-classroom-hero.webp",
+   "card": "photo-classroom-card.webp",
+   "people": false,
+   "industries": [
+    "Education"
+   ],
+   "sectors": [
+    "K-12"
+   ],
+   "businessTypes": [
+    "Primary school",
+    "High school",
+    "School district"
+   ],
+   "keywords": [
+    "school",
+    "teacher",
+    "pupils",
+    "lesson"
+   ]
+  },
+  "lecture-hall": {
+   "shows": "Empty university lecture hall with curved rows of wooden seats, a graduation cap and books on the front table",
+   "hero": "photo-lecture-hall-hero.webp",
+   "card": "photo-lecture-hall-card.webp",
+   "people": false,
+   "industries": [
+    "Education"
+   ],
+   "sectors": [
+    "Higher Education"
+   ],
+   "businessTypes": [
+    "University"
+   ],
+   "keywords": [
+    "university",
+    "college",
+    "campus",
+    "students",
+    "degree"
+   ]
+  },
+  "online-learning": {
+   "shows": "Laptop showing soft blurred shapes, headphones, a notebook and a cup of tea on a desk by a window",
+   "hero": "photo-online-learning-hero.webp",
+   "card": "photo-online-learning-card.webp",
+   "people": false,
+   "industries": [
+    "Education",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Online learning provider",
+    "Language school",
+    "Translation agency"
+   ],
+   "keywords": [
+    "elearning",
+    "course",
+    "language",
+    "study",
+    "webinar"
+   ]
+  },
+  "training-workshop": {
+   "shows": "Training workshop with workbenches, vises, safety glasses and practice metal parts",
+   "hero": "photo-training-workshop-hero.webp",
+   "card": "photo-training-workshop-card.webp",
+   "people": false,
+   "industries": [
+    "Education"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Vocational school"
+   ],
+   "keywords": [
+    "apprentice",
+    "trade",
+    "skills",
+    "training"
+   ]
+  },
+  "driving-school": {
+   "shows": "Plain small white car without a badge between orange traffic cones on a practice area",
+   "hero": "photo-driving-school-hero.webp",
+   "card": "photo-driving-school-card.webp",
+   "people": false,
+   "industries": [
+    "Education"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Driving school"
+   ],
+   "keywords": [
+    "driving",
+    "lesson",
+    "license",
+    "car"
+   ]
+  },
+  "observatory": {
+   "shows": "Large telescope in an open observatory dome under a starry sky",
+   "hero": "photo-observatory-hero.webp",
+   "card": "photo-observatory-card.webp",
+   "people": false,
+   "industries": [
+    "Education"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Observatory"
+   ],
+   "keywords": [
+    "astronomy",
+    "stars",
+    "telescope",
+    "space"
+   ]
+  },
+  "meeting-room": {
+   "shows": "Empty modern meeting room with a long wooden table, plain notebooks, water glasses and a city view",
+   "hero": "photo-meeting-room-hero.webp",
+   "card": "photo-meeting-room-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services",
+    "Nonprofit"
+   ],
+   "sectors": [
+    "Consulting"
+   ],
+   "businessTypes": [
+    "Management consultancy",
+    "Executive team",
+    "Sales team",
+    "Trade association"
+   ],
+   "keywords": [
+    "consulting",
+    "board",
+    "meeting",
+    "strategy",
+    "management"
+   ]
+  },
+  "blueprints": {
+   "shows": "Rolled and open building plans with soft blurred lines, a white scale model of a building, a ruler and a pencil on a table",
+   "hero": "photo-blueprints-hero.webp",
+   "card": "photo-blueprints-card.webp",
+   "people": false,
+   "industries": [
+    "Government",
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Architecture firm",
+    "Engineering firm",
+    "Building permit office"
+   ],
+   "keywords": [
+    "architect",
+    "plan",
+    "drawing",
+    "building",
+    "permit"
+   ]
+  },
+  "construction-site": {
+   "shows": "Building under construction with a tower crane, steel bars, a white safety helmet and plans on a stack of wood in front",
+   "hero": "photo-construction-site-hero.webp",
+   "card": "photo-construction-site-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Construction company"
+   ],
+   "keywords": [
+    "builder",
+    "crane",
+    "concrete",
+    "site"
+   ]
+  },
+  "hair-salon": {
+   "shows": "Hair salon with a leather chair, a round mirror, scissors, combs and a hair dryer on a shelf",
+   "hero": "photo-hair-salon-hero.webp",
+   "card": "photo-hair-salon-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Hair salon"
+   ],
+   "keywords": [
+    "hairdresser",
+    "barber",
+    "beauty"
+   ]
+  },
+  "gym": {
+   "shows": "Gym with dumbbells on a rack, a bench and treadmills by a large window",
+   "hero": "photo-gym-hero.webp",
+   "card": "photo-gym-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Gym"
+   ],
+   "keywords": [
+    "fitness",
+    "workout",
+    "training",
+    "sport"
+   ]
+  },
+  "data-charts": {
+   "shows": "Large monitor with soft blurred bar and line charts, printed charts and a magnifying glass on a desk",
+   "hero": "photo-data-charts-hero.webp",
+   "card": "photo-data-charts-card.webp",
+   "people": false,
+   "industries": [
+    "Professional & Business Services"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Market research firm",
+    "Operations team"
+   ],
+   "keywords": [
+    "analytics",
+    "report",
+    "data",
+    "statistics",
+    "dashboard"
+   ]
+  },
+  "project-board": {
+   "shows": "White board with blank colored sticky notes in columns, a laptop and markers on a table in front",
+   "hero": "photo-project-board-hero.webp",
+   "card": "photo-project-board-card.webp",
+   "people": false,
+   "industries": [
+    "Any"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Project team"
+   ],
+   "keywords": [
+    "planning",
+    "agile",
+    "tasks",
+    "workshop"
+   ]
+  },
+  "office-desk": {
+   "shows": "Tidy office desk with a closed laptop, a notebook, a pen, a coffee cup and a small plant in a modern office",
+   "hero": "photo-office-desk-hero.webp",
+   "card": "photo-office-desk-card.webp",
+   "people": false,
+   "industries": [
+    "Any"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Generic business"
+   ],
+   "keywords": [
+    "office",
+    "business",
+    "company",
+    "work",
+    "general",
+    "default"
+   ]
+  },
+  "hotel-room": {
+   "shows": "Freshly made hotel bed with white pillows, a bedside lamp, a plain key card and a small service bell on a tray",
+   "hero": "photo-hotel-room-hero.webp",
+   "card": "photo-hotel-room-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [
+    "Hotels"
+   ],
+   "businessTypes": [
+    "Hotel"
+   ],
+   "keywords": [
+    "hotel",
+    "room",
+    "guest",
+    "stay",
+    "hospitality"
+   ]
+  },
+  "campsite": {
+   "shows": "Tent with warm light inside, a camping chair, a lantern and a small stove at a lake in the evening",
+   "hero": "photo-campsite-hero.webp",
+   "card": "photo-campsite-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Campground"
+   ],
+   "keywords": [
+    "camping",
+    "outdoor",
+    "nature"
+   ]
+  },
+  "cruise-ship": {
+   "shows": "White cruise ship without lettering on a calm blue sea at sunset",
+   "hero": "photo-cruise-ship-hero.webp",
+   "card": "photo-cruise-ship-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Cruise line"
+   ],
+   "keywords": [
+    "ship",
+    "sea",
+    "cruise",
+    "vacation"
+   ]
+  },
+  "spa": {
+   "shows": "Smooth dark stones, rolled white towels, a candle and an orchid beside a calm indoor pool",
+   "hero": "photo-spa-hero.webp",
+   "card": "photo-spa-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Spa resort"
+   ],
+   "keywords": [
+    "wellness",
+    "massage",
+    "relax"
+   ]
+  },
+  "ski-resort": {
+   "shows": "Skis and poles in fresh snow, a chairlift and sunny mountain peaks behind",
+   "hero": "photo-ski-resort-hero.webp",
+   "card": "photo-ski-resort-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Ski resort"
+   ],
+   "keywords": [
+    "ski",
+    "snow",
+    "winter",
+    "mountain"
+   ]
+  },
+  "airplane": {
+   "shows": "White passenger airplane without lettering on a runway at sunrise, seen from the front side",
+   "hero": "photo-airplane-hero.webp",
+   "card": "photo-airplane-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [
+    "Airlines"
+   ],
+   "businessTypes": [
+    "Airline"
+   ],
+   "keywords": [
+    "flight",
+    "airline",
+    "plane",
+    "pilot"
+   ]
+  },
+  "airport-terminal": {
+   "shows": "Bright empty airport terminal with rows of seats, a plain suitcase and a large window with an airplane behind",
+   "hero": "photo-airport-terminal-hero.webp",
+   "card": "photo-airport-terminal-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Airport"
+   ],
+   "keywords": [
+    "airport",
+    "gate",
+    "terminal",
+    "passengers"
+   ]
+  },
+  "travel-gear": {
+   "shows": "Packed brown suitcase, a straw hat, a camera, sunglasses and a plain passport cover on a wooden table",
+   "hero": "photo-travel-gear-hero.webp",
+   "card": "photo-travel-gear-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Travel agency"
+   ],
+   "keywords": [
+    "vacation",
+    "holiday",
+    "trip",
+    "tourism"
+   ]
+  },
+  "trucks": {
+   "shows": "Row of plain white trucks without lettering at loading docks in the early morning",
+   "hero": "photo-trucks-hero.webp",
+   "card": "photo-trucks-card.webp",
+   "people": false,
+   "industries": [
+    "Manufacturing & Mobility",
+    "Hospitality & Travel"
+   ],
+   "sectors": [
+    "Travel & Transportation"
+   ],
+   "businessTypes": [
+    "Trucking company",
+    "Fleet operator",
+    "Moving company"
+   ],
+   "keywords": [
+    "truck",
+    "freight",
+    "logistics",
+    "transport",
+    "delivery"
+   ]
+  },
+  "train": {
+   "shows": "Modern silver high-speed train without lettering at a station platform",
+   "hero": "photo-train-hero.webp",
+   "card": "photo-train-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Railway"
+   ],
+   "keywords": [
+    "rail",
+    "train",
+    "station"
+   ]
+  },
+  "container-port": {
+   "shows": "Colorful shipping containers without lettering and large cranes at a container port, a cargo ship behind",
+   "hero": "photo-container-port-hero.webp",
+   "card": "photo-container-port-card.webp",
+   "people": false,
+   "industries": [
+    "Retail & Consumer Goods",
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Port operator",
+    "Shipping line",
+    "Importer",
+    "Freight forwarder"
+   ],
+   "keywords": [
+    "port",
+    "shipping",
+    "cargo",
+    "import",
+    "export",
+    "customs"
+   ]
+  },
+  "taxi": {
+   "shows": "Plain yellow taxi without lettering on a wet city street at night with soft city lights",
+   "hero": "photo-taxi-hero.webp",
+   "card": "photo-taxi-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Taxi company"
+   ],
+   "keywords": [
+    "taxi",
+    "cab",
+    "ride",
+    "driver"
+   ]
+  },
+  "parking-garage": {
+   "shows": "Modern parking garage with empty marked spaces, a barrier gate and green guide lights",
+   "hero": "photo-parking-garage-hero.webp",
+   "card": "photo-parking-garage-card.webp",
+   "people": false,
+   "industries": [
+    "Hospitality & Travel"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Parking operator"
+   ],
+   "keywords": [
+    "parking",
+    "car",
+    "garage"
+   ]
+  },
+  "donation-boxes": {
+   "shows": "Open cardboard boxes with folded clothes, canned food without labels, toys and blankets on a long table in a community hall",
+   "hero": "photo-donation-boxes-hero.webp",
+   "card": "photo-donation-boxes-card.webp",
+   "people": false,
+   "industries": [
+    "Nonprofit"
+   ],
+   "sectors": [
+    "Nonprofit / NGO"
+   ],
+   "businessTypes": [
+    "Charity",
+    "Volunteer organization"
+   ],
+   "keywords": [
+    "donation",
+    "volunteer",
+    "help",
+    "community",
+    "fundraising"
+   ]
+  },
+  "relief-supplies": {
+   "shows": "Plain white relief boxes, water canisters, blankets and a large white tent at a field camp",
+   "hero": "photo-relief-supplies-hero.webp",
+   "card": "photo-relief-supplies-card.webp",
+   "people": false,
+   "industries": [
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Humanitarian aid organization"
+   ],
+   "keywords": [
+    "aid",
+    "refugees",
+    "disaster",
+    "relief"
+   ]
+  },
+  "seedlings": {
+   "shows": "Small green seedlings in soil, garden gloves and a watering can at the edge of a young forest",
+   "hero": "photo-seedlings-hero.webp",
+   "card": "photo-seedlings-card.webp",
+   "people": false,
+   "industries": [
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Environmental organization"
+   ],
+   "keywords": [
+    "environment",
+    "climate",
+    "nature",
+    "sustainability"
+   ]
+  },
+  "quiet-hall": {
+   "shows": "Quiet hall with rows of wooden benches, candles and tall windows with soft colored light, without religious symbols",
+   "hero": "photo-quiet-hall-hero.webp",
+   "card": "photo-quiet-hall-card.webp",
+   "people": false,
+   "industries": [
+    "Nonprofit"
+   ],
+   "sectors": [],
+   "businessTypes": [
+    "Religious community"
+   ],
+   "keywords": [
+    "church",
+    "mosque",
+    "temple",
+    "worship",
+    "parish"
+   ]
+  }
+ },
+ "forBusinessType": {
+  "Law firm": "law-library",
+  "In-house legal team": "law-library",
+  "Legal and compliance team": "law-library",
+  "Notary": "contracts-desk",
+  "Insurance broker": "contracts-desk",
+  "Procurement team": "contracts-desk",
+  "Private equity firm": "contracts-desk",
+  "Property insurer": "insurance-claims",
+  "Car insurer": "insurance-claims",
+  "Travel insurer": "insurance-claims",
+  "Health insurer": "insurance-claims",
+  "Accounting firm": "accounting-desk",
+  "Tax adviser": "accounting-desk",
+  "Payroll provider": "accounting-desk",
+  "Tax authority": "accounting-desk",
+  "Finance team": "accounting-desk",
+  "Government ministry": "archive-records",
+  "Benefits administrator": "archive-records",
+  "Statistics office": "archive-records",
+  "Retail bank": "bank-vault",
+  "Credit union": "bank-vault",
+  "Stock broker": "trading-screens",
+  "Asset manager": "trading-screens",
+  "Payments company": "payment-terminal",
+  "Microfinance lender": "savings-coins",
+  "Financial advice firm": "savings-coins",
+  "Mortgage lender": "house-keys",
+  "Real estate agency": "house-keys",
+  "Property manager": "house-keys",
+  "Housing charity": "house-keys",
+  "Vacation rental company": "house-keys",
+  "Doctor's office": "medical-equipment",
+  "Home care service": "medical-equipment",
+  "Hospital": "hospital-room",
+  "Nursing home": "hospital-room",
+  "Medical device maker": "medical-scanner",
+  "Medical laboratory": "science-lab",
+  "Research institute": "science-lab",
+  "Biotech company": "science-lab",
+  "Clinical research organization": "science-lab",
+  "Research and development team": "science-lab",
+  "Drug maker": "medicine-production",
+  "Pharmacy": "pharmacy-counter",
+  "Medical supplies distributor": "pharmacy-counter",
+  "Dental practice": "dental-chair",
+  "Eye clinic": "eye-exam",
+  "Physiotherapy practice": "therapy-room",
+  "Mental health service": "quiet-consulting-room",
+  "HR team": "quiet-consulting-room",
+  "Recruitment agency": "quiet-consulting-room",
+  "Social services office": "quiet-consulting-room",
+  "Employment agency (public)": "quiet-consulting-room",
+  "Veterinary clinic": "pet-care",
+  "Animal shelter": "pet-care",
+  "Pet store": "pet-care",
+  "Ambulance service": "emergency-vehicles",
+  "Fire department": "fire-station",
+  "Emergency operations center": "control-room",
+  "Police department": "control-room",
+  "Data center operator": "server-room",
+  "IT service provider": "server-room",
+  "Internet provider": "server-room",
+  "IT team": "server-room",
+  "Software company": "software-desk",
+  "Web design agency": "software-desk",
+  "Cybersecurity company": "cybersecurity",
+  "Security company": "security-cameras",
+  "Mobile network operator": "telecom-tower",
+  "Call center operator": "call-center-desk",
+  "Customer service team": "call-center-desk",
+  "TV broadcaster": "tv-studio",
+  "Film studio": "film-set",
+  "Photo studio": "photo-studio",
+  "Radio station": "radio-studio",
+  "Music label": "radio-studio",
+  "Newspaper": "printing-press",
+  "Book publisher": "printing-press",
+  "Concert venue": "concert-stage",
+  "Event planner": "concert-stage",
+  "Museum": "museum-gallery",
+  "Sports club": "stadium",
+  "Advertising agency": "design-desk",
+  "Marketing team": "design-desk",
+  "Theme park": "theme-park",
+  "Game studio": "gaming-setup",
+  "Esports organizer": "gaming-setup",
+  "Machine builder": "robot-factory",
+  "Metal workshop": "metal-workshop",
+  "Tool maker": "metal-workshop",
+  "Spare parts distributor": "metal-workshop",
+  "Electronics maker": "electronics-production",
+  "Furniture maker": "wood-workshop",
+  "Furniture store": "furniture-showroom",
+  "3D printing service": "printing-3d",
+  "Shipyard": "shipyard",
+  "Beverage company": "bottling-line",
+  "Food producer": "bottling-line",
+  "Dairy": "bottling-line",
+  "Brewery": "brewery",
+  "Winery": "wine-cellar",
+  "Steel mill": "steel-mill",
+  "Paper mill": "paper-rolls",
+  "Textile mill": "textile-machines",
+  "Car maker": "car-assembly",
+  "Auto repair shop": "auto-repair",
+  "Auto parts supplier": "auto-repair",
+  "Car dealership": "car-showroom",
+  "Car rental company": "car-showroom",
+  "Motorcycle dealer": "motorcycle",
+  "Electric vehicle charging operator": "ev-charging",
+  "Aircraft maintenance company": "aircraft-hangar",
+  "Space company": "satellite",
+  "Drone operator": "drone",
+  "Supermarket": "supermarket",
+  "Convenience store": "supermarket",
+  "Food bank": "supermarket",
+  "Clothing store": "clothing-store",
+  "Department store": "clothing-store",
+  "Fashion brand": "clothing-store",
+  "Online shop": "online-shop",
+  "Courier service": "online-shop",
+  "Electronics store": "electronics-store",
+  "Hardware store": "trade-tools",
+  "Electrician": "trade-tools",
+  "Plumber": "trade-tools",
+  "Facilities team": "trade-tools",
+  "Painter and decorator": "paint-tools",
+  "Bookstore": "bookshelves",
+  "Public library": "bookshelves",
+  "Jewelry store": "jewelry",
+  "Toy store": "toys",
+  "Toy brand": "toys",
+  "Child care center": "toys",
+  "Sporting goods store": "sports-gear",
+  "Sports brand": "sports-gear",
+  "Flower shop": "flowers",
+  "Gift shop": "gifts",
+  "Small business": "gifts",
+  "Restaurant": "restaurant-kitchen",
+  "Catering company": "restaurant-kitchen",
+  "Fast food chain": "fast-food",
+  "Food delivery service": "fast-food",
+  "Cafe": "coffee-bar",
+  "Bakery": "bakery",
+  "Cosmetics brand": "cosmetics",
+  "Household products brand": "cleaning-supplies",
+  "Cleaning company": "cleaning-supplies",
+  "Packaged snacks brand": "snacks",
+  "Wholesaler": "warehouse",
+  "Warehouse operator": "warehouse",
+  "Electric utility": "power-grid",
+  "Water utility": "water-plant",
+  "Solar installer": "solar-panels",
+  "Wind farm operator": "wind-turbines",
+  "Waste management company": "recycling-plant",
+  "Oil and gas producer": "oil-field",
+  "Pipeline operator": "pipelines",
+  "Fuel distributor": "pipelines",
+  "Mine operator": "mining",
+  "Chemical producer": "chemical-plant",
+  "Plastics maker": "chemical-plant",
+  "Farm": "farm-field",
+  "Seed and crop protection company": "farm-field",
+  "Livestock farm": "livestock",
+  "Forestry company": "forestry",
+  "Fishery": "fishing-boat",
+  "City government": "city-hall",
+  "Border and customs agency": "passport-gates",
+  "Public transit agency": "public-bus",
+  "Parks and recreation department": "city-park",
+  "Landscaping company": "city-park",
+  "Road authority": "road-works",
+  "Defense organization": "radar-station",
+  "Primary school": "classroom",
+  "High school": "classroom",
+  "School district": "classroom",
+  "University": "lecture-hall",
+  "Online learning provider": "online-learning",
+  "Language school": "online-learning",
+  "Translation agency": "online-learning",
+  "Vocational school": "training-workshop",
+  "Driving school": "driving-school",
+  "Observatory": "observatory",
+  "Management consultancy": "meeting-room",
+  "Executive team": "meeting-room",
+  "Sales team": "meeting-room",
+  "Trade association": "meeting-room",
+  "Architecture firm": "blueprints",
+  "Engineering firm": "blueprints",
+  "Building permit office": "blueprints",
+  "Construction company": "construction-site",
+  "Hair salon": "hair-salon",
+  "Gym": "gym",
+  "Market research firm": "data-charts",
+  "Operations team": "data-charts",
+  "Project team": "project-board",
+  "Generic business": "office-desk",
+  "Hotel": "hotel-room",
+  "Campground": "campsite",
+  "Cruise line": "cruise-ship",
+  "Spa resort": "spa",
+  "Ski resort": "ski-resort",
+  "Airline": "airplane",
+  "Airport": "airport-terminal",
+  "Travel agency": "travel-gear",
+  "Trucking company": "trucks",
+  "Fleet operator": "trucks",
+  "Moving company": "trucks",
+  "Railway": "train",
+  "Port operator": "container-port",
+  "Shipping line": "container-port",
+  "Importer": "container-port",
+  "Freight forwarder": "container-port",
+  "Taxi company": "taxi",
+  "Parking operator": "parking-garage",
+  "Charity": "donation-boxes",
+  "Volunteer organization": "donation-boxes",
+  "Humanitarian aid organization": "relief-supplies",
+  "Environmental organization": "seedlings",
+  "Religious community": "quiet-hall"
+ },
+ "forSector": {
+  "Legal": "law-library",
+  "Insurance": "insurance-claims",
+  "Accounting": "accounting-desk",
+  "National / Federal": "archive-records",
+  "Health Payor": "archive-records",
+  "Banking": "bank-vault",
+  "Capital Markets": "trading-screens",
+  "Health Provider": "hospital-room",
+  "Research": "science-lab",
+  "Pharma & Life Sciences": "science-lab",
+  "Public Safety": "control-room",
+  "IT Services": "server-room",
+  "Telecommunications": "telecom-tower",
+  "Media & Entertainment": "tv-studio",
+  "Gaming": "gaming-setup",
+  "Discrete Manufacturing": "robot-factory",
+  "Process Manufacturing": "bottling-line",
+  "Automotive": "car-assembly",
+  "Aerospace": "aircraft-hangar",
+  "Retail": "clothing-store",
+  "Consumer Goods": "cosmetics",
+  "Distribution": "warehouse",
+  "Power & Utilities": "power-grid",
+  "Oil & Gas": "oil-field",
+  "Mining": "mining",
+  "Chemicals": "chemical-plant",
+  "State & Local": "city-hall",
+  "Defense & Intelligence": "radar-station",
+  "K-12": "classroom",
+  "Higher Education": "lecture-hall",
+  "Consulting": "meeting-room",
+  "Hotels": "hotel-room",
+  "Airlines": "airplane",
+  "Travel & Transportation": "trucks",
+  "Nonprofit / NGO": "donation-boxes"
+ },
+ "forIndustry": {
+  "Financial Services": "people-financial-services",
+  "Healthcare / Life Sciences": "people-healthcare-life-sciences",
+  "Manufacturing & Mobility": "people-manufacturing-mobility",
+  "Retail & Consumer Goods": "people-retail-consumer-goods",
+  "Media & Communications": "people-media-communications",
+  "Energy & Resources": "people-energy-resources",
+  "Government": "people-government",
+  "Education": "people-education",
+  "Professional & Business Services": "people-professional-business-services",
+  "Hospitality & Travel": "people-hospitality-travel",
+  "Nonprofit": "people-nonprofit"
+ },
+ "forBusinessPattern": {
+  "BP01": [
+   "call-center-desk",
+   "quiet-consulting-room"
+  ],
+  "BP02": [
+   "bookshelves",
+   "law-library"
+  ],
+  "BP03": [
+   "insurance-claims",
+   "contracts-desk"
+  ],
+  "BP04": [
+   "archive-records",
+   "accounting-desk"
+  ],
+  "BP05": [
+   "trade-tools",
+   "metal-workshop"
+  ],
+  "BP06": [
+   "trade-tools",
+   "project-board"
+  ],
+  "BP07": [
+   "contracts-desk",
+   "online-shop"
+  ],
+  "BP08": [
+   "online-shop",
+   "electronics-store"
+  ],
+  "BP09": [
+   "office-desk",
+   "contracts-desk"
+  ],
+  "BP10": [
+   "bookshelves",
+   "archive-records"
+  ],
+  "BP11": [
+   "call-center-desk",
+   "data-charts"
+  ],
+  "BP12": [
+   "archive-records",
+   "law-library"
+  ],
+  "BP13": [
+   "design-desk",
+   "office-desk"
+  ],
+  "BP14": [
+   "project-board",
+   "office-desk"
+  ],
+  "BP15": [
+   "control-room",
+   "server-room"
+  ],
+  "BP16": [
+   "online-learning",
+   "bookshelves"
+  ],
+  "BP17": [
+   "archive-records",
+   "contracts-desk"
+  ],
+  "BP18": [
+   "travel-gear",
+   "airport-terminal"
+  ],
+  "BP19": [
+   "contracts-desk",
+   "law-library"
+  ],
+  "BP20": [
+   "online-shop",
+   "photo-studio"
+  ],
+  "BP21": [
+   "data-charts",
+   "office-desk"
+  ],
+  "BP22": [
+   "warehouse",
+   "contracts-desk"
+  ],
+  "BP23": [
+   "science-lab",
+   "bookshelves"
+  ],
+  "BP24": [
+   "meeting-room",
+   "office-desk"
+  ],
+  "BP25": [
+   "science-lab",
+   "metal-workshop"
+  ],
+  "BP26": [
+   "online-learning",
+   "office-desk"
+  ],
+  "BP27": [
+   "drone",
+   "photo-studio"
+  ],
+  "BP28": [
+   "project-board",
+   "office-desk"
+  ]
+ }
+}

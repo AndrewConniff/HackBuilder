@@ -20,6 +20,9 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import photos  # noqa: E402
+
 STOP = set("a an and or the of for to in on at by with from is are it its this that we our they their them he she his her "
            "who what when where which how can could should would want wants need needs help helps build make makes agent agents "
            "ai answer answers question questions find finding use uses using one two three before after every new more people person someone team teams company business "
@@ -193,7 +196,7 @@ def build_sheet(text: str, industry: str | None = None, pattern: str | None = No
         "architecture": {"patterns": chosen["patterns"], "combination": chosen["combination"],
                          "services": chosen["services"], "workload": flows[0]},
         "deployment": deployment(chosen["patterns"], base),
-        "pictures": pictures(business, chosen["id"]),
+        **photos.for_sheet(business, chosen["id"]),
         "customerStories": [{key: item[key] for key in ("customer", "sector", "did", "result", "foundry", "url")}
                             for item in stories[:3]],
         "otherPatterns": [{"id": key, "name": lib["patterns"][key]["name"]} for key in order if key != chosen["id"]][:3],

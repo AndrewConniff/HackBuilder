@@ -3542,6 +3542,1302 @@
     "stopwatch",
     "handshake"
    ]
+  },
+  "photo-people-generic-business": {
+   "name": "Four colleagues with laptops at a wooden table in a modern office, one standing, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-generic-business-hero.webp",
+   "card": "assets/images/photo-people-generic-business-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-financial-services": {
+   "name": "Two customers and a financial adviser looking at a tablet at a desk in a bright bank branch, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-financial-services-hero.webp",
+   "card": "assets/images/photo-people-financial-services-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-healthcare-life-sciences": {
+   "name": "A nurse in blue scrubs and a doctor in a white coat walking along a bright hospital corridor, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-healthcare-life-sciences-hero.webp",
+   "card": "assets/images/photo-people-healthcare-life-sciences-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-manufacturing-mobility": {
+   "name": "A technician with a white helmet and a tablet in front of an orange robot arm in a factory, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-manufacturing-mobility-hero.webp",
+   "card": "assets/images/photo-people-manufacturing-mobility-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-retail-consumer-goods": {
+   "name": "A store employee with folded sweaters between racks of plain clothes, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-retail-consumer-goods-hero.webp",
+   "card": "assets/images/photo-people-retail-consumer-goods-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-media-communications": {
+   "name": "An operator with headphones at a mixing desk in a dark TV control room, a camera and a wall of monitors, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-media-communications-hero.webp",
+   "card": "assets/images/photo-people-media-communications-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-energy-resources": {
+   "name": "A field engineer in a yellow safety jacket and white helmet looking at wind turbines and solar panels at sunrise, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-energy-resources-hero.webp",
+   "card": "assets/images/photo-people-energy-resources-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-government": {
+   "name": "Two residents waiting at a stone service counter in a bright city hall, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-government-hero.webp",
+   "card": "assets/images/photo-people-government-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-education": {
+   "name": "Adult students with laptops at wooden tables in a seminar room with bookshelves, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-education-hero.webp",
+   "card": "assets/images/photo-people-education-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-professional-business-services": {
+   "name": "Three consultants in front of a glass wall with blank colored sticky notes, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-professional-business-services-hero.webp",
+   "card": "assets/images/photo-people-professional-business-services-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-hospitality-travel": {
+   "name": "A hotel guest with a suitcase at the wooden reception desk of a warm hotel lobby, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-hospitality-travel-hero.webp",
+   "card": "assets/images/photo-people-hospitality-travel-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-people-nonprofit": {
+   "name": "Volunteers in aprons packing food into cardboard boxes at a long table, seen from behind",
+   "group": "photo",
+   "hero": "assets/images/photo-people-nonprofit-hero.webp",
+   "card": "assets/images/photo-people-nonprofit-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-law-library": {
+   "name": "Stack of old law books, an open book, a brass balance scale and a pile of paperwork on a dark wooden desk, bookshelves behind",
+   "group": "photo",
+   "hero": "assets/images/photo-law-library-hero.webp",
+   "card": "assets/images/photo-law-library-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-contracts-desk": {
+   "name": "Plain contract pages with a fountain pen, a round wooden stamp, reading glasses and leather folders on a dark desk",
+   "group": "photo",
+   "hero": "assets/images/photo-contracts-desk-hero.webp",
+   "card": "assets/images/photo-contracts-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-insurance-claims": {
+   "name": "Insurance paperwork and a folder next to a small model house, a small silver model car, a folded black umbrella and a calculator on a desk",
+   "group": "photo",
+   "hero": "assets/images/photo-insurance-claims-hero.webp",
+   "card": "assets/images/photo-insurance-claims-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-accounting-desk": {
+   "name": "Desk calculator, open ledgers with soft blurred columns, a stack of receipts, coins and a pen under a desk lamp",
+   "group": "photo",
+   "hero": "assets/images/photo-accounting-desk-hero.webp",
+   "card": "assets/images/photo-accounting-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-archive-records": {
+   "name": "Long shelves with rows of plain file boxes and folders in a records archive, one open box with papers on a table in front",
+   "group": "photo",
+   "hero": "assets/images/photo-archive-records-hero.webp",
+   "card": "assets/images/photo-archive-records-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bank-vault": {
+   "name": "Large open round steel bank vault door with polished bolts, rows of safe deposit boxes behind",
+   "group": "photo",
+   "hero": "assets/images/photo-bank-vault-hero.webp",
+   "card": "assets/images/photo-bank-vault-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-trading-screens": {
+   "name": "Trading desk with several curved monitors showing soft blurred colored line charts, a keyboard and a notebook, city lights through the window",
+   "group": "photo",
+   "hero": "assets/images/photo-trading-screens-hero.webp",
+   "card": "assets/images/photo-trading-screens-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-payment-terminal": {
+   "name": "Plain black card payment terminal on a wooden shop counter with a blank metal card on it and a small receipt roll",
+   "group": "photo",
+   "hero": "assets/images/photo-payment-terminal-hero.webp",
+   "card": "assets/images/photo-payment-terminal-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-savings-coins": {
+   "name": "Glass jars with coins and small green plants growing from the coins, a calculator and a notebook on a light desk",
+   "group": "photo",
+   "hero": "assets/images/photo-savings-coins-hero.webp",
+   "card": "assets/images/photo-savings-coins-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-house-keys": {
+   "name": "Small wooden model house, a ring of brass keys and plain papers on a table, a bright empty living room behind",
+   "group": "photo",
+   "hero": "assets/images/photo-house-keys-hero.webp",
+   "card": "assets/images/photo-house-keys-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-medical-equipment": {
+   "name": "Stethoscope, blood pressure monitor, clipboard with a blank form and a digital thermometer on a clean white medical desk",
+   "group": "photo",
+   "hero": "assets/images/photo-medical-equipment-hero.webp",
+   "card": "assets/images/photo-medical-equipment-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-hospital-room": {
+   "name": "Empty hospital bed with a patient monitor showing soft blurred curves, an infusion stand and medical devices in a clean room",
+   "group": "photo",
+   "hero": "assets/images/photo-hospital-room-hero.webp",
+   "card": "assets/images/photo-hospital-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-medical-scanner": {
+   "name": "White medical CT scanner with its round opening and an empty patient table in a clean bright room",
+   "group": "photo",
+   "hero": "assets/images/photo-medical-scanner-hero.webp",
+   "card": "assets/images/photo-medical-scanner-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-science-lab": {
+   "name": "White laboratory microscope, a rack of test tubes with blue liquid, a glass flask and a pipette on a steel lab bench",
+   "group": "photo",
+   "hero": "assets/images/photo-science-lab-hero.webp",
+   "card": "assets/images/photo-science-lab-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-medicine-production": {
+   "name": "Pill blister packs and amber glass bottles without labels moving on a clean steel production line in a pharmaceutical plant",
+   "group": "photo",
+   "hero": "assets/images/photo-medicine-production-hero.webp",
+   "card": "assets/images/photo-medicine-production-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-pharmacy-counter": {
+   "name": "Amber medicine bottles without labels, a white mortar and pestle and blister packs on a pharmacy counter, shelves of plain boxes behind",
+   "group": "photo",
+   "hero": "assets/images/photo-pharmacy-counter-hero.webp",
+   "card": "assets/images/photo-pharmacy-counter-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-dental-chair": {
+   "name": "Modern dental chair with lamp and instrument tray in a clean bright dental room",
+   "group": "photo",
+   "hero": "assets/images/photo-dental-chair-hero.webp",
+   "card": "assets/images/photo-dental-chair-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-eye-exam": {
+   "name": "Eye examination device and a row of eyeglass frames on a white counter in an optician's room",
+   "group": "photo",
+   "hero": "assets/images/photo-eye-exam-hero.webp",
+   "card": "assets/images/photo-eye-exam-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-therapy-room": {
+   "name": "Physiotherapy room with a treatment table, exercise balls, resistance bands and small weights",
+   "group": "photo",
+   "hero": "assets/images/photo-therapy-room-hero.webp",
+   "card": "assets/images/photo-therapy-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-quiet-consulting-room": {
+   "name": "Two comfortable empty armchairs, a small table with a notebook and a glass of water, a plant and soft light in a calm room",
+   "group": "photo",
+   "hero": "assets/images/photo-quiet-consulting-room-hero.webp",
+   "card": "assets/images/photo-quiet-consulting-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-pet-care": {
+   "name": "Calm brown dog on a steel examination table next to a stethoscope, a pet carrier and a water bowl in a veterinary room",
+   "group": "photo",
+   "hero": "assets/images/photo-pet-care-hero.webp",
+   "card": "assets/images/photo-pet-care-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-emergency-vehicles": {
+   "name": "Plain white ambulance without lettering with open back doors showing a stretcher and medical equipment in an ambulance bay",
+   "group": "photo",
+   "hero": "assets/images/photo-emergency-vehicles-hero.webp",
+   "card": "assets/images/photo-emergency-vehicles-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-fire-station": {
+   "name": "Red fire engine without lettering in a fire station, with rolled hoses, helmets and protective jackets hanging on a wall",
+   "group": "photo",
+   "hero": "assets/images/photo-fire-station-hero.webp",
+   "card": "assets/images/photo-fire-station-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-control-room": {
+   "name": "Emergency control room with curved desks, radios, phones and a large wall of screens with blurred blue shapes",
+   "group": "photo",
+   "hero": "assets/images/photo-control-room-hero.webp",
+   "card": "assets/images/photo-control-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-server-room": {
+   "name": "Rows of black server racks with small blue and green lights and tidy network cables in a data center",
+   "group": "photo",
+   "hero": "assets/images/photo-server-room-hero.webp",
+   "card": "assets/images/photo-server-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-software-desk": {
+   "name": "Developer desk with two large monitors showing soft blurred colored lines of code, a mechanical keyboard, headphones and a coffee mug",
+   "group": "photo",
+   "hero": "assets/images/photo-software-desk-hero.webp",
+   "card": "assets/images/photo-software-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cybersecurity": {
+   "name": "Network switch with glowing ports and tidy blue cables, a heavy steel padlock lying in front of it",
+   "group": "photo",
+   "hero": "assets/images/photo-cybersecurity-hero.webp",
+   "card": "assets/images/photo-cybersecurity-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-security-cameras": {
+   "name": "Two security cameras on a wall and a door keypad in a modern building entrance at night",
+   "group": "photo",
+   "hero": "assets/images/photo-security-cameras-hero.webp",
+   "card": "assets/images/photo-security-cameras-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-telecom-tower": {
+   "name": "Tall telecommunications tower with antennas and dishes on a hill at dusk, a small equipment cabinet beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-telecom-tower-hero.webp",
+   "card": "assets/images/photo-telecom-tower-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-call-center-desk": {
+   "name": "Headset with microphone resting on a keyboard next to a monitor with soft blurred shapes, a row of empty call center desks behind",
+   "group": "photo",
+   "hero": "assets/images/photo-call-center-desk-hero.webp",
+   "card": "assets/images/photo-call-center-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-tv-studio": {
+   "name": "Two professional studio television cameras on pedestals in a dark TV studio with stage lights and glowing monitors",
+   "group": "photo",
+   "hero": "assets/images/photo-tv-studio-hero.webp",
+   "card": "assets/images/photo-tv-studio-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-film-set": {
+   "name": "Cinema camera on a tripod, a blank clapperboard, a director's chair and film lights on a film set",
+   "group": "photo",
+   "hero": "assets/images/photo-film-set-hero.webp",
+   "card": "assets/images/photo-film-set-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-photo-studio": {
+   "name": "Photo camera on a tripod, two softbox lights and a gray paper backdrop in a photo studio",
+   "group": "photo",
+   "hero": "assets/images/photo-photo-studio-hero.webp",
+   "card": "assets/images/photo-photo-studio-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-radio-studio": {
+   "name": "Large studio microphone on a boom arm, an audio mixing desk with lit buttons and headphones in a radio studio",
+   "group": "photo",
+   "hero": "assets/images/photo-radio-studio-hero.webp",
+   "card": "assets/images/photo-radio-studio-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-printing-press": {
+   "name": "Large newspaper printing press with paper running over steel rollers, stacks of folded paper with soft blurred print in front",
+   "group": "photo",
+   "hero": "assets/images/photo-printing-press-hero.webp",
+   "card": "assets/images/photo-printing-press-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-concert-stage": {
+   "name": "Empty concert stage with an electric guitar on a stand, a drum kit, loudspeakers and colored spotlights",
+   "group": "photo",
+   "hero": "assets/images/photo-concert-stage-hero.webp",
+   "card": "assets/images/photo-concert-stage-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-museum-gallery": {
+   "name": "Quiet museum gallery with a marble bust on a pedestal, framed abstract paintings and spotlights",
+   "group": "photo",
+   "hero": "assets/images/photo-museum-gallery-hero.webp",
+   "card": "assets/images/photo-museum-gallery-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-stadium": {
+   "name": "Empty football stadium at evening with a ball on the green grass and floodlights on",
+   "group": "photo",
+   "hero": "assets/images/photo-stadium-hero.webp",
+   "card": "assets/images/photo-stadium-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-design-desk": {
+   "name": "Color swatches, pencils, a drawing tablet, a camera lens and plain paper sketches on a designer's desk",
+   "group": "photo",
+   "hero": "assets/images/photo-design-desk-hero.webp",
+   "card": "assets/images/photo-design-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-theme-park": {
+   "name": "Ferris wheel and a roller coaster with warm lights at dusk, an empty ticket booth without lettering in front",
+   "group": "photo",
+   "hero": "assets/images/photo-theme-park-hero.webp",
+   "card": "assets/images/photo-theme-park-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-gaming-setup": {
+   "name": "Game controllers, a backlit keyboard, a headset and a large curved monitor with soft blurred colors in a dark room",
+   "group": "photo",
+   "hero": "assets/images/photo-gaming-setup-hero.webp",
+   "card": "assets/images/photo-gaming-setup-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-robot-factory": {
+   "name": "Two orange industrial robot arms at a production line with metal parts in a clean modern factory hall",
+   "group": "photo",
+   "hero": "assets/images/photo-robot-factory-hero.webp",
+   "card": "assets/images/photo-robot-factory-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-metal-workshop": {
+   "name": "Milling machine cutting a steel part, finished metal gears and precision tools on a workbench",
+   "group": "photo",
+   "hero": "assets/images/photo-metal-workshop-hero.webp",
+   "card": "assets/images/photo-metal-workshop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-electronics-production": {
+   "name": "Green circuit boards on an assembly line under a precise soldering robot, trays of small electronic parts beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-electronics-production-hero.webp",
+   "card": "assets/images/photo-electronics-production-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-wood-workshop": {
+   "name": "Half-finished wooden chair, hand planes, chisels and wood shavings on a workbench in a furniture workshop",
+   "group": "photo",
+   "hero": "assets/images/photo-wood-workshop-hero.webp",
+   "card": "assets/images/photo-wood-workshop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-furniture-showroom": {
+   "name": "Modern sofa, a wooden coffee table, a floor lamp and shelves in a furniture showroom",
+   "group": "photo",
+   "hero": "assets/images/photo-furniture-showroom-hero.webp",
+   "card": "assets/images/photo-furniture-showroom-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-printing-3d": {
+   "name": "Large 3D printer building a white honeycomb part, finished printed parts on a table beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-printing-3d-hero.webp",
+   "card": "assets/images/photo-printing-3d-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-shipyard": {
+   "name": "Large ship hull in a dry dock with scaffolding and a tall crane at a shipyard",
+   "group": "photo",
+   "hero": "assets/images/photo-shipyard-hero.webp",
+   "card": "assets/images/photo-shipyard-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bottling-line": {
+   "name": "Plain glass bottles without labels moving along a steel bottling line in a clean food plant",
+   "group": "photo",
+   "hero": "assets/images/photo-bottling-line-hero.webp",
+   "card": "assets/images/photo-bottling-line-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-brewery": {
+   "name": "Shiny copper and steel brewing tanks with pipes in a brewery, a glass of beer on a wooden barrel in front",
+   "group": "photo",
+   "hero": "assets/images/photo-brewery-hero.webp",
+   "card": "assets/images/photo-brewery-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-wine-cellar": {
+   "name": "Oak wine barrels in a stone cellar, a glass of red wine and a bottle without a label on one barrel",
+   "group": "photo",
+   "hero": "assets/images/photo-wine-cellar-hero.webp",
+   "card": "assets/images/photo-wine-cellar-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-steel-mill": {
+   "name": "Glowing orange molten steel pouring in a steel mill, sparks and heavy machinery",
+   "group": "photo",
+   "hero": "assets/images/photo-steel-mill-hero.webp",
+   "card": "assets/images/photo-steel-mill-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-paper-rolls": {
+   "name": "Huge white paper rolls in a paper mill next to a long paper machine",
+   "group": "photo",
+   "hero": "assets/images/photo-paper-rolls-hero.webp",
+   "card": "assets/images/photo-paper-rolls-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-textile-machines": {
+   "name": "Colorful thread spools on an industrial weaving machine, folded fabric rolls beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-textile-machines-hero.webp",
+   "card": "assets/images/photo-textile-machines-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-car-assembly": {
+   "name": "Unpainted car bodies on an assembly line with robot arms in a bright car factory",
+   "group": "photo",
+   "hero": "assets/images/photo-car-assembly-hero.webp",
+   "card": "assets/images/photo-car-assembly-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-auto-repair": {
+   "name": "Car raised on a lift in a repair shop, a red tool cabinet, wrenches and tires in front",
+   "group": "photo",
+   "hero": "assets/images/photo-auto-repair-hero.webp",
+   "card": "assets/images/photo-auto-repair-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-car-showroom": {
+   "name": "Plain silver car without a badge in a modern glass car showroom with polished floor",
+   "group": "photo",
+   "hero": "assets/images/photo-car-showroom-hero.webp",
+   "card": "assets/images/photo-car-showroom-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-motorcycle": {
+   "name": "Plain black motorcycle without a badge in a workshop, a helmet and gloves on a stool beside it",
+   "group": "photo",
+   "hero": "assets/images/photo-motorcycle-hero.webp",
+   "card": "assets/images/photo-motorcycle-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-ev-charging": {
+   "name": "Electric car without a badge plugged into a charging station at dusk, green light on the charger",
+   "group": "photo",
+   "hero": "assets/images/photo-ev-charging-hero.webp",
+   "card": "assets/images/photo-ev-charging-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-aircraft-hangar": {
+   "name": "White passenger airplane without lettering in a maintenance hangar with work platforms and an open engine",
+   "group": "photo",
+   "hero": "assets/images/photo-aircraft-hangar-hero.webp",
+   "card": "assets/images/photo-aircraft-hangar-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-satellite": {
+   "name": "Satellite with gold foil and folded solar panels in a clean assembly room",
+   "group": "photo",
+   "hero": "assets/images/photo-satellite-hero.webp",
+   "card": "assets/images/photo-satellite-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-drone": {
+   "name": "Gray camera drone hovering over green fields, a remote control on a case in front",
+   "group": "photo",
+   "hero": "assets/images/photo-drone-hero.webp",
+   "card": "assets/images/photo-drone-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-supermarket": {
+   "name": "Fresh fruit and vegetables in wooden crates in a supermarket aisle, a small empty shopping cart beside them",
+   "group": "photo",
+   "hero": "assets/images/photo-supermarket-hero.webp",
+   "card": "assets/images/photo-supermarket-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-clothing-store": {
+   "name": "Rows of plain clothes on racks, folded sweaters on a wooden table and a full-length mirror in a clothing store",
+   "group": "photo",
+   "hero": "assets/images/photo-clothing-store-hero.webp",
+   "card": "assets/images/photo-clothing-store-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-online-shop": {
+   "name": "Plain brown parcels, a roll of tape, a handheld scanner and a laptop on a packing table, shelves of boxes behind",
+   "group": "photo",
+   "hero": "assets/images/photo-online-shop-hero.webp",
+   "card": "assets/images/photo-online-shop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-electronics-store": {
+   "name": "Plain headphones, cameras, a laptop and speakers on a bright display table in an electronics store",
+   "group": "photo",
+   "hero": "assets/images/photo-electronics-store-hero.webp",
+   "card": "assets/images/photo-electronics-store-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-trade-tools": {
+   "name": "Open toolbox with wrenches, pliers, copper pipes, electrical cable and a voltage tester on a workbench",
+   "group": "photo",
+   "hero": "assets/images/photo-trade-tools-hero.webp",
+   "card": "assets/images/photo-trade-tools-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-paint-tools": {
+   "name": "Open paint cans with fresh colors, brushes, rollers and a ladder in a half-painted room",
+   "group": "photo",
+   "hero": "assets/images/photo-paint-tools-hero.webp",
+   "card": "assets/images/photo-paint-tools-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bookshelves": {
+   "name": "Tall wooden bookshelves full of books with a rolling ladder, a reading table with an open book and a lamp",
+   "group": "photo",
+   "hero": "assets/images/photo-bookshelves-hero.webp",
+   "card": "assets/images/photo-bookshelves-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-jewelry": {
+   "name": "Diamond ring, a gold necklace and a wristwatch without lettering on dark velvet in a jewelry display",
+   "group": "photo",
+   "hero": "assets/images/photo-jewelry-hero.webp",
+   "card": "assets/images/photo-jewelry-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-toys": {
+   "name": "Wooden building blocks, a teddy bear, a toy train and a stacking ring on a light playroom floor",
+   "group": "photo",
+   "hero": "assets/images/photo-toys-hero.webp",
+   "card": "assets/images/photo-toys-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-sports-gear": {
+   "name": "Running shoes, a basketball, a tennis racket and a water bottle without lettering on a wooden bench in a sports store",
+   "group": "photo",
+   "hero": "assets/images/photo-sports-gear-hero.webp",
+   "card": "assets/images/photo-sports-gear-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-flowers": {
+   "name": "Fresh bouquets in metal buckets, scissors and ribbon on a wooden table in a flower shop",
+   "group": "photo",
+   "hero": "assets/images/photo-flowers-hero.webp",
+   "card": "assets/images/photo-flowers-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-gifts": {
+   "name": "Wrapped gift boxes with ribbons, candles and small ceramic cups on a wooden shop table",
+   "group": "photo",
+   "hero": "assets/images/photo-gifts-hero.webp",
+   "card": "assets/images/photo-gifts-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-restaurant-kitchen": {
+   "name": "Steel restaurant kitchen with copper pans, a cutting board with fresh herbs and two finished plates at the pass",
+   "group": "photo",
+   "hero": "assets/images/photo-restaurant-kitchen-hero.webp",
+   "card": "assets/images/photo-restaurant-kitchen-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-fast-food": {
+   "name": "Fresh burger and fries on a tray next to plain paper delivery bags on a counter, a grill behind",
+   "group": "photo",
+   "hero": "assets/images/photo-fast-food-hero.webp",
+   "card": "assets/images/photo-fast-food-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-coffee-bar": {
+   "name": "Shiny espresso machine, a coffee grinder and two cups of coffee with foam on a wooden cafe counter",
+   "group": "photo",
+   "hero": "assets/images/photo-coffee-bar-hero.webp",
+   "card": "assets/images/photo-coffee-bar-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-bakery": {
+   "name": "Fresh loaves of bread, croissants and a flour-dusted board on a wooden bakery counter",
+   "group": "photo",
+   "hero": "assets/images/photo-bakery-hero.webp",
+   "card": "assets/images/photo-bakery-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cosmetics": {
+   "name": "Cosmetic jars, lipstick and glass droppers without labels on a marble surface",
+   "group": "photo",
+   "hero": "assets/images/photo-cosmetics-hero.webp",
+   "card": "assets/images/photo-cosmetics-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cleaning-supplies": {
+   "name": "Cleaning cart with spray bottles without labels, folded cloths, a mop and a bucket on a shiny office floor",
+   "group": "photo",
+   "hero": "assets/images/photo-cleaning-supplies-hero.webp",
+   "card": "assets/images/photo-cleaning-supplies-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-snacks": {
+   "name": "Bowls of potato chips, pretzels, nuts and chocolate pieces next to plain foil bags on a table",
+   "group": "photo",
+   "hero": "assets/images/photo-snacks-hero.webp",
+   "card": "assets/images/photo-snacks-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-warehouse": {
+   "name": "High warehouse shelves with pallets and plain boxes, a yellow forklift in the aisle",
+   "group": "photo",
+   "hero": "assets/images/photo-warehouse-hero.webp",
+   "card": "assets/images/photo-warehouse-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-power-grid": {
+   "name": "Electrical substation with transformers and insulators, high-voltage towers behind it at sunset",
+   "group": "photo",
+   "hero": "assets/images/photo-power-grid-hero.webp",
+   "card": "assets/images/photo-power-grid-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-water-plant": {
+   "name": "Round clarifier tanks and large blue pipes with valves at a water treatment plant",
+   "group": "photo",
+   "hero": "assets/images/photo-water-plant-hero.webp",
+   "card": "assets/images/photo-water-plant-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-solar-panels": {
+   "name": "Solar panels on a house roof with installation tools and a coil of cable, blue sky",
+   "group": "photo",
+   "hero": "assets/images/photo-solar-panels-hero.webp",
+   "card": "assets/images/photo-solar-panels-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-wind-turbines": {
+   "name": "White wind turbines on green hills in early morning light, a service van without lettering on a gravel road",
+   "group": "photo",
+   "hero": "assets/images/photo-wind-turbines-hero.webp",
+   "card": "assets/images/photo-wind-turbines-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-recycling-plant": {
+   "name": "Bales of pressed plastic and paper next to a sorting conveyor in a recycling plant",
+   "group": "photo",
+   "hero": "assets/images/photo-recycling-plant-hero.webp",
+   "card": "assets/images/photo-recycling-plant-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-oil-field": {
+   "name": "Oil pump jack and steel storage tanks on a dry field at sunset",
+   "group": "photo",
+   "hero": "assets/images/photo-oil-field-hero.webp",
+   "card": "assets/images/photo-oil-field-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-pipelines": {
+   "name": "Large steel pipelines with valves and pressure gauges at a fuel terminal, round storage tanks behind",
+   "group": "photo",
+   "hero": "assets/images/photo-pipelines-hero.webp",
+   "card": "assets/images/photo-pipelines-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-mining": {
+   "name": "Huge yellow mining truck loaded with rock in an open pit mine",
+   "group": "photo",
+   "hero": "assets/images/photo-mining-hero.webp",
+   "card": "assets/images/photo-mining-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-chemical-plant": {
+   "name": "Chemical plant with silver pipes, columns and tanks lit at dusk",
+   "group": "photo",
+   "hero": "assets/images/photo-chemical-plant-hero.webp",
+   "card": "assets/images/photo-chemical-plant-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-farm-field": {
+   "name": "Plain dark red tractor in a field at golden hour, rows of young green crops in front",
+   "group": "photo",
+   "hero": "assets/images/photo-farm-field-hero.webp",
+   "card": "assets/images/photo-farm-field-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-livestock": {
+   "name": "Black and white cows eating hay in a clean modern barn, milk cans in front",
+   "group": "photo",
+   "hero": "assets/images/photo-livestock-hero.webp",
+   "card": "assets/images/photo-livestock-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-forestry": {
+   "name": "Stacked tree logs with visible rings at the edge of a pine forest, a forestry machine behind",
+   "group": "photo",
+   "hero": "assets/images/photo-forestry-hero.webp",
+   "card": "assets/images/photo-forestry-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-fishing-boat": {
+   "name": "Small fishing boat with nets and crates in a harbor at sunrise",
+   "group": "photo",
+   "hero": "assets/images/photo-fishing-boat-hero.webp",
+   "card": "assets/images/photo-fishing-boat-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-city-hall": {
+   "name": "City hall with stone columns and wide steps at dusk, modern city buildings behind",
+   "group": "photo",
+   "hero": "assets/images/photo-city-hall-hero.webp",
+   "card": "assets/images/photo-city-hall-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-passport-gates": {
+   "name": "Modern automatic passport control gates with green lights in an airport hall, a plain suitcase beside one gate",
+   "group": "photo",
+   "hero": "assets/images/photo-passport-gates-hero.webp",
+   "card": "assets/images/photo-passport-gates-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-public-bus": {
+   "name": "Plain modern city bus without lettering at a bus stop in a city street in the evening",
+   "group": "photo",
+   "hero": "assets/images/photo-public-bus-hero.webp",
+   "card": "assets/images/photo-public-bus-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-city-park": {
+   "name": "City park with a wooden bench, a path, old trees and flower beds in morning light",
+   "group": "photo",
+   "hero": "assets/images/photo-city-park-hero.webp",
+   "card": "assets/images/photo-city-park-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-road-works": {
+   "name": "Road construction with an orange roller on fresh asphalt, traffic cones and barriers",
+   "group": "photo",
+   "hero": "assets/images/photo-road-works-hero.webp",
+   "card": "assets/images/photo-road-works-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-radar-station": {
+   "name": "Large white radar dome and satellite dishes on a mountain at dusk",
+   "group": "photo",
+   "hero": "assets/images/photo-radar-station-hero.webp",
+   "card": "assets/images/photo-radar-station-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-classroom": {
+   "name": "Empty classroom with wooden desks, a colorful abacus, colored pencils, a red apple and a stack of plain books, a blackboard behind",
+   "group": "photo",
+   "hero": "assets/images/photo-classroom-hero.webp",
+   "card": "assets/images/photo-classroom-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-lecture-hall": {
+   "name": "Empty university lecture hall with curved rows of wooden seats, a graduation cap and books on the front table",
+   "group": "photo",
+   "hero": "assets/images/photo-lecture-hall-hero.webp",
+   "card": "assets/images/photo-lecture-hall-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-online-learning": {
+   "name": "Laptop showing soft blurred shapes, headphones, a notebook and a cup of tea on a desk by a window",
+   "group": "photo",
+   "hero": "assets/images/photo-online-learning-hero.webp",
+   "card": "assets/images/photo-online-learning-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-training-workshop": {
+   "name": "Training workshop with workbenches, vises, safety glasses and practice metal parts",
+   "group": "photo",
+   "hero": "assets/images/photo-training-workshop-hero.webp",
+   "card": "assets/images/photo-training-workshop-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-driving-school": {
+   "name": "Plain small white car without a badge between orange traffic cones on a practice area",
+   "group": "photo",
+   "hero": "assets/images/photo-driving-school-hero.webp",
+   "card": "assets/images/photo-driving-school-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-observatory": {
+   "name": "Large telescope in an open observatory dome under a starry sky",
+   "group": "photo",
+   "hero": "assets/images/photo-observatory-hero.webp",
+   "card": "assets/images/photo-observatory-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-meeting-room": {
+   "name": "Empty modern meeting room with a long wooden table, plain notebooks, water glasses and a city view",
+   "group": "photo",
+   "hero": "assets/images/photo-meeting-room-hero.webp",
+   "card": "assets/images/photo-meeting-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-blueprints": {
+   "name": "Rolled and open building plans with soft blurred lines, a white scale model of a building, a ruler and a pencil on a table",
+   "group": "photo",
+   "hero": "assets/images/photo-blueprints-hero.webp",
+   "card": "assets/images/photo-blueprints-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-construction-site": {
+   "name": "Building under construction with a tower crane, steel bars, a white safety helmet and plans on a stack of wood in front",
+   "group": "photo",
+   "hero": "assets/images/photo-construction-site-hero.webp",
+   "card": "assets/images/photo-construction-site-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-hair-salon": {
+   "name": "Hair salon with a leather chair, a round mirror, scissors, combs and a hair dryer on a shelf",
+   "group": "photo",
+   "hero": "assets/images/photo-hair-salon-hero.webp",
+   "card": "assets/images/photo-hair-salon-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-gym": {
+   "name": "Gym with dumbbells on a rack, a bench and treadmills by a large window",
+   "group": "photo",
+   "hero": "assets/images/photo-gym-hero.webp",
+   "card": "assets/images/photo-gym-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-data-charts": {
+   "name": "Large monitor with soft blurred bar and line charts, printed charts and a magnifying glass on a desk",
+   "group": "photo",
+   "hero": "assets/images/photo-data-charts-hero.webp",
+   "card": "assets/images/photo-data-charts-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-project-board": {
+   "name": "White board with blank colored sticky notes in columns, a laptop and markers on a table in front",
+   "group": "photo",
+   "hero": "assets/images/photo-project-board-hero.webp",
+   "card": "assets/images/photo-project-board-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-office-desk": {
+   "name": "Tidy office desk with a closed laptop, a notebook, a pen, a coffee cup and a small plant in a modern office",
+   "group": "photo",
+   "hero": "assets/images/photo-office-desk-hero.webp",
+   "card": "assets/images/photo-office-desk-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-hotel-room": {
+   "name": "Freshly made hotel bed with white pillows, a bedside lamp, a plain key card and a small service bell on a tray",
+   "group": "photo",
+   "hero": "assets/images/photo-hotel-room-hero.webp",
+   "card": "assets/images/photo-hotel-room-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-campsite": {
+   "name": "Tent with warm light inside, a camping chair, a lantern and a small stove at a lake in the evening",
+   "group": "photo",
+   "hero": "assets/images/photo-campsite-hero.webp",
+   "card": "assets/images/photo-campsite-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-cruise-ship": {
+   "name": "White cruise ship without lettering on a calm blue sea at sunset",
+   "group": "photo",
+   "hero": "assets/images/photo-cruise-ship-hero.webp",
+   "card": "assets/images/photo-cruise-ship-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-spa": {
+   "name": "Smooth dark stones, rolled white towels, a candle and an orchid beside a calm indoor pool",
+   "group": "photo",
+   "hero": "assets/images/photo-spa-hero.webp",
+   "card": "assets/images/photo-spa-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-ski-resort": {
+   "name": "Skis and poles in fresh snow, a chairlift and sunny mountain peaks behind",
+   "group": "photo",
+   "hero": "assets/images/photo-ski-resort-hero.webp",
+   "card": "assets/images/photo-ski-resort-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-airplane": {
+   "name": "White passenger airplane without lettering on a runway at sunrise, seen from the front side",
+   "group": "photo",
+   "hero": "assets/images/photo-airplane-hero.webp",
+   "card": "assets/images/photo-airplane-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-airport-terminal": {
+   "name": "Bright empty airport terminal with rows of seats, a plain suitcase and a large window with an airplane behind",
+   "group": "photo",
+   "hero": "assets/images/photo-airport-terminal-hero.webp",
+   "card": "assets/images/photo-airport-terminal-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-travel-gear": {
+   "name": "Packed brown suitcase, a straw hat, a camera, sunglasses and a plain passport cover on a wooden table",
+   "group": "photo",
+   "hero": "assets/images/photo-travel-gear-hero.webp",
+   "card": "assets/images/photo-travel-gear-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-trucks": {
+   "name": "Row of plain white trucks without lettering at loading docks in the early morning",
+   "group": "photo",
+   "hero": "assets/images/photo-trucks-hero.webp",
+   "card": "assets/images/photo-trucks-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-train": {
+   "name": "Modern silver high-speed train without lettering at a station platform",
+   "group": "photo",
+   "hero": "assets/images/photo-train-hero.webp",
+   "card": "assets/images/photo-train-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-container-port": {
+   "name": "Colorful shipping containers without lettering and large cranes at a container port, a cargo ship behind",
+   "group": "photo",
+   "hero": "assets/images/photo-container-port-hero.webp",
+   "card": "assets/images/photo-container-port-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-taxi": {
+   "name": "Plain yellow taxi without lettering on a wet city street at night with soft city lights",
+   "group": "photo",
+   "hero": "assets/images/photo-taxi-hero.webp",
+   "card": "assets/images/photo-taxi-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-parking-garage": {
+   "name": "Modern parking garage with empty marked spaces, a barrier gate and green guide lights",
+   "group": "photo",
+   "hero": "assets/images/photo-parking-garage-hero.webp",
+   "card": "assets/images/photo-parking-garage-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-donation-boxes": {
+   "name": "Open cardboard boxes with folded clothes, canned food without labels, toys and blankets on a long table in a community hall",
+   "group": "photo",
+   "hero": "assets/images/photo-donation-boxes-hero.webp",
+   "card": "assets/images/photo-donation-boxes-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-relief-supplies": {
+   "name": "Plain white relief boxes, water canisters, blankets and a large white tent at a field camp",
+   "group": "photo",
+   "hero": "assets/images/photo-relief-supplies-hero.webp",
+   "card": "assets/images/photo-relief-supplies-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-seedlings": {
+   "name": "Small green seedlings in soil, garden gloves and a watering can at the edge of a young forest",
+   "group": "photo",
+   "hero": "assets/images/photo-seedlings-hero.webp",
+   "card": "assets/images/photo-seedlings-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
+  },
+  "photo-quiet-hall": {
+   "name": "Quiet hall with rows of wooden benches, candles and tall windows with soft colored light, without religious symbols",
+   "group": "photo",
+   "hero": "assets/images/photo-quiet-hall-hero.webp",
+   "card": "assets/images/photo-quiet-hall-card.webp",
+   "kind": "photo",
+   "source": "AI-generated with Microsoft 365 Copilot",
+   "approvedBy": "Andrew Conniff"
   }
  }
 }

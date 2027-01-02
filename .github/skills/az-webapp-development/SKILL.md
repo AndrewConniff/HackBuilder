@@ -969,7 +969,10 @@ uses the generic business set, so a page never has an empty picture.
 - Pictures are decoration: keep the alternative text empty, give them width and height, and keep the neutral background
   so a missing file never breaks the page. Change them with
   `python .github/skills/industry-solution-library/scripts/apply_images.py generated-scenarios/<slug>`.
-- Keep the licence file `LICENSE-fluentui-emoji.txt` in the images folder.
+- Choose photos from the photo index, never by opening the image files: the build sheet's `picturesShow` says what each
+  slot shows, `photos.py find "<words>"` finds another, and `photos.py use <photo> <slot> <scenario>` places it
+  (see the [industry library](../industry-solution-library/SKILL.md#photos)). The photos are AI-generated; keep that note
+  with them, and confirm with CELA that they may be published before a public upload.
 ## 9. Homepage
 
 Make the primary workflow easy to find. Add a dashboard or counts only when they help that workflow:

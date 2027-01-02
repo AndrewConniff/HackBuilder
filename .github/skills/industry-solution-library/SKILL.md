@@ -42,6 +42,18 @@ python .github/skills/industry-solution-library/scripts/apply_images.py generate
 Only the pictures in this library, or photos added with `add_photo.py`, may be used. Never use Microsoft 365 stock images
 or pictures from customer stories. Details: [pictures.md](references/pictures.md).
 
+## Photos
+
+Every scenario gets four photos automatically: its own business, its story, its industry, and its sector or a neutral
+office. The build sheet says what each one shows in `picturesShow`, so there is no need to open the files. To use another photo:
+
+```text
+python .github/skills/industry-solution-library/scripts/photos.py find "<words>"
+python .github/skills/industry-solution-library/scripts/photos.py use <photo> <hero|story|signin|agent> generated-scenarios/<slug>
+```
+
+All photos and what they show: [photo-index.md](references/photo-index.md). They are AI-generated. Keep that note with them.
+
 ## Rules
 
 - The allowed-resource policy wins over every page here.

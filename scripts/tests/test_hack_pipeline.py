@@ -129,10 +129,10 @@ class LookupAndPictureTests(TemporaryScenario):
         sheet = json.loads((hotel / "build-sheet.json").read_text(encoding="utf-8"))
         signin = (self.LIBRARY / hero[sheet["pictures"]["signin"]]["card"]).read_bytes()
         self.assertEqual(signin, self.picture(hotel, "signin"))
-        self.assertIn("industry-hospitality-travel", sheet["pictures"]["signin"])
+        self.assertIn("hospitality-travel", sheet["pictures"]["signin"])
         shutil.rmtree(hotel)
         plain = self.start("Help staff answer questions from a folder of documents")
-        generic = (self.LIBRARY / hero["generic-business"]["hero"]).read_bytes()
+        generic = (self.LIBRARY / hero["photo-people-generic-business"]["hero"]).read_bytes()
         self.assertEqual(generic, self.picture(plain, "hero"))
         self.assertTrue(json.loads((plain / "build-sheet.json").read_text(encoding="utf-8"))["business"]["isDefault"])
 
