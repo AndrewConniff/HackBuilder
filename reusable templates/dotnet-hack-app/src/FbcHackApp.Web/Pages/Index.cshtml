@@ -1,13 +1,23 @@
 @page
+@inject IWebHostEnvironment Host
 @{
     ViewData["Title"] = "Workspace";
+    // The build step writes the pictures and story.txt to this folder. Generic ones ship with the template.
+    var storyPath = Host.WebRootFileProvider.GetFileInfo("images/scenario/story.txt").PhysicalPath;
+    var story = storyPath is not null && System.IO.File.Exists(storyPath)
+        ? System.IO.File.ReadAllLines(storyPath)
+        : Array.Empty<string>();
 }
-<div class="page-heading">
-    <div><p class="eyebrow">Business workspace</p><h1>Scenario workspace</h1></div>
-    <fluent-badge appearance="tint" color="brand">Synthetic data</fluent-badge>
-</div>
-<p>Browse the records, look up one item, or ask the agent for help.
-    Signed in as <strong>@User.Identity?.Name</strong>.</p>
+<section class="hero" aria-labelledby="page-title">
+    <img class="hero-image" src="~/images/scenario/hero.webp" width="1600" height="480" alt="" asp-append-version="true" />
+    <div class="hero-text">
+        <p class="eyebrow">Business workspace</p>
+        <h1 id="page-title">Scenario workspace</h1>
+        <p>Browse the records, look up one item, or ask the agent for help.
+            Signed in as <strong>@User.Identity?.Name</strong>.</p>
+        <fluent-badge appearance="tint" color="brand">Synthetic data</fluent-badge>
+    </div>
+</section>
 <div class="summary-grid" aria-label="Workspace summary">
     <article class="card metric">
         <img class="icon" src="~/lib/fluentui/icons/document_24_regular.svg" width="24" height="24" alt="" />
@@ -22,6 +32,19 @@
         <a class="action-link" id="ask-link" asp-page="/Agent">Ask the agent</a>
     </article>
 </div>
+@if (story.Length > 1)
+{
+    <section class="card picture-card" aria-labelledby="story-heading">
+        <img src="~/images/scenario/story.webp" width="640" height="360" alt="" loading="lazy" asp-append-version="true" />
+        <div>
+            <h2 id="story-heading">@story[0]</h2>
+            @foreach (var line in story.Skip(1))
+            {
+                <p>@line</p>
+            }
+        </div>
+    </section>
+}
 <section class="card" aria-labelledby="data-heading" id="scenario-data">
     <div class="section-heading">
         <h2 id="data-heading">Scenario data</h2>

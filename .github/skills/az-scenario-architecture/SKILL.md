@@ -65,6 +65,9 @@ identities with their initial creation requests; do not assume they appear as pr
    termination/budgets and failure recovery. Distinguish native Foundry features from
    app-hosted orchestration invoking Foundry; verify actual SDK/language and low-code support.
    Supporting Azure resources serve this behavior, not an architecture-only demonstration.
+   Use [foundry-agent-patterns](../foundry-agent-patterns/SKILL.md) for the chosen pattern or combination. Record the page
+   IDs, for example `P04 + K2 + P17`, in `02-architecture-assessment.md`. Take resources, roles, limits and the failure test
+   from those pages, then check them against the allowed-resource policy. Do not search for build steps that a page holds.
 1. Document resource/SKU choices, direct child Foundry project, real application
    invocation, data ownership, managed identity/RBAC, operations and cost.
    Apply [sample application accounts and Azure resource access](

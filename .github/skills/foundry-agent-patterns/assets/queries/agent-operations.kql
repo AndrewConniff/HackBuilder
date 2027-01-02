@@ -1,0 +1,8 @@
+// T3: what ran, how often, how slow, how often it failed.
+dependencies
+| extend operation = tostring(customDimensions["gen_ai.operation.name"])
+| where isnotempty(operation)
+| extend agent = tostring(customDimensions["gen_ai.agent.name"]), tool = tostring(customDimensions["gen_ai.tool.name"])
+| summarize calls = count(), failed = countif(success == false), p50_ms = percentile(duration, 50),
+    p95_ms = percentile(duration, 95) by operation, agent, tool
+| order by calls desc

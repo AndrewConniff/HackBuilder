@@ -1,0 +1,927 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "fnd-create-project",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Create a Foundry project",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-projects"
+    },
+    {
+      "id": "fnd-rbac",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Role-based access control for Foundry",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry"
+    },
+    {
+      "id": "fnd-deploy-model",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Deploy a model in the Foundry portal",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/deploy-foundry-models"
+    },
+    {
+      "id": "fnd-sdk",
+      "kind": "learn",
+      "type": "reference",
+      "title": "Foundry SDKs and endpoints",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview"
+    },
+    {
+      "id": "fnd-regions",
+      "kind": "learn",
+      "type": "reference",
+      "title": "Foundry feature availability by region",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/reference/region-support"
+    },
+    {
+      "id": "fnd-limits",
+      "kind": "learn",
+      "type": "reference",
+      "title": "Agent Service quotas, limits, models and tools",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions"
+    },
+    {
+      "id": "fnd-whats-new",
+      "kind": "learn",
+      "type": "reference",
+      "title": "What's new in the Foundry docs",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/whats-new-foundry"
+    },
+    {
+      "id": "fnd-guardrails",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Guardrails and controls",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview"
+    },
+    {
+      "id": "agt-overview",
+      "kind": "learn",
+      "type": "concept",
+      "title": "What is Foundry Agent Service",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/overview"
+    },
+    {
+      "id": "agt-prompt-quickstart",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Create a prompt agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent"
+    },
+    {
+      "id": "agt-runtime",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Agents, conversations and responses",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components"
+    },
+    {
+      "id": "agt-hosted-concept",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Hosted agents",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents"
+    },
+    {
+      "id": "agt-hosted-quickstart",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Deploy your first hosted agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-hosted-agent"
+    },
+    {
+      "id": "agt-hosted-deploy",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Deploy a hosted agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/deploy-hosted-agent"
+    },
+    {
+      "id": "agt-configure",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Agent versions, endpoint and routing",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/configure-agent"
+    },
+    {
+      "id": "agt-visual-workflow",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Foundry visual workflows (retired) and migration guide",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow"
+    },
+    {
+      "id": "agt-hitl",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Pause a hosted agent for approval",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-human-in-the-loop"
+    },
+    {
+      "id": "agt-foundry-skill",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Microsoft Foundry Skill for coding agents",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/use-microsoft-foundry-skill"
+    },
+    {
+      "id": "agt-vscode",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Create hosted agents in VS Code",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/vs-code-agents-workflow-pro-code"
+    },
+    {
+      "id": "tool-best-practice",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Tool best practices",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/tool-best-practice"
+    },
+    {
+      "id": "tool-function-calling",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Function calling",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling"
+    },
+    {
+      "id": "tool-mcp",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Connect to MCP servers",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol"
+    },
+    {
+      "id": "tool-skills",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Use skills with Foundry agents",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills"
+    },
+    {
+      "id": "tool-toolbox",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Toolbox overview",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview"
+    },
+    {
+      "id": "tool-a2a",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Call another agent over A2A",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent"
+    },
+    {
+      "id": "tool-a2a-enable",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Expose an agent over A2A",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint"
+    },
+    {
+      "id": "rtn-concept",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Routines overview",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/routines"
+    },
+    {
+      "id": "rtn-how",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Automate agents with routines",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/use-routines"
+    },
+    {
+      "id": "af-workflows",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Workflow capabilities",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/"
+    },
+    {
+      "id": "af-edges",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Edges: conditional, switch-case, fan-out and fan-in",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/edges"
+    },
+    {
+      "id": "af-executors",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Executors",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/executors"
+    },
+    {
+      "id": "af-state",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Shared workflow state",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/state"
+    },
+    {
+      "id": "af-checkpoints",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Checkpoints and resuming",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints"
+    },
+    {
+      "id": "af-hitl",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Human-in-the-loop in workflows",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop"
+    },
+    {
+      "id": "af-orchestrations",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Built-in orchestrations",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/"
+    },
+    {
+      "id": "af-sequential",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Sequential orchestration",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/sequential"
+    },
+    {
+      "id": "af-concurrent",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Concurrent orchestration",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent"
+    },
+    {
+      "id": "af-handoff",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Handoff orchestration",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff"
+    },
+    {
+      "id": "af-group-chat",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Group chat orchestration",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat"
+    },
+    {
+      "id": "af-magentic",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Magentic orchestration",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic"
+    },
+    {
+      "id": "af-looping",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Agent looping",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/agents/looping"
+    },
+    {
+      "id": "af-agents-as-tools",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Agents as tools",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/journey/agents-as-tools"
+    },
+    {
+      "id": "af-tools",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Tools overview (agent as a function tool)",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/"
+    },
+    {
+      "id": "af-background",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Background agents",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/agents/background-agents"
+    },
+    {
+      "id": "af-tool-approval",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Tool approval",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval"
+    },
+    {
+      "id": "af-structured-output",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Structured output",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/agents/structured-outputs"
+    },
+    {
+      "id": "af-agent-executor",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Agent executor and context modes",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/advanced/agent-executor"
+    },
+    {
+      "id": "af-as-agents",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Use a workflow as an agent",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/as-agents"
+    },
+    {
+      "id": "af-hosting",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Host Agent Framework in Foundry",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/hosting/foundry-hosted-agent"
+    },
+    {
+      "id": "af-observability",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Agent Framework observability",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/agents/observability"
+    },
+    {
+      "id": "af-workflow-observability",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Workflow observability",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/observability"
+    },
+    {
+      "id": "af-session",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Sessions",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/session"
+    },
+    {
+      "id": "af-foundry-context",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Foundry memory and context providers",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/context-providers/microsoft-foundry"
+    },
+    {
+      "id": "arc-agent-patterns",
+      "kind": "learn",
+      "type": "architecture",
+      "title": "AI agent orchestration patterns",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns"
+    },
+    {
+      "id": "arc-agents-scale",
+      "kind": "learn",
+      "type": "architecture",
+      "title": "Dynamic AI agents at scale",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/solution-ideas/articles/ai-agents-at-scale"
+    },
+    {
+      "id": "arc-multi-agent",
+      "kind": "learn",
+      "type": "architecture",
+      "title": "Multi-agent patterns",
+      "url": "https://learn.microsoft.com/en-us/agents/architecture/multi-agent-patterns"
+    },
+    {
+      "id": "evt-managed-identity",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Event Grid delivery with managed identity",
+      "url": "https://learn.microsoft.com/en-us/azure/event-grid/deliver-events-using-managed-identity"
+    },
+    {
+      "id": "evt-function-trigger",
+      "kind": "learn",
+      "type": "reference",
+      "title": "Event Grid trigger for Azure Functions",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-event-grid-trigger"
+    },
+    {
+      "id": "evt-blob-function",
+      "kind": "learn",
+      "type": "tutorial",
+      "title": "Trigger a function from blob events",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-event-grid-blob-trigger"
+    },
+    {
+      "id": "evt-dead-letter",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Service Bus dead-letter queues",
+      "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+    },
+    {
+      "id": "evt-training",
+      "kind": "learn",
+      "type": "training",
+      "title": "Training: event-driven AI workflows",
+      "url": "https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/"
+    },
+    {
+      "id": "st-cosmos-concurrency",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Cosmos DB optimistic concurrency",
+      "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/database-transactions-optimistic-concurrency"
+    },
+    {
+      "id": "kb-file-search",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "File search tool",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/file-search"
+    },
+    {
+      "id": "kb-vector-stores",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Vector stores for file search",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/vector-stores"
+    },
+    {
+      "id": "kb-ai-search-tool",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Connect an Azure AI Search index to an agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search"
+    },
+    {
+      "id": "kb-iq-concept",
+      "kind": "learn",
+      "type": "concept",
+      "title": "What is Foundry IQ",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq"
+    },
+    {
+      "id": "kb-iq-connect",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Connect an agent to a knowledge base",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect"
+    },
+    {
+      "id": "kb-rag-overview",
+      "kind": "learn",
+      "type": "concept",
+      "title": "RAG with Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"
+    },
+    {
+      "id": "kb-agentic-overview",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Agentic retrieval overview",
+      "url": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview"
+    },
+    {
+      "id": "kb-create-kb",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Create a knowledge base",
+      "url": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-knowledge-base"
+    },
+    {
+      "id": "kb-blob-source",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Create a blob knowledge source",
+      "url": "https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-blob"
+    },
+    {
+      "id": "kb-portal-agentic",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Agentic retrieval in the Azure portal",
+      "url": "https://learn.microsoft.com/en-us/azure/search/get-started-portal-agentic-retrieval"
+    },
+    {
+      "id": "kb-portal-import",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Import and vectorize data in the Azure portal",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-portal-import-vectors"
+    },
+    {
+      "id": "kb-blob-indexer",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Blob indexer",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-storage"
+    },
+    {
+      "id": "kb-changed-deleted",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Changed and deleted blobs",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-changed-deleted"
+    },
+    {
+      "id": "kb-search-rbac",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Connect to Azure AI Search with roles",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-security-rbac"
+    },
+    {
+      "id": "kb-doc-access",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Document-level access control",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview"
+    },
+    {
+      "id": "sto-upload-portal",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Upload blobs in the Azure portal",
+      "url": "https://learn.microsoft.com/en-us/azure/storage/blobs/storage-quickstart-blobs-portal"
+    },
+    {
+      "id": "sto-upload-python",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Upload blobs with Python",
+      "url": "https://learn.microsoft.com/en-us/azure/storage/blobs/storage-quickstart-blobs-python"
+    },
+    {
+      "id": "mem-concept",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Memory in Foundry Agent Service",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory"
+    },
+    {
+      "id": "mem-how",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Create and use memory",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage"
+    },
+    {
+      "id": "mem-hosted",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Give a hosted agent persistent memory",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-memory-hosted-agent"
+    },
+    {
+      "id": "trc-concept",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Agent tracing overview",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept"
+    },
+    {
+      "id": "trc-setup",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Set up tracing",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-setup"
+    },
+    {
+      "id": "trc-frameworks",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Trace agent frameworks",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-framework"
+    },
+    {
+      "id": "trc-client",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Client-side tracing",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side"
+    },
+    {
+      "id": "trc-dashboard",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Agent Monitoring Dashboard",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard"
+    },
+    {
+      "id": "trc-appinsights",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Monitor AI agents in Application Insights",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/app/agents-view"
+    },
+    {
+      "id": "evl-agent",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Evaluate an agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent"
+    },
+    {
+      "id": "evl-conversations",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Evaluate conversation datasets",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/cloud-evaluation-conversations"
+    },
+    {
+      "id": "evl-deployed",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Evaluate deployed conversations",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/cloud-evaluation-deployed-conversations"
+    },
+    {
+      "id": "evl-simulate",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Simulate conversations",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/cloud-evaluation-simulate-conversations"
+    },
+    {
+      "id": "evl-synthetic",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Generate a synthetic evaluation dataset",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-dataset-synthetic"
+    },
+    {
+      "id": "evl-traces-dataset",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Turn traces into evaluation datasets",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/traces-to-dataset"
+    },
+    {
+      "id": "evl-results",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Get evaluation results",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/cloud-evaluation-results"
+    },
+    {
+      "id": "evl-continuous",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Continuous and scheduled evaluation",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation"
+    },
+    {
+      "id": "evl-agent-evaluators",
+      "kind": "learn",
+      "type": "reference",
+      "title": "Agent evaluators",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators"
+    },
+    {
+      "id": "evl-rag-evaluators",
+      "kind": "learn",
+      "type": "reference",
+      "title": "RAG evaluators",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators"
+    },
+    {
+      "id": "evl-rubric",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Rubric evaluators",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rubric-evaluators"
+    },
+    {
+      "id": "evl-github-action",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Run agent evaluation in GitHub Actions",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action"
+    },
+    {
+      "id": "fbk-log",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Log end-user feedback",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/log-end-user-feedback"
+    },
+    {
+      "id": "fbk-annotate",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Annotate traces with human feedback",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-annotations"
+    },
+    {
+      "id": "fbk-insights",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Find recurring issues with insights",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/agent-insights"
+    },
+    {
+      "id": "fbk-optimizer",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Agent optimizer overview",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-optimizer-overview"
+    },
+    {
+      "id": "fbk-optimize-prompt",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Optimize a prompt agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-optimize-prompt-agent"
+    },
+    {
+      "id": "fbk-optimize-hosted",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Optimize a hosted agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-optimize-hosted-agent"
+    },
+    {
+      "id": "fbk-optimize-skills",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Optimize skills from past conversations",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/optimize-skills-from-traces"
+    },
+    {
+      "id": "fbk-optimize-insights",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Fix insights with the optimizer",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/optimize-agents-from-insights"
+    },
+    {
+      "id": "trn-agents-path",
+      "kind": "learn",
+      "type": "training",
+      "title": "Training path: develop AI agents on Azure",
+      "url": "https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure/"
+    },
+    {
+      "id": "gh-foundry-skill",
+      "kind": "github",
+      "type": "skill",
+      "title": "Microsoft Foundry Skill (azure-skills repository)",
+      "url": "https://github.com/microsoft/azure-skills/blob/main/skills/microsoft-foundry/SKILL.md",
+      "repo": "microsoft/azure-skills",
+      "path": "skills/microsoft-foundry"
+    },
+    {
+      "id": "gh-af-workflow-samples",
+      "kind": "github",
+      "type": "sample",
+      "title": "Agent Framework workflow samples (Python)",
+      "url": "https://github.com/microsoft/agent-framework/tree/main/python/samples/03-workflows",
+      "repo": "microsoft/agent-framework",
+      "path": "python/samples/03-workflows"
+    },
+    {
+      "id": "gh-hosted-samples",
+      "kind": "github",
+      "type": "sample",
+      "title": "Foundry hosted agent samples (Agent Framework, Python)",
+      "url": "https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/agent-framework",
+      "repo": "microsoft-foundry/foundry-samples",
+      "path": "samples/python/hosted-agents/agent-framework"
+    },
+    {
+      "id": "gh-agent-evals",
+      "kind": "github",
+      "type": "sample",
+      "title": "AI agent evaluation GitHub Action",
+      "url": "https://github.com/microsoft/ai-agent-evals",
+      "repo": "microsoft/ai-agent-evals",
+      "path": ""
+    },
+    {
+      "id": "agt-harness",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Microsoft Copilot harness for prompt agents (preview)",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/use-tools-skills-copilot-harness"
+    },
+    {
+      "id": "tool-toolbox-quickstart",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Build a toolbox and use it with a hosted agent",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-toolbox-agent"
+    },
+    {
+      "id": "evl-datasets",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Evaluation datasets",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-datasets"
+    },
+    {
+      "id": "sto-concurrency",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Manage concurrency in Blob Storage",
+      "url": "https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage"
+    },
+    {
+      "id": "af-foundry-agents",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Use portal-built Foundry agents from Agent Framework",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/agent-services/foundry"
+    },
+    {
+      "id": "gh-pages-moa",
+      "kind": "web",
+      "type": "concept",
+      "title": "Mixture of Agents (AutoGen design pattern)",
+      "url": "https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/mixture-of-agents.html"
+    },
+    {
+      "id": "web-skills-navigator",
+      "kind": "web",
+      "type": "training",
+      "title": "AI Skills Navigator (replaces Azure Skills Navigator)",
+      "url": "https://aiskillsnavigator.microsoft.com/"
+    },
+    {
+      "id": "agt-portal-quickstart",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Create and test an agent in the Foundry portal",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/quickstarts/get-started-code"
+    },
+    {
+      "id": "fnd-setup",
+      "kind": "learn",
+      "type": "quickstart",
+      "title": "Set up Foundry resources: project, model and access",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/tutorials/quickstart-create-foundry-resources"
+    },
+    {
+      "id": "fnd-env-setup",
+      "kind": "learn",
+      "type": "concept",
+      "title": "Basic and standard agent setup",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/environment-setup"
+    },
+    {
+      "id": "fbk-custom-events",
+      "kind": "learn",
+      "type": "how-to",
+      "title": "Custom telemetry and events in Application Insights",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-add-modify"
+    },
+    {
+      "id": "sto-blob-client",
+      "kind": "learn",
+      "type": "reference",
+      "title": "BlobClient for Python: conditional writes",
+      "url": "https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.blobclient"
+    },
+    {
+      "id": "gh-feedback-sample",
+      "kind": "github",
+      "type": "sample",
+      "title": "End-user feedback event sample (Azure SDK for Python)",
+      "url": "https://github.com/Azure/azure-sdk-for-python/blob/main/sdk/ai/azure-ai-projects/samples/evaluations/sample_human_evaluations.py",
+      "repo": "Azure/azure-sdk-for-python",
+      "path": "sdk/ai/azure-ai-projects/samples/evaluations/sample_human_evaluations.py"
+    },
+    {
+      "id": "gh-multiturn-eval-sample",
+      "kind": "github",
+      "type": "sample",
+      "title": "Multi-turn conversation evaluation sample (Azure SDK for Python)",
+      "url": "https://github.com/Azure/azure-sdk-for-python/blob/main/sdk/ai/azure-ai-projects/samples/evaluations/sample_multiturn_conversation_evaluation.py",
+      "repo": "Azure/azure-sdk-for-python",
+      "path": "sdk/ai/azure-ai-projects/samples/evaluations/sample_multiturn_conversation_evaluation.py"
+    },
+    {
+      "id": "web-gh-environments",
+      "kind": "web",
+      "type": "reference",
+      "title": "GitHub: deployments and environments (plan limits)",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments"
+    },
+    {
+      "id": "web-gh-actions-settings",
+      "kind": "web",
+      "type": "how-to",
+      "title": "GitHub: Actions settings for a repository",
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository"
+    },
+    {
+      "id": "trc-cli-query",
+      "kind": "learn",
+      "type": "reference",
+      "title": "Azure CLI: query Application Insights",
+      "url": "https://learn.microsoft.com/en-us/cli/azure/monitor/app-insights"
+    }
+  ]
+}

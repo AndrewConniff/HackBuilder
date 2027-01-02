@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import importlib.util
 import io
 import json
 import re
@@ -176,6 +177,8 @@ def build(scenario: Path, mode: str, plan: bool, request: dict, *, resolve_model
     if resolve_model:
         report.update(pin_model(scenario, report["problems"]))
     report.update(seed_scenario(scenario, request, report["problems"]))
+    if mode == "app":
+        report.update(set_pictures(scenario, input_folder, request, report["problems"]))
     (scenario / "starter-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
@@ -189,6 +192,25 @@ def seed_scenario(scenario: Path, request: dict, problems: list[str]) -> dict:
         problems.append(f"Seed data needs attention: {str(error)[:200]}")
         return {}
     return {"spec": hack_spec.SPEC_FILE, "generated": seeded["written"], "expectedResults": seeded["expected"]}
+
+
+def set_pictures(scenario: Path, input_folder: Path, request: dict, problems: list[str]) -> dict:
+    """Fill the app's picture slots and story text from the industry library; the generic set is the default."""
+    script = ROOT / ".github" / "skills" / "industry-solution-library" / "scripts" / "apply_images.py"
+    if not script.is_file():
+        return {}
+    brief = request.get("prompt") or " ".join(
+        path.read_text(encoding="utf-8-sig", errors="replace") for path in sorted(input_folder.rglob("*.md")))
+    try:
+        spec = importlib.util.spec_from_file_location("fbc_apply_images", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        result = module.apply(scenario, brief, request.get("industry") or None)
+    except (OSError, ValueError, KeyError) as error:
+        problems.append(f"The generic pictures stay in place: {str(error)[:200]}")
+        return {}
+    problems += [f"Industry library: {note}" for note in result["askTheUser"]]
+    return {"pictures": result["pictures"], "businessPattern": result["businessPattern"]}
 
 
 def pin_model(scenario: Path, problems: list[str]) -> dict:

@@ -1,0 +1,110 @@
+{
+ "schemaVersion": 1,
+ "sources": [
+  {
+   "id": "arc-w01",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Basic agent chat",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/basic-microsoft-foundry-chat"
+  },
+  {
+   "id": "arc-w02",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Baseline agent chat for production",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat"
+  },
+  {
+   "id": "arc-w03",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Workflow automation with several agents",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/idea/multiple-agent-workflow-automation"
+  },
+  {
+   "id": "arc-w04",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Document classification",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/automate-document-classification-durable-functions"
+  },
+  {
+   "id": "arc-w05",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Call center analysis",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/call-center-openai-analytics"
+  },
+  {
+   "id": "arc-w06",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Information from mixed content",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/idea/multi-modal-content-processing"
+  },
+  {
+   "id": "arc-w07",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Insights from conversations",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/idea/unlock-insights-from-conversational-data"
+  },
+  {
+   "id": "arc-w08",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Search by content and metadata",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/search-blob-metadata"
+  },
+  {
+   "id": "arc-w09",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "RAG design and evaluation",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide"
+  },
+  {
+   "id": "arc-w10",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Plant assistant on machine data",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/iot/agentic-ai-for-the-solution"
+  },
+  {
+   "id": "arc-w11",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Image processing",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/idea/intelligent-apps-image-processing"
+  },
+  {
+   "id": "arc-w12",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Video analysis",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/analyze-video-computer-vision-machine-learning"
+  },
+  {
+   "id": "arc-w13",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Many agents at scale",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/solution-ideas/articles/ai-agents-at-scale"
+  },
+  {
+   "id": "arc-w14",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Gateway in front of models",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/generative-ai-gateway"
+  },
+  {
+   "id": "arc-w15",
+   "kind": "learn",
+   "type": "architecture",
+   "title": "Event-driven architecture",
+   "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven"
+  }
+ ]
+}

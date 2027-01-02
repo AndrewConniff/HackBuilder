@@ -1,0 +1,125 @@
+{
+ "schemaVersion": 1,
+ "patterns": [
+  {
+   "id": "W01",
+   "title": "Basic agent chat",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w01"
+   ]
+  },
+  {
+   "id": "W02",
+   "title": "Baseline agent chat for production",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w02"
+   ]
+  },
+  {
+   "id": "W03",
+   "title": "Workflow automation with several agents",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w03"
+   ]
+  },
+  {
+   "id": "W04",
+   "title": "Document classification",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w04"
+   ]
+  },
+  {
+   "id": "W05",
+   "title": "Call center analysis",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w05"
+   ]
+  },
+  {
+   "id": "W06",
+   "title": "Information from mixed content",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w06"
+   ]
+  },
+  {
+   "id": "W07",
+   "title": "Insights from conversations",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w07"
+   ]
+  },
+  {
+   "id": "W08",
+   "title": "Search by content and metadata",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w08"
+   ]
+  },
+  {
+   "id": "W09",
+   "title": "RAG design and evaluation",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w09"
+   ]
+  },
+  {
+   "id": "W10",
+   "title": "Plant assistant on machine data",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w10"
+   ]
+  },
+  {
+   "id": "W11",
+   "title": "Image processing",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w11"
+   ]
+  },
+  {
+   "id": "W12",
+   "title": "Video analysis",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w12"
+   ]
+  },
+  {
+   "id": "W13",
+   "title": "Many agents at scale",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w13"
+   ]
+  },
+  {
+   "id": "W14",
+   "title": "Gateway in front of models",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w14"
+   ]
+  },
+  {
+   "id": "W15",
+   "title": "Event-driven architecture",
+   "page": "references/workloads.md",
+   "sources": [
+    "arc-w15"
+   ]
+  }
+ ]
+}

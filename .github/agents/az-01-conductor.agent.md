@@ -83,6 +83,12 @@ limitations; do not claim deployment success.
 ## Start or resume
 
 Read [the workflow contract](../skills/hack-builder-workflow/SKILL.md).
+For a new scenario only, start the native `task` agent `az-10-source-check` with the scenario slug in the same turn as
+reading the brief, and continue at once. Read its result before architecture. A `review-needed` result blocks only the
+patterns it names. Never start it on resume, recovery or adaptation of the same scenario.
+Look up before you design: run [industry-solution-library](../skills/industry-solution-library/SKILL.md) `find.py` once and
+save the build sheet as `build-sheet.json` in the scenario. It names the business pattern, story, design patterns,
+deployment plan, challenge outline and pictures. Raise every `askTheUser` line. Every lane works from this sheet.
 Read its [mandatory resource policy](../skills/hack-builder-workflow/references/allowed-azure-resources.md)
 before scoping. Hack prompts cannot change it; refuse out-of-list resources/SKUs and unresolved caps.
 Preserve stronger security and report conflicts with older examples instead of adding forbidden infrastructure.
@@ -173,19 +179,22 @@ environment, policy, evidence and blockers in one pass before asking for a decis
 
 ## Fast build (default)
 
-Target: under 90 minutes from intake to published, excluding approval waits. Do the work yourself in this
-conversation: no specialist tasks, `agent_workflow.py` contracts or extra reviews. Report each step with
-`portal_status.py` so the boards move. Keep exactly the three approvals.
+Target: under 90 minutes from intake to published, excluding approval waits. Do the Azure work yourself in this
+conversation: no specialist tasks, `agent_workflow.py` contracts or extra reviews. The source check and the drafting lanes
+of the [parallel build](../skills/hack-builder-workflow/references/parallel-build.md) are the only background tasks.
+Report each step with `portal_status.py` so the boards move. Keep exactly the three approvals.
 
 | Step | Do | Target |
 | --- | --- | --- |
+| 0. Look up | `find.py` build sheet; start `az-10-source-check` in the background | 1 min |
 | 1. Scenario file | Import drafts it. Fix datasets, fields, agent instructions, tests and `industry`; `seed_data.py` | 10 min |
 | 2. App | Keep the shared viewer. Only write the custom logic the brief requires, with `customAppReason` | 0-20 min |
 | 3. Reference docs | `python scripts\fast_build.py docs <slug>`, then `hack_spec.py check <slug>` | 1 min |
+| 3a. Background lanes | Start story and challenges; start lab package and GitHub files once the Bicep compiles | - |
 | 4. Deploy | Show target, resources, cost; on approval `azd up` (uploads data, agent, app, sign-ins) | 25 min |
 | 5. Live check | `python scripts\fast_build.py verify <slug> --resource-group <rg>` | 3 min |
 | 6. Suitability | Show the app; on approval `python scripts\hack_workflow.py approve generated-scenarios\<slug> --message "<user's words>"` | - |
-| 7. Challenges | `python scripts\fast_build.py pages <slug>`, fill the four learner pages, then `package <slug>` and fill coach placeholders | 20 min |
+| 7. Package | Rebuild only out-of-date drafts, promote them, `python scripts\fast_build.py package <slug>`, add live results to the coach guide | 5 min |
 | 8. Publish | Propose owner/repository (always public, never private: Skillable must read it); on approval `fast_build.py publish <slug> --repo <owner/name>` | 2 min |
 
 Fix a failed step and rerun only that step. Do not add checks, receipts or rewrites the table does not list.
@@ -262,7 +271,7 @@ Report that stage as running only after actual native invocation; keep affected 
 On completion, finish the current task result before reporting its completed progress. Do not reuse an older receipt
 as completion of a restarted stage, or leave old completed progress as the only visible record of an active revision.
 Continue independent authorized work; do not restart the whole DAG or repeat unchanged research.
-The graph plan is tracking, not a pre-approval hack package plan.
+The graph plan is tracking. Drafts before approval follow the parallel build and never count as a package.
 Preserve completed `deployment-result.json` as immutable deployment evidence.
 Live validation may return proposed `06-deployment-summary.md` changes for your serialized integration,
 not edit that result.
@@ -468,7 +477,7 @@ Do not approve on the user's behalf or start composition before actual approval.
 After explicit suitability approval, record the actual response using the suitability decision helper,
 which preserves the existing `hack_workflow.py` snapshot/approve guard.
 Then start composition automatically as a subagent in this same orchestrator conversation.
-Do not create hack plans or packages before approval.
+Before approval, create drafts only, in `packages-draft`, as the parallel build describes. Create packages after approval.
 
 Event rollout needs a separate explicit request and reviewed Azure deployment scope.
 GitHub publication needs its separate explicit destination/scope decision after local package validation.

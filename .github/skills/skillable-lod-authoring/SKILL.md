@@ -65,6 +65,8 @@ in order: **Build this**, **Sample prompts** (one that proves success, one that 
 **Agent instructions** (full copy-paste text for that stage), **Done when** (what must be complete and how to
 check it) and **Fast track** (numbered, exact clicks and values). A badly stuck team can follow Fast track alone
 to finish the challenge, so it must work without other coach notes. No secrets or live endpoints.
+Fill coach pages from the recorded pattern pages with
+[coach-guide.md](../foundry-agent-patterns/references/coach-guide.md). Learner pages get goals and links only.
 
 Learner pages never carry coach test prompts, expected answers, agent instructions or held-back records.
 Optional `learnerPrompts` (no answers) are the only prompts learners receive; delivery validation rejects leaks.

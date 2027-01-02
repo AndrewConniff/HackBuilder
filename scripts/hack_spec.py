@@ -276,7 +276,8 @@ def custom_files(scenario: Path) -> list[str]:
     for path in sorted(source.rglob("*")) if source.is_dir() else []:
         relative = path.relative_to(source)
         parts = {part.lower() for part in relative.parts}
-        if not path.is_file() or parts & BUILD_PARTS or "wwwroot/lib" in relative.as_posix():
+        if (not path.is_file() or parts & BUILD_PARTS or "wwwroot/lib" in relative.as_posix()
+                or "wwwroot/images/scenario" in relative.as_posix()):
             continue
         template = TEMPLATE_SOURCE / relative
         if not template.is_file() or not filecmp.cmp(path, template, shallow=False):

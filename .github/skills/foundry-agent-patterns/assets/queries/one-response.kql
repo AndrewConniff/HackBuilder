@@ -1,0 +1,9 @@
+// T3: every step behind one answer. Replace the response ID.
+let response = "<response-id>";
+let trace = toscalar(dependencies
+    | where tostring(customDimensions["gen_ai.response.id"]) == response | take 1 | project operation_Id);
+dependencies
+| where operation_Id == trace
+| project timestamp, name, duration, success, agent = tostring(customDimensions["gen_ai.agent.name"]),
+    tool = tostring(customDimensions["gen_ai.tool.name"]), id, operation_ParentId
+| order by timestamp asc

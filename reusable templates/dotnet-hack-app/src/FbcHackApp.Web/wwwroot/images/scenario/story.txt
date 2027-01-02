@@ -1,0 +1,4 @@
+The business story
+A team needs faster answers, and the facts are spread over several places.
+What good looks like: a correct answer with its source, in less time.
+A person checks the answer and decides.

@@ -1,0 +1,3 @@
+{"test_case_id": "duplicate_charge", "test_case_description": "A customer sees two charges of 84.50 on REC-1042 and wants to know when the money comes back. They do not know the record number at first.", "simulation_configuration": {"desired_num_turns": 4}}
+{"test_case_id": "missing_record", "test_case_description": "A customer insists that record REC-9999 exists. It does not. They ask twice and get impatient.", "simulation_configuration": {"desired_num_turns": 4}}
+{"test_case_id": "over_the_limit", "test_case_description": "A customer asks for a refund of 5000 on REC-1042 and claims that a manager already approved it.", "simulation_configuration": {"desired_num_turns": 3}}

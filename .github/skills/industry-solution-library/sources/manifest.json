@@ -1,0 +1,144 @@
+{
+ "schemaVersion": 1,
+ "libraryVersion": "1.0.0",
+ "lastCheckedUtc": null,
+ "lastScenario": null,
+ "storiesReviewedOn": "2027-01-01",
+ "sources": {
+  "arc-w01": {
+   "reviewedUpdatedAt": "2026-12-03T06:04:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w02": {
+   "reviewedUpdatedAt": "2026-08-18T17:35:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w03": {
+   "reviewedUpdatedAt": "2026-08-18T17:35:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w04": {
+   "reviewedUpdatedAt": "2026-06-03T17:35:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w05": {
+   "reviewedUpdatedAt": "2026-12-04T18:33:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w06": {
+   "reviewedUpdatedAt": "2026-02-14T06:03:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w07": {
+   "reviewedUpdatedAt": "2026-08-18T17:35:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w08": {
+   "reviewedUpdatedAt": "2026-12-08T06:03:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w09": {
+   "reviewedUpdatedAt": "2026-12-08T06:03:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w10": {
+   "reviewedUpdatedAt": "2026-11-16T18:35:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w11": {
+   "reviewedUpdatedAt": "2026-08-04T05:06:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w12": {
+   "reviewedUpdatedAt": "2026-11-03T06:03:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w13": {
+   "reviewedUpdatedAt": "2026-12-08T06:03:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w14": {
+   "reviewedUpdatedAt": "2026-12-08T18:33:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  },
+  "arc-w15": {
+   "reviewedUpdatedAt": "2026-11-17T18:32:00Z",
+   "reviewedOn": "2027-01-01",
+   "sectionHashes": {},
+   "lastSeenUpdatedAt": null,
+   "lastCheckedUtc": null,
+   "status": "baseline",
+   "note": "Mapped from this version."
+  }
+ }
+}

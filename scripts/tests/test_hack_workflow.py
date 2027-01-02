@@ -937,7 +937,8 @@ class CustomizationTests(unittest.TestCase):
             "az-08-validation": ("az-azure-validate", "az-scenario-demonstration"),
         }
         self.assertEqual(
-            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "m365-challenge-builder.agent.md",
+            {"az-01-conductor.agent.md", "az-09-hackcreator.agent.md", "az-10-source-check.agent.md",
+             "m365-challenge-builder.agent.md",
              *(f"{name}.agent.md" for name in specialists)},
             {path.name for path in agents.glob("*.agent.md")},
         )

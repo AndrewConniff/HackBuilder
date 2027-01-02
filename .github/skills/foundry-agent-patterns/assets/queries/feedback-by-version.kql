@@ -1,0 +1,10 @@
+// L1: share of positive votes per agent version. Compare before and after a release.
+customEvents
+| where name == "gen_ai.evaluation.result"
+| extend d = customDimensions
+| where tostring(d["microsoft.gen_ai.human_evaluation.source"]) == "end_user"
+| extend internal = parse_json(tostring(d["internal_properties"]))
+| summarize votes = count(), positive = countif(todouble(d["gen_ai.evaluation.score.value"]) == 1.0)
+    by agent = tostring(d["gen_ai.agent.name"]), version = tostring(internal["gen_ai.agent.version"])
+| extend positive_percent = round(100.0 * positive / votes, 1)
+| order by agent asc, version desc

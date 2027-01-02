@@ -1,0 +1,7 @@
+// T3: traces where one tool ran more than three times. These are possible loops.
+dependencies
+| extend tool = tostring(customDimensions["gen_ai.tool.name"])
+| where isnotempty(tool)
+| summarize calls = count(), first = min(timestamp) by operation_Id, tool
+| where calls > 3
+| order by calls desc
