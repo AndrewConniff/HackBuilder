@@ -39,6 +39,9 @@ python scripts\hack_workflow.py check-approval generated-scenarios\{projectSlug}
 ```
 
 A failure blocks **both modes**, including direct/manual invocation.
+Draft lanes are the one exception before approval: when the conductor starts a drafting lane, write only under
+`packages-draft` (`scripts\draft_package.py`), never run `plan`, `package`, `record-packages` or a validator, and
+never call a draft validated. See the [parallel build](../skills/hack-builder-workflow/references/parallel-build.md).
 Existing packages, selected services and deployment consent are not approval.
 An explicitly user-attested historical deployment is supported by the workflow's distinct
 evidence path when the one-off environment was deleted. `check-approval` still must pass.

@@ -441,7 +441,7 @@ For normal reference work, keep a small scenario-scoped list of meaningful remai
 `scripts\scenario_work.py`; it supplements, not replaces, stage reports and verified evidence.
 Record independent threads and actual dependencies before lengthy work, update them as work progresses,
 and reconcile them against the latest user request and evidence when a conversation resumes.
-Do not list composition plans before suitability approval. Scoping-only, pause, recovery and all approval
+Do not list composition plans before suitability approval; drafts only, as the parallel build describes. Scoping-only, pause, recovery and all approval
 boundaries still apply. Use no secrets or private transcript text in reports. For example:
 
 ```powershell
@@ -669,7 +669,7 @@ Mark cloud checks deferred, not passed, until executed in the approved Azure env
 The setup/operator architecture is the complete reference and coach operating environment, including the
 human administration path, automation, private DNS, resource/data permissions and recovery tools.
 Document it separately from the hack/learner architecture; a working operator path must not depend on learners
-finishing a challenge. This distinction does not authorize hack planning before scenario approval.
+finishing a challenge. This distinction does not authorize hack planning before scenario approval; only drafts are allowed.
 
 After approval, composition maps each management component to preprovided, learner-built or coach-only in the
 private reference-to-starter resource matrix. Do not copy the full setup architecture into the participant starter.
@@ -690,7 +690,7 @@ For every new scenario or adaptation, list the intended learner and coach starti
 `01-requirements.md` and reconcile them with `02-architecture-assessment.md` before reference implementation.
 Confirm what is created for each audience in the existing deployment scope review; reuse already confirmed
 decisions rather than adding a second approval gate. Mark proposals, confirmations and unresolved dependencies clearly.
-This is scenario readiness design, not a challenge plan or permission to create packages before suitability approval.
+This is scenario readiness design, not a challenge plan or permission to create packages before suitability approval (drafts only).
 
 The inventory must cover resources, Foundry configuration, identity/access, supporting applications and test tools,
 synthetic datasets, loaders and initialization. For each component record:
@@ -752,7 +752,7 @@ If that integration needs admin consent, stop the affected integration and retai
   it with "ask your facilitator" or omit it.
   Exclude these files from catalogs, web publishing, source archives and public learner exports.
   Do not copy reference credentials to a new coach/team deployment; generate destination-specific credentials.
-  Before suitability approval, produce private reference access notes only, not hack plans or packages.
+  Before suitability approval, produce private reference access notes and drafts only, not hack plans or packages.
 - Azure resource-to-resource authentication always uses managed identities and least-privilege RBAC.
   Local app passwords are not Azure credentials. Never substitute service keys, connection-string secrets
   or shared service-principal secrets for the workload managed identity.

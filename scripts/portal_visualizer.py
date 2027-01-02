@@ -56,7 +56,7 @@ TEXT_EXTENSIONS = {".md", ".txt", ".json", ".yaml", ".yml", ".bicep", ".py", ".p
                    ".html", ".css", ".js", ".csv", ".sh", ".toml", ".config", ".xml", ".svg"}
 EXPORT_EXTENSIONS = TEXT_EXTENSIONS | {".png", ".jpg", ".jpeg", ".pdf", ".gitignore"}
 EXCLUDED = {".git", ".azure", ".runtime", ".worker", ".resume-evidence", "evidence", "secrets", "node_modules",
-            "bin", "obj", "__pycache__", ".venv", ".local"}
+            "bin", "obj", "__pycache__", ".venv", ".local", "packages-draft"}
 REFERENCE_FILES = {
     "README.md", "01-requirements.md", "02-architecture-assessment.md", "03-architect-diagram.png",
     "04-runtime-diagram.png", "04-implementation-plan.md", "05-implementation-reference.md",

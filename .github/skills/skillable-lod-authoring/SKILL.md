@@ -12,7 +12,10 @@ workflow/references/delegation-contract.md#build-sheet)). Take the challenge out
 industry from the sheet's `challenges`, `story` and `business.skillableIndustry`. Do not repeat the lookup.
 
 Follow the [workflow contract](../hack-builder-workflow/SKILL.md) and check the
-recorded scenario approval before planning or authoring a hack. Package
+recorded scenario approval before planning or authoring a hack. Before approval write drafts only, in
+`packages-draft` with `scripts\draft_package.py`, as the
+[parallel build](../hack-builder-workflow/references/parallel-build.md) describes; a draft is never validated or
+uploaded. Package
 validation does not authorize an event deployment or GitHub publication.
 Follow the [delegation contract](../hack-builder-workflow/references/delegation-contract.md) for conductor tasks.
 Composition runs serially after actual suitability approval, with no routine challenge/starter approval.

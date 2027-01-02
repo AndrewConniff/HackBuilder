@@ -33,6 +33,7 @@ REQUIRED_FILES = (
 )
 EXCLUDED_DIRECTORIES = {
     "packages",
+    "packages-draft",
     ".git",
     ".azure",
     ".venv",
@@ -46,6 +47,7 @@ EXCLUDED_DIRECTORIES = {
 }
 EXCLUDED_ROOT_FILES = {
     "scenario-manifest.json",
+    "build-sheet.json",
     STATE_FILE,
     "README.md",
     "08-hack-package-contract.md",

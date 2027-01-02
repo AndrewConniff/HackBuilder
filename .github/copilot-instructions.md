@@ -36,7 +36,8 @@ Specialists use existing skills with no nested delegation, conductor or CLI work
 Exactly three normal approval gates: Azure deployment scope, functional scenario suitability and GitHub publication.
 No routine brief, architecture or challenge approvals for complete imported input.
 Genuine missing requirements, policy conflicts and permissions still stop affected work.
-Never create a package plan before actual suitability approval.
+Before actual suitability approval create drafts only (`packages-draft`, see the
+[parallel build](skills/hack-builder-workflow/references/parallel-build.md)); never create a package plan or a package.
 Existing packages and selected services are not authorization.
 
 For an explicitly requested Microsoft 365 Copilot agents version or M365 fallback

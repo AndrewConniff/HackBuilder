@@ -163,25 +163,51 @@ def template_for(scenario: Path, export, spec: dict, audience: str) -> dict:
     return export.select_audience(main, "learner", phase, include_project=include_project)
 
 
-def write_audience(scenario: Path, folder: Path, audience: str, spec: dict, template: dict) -> None:
+def audience_parts(scenario: Path, audience: str, spec: dict, template: dict | None = None) -> dict[str, dict]:
+    """One audience's asset files grouped by what they come from, so a draft can rebuild only what changed.
+
+    Values are a file to copy or the text to write. Without a compiled template the template part is left out.
+    """
     files = payload(scenario, audience)
     challenges = [number for number, _ in hack_spec.challenge_folders(scenario)]
-    generated = {
-        delivery.TEMPLATE_NAME: json.dumps(template, indent=2) + "\n",
-        "Deploy.ps1": delivery.DEPLOY_SCRIPT.read_text(encoding="utf-8-sig"),
-        "Initialize.ps1": initialize_script(audience),
-        "README.md": readme(spec["title"], audience, "Dockerfile" in files, challenges),
-        "hack-spec.json": json.dumps(audience_spec(spec, audience), indent=2, ensure_ascii=False) + "\n",
-    }
-    required = sorted([*generated, *files])
-    generated["deployment-manifest.json"] = json.dumps(
-        {"schemaVersion": 1, "audience": audience, "requiredFiles": required}, indent=2) + "\n"
+    parts: dict[str, dict] = {"template": {}, "scripts": {}, "data": {}, "app": {}, "spec": {}, "readme": {}}
+    if template is not None:
+        parts["template"][delivery.TEMPLATE_NAME] = json.dumps(template, indent=2) + "\n"
+    parts["scripts"].update({"Deploy.ps1": delivery.DEPLOY_SCRIPT.read_text(encoding="utf-8-sig"),
+                             "Initialize.ps1": initialize_script(audience)})
+    parts["readme"]["README.md"] = readme(spec["title"], audience, "Dockerfile" in files, challenges)
+    parts["spec"]["hack-spec.json"] = json.dumps(audience_spec(spec, audience), indent=2, ensure_ascii=False) + "\n"
+    for name, source in files.items():
+        group = "data" if name.startswith("data/") or name == seed_data.EXPECTED_FILE else (
+            "scripts" if name.startswith("deploy/") else "app")
+        parts[group][name] = source
+    return parts
+
+
+def required_files(parts: dict[str, dict]) -> list[str]:
+    names = {name for group in parts.values() for name in group} | {delivery.TEMPLATE_NAME}
+    return sorted(names)
+
+
+def manifest_text(audience: str, parts: dict[str, dict]) -> str:
+    return json.dumps({"schemaVersion": 1, "audience": audience, "requiredFiles": required_files(parts)}, indent=2) + "\n"
+
+
+def write_files(folder: Path, files: dict) -> None:
     for name, source in files.items():
         target = folder / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-    for name, text in generated.items():
-        (folder / name).write_text(text, encoding="utf-8")
+        if isinstance(source, Path):
+            shutil.copyfile(source, target)
+        else:
+            target.write_text(source, encoding="utf-8")
+
+
+def write_audience(scenario: Path, folder: Path, audience: str, spec: dict, template: dict) -> None:
+    parts = audience_parts(scenario, audience, spec, template)
+    for files in parts.values():
+        write_files(folder, files)
+    (folder / "deployment-manifest.json").write_text(manifest_text(audience, parts), encoding="utf-8")
 
 
 def package(scenario: Path) -> Path:

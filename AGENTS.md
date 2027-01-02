@@ -172,6 +172,14 @@ Bicep/application may run in parallel after architecture completes, with disjoin
 Bicep owns infra/azure.yaml; app owns src/tests/data and app scripts, returning shared wiring proposals.
 Validation owns demo/evidence. Composition stages share files and run serially after actual approval, except that
 hack-starter and hack-coach have disjoint ownership and may run concurrently.
+Before approval only drafts may be written, in `packages-draft`: `python scripts\draft_package.py start|refresh|status|mark|promote <slug>`
+implements the [parallel build](.github/skills/hack-builder-workflow/references/parallel-build.md). A draft is never
+validated or uploaded, is excluded from the approval fingerprint, and `promote` needs the recorded approval.
+
+Look-ups are local and done once per scenario: `python scripts\build_sheet.py <slug>` saves `build-sheet.json` from the
+industry solution library and the pattern library; every lane reads it. Pattern deployment templates are the parameter
+files in `reusable templates/pattern-deployments` over the existing base; `python scripts\pattern_templates.py check`
+compiles them and runs the resource policy, and `apply <slug>` sets a scenario's switches from its sheet.
 
 For a user-confirmed historical deployment in a deleted, inaccessible one-off environment, follow
 the workflow's `attest-history` path. Preserve null unavailable endpoints/test times and empty checks;

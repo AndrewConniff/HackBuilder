@@ -77,13 +77,20 @@ After each fix in lane 1, compare the fingerprints. Build again only what is out
 - If a lane fails, the others continue. Lane 1 never waits for a draft.
 - On resume, read the draft record first. Never start a second copy of a lane.
 
-## Changes this needs in HackBuilder
+## Commands
 
-| Where | Change |
-| --- | --- |
-| `scripts/hack_workflow.py` and `scripts/agent_workflow.py` | Add `packages-draft` to the excluded folders. Otherwise each draft makes the scenario approval out of date |
-| `scripts/draft_package.py` (new) | `start`, `refresh`, `status` and `promote`. Reuse the functions in `package_skillable.py` and `skillable_delivery.py`; do not copy them |
-| `scripts/fast_build.py` | `pages` can write to `packages-draft` before approval. `package` promotes the drafts |
-| `az-01-conductor`, `HackCreator Agent`, `AGENTS.md`, this skill, `azure-foundry-hack-builder` and `skillable-lod-authoring` | Replace "nothing before suitability approval" with "drafts only before suitability approval", and link this page |
-| `.gitignore` | Add `packages-draft/` |
-| Tests | Approval is still needed for the package. A draft does not change the scenario fingerprint. A data change marks only the right parts. A leak in a draft is found |
+```text
+python scripts\draft_package.py start <slug>          scaffold the pages and build every draft part once
+python scripts\draft_package.py refresh <slug>        rebuild only the parts whose inputs changed
+python scripts\draft_package.py status <slug>         each part: current, outdated or failed; leaks in drafts
+python scripts\draft_package.py mark <slug> <part>    an authored part (learner-pages, coach-guide) was rewritten
+python scripts\draft_package.py promote <slug>        after approval: move the pages, build and validate the package
+```
+
+Parts are `learner-pages`, `coach-guide`, `<challenger|coach>-<template|scripts|data|app|spec|readme>` and `repository`.
+The script rebuilds asset parts itself. The two authored parts are written by the story lane; the script only flags them.
+
+Where this is wired: `packages-draft` is excluded from the approval fingerprint (`hack_workflow.py`, `agent_workflow.py`,
+the portal exports) and from Git (`.gitignore`); `fast_build.pages` can write to it; the conductor, `HackCreator Agent`,
+`AGENTS.md`, this skill, `azure-foundry-hack-builder` and `skillable-lod-authoring` say "drafts only before suitability
+approval". Tests: `scripts/tests/test_draft_package.py`.

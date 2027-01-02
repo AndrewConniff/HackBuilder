@@ -202,6 +202,25 @@ Report each step with `portal_status.py` so the boards move. Keep exactly the th
 Fix a failed step and rerun only that step. Do not add checks, receipts or rewrites the table does not list.
 Stop and tell the user when a brief needs something the allowed-resource policy does not permit.
 
+### Parallel build (drafts)
+
+Follow the [parallel build](../skills/hack-builder-workflow/references/parallel-build.md); drafts live in `packages-draft`,
+are excluded from the approval fingerprint, and are never validated or uploaded. The three approvals do not change.
+
+1. Start of the scenario: `python scripts\build_sheet.py <slug>`, then `python scripts\pattern_templates.py apply <slug>`
+   so the learner and coach templates carry the chosen pattern switches.
+2. When `build-sheet.json` and `hack-spec.json` exist, start a background `task` with `HackCreator Agent` (story lane):
+   run `python scripts\draft_package.py start <slug>`, then write the four learner pages and the coach guide from the
+   build sheet and its pattern pages, and record each with `draft_package.py mark <slug> learner-pages|coach-guide`.
+3. When the Bicep compiles, start a second background `task` with `HackCreator Agent` (lab and GitHub lane): run
+   `draft_package.py refresh <slug>`, read `draft_package.py status <slug>`, and repair any failed part. It writes only
+   to `packages-draft`. If a lane fails, continue the others; never wait for a draft.
+4. After each Azure fix, run `draft_package.py refresh <slug>`. It rebuilds only the parts whose inputs changed and names
+   the authored parts to rewrite; send those to the story lane.
+5. When the deployment is confirmed and the user approves the scenario, run `draft_package.py promote <slug>`; it needs
+   the recorded approval, refuses outdated or leaking drafts, and runs the normal package build and validators. Add the
+   live results to the coach guide, then ask the user before any GitHub upload.
+
 ## Delegate and integrate the fixed workflow
 
 Use this section only when the user asks for the delegated multi-agent workflow.
@@ -400,7 +419,7 @@ Do not assume directory administrator capability or grant broad consent to avoid
 For normal reference preparation, maintain the workflow's small `scripts\scenario_work.py` list of remaining
 threads and actual dependencies. Reconcile it with the latest user request and evidence before continuing;
 record observed completion evidence and the action and owner for blocked items. Work reports and computed
-readiness are advisory, not authority or proof. Do not prepare composition plans before suitability approval.
+readiness are advisory, not authority or proof. Before suitability approval prepare drafts only, never a composition plan or package.
 Continue independent authorized work rather than treating a blocked thread or intermediate milestone as a reason
 to end the turn. Respect an explicit pause and stop at actual approval or permission boundaries.
 

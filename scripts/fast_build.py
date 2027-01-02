@@ -72,6 +72,11 @@ def industry_slug(spec: dict, scenario: Path) -> str:
         json.loads(request.read_text(encoding="utf-8-sig")).get("industry") if request.is_file() else "")
     words = set(re.findall(r"[a-z]+", str(supplied).lower()))
     match = next((item for item in INDUSTRIES if words & set(item.split("-")) - {"services", "and"}), None)
+    sheet = scenario / "build-sheet.json"
+    if not match and sheet.is_file():
+        # The one lookup already matched the brief to a Skillable industry; typed values above still win.
+        found = json.loads(sheet.read_text(encoding="utf-8"))["business"].get("skillableIndustry")
+        match = found if found in INDUSTRIES else None
     if not match:
         raise ValueError(f"Set \"industry\" in hack-spec.json to one of: {', '.join(INDUSTRIES)}.")
     return match
@@ -255,11 +260,14 @@ def root_files(spec: dict, industry: str) -> dict[str, str]:
     }
 
 
-def pages(scenario: Path) -> list[str]:
-    """Write every instruction file; only the four learner challenge pages need authoring."""
+def pages(scenario: Path, packages: Path | None = None) -> list[str]:
+    """Write every instruction file; only the four learner challenge pages need authoring.
+
+    Before approval pass the draft folder (packages-draft); the default is the real packages folder.
+    """
     spec = hack_spec.load(scenario)
     industry = industry_slug(spec, scenario)
-    packages = scenario / "packages"
+    packages = packages or scenario / "packages"
     written = []
     for folder in ("hack", "coach-guide"):
         for name, text in root_files(spec, industry).items():

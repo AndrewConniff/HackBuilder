@@ -28,9 +28,11 @@ produces is an Azure AI Foundry agent-building hack that fits in 3 hours.**
 
 For a new prompt, first follow
 [the workflow contract](../hack-builder-workflow/SKILL.md) through deployed
-scenario review. Do not write challenges, a package plan or `nextsteps.MD` yet.
+scenario review. Before approval write drafts only, in `packages-draft`, as the
+[parallel build](../hack-builder-workflow/references/parallel-build.md) describes: no package plan, no `nextsteps.MD`,
+nothing validated and nothing uploaded.
 Before any hack authoring, run `scripts/hack_workflow.py check-approval` for
-the scenario. Missing or stale approval blocks authoring, even for direct use.
+the scenario. Missing or stale approval blocks authoring, even for direct use; drafts stay drafts.
 This skill owns content rules, not orchestration or deployment.
 
 The hack composition agent executes this skill in its bounded conductor subagent task or manual compatibility context,

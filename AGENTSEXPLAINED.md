@@ -38,7 +38,8 @@ The Local-only `agents` allowlist is not used or claimed as Copilot security.
 | `az-06-application` | src/tests/data and application scripts; shared wiring proposal | A |
 | `az-07-deployment` | Exact-scope preparation or authorized azd deployment | A; requested C |
 | `az-08-validation` | Local/live acceptance, demo and evidence | A; requested C |
-| `HackCreator Agent` | Approved reference to starter/content/coach/validation, serial tasks | B |
+| `HackCreator Agent` | Approved reference to starter/content/coach/validation, serial tasks; drafts only before approval | B |
+| `az-10-source-check` | Background check that the official Foundry sources behind the pattern library are current | A, new scenarios only |
 | `m365-challenge-builder` | Independent Copilot-first M365 experience with Skillable and CIE output | Separate M365 path |
 
 The [delegation contract](.github/skills/hack-builder-workflow/references/delegation-contract.md)
@@ -124,6 +125,8 @@ agent can explicitly read it. Reload customizations/start a new chat after chang
 | `az-scenario-demonstration` | Business walkthrough, evidence and recovery runbook |
 | `az-scenario-contribution` | Explicitly requested publication and registry PR via gh CLI |
 | `az-multi-team-deployment` | Post-approval manifest planning and explicitly requested event rollout |
+| `foundry-agent-patterns` | 42 pattern pages, starters, the pattern-to-template map and the source check |
+| `industry-solution-library` | Business types, business patterns, customer stories, workloads and the picture sets; `find.py` makes the build sheet |
 
 Former public skill names `azd-demo-builder`, `webapp-development`,
 `azure-deploy` and `azure-validate` now match their existing canonical directory
