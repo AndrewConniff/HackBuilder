@@ -13,7 +13,9 @@ metadata:
 
 # Webapp Development Skill
 
-Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-workflow/references/delegation-contract.md#build-sheet)). Take the pictures from the sheet's `pictures`; `build_starter.py` already applied them. Do not repeat the lookup.
+Build sheet: read the scenario's saved `build-sheet.json` first ([rules](../hack-builder-
+workflow/references/delegation-contract.md#build-sheet)). Take the pictures from the sheet's `pictures`;
+`build_starter.py` already applied them. Do not repeat the lookup.
 
 Patterns and templates for scaffolding .NET C# sample web applications
 with industry-specific data for Azure demo scenarios. When the architecture

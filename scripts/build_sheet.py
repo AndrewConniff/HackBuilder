@@ -22,11 +22,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / ".github" / "skills" / "industry-solution-library"
-sys.path.insert(0, str(LIBRARY / "scripts"))
-import find  # noqa: E402
-
 SHEET = "build-sheet.json"
 SCHEMA = 1
+
+
+def lookup():
+    """The library lookup module, loaded only when a lookup is actually needed."""
+    if str(LIBRARY / "scripts") not in sys.path:
+        sys.path.insert(0, str(LIBRARY / "scripts"))
+    import find
+    return find
 
 
 def scenario_folder(slug: str) -> Path:
@@ -73,7 +78,7 @@ def ensure(scenario: Path, *, force: bool = False, industry: str | None = None, 
     wanted = digest(text, chosen, pattern or "", base)
     if saved and not force and saved.get("lookup", {}).get("digest") == wanted:
         return saved
-    sheet = find.build_sheet(text, chosen or None, pattern, base)
+    sheet = lookup().build_sheet(text, chosen or None, pattern, base)
     kept = saved or {}
     sheet["lookup"] = {"schemaVersion": SCHEMA, "digest": wanted, "industry": chosen, "pattern": pattern or "", "base": base,
                        "createdUtc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -110,10 +115,10 @@ def main(argv: list[str] | None = None) -> int:
             existed = load(scenario) is not None
             sheet = ensure(scenario, force=args.force, industry=args.industry, pattern=args.pattern, base=args.base)
             if args.action == "show":
-                print(find.short(sheet) if args.short else json.dumps(sheet, indent=1, ensure_ascii=False))
+                print(lookup().short(sheet) if args.short else json.dumps(sheet, indent=1, ensure_ascii=False))
             else:
                 print(f"{'Refreshed' if existed and args.force else 'Already looked up' if existed else 'Saved'} "
-                      f"{SHEET}: {find.short(sheet).splitlines()[0]}")
+                      f"{SHEET}: {lookup().short(sheet).splitlines()[0]}")
             questions = open_questions(sheet)
             if questions and args.action == "lookup":
                 print("Ask the user:\n  " + "\n  ".join(questions))

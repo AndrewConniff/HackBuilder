@@ -115,7 +115,7 @@ class LookupAndPictureTests(TemporaryScenario):
         scenario = self.start("A hotel chain loses time with room repairs")
         first = json.loads((scenario / "build-sheet.json").read_text(encoding="utf-8"))
         self.assertEqual("Hospitality & Travel", first["business"]["industry"])
-        with patch.object(build_sheet.find, "build_sheet", side_effect=AssertionError("looked up again")):
+        with patch.object(build_sheet, "lookup", side_effect=AssertionError("looked up again")):
             self.assertEqual(first, build_sheet.ensure(scenario, brief="A hotel chain loses time with room repairs"))
         build_sheet.save(scenario, {**first, "answers": {"1": "yes"}})
         self.assertEqual({"1": "yes"}, build_sheet.ensure(scenario, brief="A hotel chain loses time with room repairs")["answers"])

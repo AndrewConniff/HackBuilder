@@ -210,8 +210,7 @@ def save_sheet(scenario: Path, input_folder: Path, request: dict, mode: str, pro
     except (OSError, ValueError, KeyError) as error:
         problems.append(f"The build sheet was not saved: {str(error)[:200]}")
         return {}
-    problems += [f"Industry library: {note}" for note in build_sheet.open_questions(sheet)]
-    return {"buildSheet": build_sheet.SHEET}
+    return {"buildSheet": build_sheet.SHEET, "askTheUser": build_sheet.open_questions(sheet)}
 
 
 def set_pictures(scenario: Path, input_folder: Path, request: dict, problems: list[str]) -> dict:
@@ -228,8 +227,8 @@ def set_pictures(scenario: Path, input_folder: Path, request: dict, problems: li
     except (OSError, ValueError, KeyError) as error:
         problems.append(f"The generic pictures stay in place: {str(error)[:200]}")
         return {}
-    problems += [f"Industry library: {note}" for note in build_sheet.open_questions(sheet)]
-    return {"pictures": result["pictures"], "businessPattern": result["businessPattern"], "buildSheet": build_sheet.SHEET}
+    return {"pictures": result["pictures"], "businessPattern": result["businessPattern"], "buildSheet": build_sheet.SHEET,
+            "askTheUser": build_sheet.open_questions(sheet)}
 
 
 def pin_model(scenario: Path, problems: list[str]) -> dict:
